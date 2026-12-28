@@ -742,6 +742,7 @@ export const AdminContracts: React.FC = () => {
                   { label: 'Start date', value: formatDate(selectedContract.startDate) },
                   { label: 'End date', value: formatDate(selectedContract.endDate) },
                   { label: 'Renewal / review date', value: formatDate(selectedContract.renewalDate) },
+                  { label: 'Agreement owner', value: 'Not recorded separately' },
                 ].map((item) => (
                   <div key={item.label} className="min-w-0 border-t border-line pt-2.5">
                     <dt className="text-[10px] font-medium text-muted">{item.label}</dt>

@@ -91,11 +91,12 @@ test('Task workspace distinguishes an unavailable canonical source from empty an
   assert.match(workspace, /data-ams-slug="tasks-source-retry"/);
   assert.match(workspace, /onClick=\{\(\) => void loadTasks\(true\)\}/);
   assert.match(workspace, /!taskSourceEverLoaded \? \([\s\S]*?data-ams-slug="tasks-source-unavailable"/);
-  assert.match(workspace, /data-ams-slug="tasks-board-empty-state"/);
-  assert.match(workspace, /layout === 'board' && filteredRecords\.length === 0/);
+  assert.match(workspace, /data-ams-slug=\{layout === 'board' \? 'tasks-board-empty-state'/);
+  assert.match(workspace, /filteredRecords.length === 0 && !showFilteredBoard \? \(/);
   assert.match(workspace, /No tasks match these filters/);
-  assert.match(workspace, /No matching tasks in this stage\./);
-  assert.match(workspace, /w-\[280px\] shrink-0/);
+  assert.match(workspace, /No matching tasks/);
+  assert.match(workspace, /ams-task-board-lanes/);
+  assert.match(read('src/components/admin/tasks/TaskExecution.css'), /repeat\(4,minmax\(220px,1fr\)\)/);
   assert.doesNotMatch(workspace, /w-\[252px\]|sm:w-\[268px\]/);
 });
 

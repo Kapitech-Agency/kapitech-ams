@@ -16,6 +16,7 @@ import { AdminNotificationCenter } from '../../components/admin/AdminNotificatio
 import { Modal } from '../../components/ui/Modal';
 import { AGENCY_TIER_LABELS, getAgencyTier } from '../../lib/rbacEngine';
 import { getAmsRole } from '../../lib/amsNavigationAccess';
+import { carryProjectWorkspaceContext } from '../../lib/projectsWorkspaceNavigation';
 import { getAmsModuleSubnavigation, getAmsWorkspaceNavigationModule, isAmsModuleSubnavigationItemActive } from '../../lib/amsModuleSubnavigation';
 import { AdminSectionTabs, AdminTopbarTabs } from '../../components/admin/AdminModulePrimitives';
 import { AmsBrandLogo } from '../../components/admin/AmsBrandLogo';
@@ -170,7 +171,7 @@ export const AdminLayout: React.FC = () => {
   // Dashboard already owns its approved Overview / Analytics navigation in the page.
   // A second shell-level copy offers the same destinations and creates duplicate current links.
   const workspaceTabItems = workspaceNavigationModule && workspaceNavigationModule !== 'dashboard'
-    ? getAmsModuleSubnavigation(workspaceNavigationModule, amsRole, mfaSetupRequired)
+    ? getAmsModuleSubnavigation(workspaceNavigationModule, amsRole, mfaSetupRequired).map(item => workspaceNavigationModule === 'projects' ? {...item, to: carryProjectWorkspaceContext(location.pathname, location.search, item.to)} : item)
     : [];
   const activeWorkspaceTab = workspaceTabItems.find((item) =>
     isAmsModuleSubnavigationItemActive(item, location.pathname, location.search, location.hash, amsRole)

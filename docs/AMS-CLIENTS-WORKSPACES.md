@@ -1,3 +1,5 @@
+> **28 December 2026 Batch 3 clarification:** The company/primary-contact directory opens the existing Client 360 detail content as an expanded workspace, with the existing review drawer retained for onboarding and an explicit full-view action. Lead qualification, agreement and kickoff are evidence-review guidance only; no new state machine or completion claim. Retainer commitment usage is not client health, agreement owner is shown as not recorded separately, and unavailable SLA/issue/history sources retain direct owning-workspace links in one compact panel.
+
 # Clients workspaces — frontend composition contract
 
 **Updated:** 2 November 2026. **Reference:** approved Dashboard Overview and the [Shared UI System](AMS-SHARED-UI-SYSTEM.md). This is a presentation/routing rebuild, not a new client, onboarding, service or accounting backend.

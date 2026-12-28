@@ -7,6 +7,7 @@ import {buildSync} from 'esbuild';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {deliveryHref,deliveryParams,deliveryWorksheets,projectDeliverySignals,projectScheduleRows,resolveDeliveryProject,resolveDeliveryWorksheet,validDeliveryDate,type DeliveryWorkspace} from '../src/lib/projectDeliveryPresentation';
+import {carryProjectWorkspaceContext, readProjectRegistryPreferences} from '../src/lib/projectsWorkspaceNavigation';
 import {canAccessAmsRoute,type AmsRole} from '../src/lib/amsNavigationAccess';
 import {getAmsModuleSubnavigation,isAmsModuleSubnavigationItemActive} from '../src/lib/amsModuleSubnavigation';
 import type {AgencyProject} from '../src/lib/projectStore';
@@ -120,4 +121,26 @@ test('Delivery register supplies a named scrollable table and equivalent mobile 
   assert.match(html,/role="region" aria-label="QA schedule" tabindex="0"/);
   assert.match(html,/scope="col"/);
   assert.match(html,/ams-delivery-register-cards/);
+});
+
+test('Selected project and Registry layout survive work-area and task navigation without changing destination ownership',()=>{
+ const from='/admin/projects?projects=planning-delivery&planningProject=id-42&projectContext=id-42&registryView=active&registryLayout=board';
+ const resources=new URL(carryProjectWorkspaceContext('/admin/projects',new URL(from,'https://ams.kapitech.local').search,'/admin/projects?projects=resources'),'https://ams.kapitech.local');
+ assert.equal(resources.searchParams.get('resourcesProject'),'id-42');
+ assert.equal(resources.searchParams.get('projectContext'),'id-42');
+ const tasks=new URL(carryProjectWorkspaceContext(resources.pathname,resources.search,'/admin/tasks'),'https://ams.kapitech.local');
+ assert.equal(tasks.searchParams.get('projectContext'),'id-42');
+ const registry=new URL(carryProjectWorkspaceContext(tasks.pathname,tasks.search,'/admin/projects?projects=all'),'https://ams.kapitech.local');
+ assert.equal(registry.searchParams.get('projects'),'active');
+ assert.equal(registry.searchParams.get('layout'),'board');
+ assert.equal(carryProjectWorkspaceContext(tasks.pathname,tasks.search,'/admin/finance?tab=expenses'),'/admin/finance?tab=expenses');
+ const explicit=new URL(carryProjectWorkspaceContext(tasks.pathname,tasks.search,'/admin/projects?projects=sprint&project=id-99'),'https://ams.kapitech.local');
+ assert.equal(explicit.searchParams.get('project'),'id-99');
+ assert.equal(readProjectRegistryPreferences('').deadline,'all');
+});
+test('Empty project source is distinct from disconnected worksheet capability',()=>{
+ const html=render('planning-delivery','brief',{projects:[]},'');
+ assert.match(html,/Project records loaded/);
+ assert.doesNotMatch(html,/Source not connected/);
+ assert.match(html,/No project records/);
 });

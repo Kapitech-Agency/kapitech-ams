@@ -44,8 +44,8 @@ import Button from '../../components/ui/Button';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { AdminFilterBar, AdminMetricStrip, AdminModuleHeader, AdminPageShell, AdminPanel, AdminSectionTabs, AdminStatusBadge, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 import { ProjectDeliveryWorkspaces } from '../../components/admin/projects/ProjectDeliveryWorkspaces';
-import type { DeliveryWorkspace } from '../../lib/projectDeliveryPresentation';
-import { getProjectsDefaultView } from '../../lib/projectsWorkspaceNavigation';
+import { validDeliveryDate, type DeliveryWorkspace } from '../../lib/projectDeliveryPresentation';
+import { getProjectsDefaultView, readProjectRegistryPreferences, writeProjectRegistryPreferences } from '../../lib/projectsWorkspaceNavigation';
 import { ProjectRegistryRecords, ProjectRegistryCard } from '../../components/admin/projects/ProjectRegistryRecords';
 import '../../components/admin/projects/ProjectRegistry.css';
 import { DashboardControl, DashboardFilterGroup } from '../../components/admin/DashboardControls';
@@ -463,13 +463,16 @@ export const AdminProjects: React.FC = () => {
   const [toast, setToast] = useState<string | null>(null);
   const toastTimeoutRef = React.useRef<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [projectSearch, setProjectSearch] = useState('');
-  const [projectStatusFilter, setProjectStatusFilter] = useState('');
-  const [projectHealthFilter, setProjectHealthFilter] = useState('');
-  const [projectClientFilter, setProjectClientFilter] = useState('');
-  const [projectOwnerFilter, setProjectOwnerFilter] = useState('');
-  const [projectDeadlineFilter, setProjectDeadlineFilter] = useState<ProjectDeadlineFilter>('all');
-  const [projectSort, setProjectSort] = useState('updated');
+  const registryAccountId = String(getAdminSession()?.user?.id || '');
+  const [registryPrefs] = useState(() => readProjectRegistryPreferences(registryAccountId));
+  const [projectSearch, setProjectSearch] = useState(registryPrefs.search);
+  const [projectStatusFilter, setProjectStatusFilter] = useState(registryPrefs.status);
+  const [projectHealthFilter, setProjectHealthFilter] = useState(registryPrefs.health);
+  const [projectClientFilter, setProjectClientFilter] = useState(registryPrefs.client);
+  const [projectOwnerFilter, setProjectOwnerFilter] = useState(registryPrefs.owner);
+  const [projectServiceFilter, setProjectServiceFilter] = useState(registryPrefs.service);
+  const [projectDeadlineFilter, setProjectDeadlineFilter] = useState<ProjectDeadlineFilter>(['all','overdue','next-7-days','days-8-30','no-deadline'].includes(registryPrefs.deadline) ? registryPrefs.deadline as ProjectDeadlineFilter : 'all');
+  const [projectSort, setProjectSort] = useState(['updated','name','deadline','health','progress','budget'].includes(registryPrefs.sort) ? registryPrefs.sort : 'updated');
   const [projectTablePage, setProjectTablePage] = useState(1);
   const [projectTablePageSize, setProjectTablePageSize] = useState(10);
   const [budgetTablePage, setBudgetTablePage] = useState(1);
@@ -524,9 +527,10 @@ export const AdminProjects: React.FC = () => {
     ? requestedView
     : null;
   React.useEffect(() => {
-    setProjectStatusFilter('');
+    if (registryStatusView) setProjectStatusFilter('');
     setProjectTablePage(1);
   }, [registryStatusView]);
+  React.useEffect(() => { if(view==='all') writeProjectRegistryPreferences(registryAccountId,{search:projectSearch,status:projectStatusFilter,health:projectHealthFilter,client:projectClientFilter,owner:projectOwnerFilter,service:projectServiceFilter,deadline:projectDeadlineFilter,sort:projectSort}); },[view,registryAccountId,projectSearch,projectStatusFilter,projectHealthFilter,projectClientFilter,projectOwnerFilter,projectServiceFilter,projectDeadlineFilter,projectSort]);
 
   const selectedProjectSlug = searchParams.get('project') || '';
   const planningWorksheetHref = (worksheet: PlanningWorkspaceView) => {
@@ -753,7 +757,8 @@ export const AdminProjects: React.FC = () => {
   const projectFilterOptions = useMemo(() => {
     const clients = Array.from(new Set<string>(projects.map(project => project.clientCompany).filter((value): value is string => Boolean(value)))).sort((a, b) => a.localeCompare(b));
     const owners = Array.from(new Set<string>(projects.map(project => project.teamLead).filter((value): value is string => Boolean(value)))).sort((a, b) => a.localeCompare(b));
-    return { clients, owners };
+    const services = Array.from(new Set<string>(projects.map(project => String(project.serviceCategory || '').trim()).filter(Boolean))).sort((a,b)=>a.localeCompare(b));
+    return { clients, owners, services };
   }, [projects]);
 
   const activeProjectFilters = [
@@ -762,6 +767,7 @@ export const AdminProjects: React.FC = () => {
     projectHealthFilter,
     projectClientFilter,
     projectOwnerFilter,
+    projectServiceFilter,
     projectDeadlineFilter === 'all' ? '' : projectDeadlineFilter,
   ].filter(Boolean).length;
 
@@ -792,16 +798,18 @@ export const AdminProjects: React.FC = () => {
       const matchesHealth = !projectHealthFilter || project.health === projectHealthFilter;
       const matchesClient = !projectClientFilter || project.clientCompany === projectClientFilter;
       const matchesOwner = !projectOwnerFilter || project.teamLead === projectOwnerFilter;
+      const matchesService = !projectServiceFilter || String(project.serviceCategory || '').trim() === projectServiceFilter;
       const matchesDeadline = view !== 'all' || matchesProjectDeadlineFilter(project, projectDeadlineFilter, projectFilterToday);
       const matchesPeriod = matchesInterval(project.startDate, project.targetEndDate, project.createdAt);
-      return matchesQuery && matchesStatus && matchesRegistryStatus && matchesHealth && matchesClient && matchesOwner && matchesDeadline && matchesPeriod;
+      return matchesQuery && matchesStatus && matchesRegistryStatus && matchesHealth && matchesClient && matchesOwner && matchesService && matchesDeadline && matchesPeriod;
     });
 
     return [...result].sort((a, b) => {
       if (projectSort === 'name') return a.name.localeCompare(b.name);
       if (projectSort === 'progress') return b.progressPercent - a.progressPercent;
       if (projectSort === 'budget') return b.budget - a.budget;
-      if (projectSort === 'deadline') return (a.targetEndDate || '9999-12-31').localeCompare(b.targetEndDate || '9999-12-31');
+      if (projectSort === 'deadline') return (validDeliveryDate(a.targetEndDate) ? a.targetEndDate : '9999-12-31').localeCompare(validDeliveryDate(b.targetEndDate) ? b.targetEndDate : '9999-12-31');
+      if (projectSort === 'health') { const rank = (health?: ProjectHealth) => health === 'Blocked' ? 0 : health === 'Delayed' ? 1 : health === 'At Risk' ? 2 : health === 'Good' ? 4 : 3; return rank(a.health) - rank(b.health) || a.name.localeCompare(b.name); }
       return (b.updatedAt || b.createdAt || '').localeCompare(a.updatedAt || a.createdAt || '');
     });
   }, [
@@ -812,6 +820,7 @@ export const AdminProjects: React.FC = () => {
     projectHealthFilter,
     projectClientFilter,
     projectOwnerFilter,
+    projectServiceFilter,
     projectDeadlineFilter,
     projectFilterToday,
     view,
@@ -822,10 +831,8 @@ export const AdminProjects: React.FC = () => {
   const projectTablePageCount = Math.max(1, Math.ceil(filteredProjects.length / projectTablePageSize));
   const pagedProjectTableRows = filteredProjects.slice((projectTablePage - 1) * projectTablePageSize, projectTablePage * projectTablePageSize);
   React.useEffect(() => { setProjectTablePage((page) => Math.min(page, projectTablePageCount)); }, [projectTablePageCount]);
-  React.useEffect(() => { setProjectTablePage(1); }, [projectSearch, projectStatusFilter, projectHealthFilter, projectClientFilter, projectOwnerFilter, projectDeadlineFilter, projectSort, reportPeriodValue, reportPeriodEnabled]);
-  React.useEffect(() => {
-    if (view !== 'all' && projectDeadlineFilter !== 'all') setProjectDeadlineFilter('all');
-  }, [view, projectDeadlineFilter]);
+  React.useEffect(() => { setProjectTablePage(1); }, [projectSearch, projectStatusFilter, projectHealthFilter, projectClientFilter, projectOwnerFilter, projectServiceFilter, projectDeadlineFilter, projectSort, reportPeriodValue, reportPeriodEnabled]);
+
 
   const clearProjectFilters = () => {
     setProjectSearch('');
@@ -833,13 +840,14 @@ export const AdminProjects: React.FC = () => {
     setProjectHealthFilter('');
     setProjectClientFilter('');
     setProjectOwnerFilter('');
+    setProjectServiceFilter('');
     setProjectDeadlineFilter('all');
     setProjectSort('updated');
   };
 
   const selectedSprintProject = useMemo(() => {
+    if (selectedProjectSlug) return projects.find(project => project.slug === selectedProjectSlug || project.id === selectedProjectSlug) || null;
     return (
-      projects.find(project => project.slug === selectedProjectSlug || project.id === selectedProjectSlug) ||
       activeProjects[0] ||
       projects[0] ||
       null
@@ -980,6 +988,10 @@ export const AdminProjects: React.FC = () => {
       (left.project.targetEndDate || '9999-12-31').localeCompare(right.project.targetEndDate || '9999-12-31')
     ),
   [activeProjects]);
+
+  const overviewMilestoneQueue = useMemo(() => activeProjects.flatMap(project => project.milestones
+    .filter(milestone => !milestone.completed && validDeliveryDate(milestone.dueDate))
+    .map(milestone => ({ project, milestone }))).sort((a,b)=>a.milestone.dueDate.localeCompare(b.milestone.dueDate)), [activeProjects]);
 
   const overviewReviewTasks = useMemo(() => activeProjects.flatMap(project =>
     project.tasks.filter(task => task.status === 'review').map(task => ({ project, task }))
@@ -1680,7 +1692,7 @@ export const AdminProjects: React.FC = () => {
     const next = new URLSearchParams(searchParams);
     next.set('projects', 'sprint');
     next.delete('planningView');
-    if (project) next.set('project', project.slug);
+    if (project) {next.set('project', project.slug);next.set('projectContext',project.id);}
     setSearchParams(next);
     setSelectedProject(null);
   };
@@ -2156,6 +2168,9 @@ export const AdminProjects: React.FC = () => {
 
       {view === 'overview' && (
         <div className="space-y-4" data-ams-feature-slug="projects-overview-workspace" data-ams-slug="projects-overview-workspace">
+          {serverMode && !loading && projects.length === 0 ? <AdminPanel className="ams-operational-panel ams-overview-panel" title="Project delivery" headerDivider={false}>
+            <DashboardEmptyState inset eyebrow="Project portfolio" title="No projects recorded yet" description="Create the first project to define its client, service, owner and delivery schedule. Delivery exceptions, milestones and review queues will appear when recorded." icon={<FolderKanban size={17}/>} action={<>{canManageProjects && <DashboardControl variant="primary" size="compact" className="ams-dashboard-card-action" icon={<Plus size={14}/>} onClick={()=>openNewProject()}>New project</DashboardControl>}<DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" onClick={()=>openView('all')}>Project Registry</DashboardControl></>} />
+          </AdminPanel> : <>
           <section className="ams-projects-overview-grid grid min-w-0 gap-4 min-[1100px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]" data-ams-feature-slug="projects-overview-primary" aria-label="Project delivery and attention">
             <AdminPanel headerDivider={false} className="ams-projects-overview-panel ams-operational-panel ams-overview-panel" title="Delivery exceptions" bodyClassName="ams-projects-overview-body"
               actions={<span className="ams-projects-overview-count">{serverMode ? overviewAttentionProjects.length : '—'} to review</span>}>
@@ -2211,25 +2226,25 @@ export const AdminProjects: React.FC = () => {
               )}
             </AdminPanel>
 
-            <AdminPanel headerDivider={false} className="ams-projects-overview-panel ams-operational-panel ams-overview-panel" title="Overdue milestones" bodyClassName="ams-projects-overview-body"
+            <AdminPanel headerDivider={false} className="ams-projects-overview-panel ams-operational-panel ams-overview-panel" title="Next milestones" bodyClassName="ams-projects-overview-body"
               actions={<DashboardControl variant="action" size="compact" icon={<CalendarDays size={14} />} className="ams-dashboard-card-action" to={planningWorksheetHref('milestones')}>Open milestones</DashboardControl>}>
               {loading && !serverMode ? (
                 <div className="ams-projects-overview-state" role="status" aria-label="Loading milestones">{[1, 2, 3].map(item => <div key={item} className="h-14 animate-pulse rounded-control bg-bg" />)}</div>
               ) : !serverMode ? (
                 <div className="ams-projects-overview-state"><DashboardEmptyState eyebrow="Delivery milestones" title="Milestones unavailable" description="Refresh to load milestone dates and completion states." icon={<CalendarDays size={17} />} /></div>
-              ) : metrics.milestonesAtRisk === 0 ? (
-                <div className="ams-projects-overview-state"><DashboardEmptyState eyebrow="Delivery milestones" title="No overdue milestones" description="Uncompleted milestones past their due date will appear here, with a link to their project." icon={<CalendarDays size={17} />} /></div>
+              ) : overviewMilestoneQueue.length === 0 ? (
+                <div className="ams-projects-overview-state"><DashboardEmptyState eyebrow="Delivery milestones" title="No dated open milestones" description="No uncompleted milestones with valid dates are recorded in the current portfolio." icon={<CalendarDays size={17} />} /></div>
               ) : (
                 <>
-                  <div className="ams-projects-overview-list" role="region" aria-label="Overdue project milestones" tabIndex={0}>
-                    {activeProjects.flatMap(project => project.milestones.filter(milestone => !milestone.completed && isOverdue(milestone.dueDate)).map(milestone => ({ project, milestone }))).sort((a, b) => a.milestone.dueDate.localeCompare(b.milestone.dueDate)).map(({ project, milestone }) => (
+                  <div className="ams-projects-overview-list" role="region" aria-label="Next and overdue project milestones" tabIndex={0}>
+                    {overviewMilestoneQueue.slice(0,5).map(({ project, milestone }) => (
                       <button type="button" key={project.id + ':' + milestone.id} onClick={() => openProjectDetail(project)} className="ams-projects-overview-record">
                         <span className="ams-projects-overview-record-main"><span className="ams-projects-overview-record-title">{milestone.title}</span><span className="ams-projects-overview-record-meta">{project.name} &middot; {project.clientCompany || project.clientName || 'Client not linked'}</span><span className="ams-projects-overview-record-meta">Project lead: {project.teamLead || 'Not assigned'}</span></span>
-                        <span className="ams-projects-overview-record-end"><span className="text-danger">{formatDate(milestone.dueDate)}</span><span className="ams-projects-overview-tag">Overdue</span><ArrowUpRight size={13} aria-hidden="true" /></span>
+                        <span className="ams-projects-overview-record-end"><span className={isOverdue(milestone.dueDate) ? 'text-danger' : 'text-fg'}>{formatDate(milestone.dueDate)}</span><span className="ams-projects-overview-tag">{isOverdue(milestone.dueDate) ? 'Overdue' : 'Upcoming'}</span><ArrowUpRight size={13} aria-hidden="true" /></span>
                       </button>
                     ))}
                   </div>
-                  <p className="ams-projects-overview-footnote">{metrics.milestonesAtRisk} overdue milestones. Open a project for its milestone details.</p>
+                  <p className="ams-projects-overview-footnote">{metrics.milestonesAtRisk} overdue · showing {Math.min(5,overviewMilestoneQueue.length)} of {overviewMilestoneQueue.length} dated open milestones.</p>
                 </>
               )}
             </AdminPanel>
@@ -2268,6 +2283,7 @@ export const AdminProjects: React.FC = () => {
             ))}
           </section>
           <details className="ams-projects-overview-help"><summary>About delivery signals</summary><p>Health flags use project status, progress and dates. Milestones are overdue only when uncompleted and past due. Separate blocker reasons, client approval history and verified capacity conflicts are not available in this overview.</p></details>
+          </>}
         </div>
       )}
 
@@ -2330,12 +2346,14 @@ export const AdminProjects: React.FC = () => {
                   className="w-full min-w-0"
                   aria-label="Filter projects by owner"
                 /></AdminFilterField>
+                <AdminFilterField label="Service category"><CustomSelect value={projectServiceFilter} onChange={setProjectServiceFilter} options={[{value:'',label:'All service categories'},...projectFilterOptions.services.map(value=>({value,label:value}))]} aria-label="Filter projects by service category" /></AdminFilterField>
                 <AdminFilterField label="Sort order"><CustomSelect
                   value={projectSort}
                   onChange={setProjectSort}
                   options={[
                     { value: 'updated', label: 'Recently updated' },
                     { value: 'deadline', label: 'Nearest deadline' },
+                    { value: 'health', label: 'Health / risk priority' },
                     { value: 'progress', label: 'Highest progress' },
                     { value: 'budget', label: 'Highest budget' },
                     { value: 'name', label: 'Name A–Z' },
@@ -2347,7 +2365,7 @@ export const AdminProjects: React.FC = () => {
             <div className="ams-registry-result-context" role="status"><span>{serverMode ? filteredProjects.length + ' of ' + projects.length + ' projects' : loading ? 'Loading project records' : 'Project records unavailable'}</span><span>{registryStatusView === 'planning' ? 'Prepare ownership, scope and milestone dates before delivery.' : registryStatusView === 'active' ? 'In progress and Review project stages.' : registryStatusView === 'on-hold' ? 'Paused delivery. Inspect the project before resuming work.' : registryStatusView === 'completed' ? 'Completed status does not confirm client acceptance or full task completion.' : 'Creative and technology delivery in one canonical register.'}</span></div>
             {loading || !serverMode || filteredProjects.length === 0 ? (
               <ProjectRegistryRecords rows={pagedProjectTableRows} available={serverMode} loading={loading} hasRecords={projects.length > 0}
-                hasFilters={activeProjectFilters > 0} onReset={clearProjectFilters} getRecordedCost={getRecordedExpense}
+                hasFilters={activeProjectFilters > 0} onReset={clearProjectFilters} onRetry={()=>void syncProjects()} onCreate={canManageProjects?()=>openNewProject():undefined} getRecordedCost={getRecordedExpense}
                 formatDate={formatDate} formatMoney={value => formatAmount(value, currency)} isOverdue={isOverdue}
                 onOpen={openProjectDetail} onDelivery={goToSprint} onEdit={canManageProjects ? openEditProject : undefined} />
             ) : projectLayout === 'board' ? (
@@ -2520,7 +2538,7 @@ export const AdminProjects: React.FC = () => {
               />
             ) : (
               <ProjectRegistryRecords rows={pagedProjectTableRows} available={serverMode} loading={loading} hasRecords={projects.length > 0}
-                hasFilters={activeProjectFilters > 0} onReset={clearProjectFilters} getRecordedCost={getRecordedExpense}
+                hasFilters={activeProjectFilters > 0} onReset={clearProjectFilters} onRetry={()=>void syncProjects()} onCreate={canManageProjects?()=>openNewProject():undefined} getRecordedCost={getRecordedExpense}
                 formatDate={formatDate} formatMoney={value => formatAmount(value, currency)} isOverdue={isOverdue}
                 onOpen={openProjectDetail} onDelivery={goToSprint} onEdit={canManageProjects ? openEditProject : undefined} />
             )}
@@ -2537,10 +2555,10 @@ export const AdminProjects: React.FC = () => {
                 {
                   id: 'active-value',
                   label: 'Open project budgets',
-                  value: serverMode ? formatAmount(metrics.value, currency) : '—',
+                  value: serverMode && activeProjects.length ? formatAmount(metrics.value, currency) : '—',
                   change: serverMode ? activeProjects.length + ' open' : loading ? 'Loading records' : 'Unavailable',
                   changeToneClassName: serverMode ? 'text-success' : 'text-muted',
-                  context: serverMode ? 'Recorded budgets on open projects' : loading ? 'Loading live project records' : 'Live project data unavailable',
+                  context: serverMode ? activeProjects.length ? 'Recorded budgets on open projects' : 'No open project baseline' : loading ? 'Loading live project records' : 'Live project data unavailable',
 
                   icon: <CircleDollarSign size={15} />,
                   toneClassName: 'text-success',
@@ -2548,10 +2566,10 @@ export const AdminProjects: React.FC = () => {
                 {
                   id: 'velocity',
                   label: 'Average project progress',
-                  value: serverMode ? metrics.averageProgress + '%' : '—',
+                  value: serverMode && activeProjects.length ? metrics.averageProgress + '%' : '—',
                   change: serverMode ? metrics.openTasks + ' open tasks' : loading ? 'Loading records' : 'Unavailable',
                   changeToneClassName: serverMode ? 'text-info' : 'text-muted',
-                  context: serverMode ? 'Based on active project progress' : loading ? 'Loading live project records' : 'Live project data unavailable',
+                  context: serverMode ? activeProjects.length ? 'Based on active project progress' : 'No open project baseline' : loading ? 'Loading live project records' : 'Live project data unavailable',
 
                   icon: <BarChart3 size={15} />,
                   toneClassName: 'text-info',
@@ -2559,12 +2577,12 @@ export const AdminProjects: React.FC = () => {
                 {
                   id: 'risk',
                   label: 'Overdue milestones',
-                  value: serverMode ? String(metrics.milestonesAtRisk || metrics.risks) : '—',
-                  change: serverMode ? metrics.risks ? 'Action required' : 'Healthy' : loading ? 'Loading records' : 'Unavailable',
-                  changeToneClassName: serverMode ? metrics.risks ? 'text-danger' : 'text-success' : 'text-muted',
+                  value: serverMode ? String(metrics.milestonesAtRisk) : '—',
+                  change: serverMode ? !activeProjects.length ? 'No open projects' : metrics.risks ? 'Review health' : 'No recorded risk flags' : loading ? 'Loading records' : 'Unavailable',
+                  changeToneClassName: serverMode && metrics.risks ? 'text-danger' : 'text-muted',
                   context: serverMode ? metrics.risks + ' projects need attention' : loading ? 'Loading live project records' : 'Live project data unavailable',
                   icon: <ShieldAlert size={15} />,
-                  toneClassName: serverMode ? metrics.risks ? 'text-danger' : 'text-success' : 'text-muted',
+                  toneClassName: serverMode && metrics.milestonesAtRisk ? 'text-danger' : 'text-muted',
                 },
                 {
                   id: 'allocation',
@@ -3185,7 +3203,7 @@ export const AdminProjects: React.FC = () => {
                 {
                   id: 'archived-value',
                   label: 'Completed project budgets',
-                  value: serverMode ? formatAmount(archiveStats.totalValue, currency) : '—',
+                  value: serverMode && archivedProjects.length ? formatAmount(archiveStats.totalValue, currency) : '—',
                   change: serverMode ? archiveStats.clients + ' clients' : loading ? 'Loading records' : 'Unavailable',
                   changeToneClassName: serverMode ? 'text-info' : 'text-muted',
                   context: serverMode ? 'Historical portfolio value' : loading ? 'Loading live project records' : 'Live project data unavailable',
@@ -3196,7 +3214,7 @@ export const AdminProjects: React.FC = () => {
                 {
                   id: 'archived-progress',
                   label: 'Average recorded progress',
-                  value: serverMode ? archiveStats.averageProgress + '%' : '—',
+                  value: serverMode && archivedProjects.length ? archiveStats.averageProgress + '%' : '—',
                   change: serverMode ? 'Delivery completion' : loading ? 'Loading records' : 'Unavailable',
                   changeToneClassName: serverMode ? 'text-success' : 'text-muted',
                   context: serverMode ? 'Across archived projects' : loading ? 'Loading live project records' : 'Live project data unavailable',

@@ -19,7 +19,15 @@ export function clientOnboardingHref(worksheet: ClientOnboardingWorksheet, clien
 
 export const ClientOnboardingChecklistBoundary: React.FC = () =>
   <AdminPanel title="Onboarding requirements" className="ams-operational-panel ams-overview-panel" slug="onboarding-requirements-boundary">
-    <DashboardEmptyState inset eyebrow="Requirements not configured" title="Profile review does not approve onboarding" description="The queue shows saved lead profiles. Assigned requirements, owners, due dates and approved completion evidence do not yet have a dedicated source. Review the account, then inspect its document and kickoff context." icon={<ClipboardCheck size={17} />} />
+    <div className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-4" aria-label="Onboarding evidence sequence">
+      {[
+        ['01','Lead account','Saved client identity and primary contact. Review the canonical profile in the register.'],
+        ['02','Qualification','Record the brief, scope and account notes. A separate qualification decision is not configured.'],
+        ['03','Agreement','Review saved Contracts & SOWs and linked documents. Document presence is not approval.'],
+        ['04','Kickoff','Review readiness evidence and recorded delivery context. A formal kickoff approval source is not connected.'],
+      ].map(([number,title,description])=><article key={number} className="min-w-0 rounded-card border border-line bg-bg p-3"><p className="text-[10px] text-muted">{number} · Evidence to review</p><h3 className="mt-1 text-xs font-semibold text-fg">{title}</h3><p className="mt-2 text-[11px] leading-4 text-muted">{description}</p></article>)}
+    </div>
+    <DashboardEmptyState inset eyebrow="Requirements not configured" title="Profile review does not approve onboarding" description="The queue shows saved lead profiles. Assigned requirements, owners, due dates and approved completion evidence do not yet have a dedicated source. The sequence above is review guidance, not a completion status." icon={<ClipboardCheck size={17} />} />
   </AdminPanel>;
 
 type Props = {
@@ -48,7 +56,7 @@ export const ClientOnboardingWorkspace: React.FC<Props> = p => {
   return <div className="grid min-w-0 gap-4" data-ams-slug={'client-onboarding-' + p.worksheet}>
     <AdminPanel title="Lead account context" description="Choose the canonical lead account for this review. The same selection stays with you between onboarding worksheets." className="ams-operational-panel ams-overview-panel" bodyClassName="p-4">
       <div className="max-w-xl space-y-2"><label htmlFor="onboarding-account" className="block text-xs font-medium text-fg">Lead account</label>
-        <CustomSelect id="onboarding-account" aria-label="Lead account" value={selectedId} onChange={select} disabled={p.loading || p.unavailable} options={[{ value: '', label: 'Choose a lead account' }, ...leads.map(client => ({ value: client.id, label: client.company || client.name || 'Unnamed lead account' }))]} />
+        <CustomSelect id="onboarding-account" aria-label="Lead account" value={selectedId} onChange={select} disabled={p.loading || p.unavailable || leads.length === 0} options={[{ value: '', label: leads.length ? 'Choose a lead account' : 'No lead accounts available' }, ...leads.map(client => ({ value: client.id, label: client.company || client.name || 'Unnamed lead account' }))]} />
       </div>
       {account && !p.loading && !p.unavailable && <div className="mt-4 flex min-w-0 flex-wrap items-start justify-between gap-3 border-t border-line pt-4">
         <div className="min-w-0 space-y-1"><p className="break-words text-sm font-semibold text-fg">{account.company || account.name}</p><p className="break-words text-xs text-muted">{account.name || 'Primary contact not recorded'}{account.contactPersonRole ? ' · ' + account.contactPersonRole : ''}</p><p className="break-all text-xs text-muted">{account.email || 'Email not recorded'}</p><AdminStatusBadge tone="info">Lead</AdminStatusBadge></div>

@@ -9,10 +9,10 @@ import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const bundle=buildSync({stdin:{contents:`export * from './src/components/admin/clients/ClientWorkspace';export * from './src/components/admin/clients/ClientDirectoryRegister';export * from './src/pages/admin/AdminClientSlaMonitoring';export * from './src/components/admin/clients/ClientOnboardingWorkspace';export * from './src/components/admin/DashboardEmptyState';`,resolveDir:root,loader:'tsx'},bundle:true,write:false,platform:'node',format:'cjs',packages:'external',alias:{'lucide-react':path.join(root,'src/lib/untitled-ui-icon-bridge.tsx')},loader:{'.css':'empty'}});
+const bundle=buildSync({stdin:{contents:`export * from './src/components/admin/clients/ClientWorkspace';export * from './src/components/admin/clients/ClientDirectoryRegister';export * from './src/pages/admin/AdminClientSlaMonitoring';export * from './src/components/admin/clients/ClientOnboardingWorkspace';export * from './src/components/admin/DashboardEmptyState';export { Client360Surface } from './src/pages/admin/AdminClients';`,resolveDir:root,loader:'tsx'},bundle:true,write:false,platform:'node',format:'cjs',packages:'external',alias:{'lucide-react':path.join(root,'src/lib/untitled-ui-icon-bridge.tsx')},loader:{'.css':'empty'}});
 const compiled={exports:{} as any};const require=createRequire(import.meta.url);
 new Function('require','module','exports',bundle.outputFiles[0].text)(require,compiled,compiled.exports);
-const {ClientDirectoryRegister,ClientSourceWorkspace,ClientAgreementTabs,CLIENT_AGREEMENT_TABS,CLIENT_ONBOARDING_TABS,CLIENT_SERVICE_TABS,AdminClientSlaMonitoring,ClientOnboardingWorkspace,ClientOnboardingChecklistBoundary,clientOnboardingHref,DashboardEmptyState}=compiled.exports;
+const {ClientDirectoryRegister,ClientSourceWorkspace,ClientAgreementTabs,CLIENT_AGREEMENT_TABS,CLIENT_ONBOARDING_TABS,CLIENT_SERVICE_TABS,AdminClientSlaMonitoring,ClientOnboardingWorkspace,ClientOnboardingChecklistBoundary,clientOnboardingHref,DashboardEmptyState,Client360Surface}=compiled.exports;
 const {MemoryRouter}=require('react-router-dom');
 const render=(component:any,props:Record<string,unknown>,url='/admin/clients/all-clients')=>renderToStaticMarkup(React.createElement(MemoryRouter,{initialEntries:[url]},React.createElement(component,props)));
 const noop=()=>{};
@@ -185,4 +185,19 @@ test('Panel empty states opt into one Overview inset while the approved default 
     assert.equal((html.match(/data-ams-empty-inset/g)||[]).length,1,'The owning panel supplies one shared inset per visible state.');
     assert.match(html,/ams-dashboard-empty--compact/);
   }
+});
+
+test('Client 360 can expand into a single workspace using existing detail content',()=>{
+ const html=render(Client360Surface,{open:true,expanded:true,title:'QA client',description:'Recorded account',onClose:noop,footer:React.createElement('button',null,'Back to directory'),children:React.createElement('p',null,'Recorded account evidence')});
+ assert.match(html,/client-360-full-workspace/);
+ assert.match(html,/QA client/);
+ assert.match(html,/Recorded account evidence/);
+ assert.match(html,/Back to directory/);
+ assert.doesNotMatch(html,/role="dialog"/);
+});
+test('Onboarding guidance does not present completion status without evidence',()=>{
+ const html=render(ClientOnboardingChecklistBoundary,{});
+ for(const label of ['Lead account','Qualification','Agreement','Kickoff']) assert.match(html,new RegExp(label));
+ assert.match(html,/review guidance, not a completion status/);
+ assert.doesNotMatch(html,/100%|aria-valuenow/);
 });

@@ -1,3 +1,5 @@
+> **28 December 2026 Batch 3 clarification:** Project work-area URLs carry canonical selection through the shared navigation and restore the Registry lifecycle/layout; private account-scoped tab UI preferences retain Registry filters. Invalid explicit selections never default to another record. True-empty Project Overview and Tasks show one compact state, while filtered-empty Board retains lightweight drop lanes. Registry uses stored service category and health/deadline sort; empty budgets/average progress are not presented as performance measurements. Next milestones are recorded open milestones with valid dates; source unavailable is distinct from unconnected workflow capability. No scope, approval, revision, testing/release or publishing records are fabricated.
+
 # Remaining Projects workspaces — UI/UX restructuring
 
 **Updated:** 2 November 2026. **Baseline:** `0f1b261af70c6a329fe16926753d57b8e16e2677`. **Scope:** frontend presentation/routing only, using approved Dashboard Overview and the [Shared UI System](AMS-SHARED-UI-SYSTEM.md). Existing backend, project/task mutations, Finance calculations and access policy remain unchanged.

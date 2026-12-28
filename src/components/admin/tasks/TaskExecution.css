@@ -63,3 +63,8 @@
  .ams-shell .ams-task-compact-list { padding-inline:12px; }
 }
 @media(prefers-reduced-motion:reduce) { .ams-shell .ams-task-project-queue > summary > svg { transition:none; } }
+
+/* Four columns fit standard desktop workspaces. Smaller workspaces scroll within the labelled board. */
+.ams-shell .ams-task-board-lanes { display:grid; grid-template-columns:repeat(4,minmax(220px,1fr)); min-width:928px; gap:12px; padding:16px; align-items:start; }
+.ams-shell .ams-task-board-lane { min-width:0; width:auto; }
+.ams-shell .ams-task-board-lane-empty { padding:12px 8px; color:var(--muted); font-size:11px; line-height:16px; text-align:center; }

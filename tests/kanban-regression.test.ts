@@ -55,9 +55,10 @@ test('horizontal board scrolling does not steal pointer interactions from Kanban
 test('Tasks workspace keeps Kanban drop lanes available when filters return no matches', async () => {
   const source = await read('src/components/admin/TasksWorkspace.tsx');
 
-  assert.ok(source.includes("filteredRecords.length === 0 && layout !== 'board'"));
+  assert.ok(source.includes("filteredRecords.length === 0 && !showFilteredBoard"));
+  assert.ok(source.includes("layout === 'board' && filteredRecords.length === 0 && scopedRecords.length > 0"));
   assert.ok(source.includes("data-ams-slug={'tasks-column-' + column.status}"));
-  assert.ok(source.includes("{!columnTasks.length && ("));
+  assert.ok(source.includes("{!columnTasks.length && (!showFilteredBoard || isDropTarget) && ("));
 });
 
 test('Kanban drag handles use native button semantics and visible design-system keyboard focus', async () => {

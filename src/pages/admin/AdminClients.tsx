@@ -246,6 +246,17 @@ const formatDate = (value: string, language: string) => {
   }).format(date);
 };
 
+type Client360SurfaceProps = { open:boolean; expanded:boolean; title:string; description?:string; onClose:()=>void; footer:React.ReactNode; children:React.ReactNode };
+/** One Client 360 presentation, either expanded in the workspace or in the existing review drawer. */
+export const Client360Surface: React.FC<Client360SurfaceProps> = ({open,expanded,title,description,onClose,footer,children}) => {
+  if (!open) return null;
+  if (expanded) return <section data-ams-slug="client-360-full-workspace" aria-label="Client 360 full workspace" className="grid min-w-0 gap-4">
+    <AdminModuleHeader eyebrow="Client 360" title={title} description={description} actions={footer} />
+    {children}
+  </section>;
+  return <Drawer slug="client-directory-detail-drawer" open={open} onClose={onClose} size="3xl" title={title} description={description} footer={footer}>{children}</Drawer>;
+};
+
 export const AdminClients: React.FC = () => {
   const { matchesDate } = useReportingPeriod();
   const canManageClients = hasAdminPermission('canManageClients');
@@ -276,6 +287,8 @@ export const AdminClients: React.FC = () => {
   const [statusTone, setStatusTone] = useState<'success' | 'danger'>('success');
 
   const [selectedClient, setSelectedClient] = useState<AgencyClient | null>(null);
+  const [expandedClient360, setExpandedClient360] = useState(false);
+  const closeClient360 = () => {setSelectedClient(null);setExpandedClient360(false);};
   const [clientContracts, setClientContracts] = useState<ClientContractSummary[]>([]);
   const [contractsLoading, setContractsLoading] = useState(false);
   const [contractsError, setContractsError] = useState<string | null>(null);
@@ -378,6 +391,7 @@ export const AdminClients: React.FC = () => {
     const linkedClient = clients.find((client) => String(client.id) === requestedClientId);
     if (!linkedClient) return;
     setSelectedClient(linkedClient);
+    setExpandedClient360(true);
     const next = new URLSearchParams(searchParams);
     next.delete('client');
     setSearchParams(next, { replace: true });
@@ -924,6 +938,7 @@ export const AdminClients: React.FC = () => {
 
   return (
     <AdminPageShell featureSlug="clients-module" className="ams-clients-module">
+      {!(selectedClient && expandedClient360) && <>
       <div data-ams-feature-slug="clients-header" data-ams-slug="clients-header">
         <span className="sr-only" data-ams-feature-slug="clients-key-accounts-tab" data-ams-slug="clients-key-accounts-tab">Clients & Key Accounts</span>
         <AdminModuleHeader slug="clients-header"
@@ -950,7 +965,7 @@ export const AdminClients: React.FC = () => {
         activeKey={statusScope === 'lead' ? onboardingWorksheet : contactsView ? 'contacts' : 'companies'}
         items={statusScope === 'lead' ? CLIENT_ONBOARDING_TABS.map(item => ({...item, to: clientOnboardingHref(item.key as ClientOnboardingWorksheet, searchParams.get('onboardingClient') || '')})) : [
           {key:'companies', label:'Companies', to:'/admin/clients/all-clients'},
-          {key:'contacts', label:'Contacts', to:'/admin/clients/all-clients?worksheet=contacts'},
+          {key:'contacts', label:'Primary contacts', to:'/admin/clients/all-clients?worksheet=contacts'},
         ]}
       />
       {statusScope === 'lead' && onboardingWorksheet !== 'onboarding-checklist' ? (
@@ -988,25 +1003,27 @@ export const AdminClients: React.FC = () => {
       {statusScope !== 'lead' && <DashboardFilterGroup ariaLabel="Client scopes" value={statusScope} onChange={value => changeStatusScope(value as StatusScope)} options={[{value:'all',label:'All accounts'},{value:'active',label:'Active'},{value:'at-risk',label:'Spend cap exceptions'}]} />}
       <ClientDirectoryRegister records={paginatedClients} loading={isLoading} unavailable={Boolean(errorMessage)} hasAccounts={statusScope === 'lead' ? clients.some(client => client.status === 'lead') : clients.length > 0}
         contacts={contactsView} onboarding={statusScope === 'lead'} canManage={canManageClients} sortKey={sortKey} direction={sortDirection}
-        onCreate={canManageClients ? openCreate : undefined} onSort={toggleSort} onInspect={setSelectedClient} onEdit={openEdit} onReset={resetFilters} onRetry={() => void loadData()}
+        onCreate={canManageClients ? openCreate : undefined} onSort={toggleSort} onInspect={client=>{setSelectedClient(client);setExpandedClient360(statusScope!=='lead');}} onEdit={openEdit} onReset={resetFilters} onRetry={() => void loadData()}
         profileContext={client => {const fields = getClientProfileReadiness(client); return 'Profile fields: ' + fields.filter(field => field.complete).length + '/' + fields.length + ' recorded';}}
         formatDate={value => formatDate(value, language)} serviceContext={client => getClientServiceContext(client, language)} spendContext={spendCapContext}
         pagination={<AdminTablePagination total={filteredClients.length} page={page} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} itemLabel="accounts" slug="client-directory-pagination" />} />
       {statusScope === 'lead' && <ClientOnboardingChecklistBoundary />}
       </>}
+      </>}
 
-      <Drawer slug="client-directory-detail-drawer"
+      <Client360Surface
         open={!!selectedClient}
-        onClose={() => setSelectedClient(null)}
-        size="3xl"
+        expanded={expandedClient360}
+        onClose={closeClient360}
         title={selectedClient?.company || 'Client details'}
         description={selectedClient ? `${selectedClient.name || 'Primary contact not recorded'} · Client 360` : undefined}
-        footer={<div className="flex flex-wrap justify-end gap-2">{canManageClientInteractions && <Button type="button" variant="secondary" onClick={openInteractionDrawer} icon={<Plus size={13} aria-hidden="true" />}>Log interaction</Button>}{canManageClients && <Button type="button" variant="secondary" onClick={() => { if (!selectedClient) return; const client = selectedClient; setSelectedClient(null); openEdit(client); }}>{selectedClient?.status === 'lead' ? 'Continue onboarding' : 'Edit client'}</Button>}<Button type="button" variant="secondary" onClick={() => setSelectedClient(null)}>Close</Button></div>}
+        footer={<div className="flex flex-wrap justify-end gap-2">{canManageClientInteractions && <Button type="button" variant="secondary" onClick={openInteractionDrawer} icon={<Plus size={13} aria-hidden="true" />}>Log interaction</Button>}{canManageClients && <Button type="button" variant="secondary" onClick={() => { if (!selectedClient) return; const client = selectedClient; setSelectedClient(null); openEdit(client); }}>{selectedClient?.status === 'lead' ? 'Edit lead profile' : 'Edit client'}</Button>}{!expandedClient360 && <DashboardControl variant="action" onClick={()=>setExpandedClient360(true)}>Open full Client 360</DashboardControl>}<Button type="button" variant="secondary" onClick={closeClient360}>{expandedClient360?(statusScope==='lead'?'Back to onboarding':'Back to directory'):'Close'}</Button></div>}
       >
         {selectedClient && (
           <div className="space-y-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
+                <p className="mb-2 text-[10px] font-medium text-muted">Recorded primary contact</p>
                 <ProfileIdentity profile={{ name: selectedClient.name || selectedClient.company || 'Client contact', role: selectedClient.contactPersonRole || undefined, contextLabel: selectedClient.company, companyEmail: selectedClient.email, phone: selectedClient.phone }} />
               </div>
               <span className={`inline-flex w-fit shrink-0 items-center gap-1.5 rounded-badge px-2 py-1 text-xs font-semibold ${statusClasses[statusMeta[selectedClient.status].tone]}`}>
@@ -1328,7 +1345,7 @@ export const AdminClients: React.FC = () => {
             </>}
           </div>
         )}
-      </Drawer>
+      </Client360Surface>
 
       <Drawer slug="client-editor-drawer"
         open={isClientModalOpen}

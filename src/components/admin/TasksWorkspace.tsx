@@ -20,6 +20,7 @@ import { DashboardControl } from './DashboardControls';
 import { DashboardEmptyState } from './DashboardEmptyState';
 import { TaskExecutionCard, TaskExecutionList, TaskProjectQueues, TaskBlockedWork, type TaskExecutionRecord } from './tasks/TaskExecutionViews';
 import { resolveTaskExecutionLayout, buildTaskExecutionLayoutHref, type TaskExecutionLayout } from '../../lib/taskExecutionNavigation';
+import { carryProjectWorkspaceContext } from '../../lib/projectsWorkspaceNavigation';
 import { getAmsWorkspaceNavigationModule } from '../../lib/amsModuleSubnavigation';
 import './tasks/TaskExecution.css';
 import { AdminFilterToolbar, AdminFilterField } from './AdminFilterToolbar';
@@ -37,7 +38,7 @@ type TaskStatus = 'todo' | 'in_progress' | 'review' | 'done';
 type TaskPriority = 'low' | 'medium' | 'high' | 'urgent';
 type TaskSortKey = 'title' | 'projectName' | 'assignee' | 'priority' | 'status' | 'dueDate' | 'createdAt';
 
-type TaskProject = { id: string; name: string; clientName: string };
+type TaskProject = { id: string; slug?: string; name: string; clientName: string };
 
 type TaskRecord = TaskExecutionRecord;
 
@@ -173,7 +174,7 @@ export const TasksWorkspace: React.FC = () => {
     if (!task.projectId) return undefined;
     const target = '/admin/projects?projects=sprint&project=' + encodeURIComponent(task.projectId);
     const url = new URL(target, 'https://ams.kapitech.local');
-    return canAccessAmsRoute(currentRole, url.pathname, url.search) ? target : undefined;
+    return canAccessAmsRoute(currentRole, url.pathname, url.search) ? carryProjectWorkspaceContext('/admin/tasks',searchParams.toString(),target) : undefined;
   };
 
   const getTaskScopeHref = (nextScope: string) => {
@@ -197,12 +198,15 @@ export const TasksWorkspace: React.FC = () => {
 
   const [records, setRecords] = useState<TaskRecord[]>([]);
   const [projects, setProjects] = useState<TaskProject[]>([]);
+  const [projectSourceAvailable, setProjectSourceAvailable] = useState(false);
   const [assignees, setAssignees] = useState<Array<{ id: string; name: string; username: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [taskSourceEverLoaded, setTaskSourceEverLoaded] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [query, setQuery] = useState('');
-  const [projectFilter, setProjectFilter] = useState('all');
+  const [projectFilter, setProjectFilter] = useState(searchParams.get('projectContext') || 'all');
+  useEffect(() => {setProjectFilter(searchParams.get('projectContext') || 'all');},[searchParams.get('projectContext')]);
+  const chooseTaskProject = (value:string) => { setProjectFilter(value); const next=new URLSearchParams(searchParams); if(value==='all')next.delete('projectContext');else next.set('projectContext',value);setSearchParams(next,{replace:true}); };
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [assigneeFilter, setAssigneeFilter] = useState('all');
@@ -265,11 +269,13 @@ export const TasksWorkspace: React.FC = () => {
       if (projectRes.success && Array.isArray(projectRes.data?.projects)) {
         normalizedProjects = projectRes.data.projects.map((project: any) => ({
           id: String(project?.id || ''),
+          slug: String(project?.slug || ''),
           name: String(project?.name || project?.title || 'Untitled project'),
           clientName: String(project?.clientCompany || project?.clientName || ''),
         })).filter((project: TaskProject) => project.id);
         setProjects(normalizedProjects);
-      }
+        setProjectSourceAvailable(true);
+      } else setProjectSourceAvailable(false);
 
       const projectById = new Map<string, TaskProject>(
         normalizedProjects.map((project): [string, TaskProject] => [project.id, project])
@@ -350,6 +356,7 @@ export const TasksWorkspace: React.FC = () => {
       return false;
     } catch (error) {
       if (isActive()) {
+        setProjectSourceAvailable(false);
         setNotice(error instanceof Error ? error.message : 'Task service is unavailable. Live task data could not be loaded.');
       }
       return false;
@@ -364,6 +371,8 @@ export const TasksWorkspace: React.FC = () => {
     return () => { mounted = false; };
   }, []);
 
+  const resolvedProjectFilter = projects.find(project => project.id === projectFilter || project.slug === projectFilter)?.id || projectFilter;
+  const projectContextAvailable = projectFilter === 'all' || projects.some(project => project.id === resolvedProjectFilter);
   const projectOptions = useMemo(() => {
     const options = new Map<string, string>(projects.map((project) => [project.id, project.name]));
     return Array.from(options.entries()).sort((a, b) => a[1].localeCompare(b[1]));
@@ -585,7 +594,7 @@ export const TasksWorkspace: React.FC = () => {
       ].join(' ').toLowerCase();
 
       return (!normalizedQuery || searchable.includes(normalizedQuery)) &&
-        (projectFilter === 'all' || task.projectId === projectFilter) &&
+        (resolvedProjectFilter === 'all' || task.projectId === resolvedProjectFilter) &&
         (priorityFilter === 'all' || task.priority === priorityFilter) &&
         (statusFilter === 'all' || task.status === statusFilter) &&
         (assigneeFilter === 'all' ||
@@ -605,7 +614,7 @@ export const TasksWorkspace: React.FC = () => {
       if (sortKey === 'createdAt') comparison = (a.createdAt || '').localeCompare(b.createdAt || '');
       return sortDirection === 'asc' ? comparison : -comparison;
     });
-  }, [scopedRecords, query, projectFilter, priorityFilter, statusFilter, assigneeFilter, sortKey, sortDirection]);
+  }, [scopedRecords, query, resolvedProjectFilter, priorityFilter, statusFilter, assigneeFilter, sortKey, sortDirection]);
 
   useEffect(() => {
     setPage(1);
@@ -693,6 +702,7 @@ export const TasksWorkspace: React.FC = () => {
     setPage(1);
 
     const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('projectContext');
     if (searchParams.has('taskscope')) {
       const candidate = new URLSearchParams(nextParams);
       candidate.delete('taskscope');
@@ -704,7 +714,7 @@ export const TasksWorkspace: React.FC = () => {
 
   const clearFilters = () => {
     setQuery('');
-    setProjectFilter('all');
+    chooseTaskProject('all');
     setPriorityFilter('all');
     setStatusFilter('all');
     setAssigneeFilter('all');
@@ -787,11 +797,11 @@ export const TasksWorkspace: React.FC = () => {
   };
 
   const openNewTask = () => {
-    if (!canManageTasks) return;
+    if (!canManageTasks || !projectSourceAvailable || !projectContextAvailable || !projects.length) return;
     setTaskForm({
       title: '',
       description: '',
-      projectId: projectOptions[0]?.[0] || '',
+      projectId: projectOptions.some(([id])=>id===resolvedProjectFilter) ? resolvedProjectFilter : projectOptions[0]?.[0] || '',
       assignee: '',
       priority: 'medium',
       dueDate: formatLocalDateInputValue(),
@@ -813,8 +823,8 @@ export const TasksWorkspace: React.FC = () => {
     const next = new URLSearchParams(searchParams);
     next.delete('create');
     setSearchParams(next, { replace: true });
-    if (canManageTasks) openNewTask();
-  }, [searchParams, setSearchParams, canManageTasks, loading, projectOptions]);
+    if (canManageTasks && projectSourceAvailable && projectContextAvailable && projects.length) openNewTask();
+  }, [searchParams, setSearchParams, canManageTasks, loading, projectOptions, projectSourceAvailable, projectContextAvailable, projects.length]);
 
   const openEditTask = (task: TaskRecord) => {
     if (!canManageTasks) return;
@@ -1101,6 +1111,7 @@ export const TasksWorkspace: React.FC = () => {
   };
 
   const scopeLabel = scopeLabels[taskScope] || 'All Tasks';
+  const showFilteredBoard = layout === 'board' && filteredRecords.length === 0 && scopedRecords.length > 0 && projectContextAvailable;
 
   return (
     <AdminPageShell featureSlug="tasks-module" className="tasks-module ams-tasks-workspace ams-operational-workspace">
@@ -1111,7 +1122,7 @@ export const TasksWorkspace: React.FC = () => {
           title={getAmsWorkspaceNavigationModule('/admin/tasks', searchParams.toString(), currentRole) === 'projects' ? 'Tasks & Execution' : 'My Tasks'}
           eyebrow={<><span>{getAmsWorkspaceNavigationModule('/admin/tasks', searchParams.toString(), currentRole) === 'projects' ? 'Projects / Tasks & Execution' : 'My Work / Tasks'}</span><AdminStatusBadge tone={loading ? 'info' : taskSourceEverLoaded ? 'success' : 'warning'}>{loading ? 'Loading task records' : taskSourceEverLoaded ? 'Task records loaded' : 'Task data unavailable'}</AdminStatusBadge></>}
           description="Manage daily delivery work, due tasks, reviews, blockers, and completed work from one task workspace."
-          actions={<>{canManageTasks && <DashboardControl variant="primary" size="standard" icon={<Plus size={14} />} onClick={openNewTask} disabled={loading || !taskSourceEverLoaded || projects.length === 0 || bulkUpdating || updatingTaskId !== null} title={projects.length ? 'Create a task in an existing project' : 'Load a project before creating a task'}>New task</DashboardControl>}<DashboardControl variant="action" size="standard" icon={<RefreshCw size={14} />} onClick={() => void loadTasks(true)} disabled={loading} ariaLabel="Refresh task records">Refresh</DashboardControl></>}
+          actions={<>{canManageTasks && <DashboardControl variant="primary" size="standard" icon={<Plus size={14} />} onClick={openNewTask} disabled={loading || !taskSourceEverLoaded || !projectSourceAvailable || !projectContextAvailable || projects.length === 0 || bulkUpdating || updatingTaskId !== null} title={!projectSourceAvailable ? 'Project records are unavailable' : !projectContextAvailable ? 'Select an accessible project first' : projects.length ? 'Create a task in an existing project' : 'Create or receive access to a project before creating a task'}>New task</DashboardControl>}<DashboardControl variant="action" size="standard" icon={<RefreshCw size={14} />} onClick={() => void loadTasks(true)} disabled={loading} ariaLabel="Refresh task records">Refresh</DashboardControl></>}
         />
       </div>
 
@@ -1136,7 +1147,7 @@ export const TasksWorkspace: React.FC = () => {
           searchValue={query} onSearchChange={setQuery} searchLabel="Search tasks, projects, clients, assignees" searchPlaceholder="Search tasks, projects, clients, assignees..."
           activeFilterCount={[projectFilter, priorityFilter, statusFilter, assigneeFilter].filter(value => value !== 'all').length} onReset={clearFilters} resetDisabled={!activeFilterCount}>
             <AdminFilterField label="Task queue"><span data-ams-slug="tasks-queue-tabs"><CustomSelect className="w-full" value={taskScope} onChange={value => { const target = new URL(getTaskScopeHref(value), 'https://ams.kapitech.local'); setSearchParams(new URLSearchParams(target.search)); }} options={visibleTaskTabs.map((tab) => ({value:tab.key,label:tab.label}))} aria-label="Task queue" /></span></AdminFilterField>
-            <AdminFilterField label="Project"><CustomSelect value={projectFilter} onChange={setProjectFilter} options={[{ value:'all',label:'All projects' }, ...projectOptions.map(([value,label]) => ({value,label}))]} aria-label="Filter tasks by project" /></AdminFilterField>
+            <AdminFilterField label="Project"><CustomSelect value={resolvedProjectFilter} onChange={chooseTaskProject} options={[{ value:'all',label:'All projects' }, ...projectOptions.map(([value,label]) => ({value,label}))]} aria-label="Filter tasks by project" /></AdminFilterField>
             <AdminFilterField label="Priority"><CustomSelect value={priorityFilter} onChange={setPriorityFilter} options={[{value:'all',label:'All priorities'}, ...Object.entries(taskPriorityLabel).map(([value,label]) => ({value,label}))]} aria-label="Filter tasks by priority" /></AdminFilterField>
             <AdminFilterField label="Stage"><CustomSelect value={statusFilter} onChange={setStatusFilter} options={[{value:'all',label:'All stages'}, ...Object.entries(taskStatusLabel).map(([value,label]) => ({value,label}))]} aria-label="Filter tasks by stage" /></AdminFilterField>
             <AdminFilterField label="Assignee"><CustomSelect value={assigneeFilter} onChange={setAssigneeFilter} options={[{value:'all',label:'All assignees'},{value: '__unassigned__',label:'Unassigned'}, ...assignees.map(item=>({value:item.id,label:item.name}))]} aria-label="Filter tasks by assignee" /></AdminFilterField>
@@ -1151,24 +1162,21 @@ export const TasksWorkspace: React.FC = () => {
           </div>
         )}
 
-        {!loading && taskSourceEverLoaded && layout === 'board' && filteredRecords.length === 0 && (
-          <div className="ams-task-empty" data-ams-slug="tasks-board-empty-state"><DashboardEmptyState eyebrow={scopeLabel} title={activeFilterCount ? 'No tasks match these filters' : 'No tasks in this queue'} description="Change the queue or filters to find the delivery work you need." action={activeFilterCount ? <DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" onClick={clearFilters}>Reset filters</DashboardControl> : undefined} /></div>
-        )}
-
+        {!loading && taskSourceEverLoaded && showFilteredBoard && <div className="ams-task-empty" data-ams-slug="tasks-board-empty-state"><DashboardEmptyState eyebrow={scopeLabel} title="No tasks match these filters" description="Clear the filters to find delivery work. Board lanes remain available without repeating the empty state." action={<DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" onClick={clearFilters}>Reset filters</DashboardControl>} /></div>}
         {loading ? (
           <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4" data-ams-slug="tasks-loading">
             {[1, 2, 3, 4].map(item => <div key={item} className="h-24 animate-pulse rounded-control border border-line bg-bg" data-ams-slug={'tasks-loading-' + item} />)}
           </div>
         ) : !taskSourceEverLoaded ? (
           <div className="ams-task-empty" data-ams-slug="tasks-source-unavailable"><DashboardEmptyState eyebrow="Task source" title="Tasks unavailable" description="Task records could not be loaded. Counts remain unavailable until the task source returns successfully." action={<span data-ams-slug="tasks-source-retry"><DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" onClick={() => void loadTasks(true)} ariaLabel="Retry tasks">Retry tasks</DashboardControl></span>} /></div>
-        ) : filteredRecords.length === 0 && layout !== 'board' ? (
-          <div className="ams-task-empty" data-ams-slug="tasks-empty-state"><DashboardEmptyState eyebrow={scopeLabel} title={activeFilterCount ? 'No tasks match these filters' : 'No tasks in this queue'} description="Change the queue or filters to find the delivery work you need." action={activeFilterCount ? <DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" onClick={clearFilters}>Reset filters</DashboardControl> : undefined} /></div>
+        ) : filteredRecords.length === 0 && !showFilteredBoard ? (
+          <div className="ams-task-empty" data-ams-slug={layout === 'board' ? 'tasks-board-empty-state' : 'tasks-empty-state'}><DashboardEmptyState eyebrow={scopeLabel} title={!projectContextAvailable ? 'Selected project unavailable' : activeFilterCount ? 'No tasks match these filters' : !projectSourceAvailable ? 'Project source unavailable' : projects.length === 0 ? 'No project available for tasks' : 'No tasks in this queue'} description={!projectContextAvailable ? 'The selected project is not in the accessible project source. Clear the selection or refresh project records.' : activeFilterCount ? 'Change the queue or filters to find the delivery work you need.' : !projectSourceAvailable ? 'Task creation requires a verified project source. Refresh before creating work.' : projects.length === 0 ? 'Tasks require an accessible project. Open Project Registry or ask the project owner for access.' : 'Tasks in this queue will appear here when recorded.'} action={activeFilterCount ? <DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" onClick={clearFilters}>Reset filters</DashboardControl> : !projectSourceAvailable ? <DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" onClick={()=>void loadTasks(true)}>Retry project source</DashboardControl> : projects.length === 0 && canAccessAmsRoute(currentRole, '/admin/projects', '?projects=all') ? <DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" to={carryProjectWorkspaceContext('/admin/tasks',searchParams.toString(),'/admin/projects?projects=all')}>Project Registry</DashboardControl> : projects.length > 0 && canManageTasks ? <DashboardControl variant="primary" size="compact" className="ams-dashboard-card-action" onClick={openNewTask}>New task</DashboardControl> : undefined} /></div>
         ) : layout === 'board' ? (
           <div className="ams-task-board overflow-x-auto custom-scrollbar" data-ams-feature-slug="tasks-board-view" tabIndex={0} role="region" aria-label="Scrollable task board">
             <div className="border-b border-line px-4 py-2 text-[10px] text-muted" data-ams-slug="tasks-board-instructions">
               {canManageTasks ? 'Drag a card by its handle, or focus the handle and use the left/right arrow keys. Press Enter to open task details.' : 'Task movement is read-only for your current role.'}
             </div>
-            <div className="flex min-w-max items-start gap-3 p-4">
+            <div className="ams-task-board-lanes">
               {boardColumns.map(column => {
                 const columnTasks = filteredRecords.filter(task => task.status === column.status);
                 const isDropTarget = dragOverBoardStatus === column.status;
@@ -1176,7 +1184,7 @@ export const TasksWorkspace: React.FC = () => {
                   <section
                     key={column.status}
                     aria-label={column.label + ' task column'}
-                    className={'flex w-[280px] shrink-0 flex-col rounded-card border bg-bg p-3 transition-colors ' + (isDropTarget ? 'border-accent/45 bg-accent/5' : 'border-line')}
+                    className={'ams-task-board-lane flex min-w-0 flex-col rounded-card border bg-bg p-3 transition-colors ' + (isDropTarget ? 'border-accent/45 bg-accent/5' : 'border-line')}
                     data-ams-slug={'tasks-column-' + column.status}
                     data-drop-target={isDropTarget ? 'true' : 'false'}
                     onDragEnter={event => {
@@ -1243,8 +1251,8 @@ export const TasksWorkspace: React.FC = () => {
                           </article>
                         );
                       })}
-                      {!columnTasks.length && (
-                        <DashboardEmptyState eyebrow={column.label} title={isDropTarget && canManageTasks ? 'Drop task here' : activeFilterCount > 0 ? 'No matching tasks in this stage.' : 'No tasks in this stage.'} description={canManageTasks ? 'Create a task or move a card into this stage using its handle.' : 'Tasks in this stage will appear here.'} icon={<FolderKanban size={17} />} />
+                      {!columnTasks.length && (!showFilteredBoard || isDropTarget) && (
+                        <p className="ams-task-board-lane-empty" role="status">{isDropTarget && canManageTasks ? 'Drop task here' : activeFilterCount > 0 ? 'No matching tasks' : 'No tasks in this stage'}</p>
                       )}
                     </div>
                   </section>

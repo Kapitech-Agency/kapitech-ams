@@ -135,7 +135,7 @@ test('Project overview metrics and sprint project selection describe their actua
   assert.ok(source.includes('<ProjectDeliveryWorkspaces workspace={view as DeliveryWorkspace}'));
   assert.ok(source.includes('recordedCost={getRecordedExpense}'));
   assert.ok(source.includes('onRefresh={() => void syncProjects()}'));
-  assert.ok(source.includes("value: serverMode ? metrics.averageProgress + '%' : '—'"));
+  assert.ok(source.includes("value: serverMode && activeProjects.length ? metrics.averageProgress + '%' : '—'"));
   assert.match(source, /AdminStatusBadge tone=\{serverMode \? 'success' : loading \? 'info' : 'warning'\}/);
   assert.match(source, /serverMode \? 'Live project data' : loading \? 'Loading project records' : 'Project data unavailable'/);
   assert.ok(source.includes("change: serverMode ? activeProjects.length + ' open projects'"));
@@ -217,7 +217,7 @@ test('Ambiguous project and task mutation responses refresh canonical records in
 test('Project Registry deadline filtering uses explicit local-date ranges and resets with the register controls', async () => {
   const source = await read('src/pages/admin/AdminProjects.tsx');
 
-  assert.match(source, /projectDeadlineFilter, setProjectDeadlineFilter.*useState<ProjectDeadlineFilter>\('all'\)/);
+  assert.match(source, /projectDeadlineFilter, setProjectDeadlineFilter.*useState<ProjectDeadlineFilter>\(/);
   assert.match(source, /aria-label="Filter projects by deadline"/);
   assert.match(source, /label: 'Due in next 7 days'/);
   assert.match(source, /label: 'Due in 8–30 days'/);
@@ -226,7 +226,8 @@ test('Project Registry deadline filtering uses explicit local-date ranges and re
   assert.match(source, /projectDeadlineFilter === 'all' \? '' : projectDeadlineFilter/);
   assert.match(source, /setProjectDeadlineFilter\('all'\)/);
   assert.match(source, /projectDeadlineFilter, projectSort, reportPeriodValue, reportPeriodEnabled/);
-  assert.match(source, /if \(view !== 'all' && projectDeadlineFilter !== 'all'\) setProjectDeadlineFilter\('all'\)/);
+  assert.match(source, /writeProjectRegistryPreferences\(registryAccountId/);
+  assert.match(source, /view !== 'all' \|\| matchesProjectDeadlineFilter/);
 });
 
 
@@ -247,9 +248,10 @@ test('Project Overview uses shared empty states and exposes source-backed milest
   const source = await read('src/pages/admin/AdminProjects.tsx');
   const overview = source.slice(source.indexOf('data-ams-feature-slug="projects-overview-workspace"'), source.indexOf('<ProjectDeliveryWorkspaces', source.indexOf('data-ams-feature-slug="projects-overview-workspace"')));
   assert.match(overview, /DashboardEmptyState/);
-  assert.match(overview, /title="Overdue milestones"/);
+  assert.match(overview, /title="Next milestones"/);
   assert.match(overview, /planningWorksheetHref\('milestones'\)/);
-  assert.match(overview, /!milestone.completed && isOverdue\(milestone.dueDate\)/);
+  assert.match(source, /!milestone.completed && validDeliveryDate\(milestone.dueDate\)/);
+  assert.match(overview, /overviewMilestoneQueue.slice\(0,5\)/);
   assert.match(overview, /onClick=\{\(\) => openProjectDetail\(project\)\}/);
   assert.match(overview, /title="Tasks in review"/);
   assert.match(source, /task.status === 'review'/);
@@ -262,17 +264,18 @@ test('Project Overview uses shared empty states and exposes source-backed milest
 });
 
 
-test('Projects Overview equalizes all operational cards in one grid and keeps compact summaries secondary', async () => {
+test('Projects Overview keeps one grid with adaptive card height and compact summaries secondary', async () => {
   const source = await read('src/pages/admin/AdminProjects.tsx');
   const css = await read('src/components/admin/ProjectsOverview.css');
   const overview = source.slice(source.indexOf('data-ams-feature-slug="projects-overview-workspace"'), source.indexOf('<ProjectDeliveryWorkspaces', source.indexOf('data-ams-feature-slug="projects-overview-workspace"')));
   assert.equal((overview.match(/className="ams-projects-overview-panel ams-operational-panel ams-overview-panel"/g) || []).length, 4);
   assert.equal((overview.match(/ams-projects-overview-grid/g) || []).length, 1);
-  assert.match(css, /grid-auto-rows:minmax\(330px,1fr\)/);
-  assert.match(css, /ams-projects-overview-panel \{[^}]*height:100%/);
+  assert.match(css, /grid-auto-rows:auto/);
+  assert.match(css, /ams-projects-overview-panel \{[^}]*height:auto/);
   assert.doesNotMatch(css, /align-self:start/);
   assert.match(overview, /role="region" aria-label="Tasks awaiting review" tabIndex=\{0\}/);
-  assert.doesNotMatch(overview, /\.slice\(0,/);
+  assert.match(overview, /overviewMilestoneQueue.slice\(0,5\)/);
+  assert.match(overview, /title="No projects recorded yet"/);
   assert.ok(overview.indexOf('title="Tasks in review"') < overview.indexOf('projects-overview-supporting-metrics'));
 });
 

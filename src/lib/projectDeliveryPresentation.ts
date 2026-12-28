@@ -18,7 +18,9 @@ export const resolveDeliveryProject = <T extends AgencyProject>(projects:T[],id:
 export const deliveryHref = (params:URLSearchParams,workspace:DeliveryWorkspace,worksheet:string,projectId?:string):string => {
   const next=new URLSearchParams(params);
   next.set('projects',workspace);next.set(deliveryParams[workspace].view,resolveDeliveryWorksheet(workspace,worksheet));
-  if(projectId!==undefined) projectId ? next.set(deliveryParams[workspace].project,projectId) : next.delete(deliveryParams[workspace].project);
+  const scope = projectId !== undefined ? projectId : next.get('projectContext') || next.get(deliveryParams[workspace].project);
+  if(scope) { next.set(deliveryParams[workspace].project,scope); next.set('projectContext',scope); }
+  else if(projectId!==undefined) {next.delete(deliveryParams[workspace].project); next.delete('projectContext');}
   return '/admin/projects?'+next.toString();
 };
 /** Presentation validity only; never repairs or persists a source date. */

@@ -46,7 +46,7 @@ type Retainer = {
 const tierLabel: Record<Tier, string> = { 'tier-1': 'Tier 1 Strategic', 'tier-2': 'Tier 2 Enterprise', 'tier-3': 'Tier 3 Growth' };
 const cycleLabel: Record<Cycle, string> = { monthly: 'Monthly', quarterly: 'Quarterly', annual: 'Annual' };
 const healthMeta: Record<Health, { label: string; dot: string; className: string }> = {
-  healthy: { label: 'Healthy', dot: 'bg-success', className: 'border-success/20 bg-success/10 text-success' },
+  healthy: { label: 'Within recorded hours', dot: 'bg-success', className: 'border-success/20 bg-success/10 text-success' },
   'near-cap': { label: 'Near Cap', dot: 'bg-warning', className: 'border-warning/20 bg-warning/10 text-warning' },
   'overage-risk': { label: 'Overage Risk', dot: 'bg-danger', className: 'border-danger/20 bg-danger/10 text-danger' },
   'not-configured': { label: 'Usage unavailable', dot: 'bg-line', className: 'border-line bg-bg text-muted' }
@@ -353,7 +353,7 @@ export const AdminClientRetainers: React.FC = () => {
       <AdminFilterToolbar slug="client-retainers-filters" searchValue={query} onSearchChange={setQuery} searchLabel="Search retainers" searchPlaceholder="Search client, retainer or billing cycle…" activeFilterCount={[cycle,tier,health].filter(value => value !== 'all').length} onReset={reset}>
         <AdminFilterField label="Billing cycle"><CustomSelect value={cycle} onChange={(value) => setCycle(value as 'all' | Cycle)} options={[{ value: 'all', label: 'All cycles' }, { value: 'monthly', label: 'Monthly' }, { value: 'quarterly', label: 'Quarterly' }, { value: 'annual', label: 'Annual' }]} aria-label="Billing cycle" className="w-full" triggerClassName="w-full" /></AdminFilterField>
         <AdminFilterField label="Retainer tier"><CustomSelect value={tier} onChange={(value) => setTier(value as 'all' | Tier)} options={[{ value: 'all', label: 'All tiers' }, { value: 'tier-1', label: 'Tier 1 Strategic' }, { value: 'tier-2', label: 'Tier 2 Enterprise' }, { value: 'tier-3', label: 'Tier 3 Growth' }]} aria-label="Retainer tier" className="w-full" triggerClassName="w-full" /></AdminFilterField>
-        <AdminFilterField label="Usage signal"><CustomSelect value={health} onChange={(value) => setHealth(value as 'all' | Health)} options={[{ value: 'all', label: 'All health' }, { value: 'healthy', label: 'Healthy' }, { value: 'near-cap', label: 'Near cap' }, { value: 'overage-risk', label: 'Overage risk' }, { value: 'not-configured', label: 'Usage unavailable' }]} aria-label="Retainer health" className="w-full" triggerClassName="w-full" /></AdminFilterField>
+        <AdminFilterField label="Usage signal"><CustomSelect value={health} onChange={(value) => setHealth(value as 'all' | Health)} options={[{ value: 'all', label: 'All usage signals' }, { value: 'healthy', label: 'Within recorded hours' }, { value: 'near-cap', label: 'Near cap' }, { value: 'overage-risk', label: 'Overage risk' }, { value: 'not-configured', label: 'Usage unavailable' }]} aria-label="Retainer usage signal" className="w-full" triggerClassName="w-full" /></AdminFilterField>
       </AdminFilterToolbar>
 
       <AdminPanel slug="retainers-directory" className="ams-operational-panel ams-overview-panel" title="Retainers & Service Commitments" description="Review saved commercial terms, recorded usage and the next renewal." >
@@ -473,7 +473,7 @@ export const AdminClientRetainers: React.FC = () => {
               <div><dt className="text-xs text-muted">Renewal</dt><dd className="mt-1 text-sm text-fg">{selectedRetainer.renewalRecorded ? formatDate(selectedRetainer.renewal) : 'Not recorded'}</dd></div>
             </dl>
           </AdminPanel>
-          <p className="text-xs leading-5 text-muted">Recorded usage is not reconciled with eligible Time Logs. Review the service scope and billing obligations in the signed agreement.</p>
+          <p className="text-xs leading-5 text-muted">Recorded usage is not reconciled with eligible Time Logs and is not a client-health score. A dedicated service owner is not recorded on the retainer itself; review service scope and billing obligations in the signed agreement.</p>
           <div className="flex flex-wrap gap-2">{selectedRetainer.clientId && <DashboardControl to={'/admin/clients/all-clients?client=' + encodeURIComponent(selectedRetainer.clientId)} icon={<Users size={14} />}>Client 360</DashboardControl>}<DashboardControl to="/admin/contracts" icon={<FileText size={14} />}>Contracts & SOWs</DashboardControl></div>
         </div>}
       </Drawer>
