@@ -3,11 +3,12 @@ import { Users, Plus, Star, Edit3, Trash2, Check, MessageSquare, MapPin, X, Eye,
 import type { TestimonialItem } from '../../lib/cmsStore';
 import { api } from '../../lib/apiClient';
 import { useLanguage } from '../../lib/LanguageContext';
+import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import { Drawer } from '../../components/ui/Drawer';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { Button } from '../../components/ui/Button';
-import { AdminDataTableShell, AdminFilterBar, AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminDataTableShell, AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 import { ProfileIdentity } from '../../components/admin/ProfileIdentity';
 
 const normalizeCmsTestimonial = (item: TestimonialItem): TestimonialItem => ({
@@ -187,29 +188,16 @@ export const AdminCmsTestimonials: React.FC = () => {
           </Button>
         }
       />
-      <AdminFilterBar
+      <AdminFilterToolbar
         slug="cms-testimonials-filters"
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="Search author, company, role, location, or quote..."
         searchLabel="Search testimonials"
-        actions={(
-          <button
-            type="button"
-            onClick={() => {
-              setSearchQuery('');
-              setPublicationFilter('all');
-              setPage(1);
-            }}
-            disabled={!searchQuery && publicationFilter === 'all'}
-            className="inline-flex h-9 min-h-9 items-center justify-center gap-1.5 rounded-control border border-line bg-bg px-3 text-xs font-medium text-muted hover:bg-panel hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <X size={13} />
-            Reset
-          </button>
-        )}
+        activeFilterCount={Number(publicationFilter !== 'all')}
+        onReset={() => { setSearchQuery('');  setPublicationFilter('all'); setPage(1); }}
       >
-        <div className="w-full shrink-0 sm:w-[180px]">
+        <AdminFilterField label="Publication status">
           <CustomSelect
             value={publicationFilter}
             onChange={(value) => {
@@ -226,8 +214,8 @@ export const AdminCmsTestimonials: React.FC = () => {
             ]}
             triggerClassName="h-9 min-h-9 w-full"
           />
-        </div>
-      </AdminFilterBar>
+        </AdminFilterField>
+      </AdminFilterToolbar>
 
 {statusMessage && (
         <AdminModuleNotice

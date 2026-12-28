@@ -25,10 +25,18 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Button from '../../components/ui/Button';
 import type { ProjectItem } from '../../data/projectsData';
 import { useLanguage } from '../../lib/LanguageContext';
+import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import { Skeleton } from '../../components/ui/Skeleton';
-import { AdminDataTableShell, AdminFilterBar, AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminDataTableShell, AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 
+
+/** Keep missing and failed source media explicit without replacing CMS data. */
+function CaseStudyCover({src}: {src?: string}) {
+  const [failedSrc,setFailedSrc] = useState<string | null>(null);
+  if (!src || failedSrc === src) return <div className="flex h-full w-full items-center justify-center text-muted" role="img" aria-label={src ? 'Cover unavailable' : 'No cover uploaded'} title={src ? 'Cover unavailable' : 'No cover uploaded'}><ImageIcon size={14} /></div>;
+  return <img src={src} alt="" className="h-full w-full object-cover" onError={() => setFailedSrc(src)} />;
+}
 
 const slugifyCaseStudy = (value: string): string =>
   value
@@ -425,55 +433,17 @@ export const AdminCmsProjects: React.FC = () => {
           </Button>
         }
       />
-      <AdminFilterBar
+      <AdminFilterToolbar
         slug="cms-projects-filters"
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="Search project, client, industry, or service..."
         searchLabel="Search case studies"
-        actions={(
-          <button
-            type="button"
-            onClick={() => {
-              setSearchQuery('');
-              setFilterPillar('All');
-              setPublicationFilter('all');
-              setPage(1);
-            }}
-            disabled={!searchQuery && filterPillar === 'All' && publicationFilter === 'all'}
-            className="inline-flex h-9 min-h-9 items-center justify-center gap-1.5 rounded-control border border-line bg-bg px-3 text-xs font-medium text-muted hover:bg-panel hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <X size={13} />
-            Reset
-          </button>
-        )}
+        activeFilterCount={Number(publicationFilter !== 'all') + Number(filterPillar !== 'All')}
+        onReset={() => { setSearchQuery(''); setFilterPillar('All'); setPublicationFilter('all'); setPage(1); }}
       >
-        <div className="flex min-w-0 items-center gap-1 overflow-x-auto pb-0.5 custom-scrollbar">
-          {[
-            { value: 'All', label: 'All' },
-            { value: 'Visual Experience', label: 'Visual Experience' },
-            { value: 'Innovation Development', label: 'Innovation Development' }
-          ].map((option) => {
-            const active = filterPillar === option.value;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setFilterPillar(option.value as typeof filterPillar)}
-                aria-pressed={active}
-                className={[
-                  'inline-flex min-h-8 shrink-0 items-center justify-center rounded-chip border px-3 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-                  active
-                    ? 'border-accent/25 bg-accent/10 font-semibold text-fg'
-                    : 'border-transparent text-muted hover:bg-bg hover:text-fg'
-                ].join(' ')}
-              >
-                {option.label}
-              </button>
-            );
-          })}
-        </div>
-        <div className="w-full shrink-0 sm:w-[180px]">
+        <AdminFilterField label="Service pillar"><CustomSelect aria-label="Filter by service pillar" value={filterPillar} onChange={value => setFilterPillar(value as typeof filterPillar)} options={[{ value:'All', label:'All pillars' }, { value:'Visual Experience',label:'Visual Experience' },{value:'Innovation Development',label:'Innovation Development'}]} /></AdminFilterField>
+        <AdminFilterField label="Publication status">
           <CustomSelect
             value={publicationFilter}
             onChange={(value) => setPublicationFilter(value as 'all' | 'published' | 'draft')}
@@ -487,8 +457,8 @@ export const AdminCmsProjects: React.FC = () => {
             ]}
             triggerClassName="h-9 min-h-9 w-full"
           />
-        </div>
-      </AdminFilterBar>
+        </AdminFilterField>
+      </AdminFilterToolbar>
 
 {statusMessage && (
         <AdminModuleNotice
@@ -543,7 +513,7 @@ export const AdminCmsProjects: React.FC = () => {
             <article key={project.id} role="listitem" data-ams-slug={'cms-project-card-' + project.id} className="min-w-0 rounded-card border border-line bg-bg p-3.5">
               <div className="flex min-w-0 items-start gap-3">
                 <div className="h-12 w-16 shrink-0 overflow-hidden rounded-control border border-line bg-panel">
-                  {project.image ? <img src={project.image} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-muted"><ImageIcon size={16} /></div>}
+                  <CaseStudyCover src={project.image} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <h2 className="break-words text-sm font-semibold text-fg">{project.title || 'Untitled case study'}</h2>
@@ -579,15 +549,15 @@ export const AdminCmsProjects: React.FC = () => {
           ))}
         </div>
         <div className="hidden min-[1280px]:block overflow-x-auto custom-scrollbar" tabIndex={0} role="region" aria-label="Scrollable case study register">
-          <table className="ams-data-table w-full min-w-[1080px] text-left">
+          <table className="ams-data-table w-full min-w-[960px] table-fixed text-left">
             <thead>
               <tr className="border-b border-line bg-bg text-[10px] font-medium text-muted">
-                <th className="px-4 py-3">Project</th>
-                <th className="px-4 py-3">Pillar</th>
-                <th className="px-4 py-3">Service</th>
-                <th className="px-4 py-3">Year</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Featured</th>
+                <th className="w-[27%] px-3 py-3">Project</th>
+                <th className="w-[16%] px-3 py-3">Pillar</th>
+                <th className="w-[18%] px-3 py-3">Service</th>
+                <th className="w-[7%] px-3 py-3">Year</th>
+                <th className="w-[12%] px-3 py-3">Status</th>
+                <th className="w-[12%] px-3 py-3">Featured</th>
                 <th className="px-4 py-3 text-right ams-register-actions-cell">Actions</th>
               </tr>
             </thead>
@@ -597,16 +567,16 @@ export const AdminCmsProjects: React.FC = () => {
                   <td className="px-3 py-2">
                     <div className="flex min-w-0 items-center gap-3">
                       <div className="h-9 w-12 shrink-0 overflow-hidden rounded-control border border-line bg-bg">
-                        {project.image ? <img src={project.image} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-muted"><ImageIcon size={14} /></div>}
+                        <CaseStudyCover src={project.image} />
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-semibold text-fg">{project.title || 'Untitled case study'}</p>
+                        <p className="break-words text-xs font-semibold text-fg">{project.title || 'Untitled case study'}</p>
                         <p className="mt-0.5 truncate text-[10px] text-muted">{project.client || 'Client not set'} · /{project.slug || project.id}</p>
                       </div>
                     </div>
                   </td>
-                  <td className="px-3 py-2"><span className="inline-flex max-w-[180px] truncate rounded-badge border border-accent/25 bg-accent/10 px-2 py-1 text-[10px] font-medium text-accent-text">{project.pillar || 'Unspecified'}</span></td>
-                  <td className="max-w-[220px] px-4 py-2.5"><span className="block truncate text-[11px] text-muted">{project.service || 'Not set'}</span></td>
+                  <td className="px-3 py-2"><span className="inline-flex max-w-full whitespace-normal rounded-badge border border-accent/25 bg-accent/10 px-2 py-1 text-[10px] font-medium text-accent-text">{project.pillar || 'Unspecified'}</span></td>
+                  <td className="max-w-[220px] px-4 py-2.5"><span className="block break-words text-[11px] text-muted">{project.service || 'Not set'}</span></td>
                   <td className="px-4 py-2.5 font-mono text-[11px] tabular-nums text-fg">{project.year || '—'}</td>
                   <td className="px-3 py-2">
                     <button

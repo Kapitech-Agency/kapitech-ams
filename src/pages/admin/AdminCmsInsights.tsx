@@ -18,7 +18,7 @@ import {
 import { api } from '../../lib/apiClient';
 import { useLanguage } from '../../lib/LanguageContext';
 import {
-  AdminDataTableShell, AdminFilterBar, AdminModuleNotice,
+  AdminDataTableShell, AdminModuleNotice,
   AdminModuleHeader,
   AdminPageShell,
   AdminStatusBadge,
@@ -27,6 +27,7 @@ import {
 import { Drawer } from '../../components/ui/Drawer';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Button from '../../components/ui/Button';
+import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import type {
   InsightBlock,
@@ -775,33 +776,35 @@ export const AdminCmsInsights: React.FC = () => {
           : 'Manage editorial articles, SEO, language variants, taxonomy, and the Kapitech Insight publishing workflow.'}
         actions={<Button type="button" variant="primary" icon={<Plus size={14} />} onClick={handleOpenAdd}>Create Insight</Button>}
       />
-      <AdminFilterBar
+      <AdminFilterToolbar
         slug="cms-insights-filters"
         searchValue={search}
         onSearchChange={(value) => { setSearch(value); setPage(1); }}
         searchPlaceholder="Search title, excerpt, slug, or tags..."
         searchLabel="Search Insights"
-        actions={(
-          <div className="flex flex-wrap gap-2">
-            <CustomSelect size="xs" value={languageFilter} onChange={(value) => { setLanguageFilter(value); setPage(1); }} options={languageOptions} />
-            <CustomSelect size="xs" value={statusFilter} onChange={(value) => { setStatusFilter(value); setPage(1); }} options={statusOptions} />
-            <CustomSelect
-              size="xs"
+        activeFilterCount={[languageFilter,statusFilter,categoryFilter,authorFilter,featuredFilter].filter(Boolean).length}
+        onReset={() => { setSearch(''); setLanguageFilter(''); setStatusFilter(''); setCategoryFilter(''); setAuthorFilter(''); setFeaturedFilter(''); setPage(1); }}
+        columns={3}
+      >
+        <AdminFilterField label="Language"><CustomSelect aria-label="Filter Insights by language" size="sm" value={languageFilter} onChange={(value) => { setLanguageFilter(value); setPage(1); }} options={languageOptions} /></AdminFilterField>
+        <AdminFilterField label="Publication status"><CustomSelect aria-label="Filter Insights by publication status" size="sm" value={statusFilter} onChange={(value) => { setStatusFilter(value); setPage(1); }} options={statusOptions} /></AdminFilterField>
+        <AdminFilterField label="Category"><CustomSelect aria-label="Filter Insights by category"
+              size="sm"
               value={categoryFilter}
               onChange={(value) => { setCategoryFilter(value); setPage(1); }}
               options={[{ value: '', label: 'All categories' }, ...categories.map(category => ({
                 value: category.id,
                 label: category.displayName || category.name.en || category.name.id || category.slug
               }))]}
-            />
-            <CustomSelect
-              size="xs"
+            /></AdminFilterField>
+        <AdminFilterField label="Author"><CustomSelect aria-label="Filter Insights by author"
+              size="sm"
               value={authorFilter}
               onChange={(value) => { setAuthorFilter(value); setPage(1); }}
               options={[{ value: '', label: 'All authors' }, ...authors.map(author => ({ value: author.id, label: author.name }))]}
-            />
-            <CustomSelect
-              size="xs"
+            /></AdminFilterField>
+        <AdminFilterField label="Featured"><CustomSelect aria-label="Filter Insights by featured"
+              size="sm"
               value={featuredFilter}
               onChange={(value) => { setFeaturedFilter(value); setPage(1); }}
               options={[
@@ -809,27 +812,8 @@ export const AdminCmsInsights: React.FC = () => {
                 { value: 'true', label: 'Featured' },
                 { value: 'false', label: 'Not featured' }
               ]}
-            />
-            <button
-              type="button"
-              onClick={() => {
-                setSearch('');
-                setLanguageFilter('');
-                setStatusFilter('');
-                setCategoryFilter('');
-                setAuthorFilter('');
-                setFeaturedFilter('');
-                setPage(1);
-              }}
-              disabled={!search && !languageFilter && !statusFilter && !categoryFilter && !authorFilter && !featuredFilter}
-              aria-label={language === 'id' ? 'Reset semua filter Insights' : 'Reset all Insights filters'}
-              className="inline-flex h-9 min-h-9 shrink-0 items-center justify-center rounded-control border border-line bg-bg px-3 text-xs font-medium text-muted hover:bg-panel hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {language === 'id' ? 'Reset filter' : 'Reset filters'}
-            </button>
-          </div>
-        )}
-      />
+            /></AdminFilterField>
+      </AdminFilterToolbar>
 
 {statusMessage && (
         <AdminModuleNotice
@@ -872,7 +856,7 @@ export const AdminCmsInsights: React.FC = () => {
                       <h2 className="break-words text-sm font-semibold text-fg">{item.title || 'Untitled'}</h2>
                       <p className="mt-1 break-all font-mono text-[10px] text-muted">{item.slug}</p>
                     </button>
-                    <AdminStatusBadge tone={statusTone(item.status)}>{item.status}</AdminStatusBadge>
+                    <AdminStatusBadge tone={statusTone(item.status)}>{item.status.charAt(0).toUpperCase() + item.status.slice(1)}</AdminStatusBadge>
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-1.5">
                     <AdminStatusBadge tone="info">{item.language.toUpperCase()}</AdminStatusBadge>
@@ -894,16 +878,16 @@ export const AdminCmsInsights: React.FC = () => {
               ))}
             </div>
             <div className="hidden min-[1280px]:block overflow-x-auto custom-scrollbar" tabIndex={0} role="region" aria-label="Scrollable insights register">
-            <table className="ams-data-table w-full min-w-[1080px] text-left">
+            <table className="ams-data-table w-full min-w-[960px] table-fixed text-left">
               <thead>
                 <tr className="border-b border-line bg-bg text-[10px] font-medium text-muted">
-                  <th className="px-4 py-3">Title</th>
-                  <th className="px-3 py-3">Language</th>
-                  <th className="px-3 py-3">Category</th>
-                  <th className="px-3 py-3">Status</th>
-                  <th className="px-3 py-3">Author</th>
-                  <th className="px-3 py-3">Published</th>
-                  <th className="px-3 py-3">Updated</th>
+                  <th className="w-[25%] px-3 py-3">Title</th>
+                  <th className="w-[9%] px-2 py-3">Language</th>
+                  <th className="w-[12%] px-2 py-3">Category</th>
+                  <th className="w-[10%] px-2 py-3">Status</th>
+                  <th className="w-[10%] px-2 py-3">Author</th>
+                  <th className="w-[10%] px-2 py-3">Published</th>
+                  <th className="w-[10%] px-2 py-3">Updated</th>
                   <th className="px-3 py-3 text-right ams-register-actions-cell">Actions</th>
                 </tr>
               </thead>
@@ -912,7 +896,7 @@ export const AdminCmsInsights: React.FC = () => {
                   <tr key={item.id} className="h-12 transition-colors hover:bg-bg/60">
                     <td className="max-w-[360px] px-4 py-2.5">
                       <button type="button" className="block max-w-full text-left" onClick={() => void handleOpenEdit(item)}>
-                        <span className="block truncate text-[12px] font-semibold text-fg hover:text-accent-text">{item.title || 'Untitled'}</span>
+                        <span className="block break-words text-[12px] font-semibold text-fg hover:text-accent-text">{item.title || 'Untitled'}</span>
                         <span className="mt-0.5 block truncate text-[10px] text-muted">{item.slug}</span>
                       </button>
                     </td>
@@ -923,7 +907,7 @@ export const AdminCmsInsights: React.FC = () => {
                       </div>
                     </td>
                     <td className="px-3 py-2.5 text-muted">{item.category?.displayName || item.category?.slug || '—'}</td>
-                    <td className="px-3 py-2.5"><AdminStatusBadge tone={statusTone(item.status)}>{item.status}</AdminStatusBadge></td>
+                    <td className="px-3 py-2.5"><AdminStatusBadge tone={statusTone(item.status)}>{item.status.charAt(0).toUpperCase() + item.status.slice(1)}</AdminStatusBadge></td>
                     <td className="px-3 py-2.5 text-muted">{item.author?.name || '—'}</td>
                     <td className="px-3 py-2.5 text-muted">{formatDate(item.publishedAt)}</td>
                     <td className="px-3 py-2.5 text-muted">{formatDate(item.updatedAt)}</td>

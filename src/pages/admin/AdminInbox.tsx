@@ -23,7 +23,7 @@ import { api } from '../../lib/apiClient';
 import { getAdminSession, hasAdminPermission } from '../../lib/adminAuth';
 import { canAccessAmsRoute, getAmsRole } from '../../lib/amsNavigationAccess';
 
-import { AdminFilterBar, AdminModuleHeader, AdminSectionTabs, AdminPageShell } from '../../components/admin/AdminModulePrimitives';
+import { AdminModuleHeader, AdminSectionTabs, AdminPageShell } from '../../components/admin/AdminModulePrimitives';
 import { InboxMessageNavigation, InboxMessageToolbar } from '../../components/admin/inbox/InboxMessageToolbar';
 import { DashboardControl } from '../../components/admin/DashboardControls';
 import { isInboxUnassigned, isInboxActionable } from '../../lib/inboxTriage';

@@ -477,7 +477,7 @@ test('Testimonials directory filters publication state before the canonical regi
   assert.match(testimonials, /publicationFilter === 'all'\s*\|\|\s*\(publicationFilter === 'published' \? item\.isPublished === true : item\.isPublished !== true\)/);
   assert.match(testimonials, /isPublished: item\?\.isPublished !== false/);
   assert.match(testimonials, /setPublicationFilter\('all'\)/);
-  assert.match(testimonials, /disabled=\{!searchQuery && publicationFilter === 'all'\}/);
+  assert.match(testimonials, /activeFilterCount=\{Number\(publicationFilter !== 'all'\)\}/);
   assert.match(testimonials, /onChange=\{\(value\) => \{\s*setPublicationFilter\(value as 'all' \| 'published' \| 'draft'\);\s*setPage\(1\);/);
   assert.match(testimonials, /\}, \[searchQuery, publicationFilter, pageSize\]\);/);
   assert.match(testimonials, /value: 'published', label: language === 'id' \? 'Dipublikasikan' : 'Published'/);
@@ -1045,7 +1045,7 @@ test('Case Studies filters saved publication state without hiding legacy publish
   assert.match(projects, /isPublished: project\.isPublished !== false/);
   assert.match(projects, /publicationFilter === 'all' \|\|\s*\(publicationFilter === 'published' \? project\.isPublished !== false : project\.isPublished === false\)/);
   assert.match(projects, /setPublicationFilter\('all'\)/);
-  assert.match(projects, /disabled=\{!searchQuery && filterPillar === 'All' && publicationFilter === 'all'\}/);
+  assert.match(projects, /activeFilterCount=\{Number\(publicationFilter !== 'all'\) \+ Number\(filterPillar !== 'All'\)\}/);
   assert.match(projects, /Adjust the search, pillar, or publication filter/);
 });
 
@@ -1055,12 +1055,12 @@ test('Insights exposes a full editorial-filter reset before the canonical regist
   const filters = insights.indexOf('slug="cms-insights-filters"');
   const notice = insights.indexOf('{statusMessage && (', header);
   const register = insights.indexOf('slug="cms-insights-directory"');
-  const reset = insights.indexOf('Reset all Insights filters');
+  const reset = insights.indexOf('onReset=', filters);
 
   assert.ok(header >= 0 && filters > header && reset > filters && notice > filters && register > notice,
     'Editorial filters and reset must remain above transient notices and the primary register.');
   assert.match(insights, /setSearch\(''\);\s*setLanguageFilter\(''\);\s*setStatusFilter\(''\);\s*setCategoryFilter\(''\);\s*setAuthorFilter\(''\);\s*setFeaturedFilter\(''\);\s*setPage\(1\);/);
-  assert.match(insights, /disabled=\{!search && !languageFilter && !statusFilter && !categoryFilter && !authorFilter && !featuredFilter\}/);
+  assert.match(insights, /activeFilterCount=\{\[languageFilter,statusFilter,categoryFilter,authorFilter,featuredFilter\]\.filter\(Boolean\)\.length\}/);
   assert.match(insights, /statusOptions = useMemo\(\(\) => \[\s*\{ value: '', label: 'All statuses' \}/);
   assert.match(insights, /api\.cms\.getInsights\(\{/);
 });
@@ -1074,7 +1074,7 @@ test('Careers job list identifies title-text matches without implying a stable a
 
   const jobs = careers.slice(careers.indexOf('data-ams-feature-slug="cms-careers-list"'), careers.indexOf('data-ams-feature-slug="cms-careers-applicants"'));
   const basis = jobs.indexOf('data-ams-slug="careers-applicant-count-basis"');
-  const filters = jobs.indexOf('aria-label="Search job openings"');
+  const filters = jobs.indexOf('searchLabel="Search job openings"');
   const cards = jobs.indexOf('data-ams-feature-slug="cms-careers-jobs-cards"');
   const table = jobs.indexOf('Scrollable job openings register');
   assert.ok(filters >= 0 && basis > filters && cards > basis && table > basis,

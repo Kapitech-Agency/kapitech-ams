@@ -2,6 +2,14 @@
 
 > **RESUME CONTEXT, not unverified production acceptance (5 November 2026).** This append-heavy log preserves many dated checkpoints. For a new task, use `AMS-RESUME-AFTER-INTERRUPTION.md`, inspect latest `main` and CI, and choose the newest relevant verified entry, not simply the longest or oldest section. Historical notes do not prove runtime functionality or Stage 5 user approval.
 
+## Blueprint V1 Stage 4 — Documents, Website CMS and Settings — 29 December 2026
+
+- Baseline main `38962aa6cb22239493e18922ccfcf86560bcf05c`: all three CI workflows succeeded; seven frontend assets matched production bytes; application health OK. Authenticated live quotation drawer opens without submission; Team Directory table and container both 1078px, Time Tracking shows shared search/Filters and true-empty register.
+- Document Library uses one primary Upload action in the header, compact secondary drag/drop and Browse files, stacked accessible field labels and container-responsive upload drawer. The same canonical vault, record links, upload validation and role checks are retained.
+- CMS Case Studies, Services, Insights, Testimonials and both Careers workspaces use shared disclosure filters, preserving original source options, search, pagination/reset and permissions; new filter count is presentational. Case study thumbnail explicitly identifies missing and failed URLs; compact fixed-layout Case Studies/Insights registers preserve recorded fields and editing actions. Services capability summary is more compact; complete detail remains in Inspect. No production content writes.
+- Settings uses shared audit/account filter toolbar with all existing outcomes, actors, events, role/status scopes and CSV export; source readiness and backup errors use explicit shared notices. Verified empty backup history is separate from unavailable backup status; header retains authorized integrity/snapshot actions. No auth/RBAC/MFA/security/backup or audit logic changed.
+- Source boundary: ProjectItem does not supply updated timestamp; Careers title-text match is not a recorded job ID or recruitment history. Readiness/backup recovery remains an operational verification, not a frontend repair. 85 protected source, action, validation and permission declarations match the baseline exactly. Full local test gate: 1012 tests / 992 pass / 0 fail / 20 conditional PostgreSQL skips; documentation integrity and production build pass. Verify exact-tree publish and live visual QA, report, then continue final Stage 5 review.
+
 ## Blueprint V1 Stage 3 — Finance and Team & Resources — 29 December 2026
 
 - Baseline main `5daf191001d5a03f07a9811c3b3b1def06e39cd7`: exact-SHA documentation/CI/quality workflows successful, seven matching live assets and healthy HTTP. Authenticated visual QA verified Vendor Intake 10 actual records, split panels 576/576px, project drawer content 565/565px with six section headings. No production record mutations.

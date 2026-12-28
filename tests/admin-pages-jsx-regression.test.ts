@@ -616,10 +616,16 @@ test('Content-first CMS registers use their working area instead of repeated KPI
   const insights = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminCmsInsights.tsx'), 'utf8');
   const testimonials = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminCmsTestimonials.tsx'), 'utf8');
   const careers = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminCmsCareers.tsx'), 'utf8');
-  assert.match(caseStudies, /<AdminFilterBar\b/);
-  assert.match(services, /<AdminFilterBar\b/);
-  assert.match(insights, /<AdminFilterBar\b/);
-  assert.match(testimonials, /<AdminFilterBar\b/);
+  assert.match(caseStudies, /<AdminFilterToolbar\b/);
+  assert.match(services, /<AdminFilterToolbar\b/);
+  assert.match(insights, /<AdminFilterToolbar\b/);
+  assert.match(testimonials, /<AdminFilterToolbar\b/);
+  for (const source of [caseStudies, services, insights, testimonials, careers]) {
+    assert.match(source, /<AdminFilterToolbar\b/);
+    assert.match(source, /activeFilterCount=/);
+    assert.match(source, /onReset=/);
+    assert.match(source, /<AdminFilterField\b/);
+  }
   assert.ok(careers.indexOf('role="tablist"') < careers.indexOf('data-ams-feature-slug="cms-careers-list"'));
 });
 
@@ -1142,4 +1148,18 @@ test('Client Retainers uses responsive cards while keeping usage and renewal sem
   assert.ok(retainers.includes('return days !== null && days >= 0 && days <= 30;'), 'The renewal summary should use inclusive calendar days and exclude invalid dates.');
   assert.ok(retainers.includes('canManageRetainers && <button type="button" onClick={() => openRetainerForm(item)}'));
   assert.ok(retainers.includes('slug="retainers-pagination"'));
+});
+
+test('Supporting modules use explicit media, vault and backup source states', () => {
+  const cases = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminCmsProjects.tsx'), 'utf8');
+  const docs = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminDocuments.tsx'), 'utf8');
+  const settings = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminSettings.tsx'), 'utf8');
+  assert.match(cases, /onError=\{\(\) => setFailedSrc\(src\)\}/);
+  assert.match(cases, /Cover unavailable.*No cover uploaded/);
+  assert.match(cases, /<CaseStudyCover src=\{project.image\}/);
+  assert.match(docs, /documents-upload-browse/);
+  assert.match(docs, /onDrop=\{\(event\)/);
+  assert.doesNotMatch(docs, /documents-empty-upload/);
+  assert.match(docs, /className="ams-drawer-field-grid"/);
+  assert.match(settings, /backupLoadError && backups.length === 0[\s\S]*?settings-backup-unavailable[\s\S]*?backups.length === 0[\s\S]*?No production backups found/);
 });

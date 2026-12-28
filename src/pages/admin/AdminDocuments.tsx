@@ -808,8 +808,6 @@ export const AdminDocuments: React.FC = () => {
                 description={documents.length ? 'Change the search or filters to widen the current document list.' : canManageDocuments ? 'Upload the first internal document to populate this vault.' : 'No documents are visible to your account in the current vault.'}
                 action={documents.length && activeFilterCount ? (
                   <Button type="button" variant="secondary" onClick={resetFilters} data-ams-slug="documents-empty-reset">Reset filters</Button>
-                ) : canManageDocuments ? (
-                  <Button type="button" variant="primary" icon={<Plus size={14} />} onClick={() => setUploadOpen(true)} data-ams-slug="documents-empty-upload">Upload document</Button>
                 ) : undefined}
               />
             </div>
@@ -904,7 +902,7 @@ export const AdminDocuments: React.FC = () => {
           )}
         </section>
 
-      <AdminPanel slug="documents-upload-dropzone" className="border-dashed" bodyClassName="p-4 sm:px-5">
+      <AdminPanel slug="documents-upload-dropzone" className="border-dashed" bodyClassName="p-3 sm:px-4">
         <div
           className={'flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between ' + (uploadDragActive ? 'rounded-card bg-accent/5 ring-1 ring-accent/30' : '')}
           onDragEnter={(event) => { event.preventDefault(); setUploadDragActive(true); }}
@@ -925,11 +923,11 @@ export const AdminDocuments: React.FC = () => {
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm font-semibold text-fg">Upload new internal document</h2>
+                <h2 className="text-sm font-semibold text-fg">Drop a file into the vault</h2>
                 <span className="rounded-badge border border-info/25 bg-info/10 px-2 py-0.5 text-[10px] font-medium text-info">Private vault</span>
                 <span className="rounded-badge border border-line bg-bg px-2 py-0.5 text-[10px] text-muted">Auto-indexed</span>
               </div>
-              <p className="mt-1 max-w-3xl text-xs leading-5 text-muted">Drag and drop or browse locally. Supported PDF, DOCX, XLSX, ZIP, images, text and common office files. Maximum 25 MB.</p>
+              <p className="mt-1 max-w-3xl text-xs leading-5 text-muted">Drop or browse a supported office file, ZIP, image, or text document. Maximum 25 MB.</p>
             </div>
           </div>
           <input
@@ -980,9 +978,9 @@ export const AdminDocuments: React.FC = () => {
             <label htmlFor="documents-upload-title" className="text-xs font-medium text-muted">Document title</label>
             <input id="documents-upload-title" value={uploadTitle} onChange={(event) => setUploadTitle(event.target.value)} required placeholder="e.g. Master Services Agreement 2026" className="mt-1 h-10 w-full rounded-control border border-line bg-bg px-3 text-xs text-fg outline-none placeholder:text-muted focus:border-accent" />
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div data-ams-slug="documents-upload-category"><label className="text-xs font-medium text-muted">Category</label><CustomSelect aria-label="Category" value={uploadCategory} onChange={setUploadCategory} options={['Contract','Proposal','Invoice','Deliverable','Compliance','SOP & Guides','Legal & Corporate','Finance & Tax','HR & People','Security & Keys'].map((value) => ({ value, label: value }))} triggerClassName="mt-1 h-9 min-h-9 w-full" /></div>
-            <div data-ams-slug="documents-upload-related"><label className="text-xs font-medium text-muted">Related entity</label><CustomSelect aria-label="Related entity" value={uploadRelatedType} onChange={(value) => { setUploadRelatedType(value); setUploadRelatedId(''); }} options={['General','Client','Project'].map((value) => ({ value, label: value }))} triggerClassName="mt-1 w-full" /></div>
+          <div className="ams-drawer-field-grid">
+            <div data-ams-slug="documents-upload-category"><label className="block text-xs font-medium text-muted">Category</label><CustomSelect aria-label="Category" value={uploadCategory} onChange={setUploadCategory} options={['Contract','Proposal','Invoice','Deliverable','Compliance','SOP & Guides','Legal & Corporate','Finance & Tax','HR & People','Security & Keys'].map((value) => ({ value, label: value }))} triggerClassName="mt-1 h-9 min-h-9 w-full" /></div>
+            <div data-ams-slug="documents-upload-related"><label className="block text-xs font-medium text-muted">Related entity</label><CustomSelect aria-label="Related entity" value={uploadRelatedType} onChange={(value) => { setUploadRelatedType(value); setUploadRelatedId(''); }} options={['General','Client','Project'].map((value) => ({ value, label: value }))} triggerClassName="mt-1 w-full" /></div>
           </div>
           {uploadRelatedType !== 'General' && (
             <div data-ams-slug="documents-upload-related-record">
@@ -1000,7 +998,7 @@ export const AdminDocuments: React.FC = () => {
             </div>
           )}
           <div data-ams-slug="documents-upload-file">
-            <label className="text-xs font-medium text-muted">Document file</label>
+            <label htmlFor="documents-file-input" className="block text-xs font-medium text-muted">Document file</label>
             <input id="documents-file-input" key={inputKey} type="file" accept={ACCEPTED_TYPES} onChange={(event) => pickFile(event.target.files?.[0] || null)} className="mt-1 block h-10 w-full rounded-control border border-line bg-bg px-2 py-2 text-xs text-fg" />
             <p className="mt-1 text-[10px] leading-4 text-muted">Maximum 25 MB. Access is handled by the current AMS session and role permissions.</p>
           </div>

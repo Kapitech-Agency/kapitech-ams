@@ -360,7 +360,7 @@ test('System Overview does not convert unreported readiness gates into confirmed
 test('Audit register separates actor and event scopes and opens read-only event details', async () => {
   const source = await read('src/pages/admin/AdminSettings.tsx');
   const auditStart = source.indexOf("{activeTab === 'audit' && canViewAuditLogs && (");
-  const filterBar = source.indexOf('data-ams-feature-slug="settings-audit-filter-bar"', auditStart);
+  const filterBar = source.indexOf('slug="settings-audit-filter-bar"', auditStart);
   const register = source.indexOf('data-ams-feature-slug="settings-audit-register"', auditStart);
   const mobileRecords = source.indexOf('data-ams-feature-slug="settings-audit-cards"', auditStart);
   const table = source.indexOf('settings-system-table min-w-[1180px]', auditStart);
@@ -388,7 +388,7 @@ test('Audit register separates actor and event scopes and opens read-only event 
 test('Users & Access account directory searches and scopes the canonical register', async () => {
   const source = await read('src/pages/admin/AdminSettings.tsx');
   const accountSection = source.indexOf('data-ams-feature-slug="settings-account-directory"');
-  const filterBar = source.indexOf('data-ams-feature-slug="settings-account-filter-bar"', accountSection);
+  const filterBar = source.indexOf('slug="settings-account-filter-bar"', accountSection);
   const register = source.indexOf('data-ams-feature-slug="settings-account-cards"', filterBar);
   const pagination = source.indexOf('slug="settings-account-pagination"', register);
   const accessGuard = source.indexOf('{canManageAdminAccounts && (', source.indexOf("{activeTab === 'security' && ("));
@@ -400,8 +400,8 @@ test('Users & Access account directory searches and scopes the canonical registe
   assert.match(source, /const matchesStatus = accountStatusFilter === 'all' \|\| account\.status === accountStatusFilter/);
   assert.match(source, /const accountPageCount = Math\.max\(1, Math\.ceil\(filteredAccounts\.length \/ accountPageSize\)\)/);
   assert.match(source, /total=\{filteredAccounts\.length\}/);
-  assert.match(source, /setAccountPage\(1\);[\s\S]*?disabled=\{!hasAccountFilters\}/);
-  assert.match(source, /disabled=\{!hasAccountFilters\}/);
+  assert.match(source, /setAccountPage\(1\);[\s\S]*?resetDisabled=\{!hasAccountFilters\}/);
+  assert.match(source, /resetDisabled=\{!hasAccountFilters\}/);
   assert.match(source, /No accounts match these filters/);
   assert.match(source, /Admin accounts could not be loaded/);
   assert.match(source, /setAccountRoleFilter\('all'\)/);

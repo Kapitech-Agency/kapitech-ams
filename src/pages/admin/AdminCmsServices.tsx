@@ -27,13 +27,14 @@ import {
 } from 'lucide-react';
 import type { ServiceItemData } from '../../data/servicesData';
 import { useLanguage } from '../../lib/LanguageContext';
+import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import { api } from '../../lib/apiClient';
 import { Drawer } from '../../components/ui/Drawer';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Button from '../../components/ui/Button';
 import { Skeleton } from '../../components/ui/Skeleton';
-import { AdminDataTableShell, AdminFilterBar, AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminDataTableShell, AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 
 
 type CmsServiceRecord = ServiceItemData & {
@@ -381,51 +382,17 @@ export const AdminCmsServices: React.FC = () => {
           </Button>
         }
       />
-      <AdminFilterBar
+      <AdminFilterToolbar
         slug="cms-services-filters"
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="Search service name, slug, or capability..."
         searchLabel="Search services"
-        actions={(
-          <button
-            type="button"
-            onClick={() => {
-              setSearchQuery('');
-              setSelectedCategory('All');
-              setPublicationFilter('all');
-              setPage(1);
-            }}
-            disabled={!searchQuery && selectedCategory === 'All' && publicationFilter === 'all'}
-            className="inline-flex h-9 min-h-9 items-center justify-center gap-1.5 rounded-control border border-line bg-bg px-3 text-xs font-medium text-muted hover:bg-panel hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <X size={13} />
-            Reset
-          </button>
-        )}
+        activeFilterCount={Number(publicationFilter !== 'all') + Number(selectedCategory !== 'All')}
+        onReset={() => { setSearchQuery(''); setSelectedCategory('All'); setPublicationFilter('all'); setPage(1); }}
       >
-        <div className="flex min-w-0 items-center gap-1 overflow-x-auto pb-0.5 custom-scrollbar">
-          {categories.map((category) => {
-            const active = selectedCategory === category;
-            return (
-              <button
-                key={category}
-                type="button"
-                onClick={() => setSelectedCategory(category)}
-                aria-pressed={active}
-                className={[
-                  'inline-flex min-h-8 shrink-0 items-center justify-center rounded-chip border px-3 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-                  active
-                    ? 'border-accent/25 bg-accent/10 font-semibold text-fg'
-                    : 'border-transparent text-muted hover:bg-bg hover:text-fg'
-                ].join(' ')}
-              >
-                {category}
-              </button>
-            );
-          })}
-        </div>
-        <div className="w-full shrink-0 sm:w-[180px]">
+        <AdminFilterField label="Category"><CustomSelect aria-label="Filter by category" value={selectedCategory} onChange={setSelectedCategory} options={categories.map(value => ({value,label:value==='All'?'All categories':value}))} /></AdminFilterField>
+        <AdminFilterField label="Publication status">
           <CustomSelect
             value={publicationFilter}
             onChange={(value) => setPublicationFilter(value as 'all' | 'published' | 'draft')}
@@ -439,8 +406,8 @@ export const AdminCmsServices: React.FC = () => {
             ]}
             triggerClassName="h-9 min-h-9 w-full"
           />
-        </div>
-      </AdminFilterBar>
+        </AdminFilterField>
+      </AdminFilterToolbar>
 
 {statusMessage && (
         <AdminModuleNotice
@@ -573,7 +540,7 @@ export const AdminCmsServices: React.FC = () => {
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control border border-line bg-bg">{getCategoryIcon(item.category)}</span>
                       <div className="min-w-0">
                         <p className="truncate text-xs font-semibold text-fg">{item.title}</p>
-                        <p className="mt-0.5 max-w-[340px] truncate text-[10px] text-muted">{item.heroSubtitle || item.heroSubtitleId || 'No description provided.'}</p>
+                        <p className="mt-0.5 max-w-[220px] truncate text-[10px] text-muted">{item.heroSubtitle || item.heroSubtitleId || 'No description provided.'}</p>
                       </div>
                     </div>
                   </td>
@@ -593,7 +560,7 @@ export const AdminCmsServices: React.FC = () => {
                   </td>
                   <td className="max-w-[250px] px-4 py-2.5">
                     <div className="flex flex-wrap gap-1">
-                      {item.capabilities.slice(0, 2).map((cap, index) => <span key={index} className="rounded-badge border border-line bg-bg px-1.5 py-0.5 text-[10px] text-muted">{cap.title || cap.titleId}</span>)}
+                      {item.capabilities.slice(0, 2).map((cap, index) => <span key={index} title={cap.title || cap.titleId} className="max-w-[130px] truncate rounded-badge border border-line bg-bg px-1.5 py-0.5 text-[10px] text-muted">{cap.title || cap.titleId}</span>)}
                       {item.capabilities.length > 2 && <span className="rounded-badge border border-line bg-bg px-1.5 py-0.5 text-[10px] text-muted">+{item.capabilities.length - 2}</span>}
                     </div>
                   </td>

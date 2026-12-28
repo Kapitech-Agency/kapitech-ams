@@ -29,7 +29,7 @@ import {
 import { Drawer } from '../../components/ui/Drawer';
 import { Modal } from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
-import { AdminModuleHeader, AdminPageShell, AdminSectionTabs, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminSectionTabs, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 import {
   AdminAccount,
   AdminTier,
@@ -44,6 +44,8 @@ import {
 } from '../../lib/adminAuth';
 import { SiteMetaSettings } from '../../lib/cmsStore';
 import { api } from '../../lib/apiClient';
+import { AdminFilterField, AdminFilterToolbar } from '../../components/admin/AdminFilterToolbar';
+import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import { createQrCode, qrCodeToPath } from '../../lib/qrcodegen';
 
@@ -1008,10 +1010,12 @@ export const AdminSettings: React.FC = () => {
       
 
       {overviewLoadError && canAccessServer && activeTab !== 'audit' && (
-        <div className="flex flex-col gap-2 rounded-control border border-danger/20 bg-danger/5 px-4 py-3 text-xs text-danger sm:flex-row sm:items-center sm:justify-between" role="alert">
-          <span>{overviewLoadError}</span>
-          <Button type="button" variant="secondary" onClick={() => void loadOverview()} disabled={overviewLoading} loading={overviewLoading}>Retry</Button>
-        </div>
+        <AdminModuleNotice tone="danger" slug="settings-overview-unavailable">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>{overviewLoadError}</span>
+            <Button type="button" variant="secondary" onClick={() => void loadOverview()} disabled={overviewLoading} loading={overviewLoading}>Retry</Button>
+          </div>
+        </AdminModuleNotice>
       )}
 
       {overviewMessage && (
@@ -1131,26 +1135,16 @@ export const AdminSettings: React.FC = () => {
               {overviewLoading && backups.length === 0 ? (
                 <div className="px-5 py-8">{renderSkeleton()}</div>
               ) : backupLoadError && backups.length === 0 ? (
-                <div className="flex min-h-[180px] flex-col items-center justify-center px-5 py-10 text-center" role="alert">
-                  <p className="text-sm font-medium text-fg">Backup status unavailable</p>
-                  <p className="mt-1 max-w-md text-xs leading-5 text-muted">{backupLoadError}</p>
-                  <Button type="button" variant="secondary" onClick={() => void loadOverview()} disabled={overviewLoading} loading={overviewLoading} className="mt-4">Retry status</Button>
+                <div className="p-4">
+                  <AdminModuleNotice tone="danger" slug="settings-backup-unavailable">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div><p className="font-semibold">Backup status unavailable</p><p className="mt-1 text-muted">{backupLoadError}</p></div>
+                      <Button type="button" variant="secondary" onClick={() => void loadOverview()} disabled={overviewLoading} loading={overviewLoading}>Retry status</Button>
+                    </div>
+                  </AdminModuleNotice>
                 </div>
               ) : backups.length === 0 ? (
-                <div className="flex min-h-[180px] flex-col items-center justify-center px-5 py-10 text-center">
-                  <FileCheck2 size={22} className="text-muted" />
-                  <p className="mt-3 text-sm font-medium text-fg">No production backups found</p>
-                  <p className="mt-1 max-w-md text-xs leading-5 text-muted">Create a snapshot to start the production backup history.</p>
-                  <button
-                    type="button"
-                    onClick={() => void createSnapshot()}
-                    disabled={snapshotLoading}
-                    className="mt-4 inline-flex min-h-9 items-center gap-2 rounded-control bg-accent px-3 text-xs font-medium text-white hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                  >
-                    <Database size={14} />
-                    Create Snapshot
-                  </button>
-                </div>
+                <DashboardEmptyState inset eyebrow="Backup history" icon={<FileCheck2 size={17} />} title="No production backups found" description="The server returned no backup records. Use Create Snapshot in the header to start the backup history." />
               ) : (
                 <>
                   {overviewLoading && (
@@ -1256,40 +1250,41 @@ export const AdminSettings: React.FC = () => {
             </div>
           </div>
 
-          <div data-ams-feature-slug="settings-audit-filter-bar" data-ams-slug="settings-audit-filter-bar" className="grid grid-cols-1 gap-2 border-b border-line bg-bg/30 px-5 py-4 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_160px_minmax(180px,0.9fr)_160px_auto_auto]">
-            <label className="relative min-w-0">
-              <span className="sr-only">Search audit actor, event, details or origin/IP</span>
-              <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-              <input
-                value={auditQuery}
-                onChange={(event) => setAuditQuery(event.target.value)}
-                placeholder="Search actor, event, details, or IP..."
-                className="h-8 w-full bg-bg pl-9 pr-3 text-[11px]"
-              />
-            </label>
-            <CustomSelect
+          <div className="px-4 pt-3 pb-2">
+              <AdminFilterToolbar slug="settings-audit-filter-bar" searchValue={auditQuery} onSearchChange={setAuditQuery} searchLabel="Search audit actor, event, details or origin/IP" searchPlaceholder="Search actor, event, details, or IP..."
+                activeFilterCount={Number(auditActorFilter !== 'all') + Number(auditEventFilter !== 'all') + Number(auditOutcome !== 'all')} onReset={() => { setAuditQuery(''); setAuditActorFilter('all'); setAuditEventFilter('all'); setAuditOutcome('all'); setAuditPage(1); }}
+              actions={<button
+              type="button"
+              onClick={handleExportLogs}
+              disabled={filteredLogs.length === 0}
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-control border border-line bg-bg px-3 text-[11px] text-muted transition-colors hover:bg-panel hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
+            >
+              <Download size={13} />
+              Export CSV
+            </button>}>
+                <AdminFilterField label="Actor"><CustomSelect
               value={auditActorFilter}
               onChange={setAuditActorFilter}
               options={[
                 { value: 'all', label: 'All actors' },
                 ...auditActorOptions.map((actor) => ({ value: actor, label: actor }))
               ]}
-              triggerClassName="h-8 min-h-8 w-full"
+              triggerClassName="h-9 min-h-9 w-full"
               aria-label="Filter audit actor"
               slug="settings-audit-actor-filter"
-            />
-            <CustomSelect
+            /></AdminFilterField>
+                <AdminFilterField label="Event"><CustomSelect
               value={auditEventFilter}
               onChange={setAuditEventFilter}
               options={[
                 { value: 'all', label: 'All events' },
                 ...auditEventOptions.map((event) => ({ value: event, label: event }))
               ]}
-              triggerClassName="h-8 min-h-8 w-full"
+              triggerClassName="h-9 min-h-9 w-full"
               aria-label="Filter audit event"
               slug="settings-audit-event-filter"
-            />
-            <CustomSelect
+            /></AdminFilterField>
+                <AdminFilterField label="Outcome"><CustomSelect
               value={auditOutcome}
               onChange={(value) => setAuditOutcome(value as AuditOutcome)}
               options={[
@@ -1297,35 +1292,13 @@ export const AdminSettings: React.FC = () => {
                 { value: 'success', label: 'Success only' },
                 { value: 'attention', label: 'Warnings & critical' }
               ]}
-              triggerClassName="h-8 min-h-8 w-full"
+              triggerClassName="h-9 min-h-9 w-full"
               aria-label="Filter audit outcomes"
               slug="settings-audit-outcome-filter"
-            />
-            <button
-              type="button"
-              onClick={() => {
-                setAuditQuery('');
-                setAuditActorFilter('all');
-                setAuditEventFilter('all');
-                setAuditOutcome('all');
-                setAuditPage(1);
-              }}
-              disabled={!auditQuery && auditActorFilter === 'all' && auditEventFilter === 'all' && auditOutcome === 'all'}
-              className="inline-flex h-8 items-center justify-center rounded-control border border-line bg-bg px-3 text-[11px] text-muted transition-colors hover:bg-panel hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Reset filters
-            </button>
-            <button
-              type="button"
-              onClick={handleExportLogs}
-              disabled={filteredLogs.length === 0}
-              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-control border border-line bg-bg px-3 text-[11px] text-muted transition-colors hover:bg-panel hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
-            >
-              <Download size={13} />
-              Export CSV
-            </button>
-            <p className="col-span-full text-[10px] leading-4 text-muted">Time scope follows the shared reporting-period selection. Search covers recorded actor, event, details and origin/IP fields.</p>
-          </div>
+            /></AdminFilterField>
+              </AdminFilterToolbar>
+              <p className="mt-2 text-[10px] leading-4 text-muted" >Time scope follows the shared reporting-period selection. Search covers recorded actor, event, details and origin/IP fields.</p>
+            </div>
 
           {auditLoading && logs.length > 0 && (
             <div className="flex items-start gap-2.5 border-b border-line bg-bg px-5 py-3 text-[11px] text-muted" role="status" aria-live="polite">
@@ -1823,29 +1796,21 @@ export const AdminSettings: React.FC = () => {
                   </Button>
                 </div>
 
-                <div data-ams-feature-slug="settings-account-filter-bar" data-ams-slug="settings-account-filter-bar" className="grid grid-cols-1 gap-2 border-b border-line bg-bg/30 px-5 py-4 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_200px_170px_auto]">
-                  <label className="relative min-w-0">
-                    <span className="sr-only">Search account name, username or email</span>
-                    <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-                    <input
-                      value={accountSearch}
-                      onChange={(event) => setAccountSearch(event.target.value)}
-                      placeholder="Search name, username, or email..."
-                      className="h-8 w-full bg-bg pl-9 pr-3 text-[11px]"
-                    />
-                  </label>
-                  <CustomSelect
+                <div className="px-4 pt-3 pb-2">
+              <AdminFilterToolbar slug="settings-account-filter-bar" searchValue={accountSearch} onSearchChange={setAccountSearch} searchLabel="Search account name, username or email" searchPlaceholder="Search name, username, or email..."
+                activeFilterCount={Number(accountRoleFilter !== 'all') + Number(accountStatusFilter !== 'all')} onReset={() => { setAccountSearch(''); setAccountRoleFilter('all'); setAccountStatusFilter('all'); setAccountPage(1); }} resetDisabled={!hasAccountFilters}>
+                <AdminFilterField label="Role"><CustomSelect
                     value={accountRoleFilter}
                     onChange={setAccountRoleFilter}
                     options={[
                       { value: 'all', label: 'All roles' },
                       ...accountRoleOptions.map((role) => ({ value: role, label: role }))
                     ]}
-                    triggerClassName="h-8 min-h-8 w-full"
+                    triggerClassName="h-9 min-h-9 w-full"
                     aria-label="Filter accounts by role"
                     slug="settings-account-role-filter"
-                  />
-                  <CustomSelect
+                  /></AdminFilterField>
+                <AdminFilterField label="Status"><CustomSelect
                     value={accountStatusFilter}
                     onChange={(value) => setAccountStatusFilter(value as AdminAccount['status'] | 'all')}
                     options={[
@@ -1853,27 +1818,13 @@ export const AdminSettings: React.FC = () => {
                       { value: 'active', label: 'Active' },
                       { value: 'suspended', label: 'Suspended' }
                     ]}
-                    triggerClassName="h-8 min-h-8 w-full"
+                    triggerClassName="h-9 min-h-9 w-full"
                     aria-label="Filter accounts by status"
                     slug="settings-account-status-filter"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAccountSearch('');
-                      setAccountRoleFilter('all');
-                      setAccountStatusFilter('all');
-                      setAccountPage(1);
-                    }}
-                    disabled={!hasAccountFilters}
-                    className="inline-flex h-8 items-center justify-center rounded-control border border-line bg-bg px-3 text-[11px] text-muted transition-colors hover:bg-panel hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    Reset filters
-                  </button>
-                  <p className="col-span-full text-[10px] leading-4 text-muted" role="status">
-                    Showing {filteredAccounts.length} of {accounts.length} accounts. Search uses the existing name, username, and email fields.
-                  </p>
-                </div>
+                  /></AdminFilterField>
+              </AdminFilterToolbar>
+              <p className="mt-2 text-[10px] leading-4 text-muted" role="status">Showing {filteredAccounts.length} of {accounts.length} accounts. Search uses the existing name, username, and email fields.</p>
+            </div>
 
                 {accountsLoading && accounts.length > 0 && (
                   <div className="flex items-start gap-2.5 border-b border-line bg-bg px-5 py-3 text-[11px] text-muted" role="status" aria-live="polite">

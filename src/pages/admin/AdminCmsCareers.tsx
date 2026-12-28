@@ -12,6 +12,7 @@ import { api } from '../../lib/apiClient';
 import Button from '../../components/ui/Button';
 import { Drawer } from '../../components/ui/Drawer';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import { AdminDataTableShell, AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminTablePagination, Skeleton } from '../../components/admin/AdminModulePrimitives';
 
@@ -560,12 +561,9 @@ export const AdminCmsCareers: React.FC = () => {
 
       {activeTab === 'jobs' ? (
         <section className="space-y-3" data-ams-feature-slug="cms-careers-list" role="tabpanel" id="careers-jobs-panel" aria-labelledby="careers-jobs-tab" tabIndex={0}>
-          <div className="flex flex-col gap-3 rounded-card border border-line bg-panel p-4 sm:flex-row sm:items-center">
-            <label className="relative min-w-0 flex-1">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-              <input value={jobSearch} onChange={event => setJobSearch(event.target.value)} className={inputClass + ' pl-9'} placeholder={isId ? 'Cari judul, departemen, atau slug...' : 'Search title, department, or slug...'} aria-label="Search job openings" />
-            </label>
-            <CustomSelect
+          <AdminFilterToolbar slug="cms-careers-job-filters" searchValue={jobSearch} onSearchChange={setJobSearch} searchLabel="Search job openings" searchPlaceholder={isId ? 'Cari judul, departemen, atau slug...' : 'Search title, department, or slug...'}
+            activeFilterCount={Number(jobStatusFilter !== 'all')} onReset={() => { setJobSearch(''); setJobStatusFilter('all'); }}>
+            <AdminFilterField label="Status"><CustomSelect
               value={jobStatusFilter}
               onChange={(value) => setJobStatusFilter(value as JobStatusFilter)}
               options={[
@@ -574,15 +572,12 @@ export const AdminCmsCareers: React.FC = () => {
                 { value: 'draft', label: 'Draft' }
               ]}
               size="sm"
-              className="w-full sm:w-44"
+              className="w-full"
               triggerClassName="w-full"
               aria-label={isId ? 'Filter status lowongan' : 'Filter job status'}
               slug="careers-job-status-filter"
-            />
-            <button type="button" onClick={() => { setJobSearch(''); setJobStatusFilter('all'); }} className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-control border border-line bg-bg px-3 text-xs text-muted hover:text-fg">
-              <RefreshCw size={13} /> {isId ? 'Reset' : 'Reset'}
-            </button>
-          </div>
+            /></AdminFilterField>
+          </AdminFilterToolbar>
           <p className="text-[10px] leading-5 text-muted" data-ams-slug="careers-applicant-count-basis">
             {isId
               ? 'Jumlah ini membandingkan teks posisi pada lamaran dengan judul atau judul ID lowongan. Record pelamar saat ini tidak menyediakan ID lowongan yang stabil.'
@@ -714,23 +709,20 @@ export const AdminCmsCareers: React.FC = () => {
         </section>
       ) : (
         <section className="space-y-3" data-ams-feature-slug="cms-careers-applicants" role="tabpanel" id="careers-applicants-panel" aria-labelledby="careers-applicants-tab" tabIndex={0}>
-          <div className="flex flex-col gap-3 rounded-card border border-line bg-panel p-4 sm:flex-row sm:items-center">
-            <label className="relative min-w-0 flex-1">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-              <input value={applicantSearch} onChange={event => setApplicantSearch(event.target.value)} className={inputClass + ' pl-9'} placeholder={isId ? 'Cari nama, email, atau posisi...' : 'Search applicant, email, or position...'} aria-label="Search applicants" />
-            </label>
-            <CustomSelect
+          <AdminFilterToolbar slug="cms-careers-applicant-filters" searchValue={applicantSearch} onSearchChange={setApplicantSearch} searchLabel="Search applicants" searchPlaceholder={isId ? 'Cari nama, email, atau posisi...' : 'Search applicant, email, or position...'}
+            activeFilterCount={Number(applicantStatusFilter !== 'all')} onReset={() => { setApplicantSearch(''); setApplicantStatusFilter('all'); }}
+            actions={<button type="button" onClick={() => void loadApplicants(true)} disabled={applicantsLoading} className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-control border border-line bg-bg px-3 text-xs text-muted hover:text-fg disabled:opacity-50"><RefreshCw size={13} className={applicantsLoading ? 'animate-spin' : ''} />{isId ? 'Refresh' : 'Refresh'}</button>}>
+            <AdminFilterField label="Status"><CustomSelect
               value={applicantStatusFilter}
               onChange={setApplicantStatusFilter}
               options={[{ value: 'all', label: isId ? 'Semua status' : 'All statuses' }, ...statusOptions]}
               size="sm"
-              className="w-full sm:w-44"
+              className="w-full"
               triggerClassName="w-full"
               aria-label={isId ? 'Filter status pelamar' : 'Filter applicant status'}
               slug="careers-applicant-status-filter"
-            />
-            <button type="button" onClick={() => void loadApplicants(true)} disabled={applicantsLoading} className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-control border border-line bg-bg px-3 text-xs text-muted hover:text-fg disabled:opacity-50"><RefreshCw size={13} className={applicantsLoading ? 'animate-spin' : ''} />{isId ? 'Refresh' : 'Refresh'}</button>
-          </div>
+            /></AdminFilterField>
+          </AdminFilterToolbar>
 
           {applicantsLoading && !applicantsLoaded ? (
             <div className="space-y-2" role="status" aria-label="Loading job applicants">
