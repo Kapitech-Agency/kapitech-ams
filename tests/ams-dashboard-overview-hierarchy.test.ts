@@ -79,7 +79,7 @@ test('Dashboard Overview empty states are contextual, action-aware and distinct 
     'QUOTATION FOLLOW-UP', 'PROJECT PORTFOLIO', 'RISK DISTRIBUTION',
     'TEAM WORKLOAD', 'RECORDED TIME', 'CLIENT DELIVERY', 'AUDIT ACTIVITY'
   ]) assert.ok(overview.includes('eyebrow="' + label + '"'), 'Missing contextual empty-state heading: ' + label);
-  assert.ok(overview.includes('ams-dashboard-attention-empty-indicator'));
+  assert.ok(overview.includes('title="No active exceptions"'));
   assert.ok(overview.includes('No active exceptions'));
   assert.ok(overview.includes("'No recorded activity yet'"));
   assert.ok(overview.includes('title="No task records yet"'));
@@ -1494,7 +1494,7 @@ test('Dashboard Needs attention card shows severity and authorised Inbox triage 
 });
 
 
-test('Dashboard Needs Attention places its clean-state pill and level filter in the header', async () => {
+test('Dashboard Needs Attention shows one clean-state message and keeps the level filter in the header', async () => {
   const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   const styles = await read('src/components/admin/GlobalExecutiveDashboard.css');
   const start = dashboard.indexOf('data-ams-feature-slug="dashboard-attention-center"');
@@ -1503,19 +1503,16 @@ test('Dashboard Needs Attention places its clean-state pill and level filter in 
   assert.ok(start >= 0 && bodyStart > start && end > bodyStart);
   const header = dashboard.slice(start, bodyStart);
   const body = dashboard.slice(bodyStart, end);
-  assert.ok(header.includes('ams-dashboard-attention-empty-indicator'));
-  assert.ok(header.includes('No active exceptions'));
-  assert.ok(header.indexOf('No active exceptions') < header.indexOf('Filter attention by severity'));
+  assert.ok(!header.includes('No active exceptions'));
+  assert.ok(body.includes('title="No active exceptions"'));
+  assert.ok(header.includes('attentionSeveritySummary.total > 0'));
   assert.ok(header.includes("label: 'All levels'"));
   assert.equal(header.includes('>Severity</span>'), false, 'Do not repeat a visible Severity label beside the level selector.');
   assert.equal(body.includes('ams-dashboard-attention-toolbar'), false, 'The filter should live in the card header, not inside the body.');
   assert.equal(body.includes('>Severity</span>'), false);
-  assert.ok(styles.includes('.ams-dashboard-attention-empty-indicator'));
   assert.ok(styles.includes('.ams-dashboard-attention-header-filter'));
-  assert.match(styles, /\.ams-dashboard-attention-empty-indicator\s*\{[^}]*height:\s*32px;[^}]*min-height:\s*32px;/s);
   assert.match(styles, /\.ams-dashboard-attention-header-filter\s*\{[^}]*height:\s*32px;[^}]*min-height:\s*32px;/s);
   assert.match(styles, /\.ams-dashboard-attention-header-filter \.ams-dashboard-select-trigger\s*\{[^}]*height:\s*32px;[^}]*min-height:\s*32px;/s);
-  assert.match(styles, /\.ams-dashboard-attention-empty-indicator\s*\{[^}]*align-self:\s*center;/s);
   assert.ok(body.includes('title="No exceptions match this severity"'), 'Filtered-empty state remains actionable.');
   assert.ok(body.includes("setAttentionSeverityFilter('all')"));
 });
@@ -1565,7 +1562,7 @@ test('Dashboard Overview orders operational glance, delivery queues, and context
   assert.ok(dashboard.includes('const attentionItemsDataReturned = Array.isArray(data.attentionItems)'));
   assert.ok(dashboard.includes('attentionItemsDataAvailable: attentionItemsDataReturned ? true : previous.attentionItemsDataAvailable'));
   assert.ok(overview.includes('Exception data unavailable'));
-  assert.ok(overview.includes('ams-dashboard-attention-empty-indicator'));
+  assert.ok(overview.includes('title="No active exceptions"'));
   assert.ok(overview.includes('No active exceptions'));
   assert.ok(overview.includes("candidates.find((candidate) => candidate.startsWith('/admin/') && canOpenDashboardRoute(candidate))"));
   assert.equal(overview.includes('title="Invoices vs expenses"'), false);
@@ -1859,7 +1856,7 @@ test('Dashboard header provides aligned quick actions and tabs without a duplica
   assert.equal(toolbar.includes('aria-label="Next reporting period"'), false);
   assert.equal(toolbar.includes('clearReportingPeriodFilter'), false);
   assert.ok(toolbar.includes('active={view === tab.key}'));
-  assert.ok(toolbar.includes("view === tab.key ? 'border-accent bg-transparent text-fg'"));
+  assert.ok(toolbar.includes("view === tab.key ? 'border-line bg-panel text-fg'"));
 });
 
 
@@ -2124,7 +2121,7 @@ test('Overview action buttons, panel headers, dropdown states, and filter rows s
   assert.ok(styles.includes('.ams-dashboard-control--filter[aria-pressed="true"]'));
   assert.equal(styles.includes('--dashboard-active-bg:#641326'), false);
   const activeTabsLayer = styles.slice(styles.lastIndexOf('/* Dashboard interaction and alignment contract — final layer, 27 October 2026. */'));
-  assert.ok(activeTabsLayer.includes('background: var(--accent);'), 'Selected tabs retain their crimson active state.');
+  assert.ok((await read('src/components/admin/DashboardTasklyWorkspace.css')).includes('background:var(--panel);'), 'Taskly selected tabs are neutral instead of competing with the primary CTA.');
   assert.doesNotMatch(activeTabsLayer, /border-bottom:\s*2px solid var\(--accent\)/, 'Selected tabs must not use a crimson underline.');
   assert.match(styles, /background:\s*var\(--line\)/);
   assert.ok(styles.includes('.ams-dashboard-dropdown-menu .ams-dropdown-item[data-selected="true"]'));
@@ -2352,7 +2349,7 @@ test('Dashboard final UI layer keeps responsive card and control geometry cohere
   assert.ok(finalLayer.includes('--ams-dashboard-card-control-height: 32px;'));
   assert.ok(finalLayer.includes('--ams-dashboard-filter-height: 26px;'));
   assert.ok(finalLayer.includes('overflow-x: visible;'), 'Tabs should wrap and must not create a scroll strip.');
-  assert.match(finalLayer, /\.ams-dashboard-view-tab\[aria-current="page"\]\s*\{[^}]*background: var\(--accent\);/s);
+  assert.match(await read('src/components/admin/DashboardTasklyWorkspace.css'), /\.ams-dashboard-view-tab\[aria-current="page"\][\s\S]*?background:var\(--panel\);/s);
   assert.doesNotMatch(finalLayer, /\.ams-dashboard-view-tab\[aria-current="page"\]\s*\{[^}]*border-bottom:\s*2px/s);
   assert.ok(finalLayer.includes('.ams-dashboard-header-primary-actions'));
   assert.ok(finalLayer.includes('.ams-dashboard-header-utility-actions'));

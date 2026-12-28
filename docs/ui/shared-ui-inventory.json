@@ -10,7 +10,7 @@
     "reachableFiles": 120,
     "componentFiles": 44,
     "sharedComponentFiles": 18,
-    "cssBytes": 597820
+    "cssBytes": 602420
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -824,8 +824,8 @@
     {
       "file": "src/components/admin/DashboardTasklyWorkspace.css",
       "reachable": true,
-      "bytes": 10168,
-      "rules": 61,
+      "bytes": 14768,
+      "rules": 83,
       "exactDuplicateRules": 0
     },
     {
@@ -920,11 +920,11 @@
         "AnalyticsView": 1,
         "ArrowUpRight": 11,
         "CalendarDays": 11,
-        "CheckCircle2": 17,
+        "CheckCircle2": 16,
         "ChevronDown": 3,
         "ChevronLeft": 1,
         "ChevronRight": 2,
-        "CircleDollarSign": 7,
+        "CircleDollarSign": 8,
         "Clock3": 4,
         "Code2": 1,
         "CustomSelect": 4,
@@ -932,7 +932,7 @@
         "DashboardControl": 47,
         "DashboardEmptyState": 37,
         "DashboardFilterGroup": 6,
-        "DashboardGlanceMetric": 4,
+        "DashboardGlanceMetric": 8,
         "DashboardUnavailable": 24,
         "DonutChart": 2,
         "Download": 1,
@@ -940,14 +940,14 @@
         "Eye": 1,
         "FileText": 7,
         "Filter": 2,
-        "FolderKanban": 17,
+        "FolderKanban": 18,
         "Link": 10,
         "Palette": 1,
-        "ReceiptText": 8,
+        "ReceiptText": 9,
         "RefreshCw": 6,
         "Search": 2,
         "TrendChart": 4,
-        "Users": 9
+        "Users": 10
       }
     },
     {

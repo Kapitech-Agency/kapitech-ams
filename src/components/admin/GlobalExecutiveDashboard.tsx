@@ -1137,7 +1137,10 @@ const AnalyticsView: React.FC<{
   reportPeriodEnabled: boolean;
   currency: string;
   canOpenInbox: boolean;
-}> = ({ snapshot, reportPeriodMode, reportPeriodValue, reportPeriodLabel, reportPeriodEnabled, currency, canOpenInbox }) => {
+  canOpenInvoiceRegister: boolean;
+  canOpenExpenseRegister: boolean;
+  canOpenProjects: boolean;
+}> = ({ snapshot, reportPeriodMode, reportPeriodValue, reportPeriodLabel, reportPeriodEnabled, currency, canOpenInbox, canOpenInvoiceRegister, canOpenExpenseRegister, canOpenProjects }) => {
   const [financialPeriodMode, setFinancialPeriodMode] = useState<ReportingPeriodMode>('month');
   const [financialPeriodValue, setFinancialPeriodValue] = useState(() => getCurrentDashboardPeriodValue('month'));
   const financialPeriodRange = useMemo(() => getReportingPeriodRange(financialPeriodValue, financialPeriodMode, 'en-GB'), [financialPeriodMode, financialPeriodValue]);
@@ -1267,7 +1270,14 @@ const AnalyticsView: React.FC<{
   if (snapshot.loading) return <DashboardUnavailable loading title="Loading analytics" description="Invoice, expense, and portfolio records are being loaded from AMS." compact />;
 
   return (
-    <div className="ams-dashboard-analytics-workspace" data-ams-feature-slug="dashboard-analytics-workspace">
+    <>
+      <section className="ams-dashboard-glance-grid ams-dashboard-glance-grid--analytics" data-ams-feature-slug="dashboard-analytics-glance" aria-label="Analytics at a glance">
+        {canOpenInvoiceRegister ? <DashboardGlanceMetric label="Issued invoices" value={financialTrendHasRecords && inCurrencyIssuedInvoices.length > 0 ? formatLiveMoney(periodInvoicedTotal,currency) : '—'} detail={financialDataAvailable ? financialTrendHasRecords && inCurrencyIssuedInvoices.length > 0 ? financialPeriodLabel : 'No eligible invoice values' : 'Financial source unavailable'} href="/admin/finance?tab=accounts-receivable" icon={<ReceiptText size={16}/>} tone="finance"/> : null}
+        {canOpenExpenseRegister ? <DashboardGlanceMetric label="Recorded expenses" value={financialTrendHasRecords && inCurrencyExpenses.length > 0 ? formatLiveMoney(periodExpenseTotal,currency) : '—'} detail={financialDataAvailable ? financialTrendHasRecords && inCurrencyExpenses.length > 0 ? financialPeriodLabel : 'No eligible expense values' : 'Financial source unavailable'} href="/admin/finance?tab=expenses" icon={<CircleDollarSign size={16}/>} tone="delivery"/> : null}
+        {canOpenProjects ? <DashboardGlanceMetric label="Project records" value={snapshot.projects === null ? '—' : projectStatusTotal} detail={snapshot.projects === null ? 'Project source unavailable' : (activeProjects ?? 0)+' active projects'} href="/admin/projects?projects=all" icon={<FolderKanban size={16}/>} tone="projects"/> : null}
+        {canOpenInbox ? <DashboardGlanceMetric label="Sales inquiries" value={snapshot.inboxLeads === null ? '—' : inquiryRecords.length} detail={snapshot.inboxLeads === null ? 'Inbox source unavailable' : openInquiryCount+' open inquiries'} href="/admin/inbox?view=client" icon={<Users size={16}/>} tone="inbox"/> : null}
+      </section>
+      <div className="ams-dashboard-analytics-workspace" data-ams-feature-slug="dashboard-analytics-workspace">
 
       <section className="ams-overview-card-row grid min-w-0 gap-4 min-[1100px]:grid-cols-12" aria-label="Financial movement and receivables">
         <section className="min-w-0" data-ams-feature-slug="dashboard-analytics-financial-report" aria-label="Financial movement report">
@@ -1640,7 +1650,8 @@ const AnalyticsView: React.FC<{
         </section>
       ) : null}
       </section>
-    </div>
+      </div>
+    </>
   );
 };
 
@@ -2738,7 +2749,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
               ariaCurrent={view === tab.key ? 'page' : undefined}
               className={[
                 'ams-dashboard-view-tab shrink-0 border border-transparent text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
-                view === tab.key ? 'border-accent bg-transparent text-fg' : 'border-transparent bg-transparent text-muted hover:border-line hover:bg-transparent hover:text-fg'
+                view === tab.key ? 'border-line bg-panel text-fg' : 'border-transparent bg-transparent text-muted hover:border-line hover:bg-transparent hover:text-fg'
               ].join(' ')}
             >
               {tab.label}
@@ -2856,21 +2867,26 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                               ? 'Due · ' + formatDashboardDate(task.dueDate)
                               : formatDashboardDate(task.dueDate);
                       return (
-                        <article key={task.id} className="flex min-w-0 items-start gap-3 px-4 py-3">
+                        <article key={task.id} className="ams-dashboard-task-row flex min-w-0 items-start gap-3 px-4 py-3">
                           <span className={['mt-0.5 h-2.5 w-2.5 shrink-0 rounded-full', toneClasses[overdue ? 'danger' : task.blocked ? 'warning' : dashboardTaskPriorityTone(task.priority)]].join(' ')} aria-hidden="true" />
-                          <div className="min-w-0 flex-1">
+                          <div className="ams-dashboard-task-row__name min-w-0 flex-1">
                             <p className="break-words text-xs font-semibold text-fg">{task.title}</p>
-                            <p className="mt-1 break-words text-[11px] text-muted">{task.projectName}{task.clientName ? ' · ' + task.clientName : ''}</p>
                             <div className="mt-1.5 flex flex-wrap gap-1.5">
-                              <span className={['rounded-badge border px-2 py-0.5 text-[10px] font-medium', toneClasses[dashboardTaskPriorityTone(task.priority)]].join(' ')}>{task.priority.toUpperCase()}</span>
+
                               <span className="rounded-badge border border-line bg-bg px-2 py-0.5 text-[10px] text-muted">{dashboardTaskStatusLabel(task.status)}</span>
                               {task.blocked ? <span className="rounded-badge border border-danger/25 bg-danger/10 px-2 py-0.5 text-[10px] text-danger">Blocked</span> : null}
                               {!task.assigned ? <span className="rounded-badge border border-warning/25 bg-warning/10 px-2 py-0.5 text-[10px] text-warning">Unassigned</span> : null}
                             </div>
                           </div>
-                          <div className="shrink-0 text-right">
-                            <p className="text-[10px] font-medium text-fg">{task.assigneeLabel}</p>
-                            <p className={['mt-1 text-[10px] tabular-nums', overdue ? 'font-semibold text-danger' : dueSoon ? 'font-medium text-warning' : 'text-muted'].join(' ')}>{dueLabel}</p>
+                          <div className="ams-dashboard-task-row__project min-w-0">
+                            <p className="break-words text-xs text-fg">{task.projectName}</p>{task.clientName ? <p className="break-words text-[11px] text-muted">{task.clientName}</p> : null}
+                          </div>
+                          <div className="ams-dashboard-task-row__schedule min-w-0">
+                            <p className={['text-[10px] tabular-nums', overdue ? 'font-semibold text-danger' : dueSoon ? 'font-medium text-warning' : 'text-muted'].join(' ')}>{dueLabel}</p>
+                              <span className={['rounded-badge border px-2 py-0.5 text-[10px] font-medium', toneClasses[dashboardTaskPriorityTone(task.priority)]].join(' ')}>{task.priority.toUpperCase()}</span>
+                          </div>
+                          <div className="ams-dashboard-task-row__assignee min-w-0 text-right">
+                            <p className="break-words text-[10px] font-medium text-fg">{task.assigneeLabel}</p>
                             {canOpenDashboardRoute(taskDestination) ? <Link to={taskDestination} className="mt-1 inline-flex min-h-7 items-center gap-1 text-[10px] font-medium text-muted hover:text-accent-text">Open queue <ArrowUpRight size={10} aria-hidden="true" /></Link> : null}
                           </div>
                         </article>
@@ -3009,17 +3025,12 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                 bodyClassName="p-0"
                 actions={dashboardOverview.attentionItemsDataAvailable ? (
                   <div className="ams-dashboard-attention-header-actions">
-                    {attentionSeveritySummary.total === 0 ? (
-                      <span className="ams-dashboard-attention-empty-indicator">
-                        <CheckCircle2 size={13} aria-hidden="true" />
-                        No active exceptions
-                      </span>
-                    ) : (
+                    {attentionSeveritySummary.total > 0 ? (
                       <div className="ams-dashboard-attention-counts">
                         {attentionSeveritySummary.urgent > 0 ? <span className="rounded-badge border border-danger/25 bg-danger/10 px-2 py-1 text-[10px] font-medium text-danger">{attentionSeveritySummary.urgent} urgent</span> : null}
                         {attentionSeveritySummary.attention > 0 ? <span className="rounded-badge border border-warning/25 bg-warning/10 px-2 py-1 text-[10px] font-medium text-warning">{attentionSeveritySummary.attention} attention</span> : null}
                       </div>
-                    )}
+                    ) : null}
                     <CustomSelect aria-label="Filter attention by severity" value={attentionSeverityFilter} onChange={(value) => setAttentionSeverityFilter(value as DashboardAttentionSeverityFilter)} options={[{ value: 'all', label: 'All levels' }, { value: 'urgent', label: 'Urgent' }, { value: 'attention', label: 'Attention' }, { value: 'info', label: 'Info' }]} size="xs" className="ams-dashboard-custom-select ams-dashboard-attention-header-filter" triggerClassName="ams-dashboard-select-trigger w-[118px]" menuClassName="ams-dashboard-dropdown-menu" />
                   </div>
                 ) : undefined}
@@ -3978,6 +3989,9 @@ export const GlobalExecutiveDashboard: React.FC = () => {
           reportPeriodEnabled={reportPeriodEnabled}
           currency={financeCurrency}
           canOpenInbox={canOpenInbox}
+          canOpenInvoiceRegister={canOpenInvoiceRegister}
+          canOpenExpenseRegister={canOpenExpenseRegister}
+          canOpenProjects={canOpenProjects}
         />
       )}
     </AdminPageShell>

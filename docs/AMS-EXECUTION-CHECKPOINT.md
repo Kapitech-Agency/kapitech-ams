@@ -1,3 +1,9 @@
+## Taskly reference — Overview verified, Analytics alignment — 29 December 2026
+
+- Overview [94ff306](https://github.com/Kapitech-Agency/kapitech-ams/commit/94ff3064c5ffef70371adb5f59c05fc7c92c8457) verified live 1363px in both themes: four equal 261px signal cards, 697px primary lane and 367px supporting lane, no horizontal overflow. Inbox bars reflect actual 12 new, 13 unassigned and 0 high-priority records. Clicking the emphasized card opens the actual Unassigned message register with 13 results. Dark preference restored. All three CI workflows passed.
+- Analytics alignment: reuse the glance metric primitive for current project and sales inquiry counts and the existing financial-period totals, conservatively showing unavailable/absent evidence as a dash; preserve all original reports and local filters. Restore independently framed report cards; neutral selected tabs, no redundant success badge, cleaner single-surface Inbox chart, and responsive row layout for actual task records. No source or business-rule changes.
+- Remaining visual acceptance: actual populated task rows were not available; narrow/mobile and other roles still require separate runtime verification, as do the remaining modules.
+
 ## Actual Taskly reference composition — 29 December 2026
 
 - The user rejected the earlier flattening-only treatment and supplied a clear desktop reference. The new [Taskly visual and workspace standard](AMS-TASKLY-VISUAL-AND-WORKSPACE-STANDARD.md) supersedes conflicting earlier visual/hierarchy guidance; preserve source and domain contracts.

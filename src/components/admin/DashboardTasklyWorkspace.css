@@ -249,3 +249,77 @@
 .ams-shell .ams-dashboard .ams-dashboard-inbox-panel .ams-dashboard-inbox-list {border-top:1px solid var(--line);}
 .ams-shell .ams-dashboard .ams-dashboard-inbox-panel .ams-dashboard-inbox-item {padding:12px 16px;}
 .ams-shell .ams-dashboard .ams-dashboard-inbox-panel .ams-dashboard-inbox-item + .ams-dashboard-inbox-item {border-top:1px solid var(--line);}
+
+/* A tab selects a view, not an urgent action. The brand accent belongs to
+   the actual create action and the one verified action signal. */
+.ams-shell .ams-dashboard .ams-dashboard-toolbar[aria-label="Dashboard view and reporting controls"] > nav.ams-dashboard-view-tabs .ams-dashboard-view-tab[aria-current="page"],
+:root[data-theme="light"] .ams-shell .ams-dashboard .ams-dashboard-toolbar[aria-label="Dashboard view and reporting controls"] > nav.ams-dashboard-view-tabs .ams-dashboard-view-tab[aria-current="page"] {
+  background:var(--panel);
+  border-color:var(--line);
+  box-shadow:none;
+  color:var(--text);
+}
+.ams-shell .ams-dashboard .ams-dashboard-toolbar[aria-label="Dashboard view and reporting controls"] > nav.ams-dashboard-view-tabs .ams-dashboard-view-tab[aria-current="page"] .ams-dashboard-control__label,
+:root[data-theme="light"] .ams-shell .ams-dashboard .ams-dashboard-toolbar[aria-label="Dashboard view and reporting controls"] > nav.ams-dashboard-view-tabs .ams-dashboard-view-tab[aria-current="page"] .ams-dashboard-control__label {color:var(--text);}
+.ams-shell .ams-dashboard .ams-dashboard-toolbar[aria-label="Dashboard view and reporting controls"] > nav.ams-dashboard-view-tabs .ams-dashboard-view-tab[aria-current="page"]:hover {
+  background:var(--dashboard-ui-control-hover);
+  border-color:var(--line);
+  color:var(--text);
+}
+
+/* One simple chart surface, not three cards inside a card. */
+.ams-shell .ams-dashboard .ams-dashboard-work-lane .ams-dashboard-inbox-panel .ams-dashboard-inbox-metric {
+  background:transparent;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  padding:4px 0;
+}
+.ams-shell .ams-dashboard .ams-dashboard-work-lane .ams-dashboard-inbox-panel .ams-dashboard-inbox-metric > p:first-child {font-weight:500;}
+
+/* Real task values align like Taskly's task list at sufficient card width,
+   and reflow into a readable list at narrower sizes. A status glyph is
+   not a simulated completion checkbox. */
+.ams-shell .ams-dashboard .ams-dashboard-work-main .ams-dashboard-task-queue-panel {container:taskly-queue / inline-size;}
+.ams-shell .ams-dashboard .ams-dashboard-work-main .ams-dashboard-task-row {
+  display:grid;
+  grid-template-columns:12px minmax(0,1fr) minmax(0,.7fr);
+  gap:8px 12px;
+  align-items:center;
+}
+.ams-shell .ams-dashboard .ams-dashboard-work-main .ams-dashboard-task-row__name {grid-column:2/-1;}
+.ams-shell .ams-dashboard .ams-dashboard-work-main .ams-dashboard-task-row__project {grid-column:2;}
+.ams-shell .ams-dashboard .ams-dashboard-work-main .ams-dashboard-task-row__schedule {grid-column:3;}
+.ams-shell .ams-dashboard .ams-dashboard-work-main .ams-dashboard-task-row__assignee {grid-column:2/-1;text-align:left;}
+@container taskly-queue (min-width:540px) {
+  .ams-shell .ams-dashboard .ams-dashboard-work-main .ams-dashboard-task-row {
+    grid-template-columns:12px minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.85fr);
+    gap:8px 12px;
+  }
+  .ams-shell .ams-dashboard .ams-dashboard-work-main .ams-dashboard-task-row > div {grid-column:auto;}
+  .ams-shell .ams-dashboard .ams-dashboard-work-main .ams-dashboard-task-row__assignee {text-align:right;}
+}
+.ams-shell .ams-dashboard .ams-dashboard-work-main .ams-dashboard-task-row__name > p {font-size:13px;}
+.ams-shell .ams-dashboard .ams-dashboard-work-main .ams-dashboard-task-row__schedule > p {font-size:11px;line-height:16px;margin-bottom:4px;}
+.ams-shell .ams-dashboard .ams-dashboard-work-main .ams-dashboard-task-row__assignee > p {font-size:11px;line-height:16px;}
+
+/* Analytics mirrors the Overview metric row and independent report cards.
+   Its wide financial chart and evidence-rich inquiry report retain the
+   established local filters and real data visualizations. */
+.ams-shell .ams-page-shell.ams-dashboard:has(.ams-dashboard-glance-grid--analytics) {gap:16px;}
+.ams-shell .ams-dashboard .ams-dashboard-analytics-workspace[data-ams-feature-slug="dashboard-analytics-workspace"] {
+  background:transparent;
+  border:0;
+  border-radius:0;
+  gap:16px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-analytics-workspace[data-ams-feature-slug="dashboard-analytics-workspace"] > .ams-overview-card-row > section {
+  border:0;
+}
+.ams-shell .ams-dashboard .ams-dashboard-analytics-workspace[data-ams-feature-slug="dashboard-analytics-workspace"] > .ams-overview-card-row > section > .ams-overview-panel {
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:var(--radius-card);
+  box-shadow:none;
+}
+.ams-shell .ams-dashboard .ams-dashboard-analytics-workspace .ams-overview-panel > div:first-child {padding:16px 16px 12px;}

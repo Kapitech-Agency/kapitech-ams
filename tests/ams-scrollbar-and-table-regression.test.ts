@@ -296,3 +296,12 @@ test('Taskly-inspired Dashboard decision and report surfaces retain separate ope
     assert.ok(financeLinks.includes('showArrow={false}>'+label+'</DashboardControl>'));
   }
 });
+
+test('Analytics glance uses the same real metric card and keeps source evidence boundaries', async () => {
+  const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
+  const styles = await read('src/components/admin/DashboardTasklyWorkspace.css');
+  const glance = dashboard.slice(dashboard.indexOf('data-ams-feature-slug="dashboard-analytics-glance"'),dashboard.indexOf('data-ams-feature-slug="dashboard-analytics-workspace"'));
+  assert.equal((glance.match(/<DashboardGlanceMetric/g)||[]).length,4);
+  for(const source of ['financialTrendHasRecords','inCurrencyIssuedInvoices.length > 0','inCurrencyExpenses.length > 0','snapshot.projects === null','snapshot.inboxLeads === null']) assert.ok(glance.includes(source));
+  assert.match(styles,/ams-dashboard-analytics-workspace\[data-ams-feature-slug="dashboard-analytics-workspace"\] > \.ams-overview-card-row > section > \.ams-overview-panel \{[^}]*background:var\(--panel\);[^}]*border:1px solid var\(--line\);/);
+});
