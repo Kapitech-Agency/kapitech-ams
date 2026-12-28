@@ -5222,18 +5222,6 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   white-space: nowrap;
 }
 
-.ams-shell .ams-dashboard .ams-dashboard-activity-filter:nth-of-type(2) .ams-dashboard-select-trigger {
-  width: 150px;
-}
-
-.ams-shell .ams-dashboard .ams-dashboard-activity-filter:nth-of-type(3) .ams-dashboard-select-trigger {
-  width: 180px;
-}
-
-.ams-shell .ams-dashboard .ams-dashboard-activity-filter:nth-of-type(4) .ams-dashboard-select-trigger {
-  width: 142px;
-}
-
 @media (max-width: 639px) {
   .ams-shell .ams-dashboard .ams-dashboard-card-header-actions {
     width: 100%;
@@ -12930,3 +12918,38 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   .ams-shell .ams-dashboard .ams-dashboard-activity-filter-group { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .ams-shell .ams-dashboard .ams-dashboard-activity-filter-group > .ams-dashboard-activity-filter--order { grid-column:1/-1; }
 }
+
+/* Final Dashboard header/action rhythm. Title and action own the first row;
+   filter chips use the second row rather than truncating the heading. */
+.ams-shell .ams-dashboard .ams-dashboard-task-queue-panel > div:first-child,
+.ams-shell .ams-dashboard .ams-dashboard-project-progress-panel > div:first-child {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) max-content;
+  grid-template-areas:"title open" "controls controls";
+  align-items:center;
+  justify-content:stretch;
+  gap:8px 12px;
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-task-queue-panel,.ams-dashboard-project-progress-panel) > div:first-child > div:first-child { grid-area:title; width:auto; min-width:0; }
+.ams-shell .ams-dashboard :is(.ams-dashboard-task-queue-panel,.ams-dashboard-project-progress-panel) > div:first-child > div:last-child:not(:first-child),
+.ams-shell .ams-dashboard :is(.ams-dashboard-task-filter-toolbar,.ams-project-progress-header-actions) { display:contents; }
+.ams-shell .ams-dashboard :is(.ams-dashboard-task-filter-toolbar,.ams-project-progress-header-actions) > .ams-dashboard-filter-group { grid-area:controls; justify-self:start; max-width:100%; min-width:0; flex-wrap:wrap; }
+.ams-shell .ams-dashboard :is(.ams-dashboard-task-filter-toolbar,.ams-project-progress-header-actions) > .ams-dashboard-card-action { grid-area:open; justify-self:end; max-width:100%; }
+.ams-shell .ams-dashboard .ams-overview-panel > div:first-child > div:only-child { text-align:left; justify-content:flex-start; margin-inline-start:0; min-width:0; flex:1 1 100%; }
+.ams-shell .ams-dashboard .ams-dashboard-activity-filter-group > .ams-dashboard-activity-filter :is(.ams-dashboard-custom-select,.ams-dashboard-select-trigger) { width:100%; min-width:0; max-width:100%; }
+.ams-shell .ams-dashboard .ams-dashboard-activity-table :is(.ams-dashboard-activity-table__actor,.ams-dashboard-activity-table__time,.ams-dashboard-activity-table__severity) { font-size:12px; line-height:17px; }
+
+.ams-shell .ams-dashboard .ams-overview-card-row[aria-label="Team and client delivery"][data-ams-client-focus-empty="true"] { grid-template-columns:minmax(0,1fr); }
+.ams-shell .ams-dashboard .ams-overview-card-row[aria-label="Team and client delivery"][data-ams-client-focus-empty="true"] > section { grid-column:1/-1; }
+.ams-shell .ams-dashboard .ams-dashboard-inquiry-status > .ams-donut-chart {
+  flex:1 1 auto; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:16px; min-width:0;
+}
+.ams-shell .ams-dashboard .ams-dashboard-inquiry-status .ams-donut-chart__ring { width:min(196px,85%); aspect-ratio:1; height:auto; }
+.ams-shell .ams-dashboard .ams-dashboard-inquiry-status > .ams-donut-chart > div:last-child { flex:0 1 auto; width:min(100%,260px); }
+.ams-shell .ams-dashboard .ams-dashboard-inquiry-status .ams-donut-chart__center > span:first-child { font-size:28px; line-height:36px; }
+.ams-shell .ams-dashboard .ams-dashboard-inquiry-service-list > div > div:first-child { align-items:center; }
+.ams-shell .ams-dashboard .ams-dashboard-view-tabs .ams-dashboard-view-tab[aria-current="page"],
+.ams-shell .ams-dashboard .ams-dashboard-view-tabs .ams-dashboard-view-tab[aria-current="page"] .ams-dashboard-control__label { color:#fff; }
+:root[data-theme="light"] .ams-shell .ams-dashboard .ams-dashboard-view-tabs .ams-dashboard-view-tab[aria-current="page"],
+:root[data-theme="light"] .ams-shell .ams-dashboard .ams-dashboard-view-tabs .ams-dashboard-view-tab[aria-current="page"] .ams-dashboard-control__label { color:#fff; }
+:root[data-theme="light"] .ams-shell .ams-dashboard .ams-overview-panel { box-shadow:none; border-color:var(--line); }

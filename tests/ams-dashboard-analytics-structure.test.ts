@@ -165,3 +165,12 @@ test('Analytics dedicates full-width charts and the inquiry period control scope
   assert.match(analytics,/axisFormat=\{\(count\) => Number.isInteger\(count\) \? String\(count\) : ''\}/);
   assert.match(analytics,/const inquiryRecords = inquiryRows.filter\(\(record\) => record.type === 'inquiry'\)/);
 });
+
+test('Requested-service visualization shows share of actual inquiry records rather than scaling every equal count to 100%', async () => {
+  const source=await read('src/components/admin/GlobalExecutiveDashboard.tsx');
+  assert.match(source,/const width = \(group.count \/ Math.max\(1, inquiryRecords.length\)\) \* 100/);
+  assert.match(source,/\{group.count\} \/ \{inquiryRecords.length\}/);
+  assert.match(source,/inquiryVolumeTrend.data.every\(point => point.primary === 0\)/);
+  assert.match(source,/No new inquiries in this period. Current inquiry counts remain unchanged/);
+  assert.match(source,/<details className="ams-dashboard-inquiry-source/);
+});

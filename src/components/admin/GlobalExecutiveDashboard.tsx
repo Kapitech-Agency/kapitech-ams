@@ -1214,7 +1214,6 @@ const AnalyticsView: React.FC<{
   );
   const datedInquiryCount = inquiryRecords.filter((record) => isValidDashboardDate(dateKey(record.createdAt))).length;
   const undatedInquiryCount = inquiryRecords.length - datedInquiryCount;
-  const maxInquiryServiceCount = Math.max(1, ...inquiryServiceGroups.map((group) => group.count));
 
   const financialDataAvailable = snapshot.invoices !== null && snapshot.expenses !== null;
   const financialSourceRecordsReturned = invoiceRows.length > 0 || expenseRows.length > 0;
@@ -1539,6 +1538,9 @@ const AnalyticsView: React.FC<{
                       {inquiryPeriodOverride && <DashboardControl variant="quiet" size="compact" onClick={() => setInquiryPeriodOverride(null)}>Use dashboard period</DashboardControl>}
                     </div>
                   </div>
+                  {datedInquiryCount > 0 && inquiryVolumeTrend.data.length > 0 && inquiryVolumeTrend.data.every(point => point.primary === 0) && (
+                    <p className="text-xs text-muted" role="status">No new inquiries in this period. Current inquiry counts remain unchanged.</p>
+                  )}
                   {datedInquiryCount > 0 && inquiryVolumeTrend.data.length > 0 ? (
                     <TrendChart
                       data={inquiryVolumeTrend.data}
@@ -1602,18 +1604,18 @@ const AnalyticsView: React.FC<{
                       </div>
                       <span className="rounded-badge border border-line bg-panel px-2 py-1 text-[10px] font-medium text-muted">{inquiryServiceGroups.length ? 'Top ' + Math.min(8, inquiryServiceGroups.length) : 'No categories'}</span>
                     </div>
-                    <p className="text-[11px] leading-5 text-muted">One inquiry may request multiple services, so service counts can overlap.</p>
+                    <p className="text-[11px] leading-5 text-muted">Share of current sales inquiries. One inquiry may request multiple services, so service counts can overlap.</p>
                     {inquiryServiceGroups.length > 0 ? (
                       <div className="ams-dashboard-inquiry-service-list">
                         {inquiryServiceGroups.slice(0, 8).map((group) => {
-                          const width = Math.max(4, (group.count / maxInquiryServiceCount) * 100);
+                          const width = (group.count / Math.max(1, inquiryRecords.length)) * 100;
                           return (
                             <div key={group.service} className="space-y-1.5">
                               <div className="flex min-w-0 items-start justify-between gap-3">
                                 <span className="min-w-0 break-words text-xs text-fg">{group.service}</span>
-                                <span className="shrink-0 text-xs font-semibold tabular-nums text-fg">{group.count}</span>
+                                <span className="shrink-0 text-xs font-semibold tabular-nums text-fg">{group.count} / {inquiryRecords.length}</span>
                               </div>
-                              <div className="h-2 overflow-hidden rounded-full bg-line" role="img" aria-label={group.service + ': ' + group.count + ' inquiries'}>
+                              <div className="h-2 overflow-hidden rounded-full bg-line" role="img" aria-label={group.service + ': ' + group.count + ' of ' + inquiryRecords.length + ' inquiries'}>
                                 <div className="h-full rounded-full bg-accent transition-[width] duration-200" style={{ width: width + '%' }} />
                               </div>
                             </div>
@@ -1630,9 +1632,10 @@ const AnalyticsView: React.FC<{
                     )}
                   </section>
                 </div>
-                <p className="ams-dashboard-inquiry-source border-t border-line pt-3 text-[11px] leading-5 text-muted">
-                  Source: canonical AMS Inbox submissions. Only records with type “inquiry” are included; Careers applicants, vendors and newsletter subscriptions are excluded. Status is the current record status. Client linkage requires a saved Client Directory ID. No conversion rate or booked revenue is inferred.
-                </p>
+                <details className="ams-dashboard-inquiry-source border-t border-line pt-3 text-xs leading-5 text-muted">
+                  <summary className="cursor-pointer font-medium text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Source &amp; definitions</summary>
+                  <p className="mt-2">Source: canonical AMS Inbox submissions. Only records with type “inquiry” are included; Careers applicants, vendors and newsletter subscriptions are excluded. Status is the current record status. Client linkage requires a saved Client Directory ID. No conversion rate or booked revenue is inferred.</p>
+                </details>
               </div>
             )}
           </AdminPanel>
@@ -3576,7 +3579,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
           </section>
 
           </div>
-<section className="ams-overview-card-row grid min-w-0 gap-4 min-[1100px]:grid-cols-12" aria-label="Team and client delivery">
+<section className="ams-overview-card-row grid min-w-0 gap-4 min-[1100px]:grid-cols-12" aria-label="Team and client delivery" data-ams-client-focus-empty={operationalSnapshot.projects !== null && clientDeliveryFocus.length === 0 ? "true" : undefined}>
             <section className="min-w-0 min-[1100px]:col-span-7" data-ams-feature-slug="dashboard-team-workload" aria-label="Team workload">
               <AdminPanel headerDivider={false}
                 title="Team workload"
@@ -3887,9 +3890,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                             title={(dashboardOverview.recentActivity || []).length === 0 ? 'No recorded activity yet' : isActivityCustomRangeUnselected ? 'Choose a custom date range' : isActivityCustomRangeInvalid ? 'Check the selected date range' : 'No activity matches these filters'}
                             description={(dashboardOverview.recentActivity || []).length === 0 ? 'New audit events will appear when workspace actions are recorded.' : isActivityCustomRangeUnselected ? 'Choose a start date, an end date, or both to filter the loaded audit events.' : isActivityCustomRangeInvalid ? 'The start date must be on or before the end date.' : 'Adjust the search, actor, severity or date range to inspect other loaded events.'}
                             compact
-                            action={(dashboardOverview.recentActivity || []).length > 0 ? (
-                              <DashboardControl type="button" variant="action" size="standard" icon={<RefreshCw size={13}/>} showArrow={false} className="ams-dashboard-activity-reset" onClick={() => { setActivitySearch(''); setActivityActorFilter('__all_actors__'); setActivitySeverityFilter('all'); setActivityTimeFilter('30'); setActivityStartDate(''); setActivityEndDate(''); setActivitySortOrder('newest'); setActivityCalendarOpen(false); setActivityPage(1); }}>Reset filters</DashboardControl>
-                            ) : undefined}
+
                           />
                         </div>
                       ) : (

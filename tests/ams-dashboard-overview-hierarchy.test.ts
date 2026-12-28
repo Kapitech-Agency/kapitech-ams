@@ -2468,3 +2468,14 @@ test('Dashboard filter controls occupy separate grid cells; card headings can wr
   assert.match(css,/@container ams-project-progress \(max-width:520px\)/);
   assert.match(css,/@container ams-team-summary \(min-width:560px\)/);
 });
+
+test('Dashboard card heading/action controls stay on first row, filters on second and empty client focus stays compact', async () => {
+  const src=await read('src/components/admin/GlobalExecutiveDashboard.tsx');
+  const css=await read('src/components/admin/GlobalExecutiveDashboard.css');
+  assert.match(css,/grid-template-areas:"title open" "controls controls"/);
+  assert.match(css,/data-ams-client-focus-empty="true"\] > section \{ grid-column:1\/-1/);
+  assert.match(src,/data-ams-client-focus-empty=\{operationalSnapshot.projects !== null && clientDeliveryFocus.length === 0/);
+  const empty=src.slice(src.indexOf('{filteredDashboardRecentActivity.length === 0 ? ('),src.indexOf('<table className="ams-dashboard-activity-table">'));
+  assert.doesNotMatch(empty,/Reset filters/);
+  assert.match(css,/ams-dashboard-view-tab\[aria-current="page"\] \.ams-dashboard-control__label \{ color:#fff; \}/);
+});
