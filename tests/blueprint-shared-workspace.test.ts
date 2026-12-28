@@ -76,3 +76,24 @@ test('workspace fitting stays within representative responsive content widths', 
     }
   }
 });
+
+test('mid-width drawer constrains multi-column form rows and preserves previews', async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const css=await readFile('src/index.css','utf8');
+  assert.match(css, /@container ams-drawer \(min-width:520px\) and \(max-width:719px\)/);
+  assert.match(css, /grid-cols-3[\s\S]*?not\(\[data-ams-drawer-preview\] \*\)\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(css, /ams-table-pagination button \{min-height:36px; font-size:12px\}/);
+});
+
+test('Single-page register keeps count without inert pagination controls',()=>{
+  const props={total:2,page:1,pageSize:10,onPageChange:()=>{},onPageSizeChange:()=>{},itemLabel:'records'};
+  const small=renderToStaticMarkup(h(AdminTablePagination,props));
+  assert.match(small,/Showing/);
+  assert.doesNotMatch(small,/Page navigation|Previous page|Next page|Rows per page/);
+  const adjustable=renderToStaticMarkup(h(AdminTablePagination,{...props,total:12,pageSize:25}));
+  assert.match(adjustable,/Rows per page/);
+  assert.doesNotMatch(adjustable,/Page navigation/);
+  const large=renderToStaticMarkup(h(AdminTablePagination,{...props,total:25}));
+  assert.match(large,/Previous page/);
+  assert.match(large,/Next page/);
+});

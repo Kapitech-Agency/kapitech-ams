@@ -435,7 +435,7 @@ export const AdminContracts: React.FC = () => {
     return null;
   };
 
-  const contractEmpty = <DashboardEmptyState inset eyebrow={error ? 'Source unavailable' : 'Agreements'} title={error ? 'Contract source unavailable' : contracts.length ? 'No matching agreements' : 'No contracts or SOWs recorded'} description={error ? 'Reload the source before reviewing the agreement register.' : contracts.length ? 'Clear the search or choose another status.' : 'Create a draft to record the scope, deliverables and commercial terms.'} icon={<ClipboardCheck size={17} />} action={<DashboardControl variant="quiet" onClick={error ? () => void load() : contracts.length ? () => {setQuery('');setStatusFilter('all');} : openCreate} disabled={!error && !contracts.length && !canManage}>{error ? 'Retry loading' : contracts.length ? 'Reset filters' : 'Create contract'}</DashboardControl>} />;
+  const contractEmpty = <DashboardEmptyState inset eyebrow={error ? 'Source unavailable' : 'Agreements'} title={error ? 'Contract source unavailable' : contracts.length ? 'No matching agreements' : 'No contracts or SOWs recorded'} description={error ? 'Reload the source before reviewing the agreement register.' : contracts.length ? 'Clear the search or choose another status.' : 'Create a draft to record the scope, deliverables and commercial terms.'} icon={<ClipboardCheck size={17} />} action={error || contracts.length ? <DashboardControl variant="quiet" onClick={error ? () => void load() : () => {setQuery('');setStatusFilter('all');}}>{error ? 'Retry loading' : 'Reset filters'}</DashboardControl> : undefined} />;
 
   return (
     <AdminPageShell featureSlug="client-contracts-module">
@@ -546,7 +546,7 @@ export const AdminContracts: React.FC = () => {
         <AdminDataTableShell embedded>
         {!loading && visible.length === 0 ? contractEmpty : (
         <div className="mt-4 min-w-0">
-          <div className="grid gap-3 min-[1100px]:hidden" data-ams-feature-slug="contracts-compact-cards" role="list" aria-label="Contract and statement of work cards">
+          <div className="grid gap-3 min-[1280px]:hidden" data-ams-feature-slug="contracts-compact-cards" role="list" aria-label="Contract and statement of work cards">
             {loading ? Array.from({ length: 3 }).map((_, index) => (
               <div key={index} className="rounded-card border border-line bg-bg p-4" role="status" aria-label="Loading contract">
                 <div className="h-3 w-44 max-w-full animate-pulse rounded-badge bg-line" />
@@ -587,7 +587,7 @@ export const AdminContracts: React.FC = () => {
               );
             })}
           </div>
-          <div className="hidden min-[1100px]:block overflow-x-auto custom-scrollbar" role="region" aria-label="Scrollable agreement register" tabIndex={0}>
+          <div className="hidden min-[1280px]:block overflow-x-auto custom-scrollbar" role="region" aria-label="Scrollable agreement register" tabIndex={0}>
           <table className="w-full min-w-[980px] border-collapse text-left"><caption className="sr-only">Contracts and statements of work</caption>
             <thead><tr className="border-b border-line text-[11px] font-medium text-muted">
               <th className="px-3 py-3 font-medium">Contract / SOW</th>

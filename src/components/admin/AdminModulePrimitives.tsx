@@ -633,6 +633,8 @@ export const AdminTablePagination: React.FC<AdminTablePaginationProps> = ({
   const normalizedPageSize = Math.max(1, pageSize);
   const totalPages = Math.max(1, Math.ceil(Math.max(0, total) / normalizedPageSize));
   const safePage = Math.min(Math.max(1, page), totalPages);
+  const canChoosePageSize = pageSizeOptions.length > 1 && total > Math.min(...pageSizeOptions);
+  const hasMultiplePages = totalPages > 1;
   const first = total > 0 ? (safePage - 1) * normalizedPageSize + 1 : 0;
   const last = Math.min(safePage * normalizedPageSize, total);
 
@@ -676,20 +678,20 @@ export const AdminTablePagination: React.FC<AdminTablePaginationProps> = ({
           {secondaryLabel && <div className="mt-1 text-[10px] leading-4 text-muted">{secondaryLabel}</div>}
         </div>
 
-        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-end sm:gap-4">
-          <div className="flex items-center justify-between gap-2 sm:justify-start">
+        {(canChoosePageSize || hasMultiplePages) && <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-end sm:gap-4">
+          {canChoosePageSize && <div className="flex items-center justify-between gap-2 sm:justify-start">
             <span className="shrink-0 text-[11px] text-muted">Rows per page</span>
             <CustomSelect
               value={String(normalizedPageSize)}
               onChange={handlePageSizeChange}
               options={pageSizeOptions.map((value) => ({ value: String(value), label: String(value) }))}
               size="xs"
-              triggerClassName="w-[76px] shrink-0"
+              triggerClassName="w-[76px] shrink-0 h-9 min-h-9"
               aria-label={pageSizeAriaLabel}
             />
-          </div>
+          </div>}
 
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-1 sm:justify-end" role="group" aria-label="Page navigation">
+          {hasMultiplePages && <div className="flex min-w-0 flex-wrap items-center justify-between gap-1 sm:justify-end" role="group" aria-label="Page navigation">
             <button
               type="button"
               disabled={safePage <= 1}
@@ -740,8 +742,8 @@ export const AdminTablePagination: React.FC<AdminTablePaginationProps> = ({
               <span className="hidden sm:inline">Next</span>
               <ChevronRight size={14} />
             </button>
-          </div>
-        </div>
+          </div>}
+        </div>}
       </div>
     </nav>
   );

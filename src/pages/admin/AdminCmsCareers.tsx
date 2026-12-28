@@ -12,6 +12,7 @@ import { api } from '../../lib/apiClient';
 import Button from '../../components/ui/Button';
 import { Drawer } from '../../components/ui/Drawer';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import { AdminDataTableShell, AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminTablePagination, Skeleton } from '../../components/admin/AdminModulePrimitives';
@@ -505,8 +506,8 @@ export const AdminCmsCareers: React.FC = () => {
 
       <div role="tablist" aria-label={isId ? "Workspace Careers" : "Careers workspace"} className="ams-careers-worksheet-tabs ams-section-tabs" data-ams-tab-level="worksheet">
         {([
-          ...(canManageJobs ? [{ key: 'jobs' as const, label: isId ? 'Lowongan' : 'Job openings', count: positions.length }] : []),
-          { key: 'applicants' as const, label: isId ? 'Pelamar' : 'Applicants', count: applicantsLoaded ? applicants.length : null },
+          ...(canManageJobs ? [{ key: 'jobs' as const, label: isId ? 'Lowongan' : 'Job openings', count: jobsLoading || jobsError ? null : positions.length }] : []),
+          { key: 'applicants' as const, label: isId ? 'Pelamar' : 'Applicants', count: applicantsLoaded && !applicantsLoading && !applicantsError ? applicants.length : null },
           { key: 'recruitment-history' as const, label: isId ? 'Riwayat Rekrutmen' : 'Recruitment History', count: null, available: false }
         ] as Array<{ key: WorkspaceTab | 'recruitment-history'; label: string; count: number | null; available?: boolean }>).map(tab => tab.available === false ? (
           <span
@@ -595,12 +596,12 @@ export const AdminCmsCareers: React.FC = () => {
               <button type="button" onClick={() => void loadJobs()} className="mt-3 inline-flex h-9 items-center gap-2 rounded-control border border-line bg-panel px-3 text-xs text-fg"><RefreshCw size={13} />Retry</button>
             </div>
           ) : filteredPositions.length === 0 ? (
-            <div className="rounded-card border border-line bg-panel px-6 py-12 text-center">
-              <Briefcase size={23} className="mx-auto text-muted" />
-              <h3 className="mt-3 text-sm font-semibold text-fg">{positions.length === 0 ? (isId ? 'Belum ada lowongan' : 'No job openings yet') : (isId ? 'Tidak ada lowongan yang cocok' : 'No matching openings')}</h3>
-              <p className="mt-1 text-xs leading-5 text-muted">{positions.length === 0 ? (isId ? 'Tambahkan lowongan untuk menampilkannya di halaman Career public site.' : 'Add a job opening to publish it on the public Careers page.') : (isId ? 'Ubah kata kunci atau filter status.' : 'Adjust your search or status filter.')}</p>
-              {positions.length === 0 && <button type="button" onClick={openCreateEditor} className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-control bg-accent px-3 text-xs font-medium text-white hover:bg-accent-hover"><Plus size={13} />{isId ? 'Tambah lowongan' : 'Add opening'}</button>}
-            </div>
+            <AdminDataTableShell>
+              <DashboardEmptyState inset eyebrow="Job openings" icon={<Briefcase size={17} />}
+                title={positions.length === 0 ? (isId ? 'Belum ada lowongan' : 'No job openings yet') : (isId ? 'Tidak ada lowongan yang cocok' : 'No matching openings')}
+                description={positions.length === 0 ? (isId ? 'Lowongan akan tampil di sini setelah ditambahkan ke CMS.' : 'Job openings appear here after they are added to CMS.') : (isId ? 'Ubah kata kunci atau filter status.' : 'Adjust your search or status filter.')}
+                action={positions.length > 0 ? <Button type="button" variant="secondary" onClick={() => {setJobSearch('');setJobStatusFilter('all');}}>{isId ? 'Reset filter' : 'Reset filters'}</Button> : undefined} />
+            </AdminDataTableShell>
           ) : (
             <AdminDataTableShell slug="cms-careers-jobs-table">
               <div className="grid gap-3 p-3 min-[1280px]:hidden sm:p-4" data-ams-feature-slug="cms-careers-jobs-cards" role="list" aria-label={isId ? 'Kartu lowongan kerja' : 'Job opening cards'}>
@@ -765,12 +766,12 @@ export const AdminCmsCareers: React.FC = () => {
                 </div>
               )}
               {filteredApplicants.length === 0 ? (
-            <div className="rounded-card border border-line bg-panel px-6 py-12 text-center">
-              <Users size={23} className="mx-auto text-muted" />
-              <h3 className="mt-3 text-sm font-semibold text-fg">{applicantsError && applicantsLoaded && applicants.length === 0 ? (isId ? 'Daftar terakhir kosong, kondisi terkini belum terkonfirmasi' : 'Last successful applicant list was empty') : applicants.length === 0 ? (isId ? 'Belum ada pelamar' : 'No applicants yet') : (isId ? 'Tidak ada pelamar yang cocok' : 'No matching applicants')}</h3>
-              <p className="mt-1 text-xs leading-5 text-muted">{applicantsError && applicantsLoaded && applicants.length === 0 ? (isId ? 'Pembaruan gagal sehingga jumlah lamaran terkini tidak dapat dipastikan. Muat ulang untuk memeriksa kembali.' : 'The refresh failed, so the current applicant count cannot be confirmed. Refresh to check again.') : (isId ? 'Lamaran dari halaman Career public site akan muncul di sini secara otomatis.' : 'Applications submitted through the public Careers page will appear here automatically.')}</p>
-
-            </div>
+            <AdminDataTableShell>
+              <DashboardEmptyState inset eyebrow="Applicants" icon={<Users size={17} />}
+                title={applicantsError && applicantsLoaded && applicants.length === 0 ? (isId ? 'Daftar terakhir kosong, kondisi terkini belum terkonfirmasi' : 'Last successful applicant list was empty') : applicants.length === 0 ? (isId ? 'Belum ada pelamar' : 'No applicants yet') : (isId ? 'Tidak ada pelamar yang cocok' : 'No matching applicants')}
+                description={applicantsError && applicantsLoaded && applicants.length === 0 ? (isId ? 'Pembaruan gagal sehingga jumlah lamaran terkini tidak dapat dipastikan. Muat ulang untuk memeriksa kembali.' : 'The refresh failed, so the current applicant count cannot be confirmed. Refresh to check again.') : applicants.length === 0 ? (isId ? 'Lamaran dari halaman Career public site akan muncul di sini secara otomatis.' : 'Applications submitted through the public Careers page will appear here automatically.') : (isId ? 'Ubah kata kunci atau filter status.' : 'Adjust your search or status filter.')}
+                action={applicants.length > 0 ? <Button type="button" variant="secondary" onClick={() => {setApplicantSearch('');setApplicantStatusFilter('all');}}>{isId ? 'Reset filter' : 'Reset filters'}</Button> : undefined} />
+            </AdminDataTableShell>
           ) : (
             <AdminDataTableShell slug="cms-careers-applicants-table">
               <div className="grid gap-3 p-3 min-[1280px]:hidden sm:p-4" data-ams-feature-slug="cms-careers-applicants-cards" role="list" aria-label={isId ? 'Kartu pelamar' : 'Applicant cards'}>

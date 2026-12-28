@@ -1568,14 +1568,14 @@ export const AdminTeams: React.FC = () => {
                   <p className="mt-1 text-xs text-muted">{currentViewDataUnavailable ? 'The live vendor or project source did not return the records needed for this view. Use Refresh to retry.' : 'Adjust search, tier, category, or agreement filters.'}</p>
                 </div>
               ) : (
-                <table className="ams-teams-table min-w-[1260px] table-fixed">
+                <table className="ams-teams-table ams-team-directory-table w-full min-w-[1020px] table-fixed">
                   <thead><tr>
                     <th className="w-[26%]">Vendor & Specialty</th>
                     <th className="w-[13%]">Type</th>
                     <th className="w-[16%] text-right">Rate / Retainer</th>
                     <th className="w-[16%]">Current Projects</th>
                     <th className="w-[14%]">NDA & Contract</th>
-                    <th className="w-[17%] text-right">Actions</th>
+                    <th className="w-[15%] text-right ams-register-actions-cell">Actions</th>
                   </tr></thead>
                   <tbody>
                     {pagedVendorRows.map((vendor, index) => {
@@ -1809,7 +1809,7 @@ export const AdminTeams: React.FC = () => {
             actions={<span className="text-[10px] text-muted">Recorded hours are not a capacity or availability forecast.</span>}
           >
             <div className="overflow-x-auto custom-scrollbar" tabIndex={0} role="region" aria-label="Scrollable historical tracked time table">
-              <table className="ams-teams-table min-w-[1180px] table-fixed">
+              <table className="ams-teams-table ams-team-directory-table w-full min-w-[960px] table-fixed">
                 <thead><tr>
                   <th className="w-[24%]">Resource & role</th>
                   {weeklyCapacity.map((week) => (

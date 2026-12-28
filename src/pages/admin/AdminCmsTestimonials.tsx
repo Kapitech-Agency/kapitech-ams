@@ -3,6 +3,7 @@ import { Users, Plus, Star, Edit3, Trash2, Check, MessageSquare, MapPin, X, Eye,
 import type { TestimonialItem } from '../../lib/cmsStore';
 import { api } from '../../lib/apiClient';
 import { useLanguage } from '../../lib/LanguageContext';
+import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import { Drawer } from '../../components/ui/Drawer';
@@ -229,7 +230,7 @@ export const AdminCmsTestimonials: React.FC = () => {
 
 
       <div className="flex items-center justify-between gap-3 text-[11px] text-muted">
-        <span>{filteredTestimonials.length} of {testimonials.length} testimonials</span>
+        <span role="status">{isLoading ? 'Loading testimonials…' : loadError ? 'Register unavailable' : <>{filteredTestimonials.length} of {testimonials.length} testimonials</>}</span>
         <span>Testimonial directory</span>
       </div>
 
@@ -250,16 +251,12 @@ export const AdminCmsTestimonials: React.FC = () => {
           <Button className="mt-4" variant="secondary" onClick={() => void loadData()}>Retry</Button>
         </div>
       ) : filteredTestimonials.length === 0 ? (
-        <div className="flex min-h-[260px] flex-col items-center justify-center rounded-card border border-line bg-panel p-10 text-center">
-          <MessageSquare className="text-muted" size={22} />
-          <p className="mt-3 text-sm font-semibold text-fg">{testimonials.length === 0 ? 'No testimonials yet' : 'No matching testimonials'}</p>
-          <p className="mt-1 max-w-md text-xs leading-5 text-muted">
-            {testimonials.length === 0 ? 'Add a client testimonial to publish social proof.' : 'Adjust the search to find another testimonial.'}
-          </p>
-          {testimonials.length === 0 && (
-            <Button className="mt-4" icon={<Plus size={14} />} onClick={handleOpenAdd}>Add testimonial</Button>
-          )}
-        </div>
+        <AdminDataTableShell>
+          <DashboardEmptyState inset eyebrow="Testimonials" icon={<MessageSquare size={17} />}
+            title={testimonials.length === 0 ? 'No testimonials yet' : 'No matching testimonials'}
+            description={testimonials.length === 0 ? 'Testimonials appear here after they are added to CMS.' : 'Adjust the search or publication filter.'}
+            action={!(testimonials.length === 0) ? <Button type="button" variant="secondary" onClick={() => { setSearchQuery(''); setPublicationFilter('all'); setPage(1); }}>Reset filters</Button> : undefined} />
+        </AdminDataTableShell>
       ) : (
         <AdminDataTableShell slug="cms-testimonials-directory">
           <div className="grid gap-3 p-3 min-[1280px]:hidden sm:p-4" data-ams-feature-slug="cms-testimonials-mobile-register" role="list" aria-label="Testimonial cards">

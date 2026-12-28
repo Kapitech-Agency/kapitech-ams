@@ -27,6 +27,7 @@ import {
 import { Drawer } from '../../components/ui/Drawer';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Button from '../../components/ui/Button';
+import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import type {
@@ -827,7 +828,7 @@ export const AdminCmsInsights: React.FC = () => {
 
 
       <div className="flex items-center justify-between gap-3 text-[11px] text-muted">
-        <span>{total} {total === 1 ? 'Insight' : 'Insights'}</span>
+        <span role="status">{loading ? 'Loading Insights…' : loadError ? 'Register unavailable' : <>{total} {total === 1 ? 'Insight' : 'Insights'}</>}</span>
         <span>CMS editorial directory</span>
       </div>
 
@@ -840,12 +841,12 @@ export const AdminCmsInsights: React.FC = () => {
           <Button className="mt-4" variant="secondary" onClick={() => void load()}>Retry</Button>
         </div>
       ) : items.length === 0 ? (
-        <div className="flex min-h-[280px] flex-col items-center justify-center rounded-card border border-line bg-panel px-6 py-12 text-center">
-          <FileText size={24} className="text-muted" />
-          <p className="mt-3 text-sm font-semibold text-fg">No Insights yet</p>
-          <p className="mt-1 max-w-md text-xs leading-5 text-muted">Create the first draft from AMS. Nothing is published until an editor explicitly sets the status to Published.</p>
-          <Button className="mt-4" variant="secondary" icon={<Plus size={13} />} onClick={handleOpenAdd}>Create Insight</Button>
-        </div>
+        <AdminDataTableShell>
+          <DashboardEmptyState inset eyebrow="Editorial directory" icon={<FileText size={17} />}
+            title={!search && !languageFilter && !statusFilter && !categoryFilter && !authorFilter && !featuredFilter ? 'No Insights yet' : 'No matching Insights'}
+            description={!search && !languageFilter && !statusFilter && !categoryFilter && !authorFilter && !featuredFilter ? 'Editorial drafts and published articles appear here.' : 'Adjust the search, language, publication status, category, author, or featured filter.'}
+            action={!(!search && !languageFilter && !statusFilter && !categoryFilter && !authorFilter && !featuredFilter) ? <Button type="button" variant="secondary" onClick={() => { setSearch(''); setLanguageFilter(''); setStatusFilter(''); setCategoryFilter(''); setAuthorFilter(''); setFeaturedFilter(''); setPage(1); }}>Reset filters</Button> : undefined} />
+        </AdminDataTableShell>
       ) : (
         <AdminDataTableShell slug="cms-insights-directory">
           <div className="grid gap-3 p-3 min-[1280px]:hidden sm:p-4" data-ams-feature-slug="cms-insights-mobile-register" role="list" aria-label="Insight cards">

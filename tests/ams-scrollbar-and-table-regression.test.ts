@@ -244,7 +244,7 @@ test('primary data surfaces remain named and keyboard-accessible across all nine
 test('CMS desktop actions are standardized, accessible, and distinct from saved publication status', async () => {
   const styles = await read('src/components/admin/OperationalWorkspace.css');
   assert.match(styles, /ams-register-action-group[^}]*gap:5px/);
-  assert.match(styles, /ams-register-action-group > :is\(button,a\)[^}]*width:34px; height:34px/);
+  assert.match(styles, /ams-register-action-group > :is\(button,a\)[^}]*width:36px; height:36px/);
   assert.match(styles, /ams-register-action-group > :is\(button,a\):focus-visible[^}]*outline:2px/);
   for (const module of ['Projects','Services','Insights','Testimonials','Careers']) {
     const source = await read('src/pages/admin/AdminCms'+module+'.tsx');

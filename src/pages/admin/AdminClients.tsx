@@ -990,6 +990,7 @@ export const AdminClients: React.FC = () => {
 
             
 
+      {statusScope !== 'lead' && <DashboardFilterGroup ariaLabel="Client scopes" value={statusScope} onChange={value => changeStatusScope(value as StatusScope)} options={[{value:'all',label:'All accounts'},{value:'active',label:'Active'},{value:'at-risk',label:'Spend cap exceptions'}]} />}
       <AdminFilterToolbar slug="client-directory-filters" searchValue={searchQuery} onSearchChange={setSearchQuery}
         searchLabel={statusScope === 'lead' ? 'Search onboarding accounts' : 'Search clients'}
         searchPlaceholder="Search company, primary contact, email or industry…"
@@ -1000,10 +1001,9 @@ export const AdminClients: React.FC = () => {
         <AdminFilterField label="Location"><CustomSelect value={locationFilter} onChange={setLocationFilter} options={[{value:'all',label:'All locations'}, ...locationOptions.map(value => ({value,label:value}))]} aria-label="Filter location" /></AdminFilterField>
         {statusScope !== 'lead' && <AdminFilterField label="Advertising spend cap"><CustomSelect value={slaFilter} onChange={value => setSlaFilter(value as SlaFilter)} options={[{value:'all',label:'All spend cap states'},{value:'healthy',label:'Within cap'},{value:'near',label:'Near cap'},{value:'over',label:'Over cap'},{value:'not-configured',label:'Not configured'},{value:'spend-not-recorded',label:'Spend not recorded'}]} aria-label="Filter spend cap health" /></AdminFilterField>}
       </AdminFilterToolbar>
-      {statusScope !== 'lead' && <DashboardFilterGroup ariaLabel="Client scopes" value={statusScope} onChange={value => changeStatusScope(value as StatusScope)} options={[{value:'all',label:'All accounts'},{value:'active',label:'Active'},{value:'at-risk',label:'Spend cap exceptions'}]} />}
       <ClientDirectoryRegister records={paginatedClients} loading={isLoading} unavailable={Boolean(errorMessage)} hasAccounts={statusScope === 'lead' ? clients.some(client => client.status === 'lead') : clients.length > 0}
         contacts={contactsView} onboarding={statusScope === 'lead'} canManage={canManageClients} sortKey={sortKey} direction={sortDirection}
-        onCreate={canManageClients ? openCreate : undefined} onSort={toggleSort} onInspect={client=>{setSelectedClient(client);setExpandedClient360(statusScope!=='lead');}} onEdit={openEdit} onReset={resetFilters} onRetry={() => void loadData()}
+        onSort={toggleSort} onInspect={client=>{setSelectedClient(client);setExpandedClient360(statusScope!=='lead');}} onEdit={openEdit} onReset={resetFilters} onRetry={() => void loadData()}
         profileContext={client => {const fields = getClientProfileReadiness(client); return 'Profile fields: ' + fields.filter(field => field.complete).length + '/' + fields.length + ' recorded';}}
         formatDate={value => formatDate(value, language)} serviceContext={client => getClientServiceContext(client, language)} spendContext={spendCapContext}
         pagination={<AdminTablePagination total={filteredClients.length} page={page} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} itemLabel="accounts" slug="client-directory-pagination" />} />

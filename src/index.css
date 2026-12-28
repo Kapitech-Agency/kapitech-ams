@@ -760,6 +760,15 @@
 .ams-drawer-body .ams-drawer-field-grid > *{min-width:0}
 .ams-drawer-body .ams-drawer-field-grid :is(input,textarea,select):not([type="checkbox"]):not([type="radio"]){width:100%;min-width:0;max-width:100%}
 @container ams-drawer (min-width:520px){.ams-drawer-body .ams-drawer-field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Narrow/mid-width drawers cannot use viewport-sized three/four-column
+   form grids. Preserve explicit document previews and full-width fields. */
+@container ams-drawer (min-width:520px) and (max-width:719px){
+  .ams-drawer-body form .grid:is([class*="grid-cols-3"],[class*="grid-cols-4"],[class*="grid-cols-["]):not([data-ams-drawer-preview] *){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ams-drawer-body form .grid:is([class*="grid-cols-3"],[class*="grid-cols-4"],[class*="grid-cols-["]):not([data-ams-drawer-preview] *) > :is([class*="col-span-3"],[class*="col-span-4"]){grid-column:1/-1}
+  .ams-drawer-body form .grid[class*="grid-cols-2"] > :not([class*="col-span-"]) .grid[class*="grid-cols-2"]:not([data-ams-drawer-preview] *){grid-template-columns:minmax(0,1fr)}
+  .ams-drawer-body form .grid[class*="grid-cols-2"] > :not([class*="col-span-"]) .grid[class*="grid-cols-2"]:not([data-ams-drawer-preview] *) > [class*="col-span-"]{grid-column:auto}
+}
+.ams-drawer-body :is(label,dt,dd){min-width:0;overflow-wrap:anywhere}
 /* Viewport-based utility grids are unreliable inside a narrow drawer.
    Keep explicit preview geometry; collapse regular form rows based on drawer width. */
 @container ams-drawer (max-width:519px){
@@ -1083,3 +1092,13 @@
 .ams-shell :is(.ams-data-table,.ams-teams-table) tbody tr:hover > td.ams-register-actions-cell {
   background:color-mix(in srgb,var(--text) 4%,var(--panel));
 }
+
+
+/* Cross-module register legibility and pagination touch target contract.
+   Native table widths and financial values remain source-controlled. */
+.ams-shell :is(.ams-data-table,.ams-finance-table,.ams-teams-table,.ams-projects-table,.settings-system-table) thead th {font-size:12px;line-height:16px;white-space:normal}
+.ams-shell :is(.ams-data-table,.ams-finance-table,.ams-teams-table,.ams-projects-table,.settings-system-table) tbody td {font-size:12px;line-height:18px}
+.ams-shell .ams-table-pagination button {min-height:36px; font-size:12px}
+.ams-shell .ams-table-pagination [role="group"] button {min-width:36px}
+.ams-shell .ams-table-pagination :is(p,span){font-size:12px;line-height:16px}
+@media(max-width:639px){.ams-shell .ams-table-pagination button{min-height:40px}.ams-shell .ams-table-pagination [role="group"] button{min-width:40px}}

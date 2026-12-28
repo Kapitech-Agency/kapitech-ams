@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import type { ServiceItemData } from '../../data/servicesData';
 import { useLanguage } from '../../lib/LanguageContext';
+import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import { api } from '../../lib/apiClient';
@@ -421,7 +422,7 @@ export const AdminCmsServices: React.FC = () => {
 
 
       <div className="flex items-center justify-between gap-3 text-[11px] text-muted">
-        <span>{filtered.length} of {servicesList.length} services</span>
+        <span role="status">{isLoading ? 'Loading services…' : loadError ? 'Register unavailable' : <>{filtered.length} of {servicesList.length} services</>}</span>
         <span>Service directory</span>
       </div>
 
@@ -460,13 +461,12 @@ export const AdminCmsServices: React.FC = () => {
    })()} className="mt-4 min-h-10 rounded-control border border-line bg-panel px-3 text-xs font-medium text-fg hover:bg-panel-hover">Retry</button>
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-card border border-line bg-panel p-10 text-center">
-          <p className="text-sm font-semibold text-fg">{servicesList.length === 0 ? 'No services yet' : 'No matching services'}</p>
-          <p className="mt-1 text-xs leading-5 text-muted">{servicesList.length === 0 ? 'Add a service before publishing it to the public site.' : 'Adjust the search or category filter.'}</p>
-          {servicesList.length === 0 && (
-            <button type="button" onClick={() => openServiceEditor()} className="mt-4 min-h-10 rounded-control bg-accent px-3 text-xs font-medium text-white hover:bg-accent-hover">Add service</button>
-          )}
-        </div>
+        <AdminDataTableShell>
+          <DashboardEmptyState inset eyebrow="Service directory" icon={<Layers size={17} />}
+            title={servicesList.length === 0 ? 'No services yet' : 'No matching services'}
+            description={servicesList.length === 0 ? 'Services appear here after they are added to CMS.' : 'Adjust the search, category, or publication filter.'}
+            action={!(servicesList.length === 0) ? <Button type="button" variant="secondary" onClick={() => { setSearchQuery(''); setSelectedCategory('All'); setPublicationFilter('all'); setPage(1); }}>Reset filters</Button> : undefined} />
+        </AdminDataTableShell>
       ) : (
         <AdminDataTableShell slug="cms-services-directory">
           <div className="grid gap-3 p-3 min-[1280px]:hidden sm:p-4" data-ams-feature-slug="cms-services-mobile-register" role="list" aria-label="Service cards">

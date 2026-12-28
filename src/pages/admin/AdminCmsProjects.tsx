@@ -26,6 +26,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Button from '../../components/ui/Button';
 import type { ProjectItem } from '../../data/projectsData';
 import { useLanguage } from '../../lib/LanguageContext';
+import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -473,7 +474,7 @@ export const AdminCmsProjects: React.FC = () => {
 
 
       <div className="flex items-center justify-between gap-3 text-[11px] text-muted">
-        <span>{filteredProjects.length} of {projects.length} case studies</span>
+        <span role="status">{isLoading ? 'Loading case studies…' : loadError ? 'Register unavailable' : <>{filteredProjects.length} of {projects.length} case studies</>}</span>
         <span>Case study directory</span>
       </div>
 
@@ -500,13 +501,12 @@ export const AdminCmsProjects: React.FC = () => {
           <button type="button" onClick={() => void loadProjects()} className="mt-4 min-h-10 rounded-control border border-line bg-panel px-3 text-xs font-medium text-fg hover:bg-panel-hover">Retry</button>
         </div>
       ) : filteredProjects.length === 0 ? (
-        <div className="rounded-card border border-line bg-panel p-10 text-center">
-          <p className="text-sm font-semibold text-fg">{projects.length === 0 ? 'No case studies yet' : 'No matching case studies'}</p>
-          <p className="mt-1 text-xs leading-5 text-muted">{projects.length === 0 ? 'Add a case study to publish it through the CMS.' : 'Adjust the search, pillar, or publication filter.'}</p>
-          {projects.length === 0 && (
-            <button type="button" onClick={handleOpenAdd} className="mt-4 min-h-10 rounded-control bg-accent px-3 text-xs font-medium text-white hover:bg-accent-hover">Add case study</button>
-          )}
-        </div>
+        <AdminDataTableShell>
+          <DashboardEmptyState inset eyebrow="Case studies" icon={<FileText size={17} />}
+            title={projects.length === 0 ? 'No case studies yet' : 'No matching case studies'}
+            description={projects.length === 0 ? 'Case studies appear here after they are added to CMS.' : 'Adjust the search, pillar, or publication filter.'}
+            action={!(projects.length === 0) ? <Button type="button" variant="secondary" onClick={() => { setSearchQuery(''); setFilterPillar('All'); setPublicationFilter('all'); setPage(1); }}>Reset filters</Button> : undefined} />
+        </AdminDataTableShell>
       ) : (
         <AdminDataTableShell slug="cms-projects-directory-table">
           <div className="grid gap-3 p-3 min-[1280px]:hidden sm:p-4" data-ams-feature-slug="cms-projects-mobile-register" role="list" aria-label="Case study cards">

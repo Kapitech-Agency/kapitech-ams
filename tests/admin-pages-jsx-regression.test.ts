@@ -1126,7 +1126,7 @@ test('Time Logs uses responsive cards, scope filters, honest billing classificat
 test('Contracts uses compact cards while preserving lifecycle transitions and manager permission gates', () => {
   const contracts = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminContracts.tsx'), 'utf8');
   assert.ok(contracts.includes('data-ams-feature-slug="contracts-compact-cards"'));
-  assert.ok(contracts.includes('hidden min-[1100px]:block overflow-x-auto'));
+  assert.ok(contracts.includes('hidden min-[1280px]:block overflow-x-auto'));
   assert.ok(contracts.includes("const next = primaryNext(contract.status)"));
   assert.ok(contracts.includes("onClick={() => void transition(contract, next)}"));
   assert.ok(contracts.includes("setPendingStatusChange({ contract, status: 'expired' })"));
@@ -1139,7 +1139,7 @@ test('Contracts uses compact cards while preserving lifecycle transitions and ma
 test('Client Retainers uses responsive cards while keeping usage and renewal semantics intact', () => {
   const retainers = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminClientRetainers.tsx'), 'utf8');
   assert.ok(retainers.includes('data-ams-feature-slug="retainers-compact-cards"'));
-  assert.ok(retainers.includes('hidden min-[1100px]:block overflow-x-auto custom-scrollbar'));
+  assert.ok(retainers.includes('hidden min-[1280px]:block overflow-x-auto custom-scrollbar'));
   assert.ok(retainers.includes('item.usedHours / Math.max(1, item.committedHours) * 100'));
   assert.ok(retainers.includes('const isRenewalHighlighted = (value: string) => {'));
   assert.ok(retainers.includes('return days !== null && days <= 30;'), 'Only valid renewal dates within the warning window should be highlighted.');
@@ -1162,4 +1162,30 @@ test('Supporting modules use explicit media, vault and backup source states', ()
   assert.doesNotMatch(docs, /documents-empty-upload/);
   assert.match(docs, /className="ams-drawer-field-grid"/);
   assert.match(settings, /backupLoadError && backups.length === 0[\s\S]*?settings-backup-unavailable[\s\S]*?backups.length === 0[\s\S]*?No production backups found/);
+});
+
+test('Editorial registers distinguish filter-empty, true-empty and loading/unavailable before showing counts', () => {
+  for(const module of ['Projects','Services','Testimonials','Insights']) {
+    const source = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminCms'+module+'.tsx'), 'utf8');
+    assert.match(source, /role="status"\>\{(?:isLoading|loading) \? 'Loading .*?…' : loadError \? 'Register unavailable'/);
+    assert.match(source, /<DashboardEmptyState inset/);
+    assert.match(source, /No matching/);
+    assert.match(source, />Reset filters<\/Button>/);
+  }
+  const insights = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminCmsInsights.tsx'), 'utf8');
+  assert.match(insights, /title=\{!search && !languageFilter && !statusFilter && !categoryFilter && !authorFilter && !featuredFilter \? 'No Insights yet' : 'No matching Insights'\}/);
+  const careers = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminCmsCareers.tsx'), 'utf8');
+  assert.match(careers, /count: jobsLoading \|\| jobsError \? null : positions.length/);
+  assert.match(careers, /count: applicantsLoaded && !applicantsLoading && !applicantsError \? applicants.length : null/);
+});
+
+test('Client directory keeps the permission-gated create action in the header and scope before filters', () => {
+  const clients = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminClients.tsx'), 'utf8');
+  const header=clients.indexOf('<AdminModuleHeader slug="clients-header"');
+  const scope=clients.indexOf('ariaLabel="Client scopes"',header);
+  const filters=clients.indexOf('<AdminFilterToolbar slug="client-directory-filters"',header);
+  const register=clients.indexOf('<ClientDirectoryRegister records=',filters);
+  assert.ok(header>=0 && scope>header && filters>scope && register>filters);
+  assert.doesNotMatch(clients.slice(register,clients.indexOf('/>', register)), /onCreate=/);
+  assert.match(clients.slice(header,scope), /canManageClients[\s\S]*?onClick=\{openCreate\}/);
 });
