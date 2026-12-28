@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { hasDatedDashboardValue } from '../src/lib/dashboardPresentation';
 
 const dashboard = fs.readFileSync(path.resolve(process.cwd(), 'src/components/admin/GlobalExecutiveDashboard.tsx'), 'utf8');
 
@@ -137,7 +138,8 @@ test('Dashboard Analytics does not turn currency-mismatched or quotation-only re
   assert.ok(analytics.includes('financialTrendHasRecords'));
   assert.ok(analytics.includes('financialTrendEmptyDescription'));
   assert.ok(analytics.includes('className="ams-finance-chart-empty-state"'));
-  assert.ok(analytics.includes('primary: financialTrendHasRecords ? point.primary : 0'));
+  assert.ok(analytics.includes('{financialTrendHasRecords ? <TrendChart'));
+  assert.ok(analytics.includes('hasFinancialTrendEvidence(financialTrend, inCurrencyIssuedInvoices, inCurrencyExpenses)'));
 });
 
 
@@ -192,4 +194,12 @@ test('invalid Dashboard money values remain unavailable instead of being display
     /const formatLiveMoney = \(value: number, currency: string\) => \{\s*if \(!Number\.isFinite\(value\)\) return '—';\s*return new Intl\.NumberFormat\('en-US', \{ style: 'currency', currency: currency \|\| 'IDR', maximumFractionDigits: 0 \}\)\.format\(value\);\s*\};/
   );
   assert.doesNotMatch(dashboard, /Number\.isFinite\(value\) \? value : 0/);
+});
+
+test('Financial chart evidence distinguishes actual zero and negative values from missing or out-of-range records', () => {
+  const buckets = [{ startDate: '2026-12-01', endDate: '2027-01-01' }];
+  for (const amount of [0, '0', -125, 3500000]) assert.equal(hasDatedDashboardValue(buckets, '2026-12-29', amount), true);
+  for (const amount of [null, undefined, '', ' ', false, NaN, Infinity, 'not recorded']) assert.equal(hasDatedDashboardValue(buckets, '2026-12-29', amount), false);
+  for (const day of ['', '2026-02-30', '2026-11-30', '2027-01-01']) assert.equal(hasDatedDashboardValue(buckets, day, 0), false);
+  assert.equal(hasDatedDashboardValue([], '2026-12-29', 0), false);
 });

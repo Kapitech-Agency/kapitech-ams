@@ -43,7 +43,7 @@ export const InboxFollowUps: React.FC = () => {
       <div className="ams-inbox-follow-ups-state">
         <DashboardEmptyState eyebrow="FOLLOW-UP QUEUE" icon={<CalendarDays size={17} aria-hidden="true" />}
           title="Follow-ups are not available yet"
-          description="Scheduled follow-ups are not available in this inbox yet. Continue reviewing and responding to current conversations in Messages."
+          description="The Inbox source does not provide scheduled follow-up dates or completion records. Overdue, upcoming and completed counts cannot be verified. Review current conversations in Messages."
           action={<DashboardControl to="/admin/inbox?view=messages" icon={<MessageSquare size={14} />}>Review messages</DashboardControl>}
         />
       </div>

@@ -8,7 +8,7 @@ import { Link } from 'react-router-dom';
 import { DropdownPortal } from '../../ui/DropdownPortal';
 import type { InboxCategory } from './inboxPresentation';
 
-export function InboxMessageNavigation({ category, saved, table = false }: { category: InboxCategory; saved: string; table?: boolean }) {
+export function InboxMessageNavigation({ category, saved, table = false, sourceUnavailable = false }: { category: InboxCategory; saved: string; table?: boolean; sourceUnavailable?: boolean }) {
   const href = (view: InboxCategory, state = 'all') => {
     const query = new URLSearchParams({ view });
     if (state !== 'all') query.set('saved', state);
@@ -22,11 +22,13 @@ export function InboxMessageNavigation({ category, saved, table = false }: { cat
       { key: 'client-requests', label: 'Client Requests', to: href('client-requests') },
       { key: 'project-support', label: 'Project & Support', to: href('project-support') },
     ]} />
-    <AdminSectionTabs ariaLabel="Message saved views" activeKey={saved} variant="secondary" className="ams-inbox2-saved" items={[
+    {!sourceUnavailable && <AdminSectionTabs ariaLabel="Message saved views" activeKey={saved} variant="secondary" className="ams-inbox2-saved" items={[
       { key: 'all', label: 'All', to: href(category) },
+      { key: 'action-needed', label: 'Action needed', to: href(category, 'action-needed') },
+      { key: 'unassigned', label: 'Unassigned', to: href(category, 'unassigned') },
       { key: 'unread', label: 'Unread', to: href(category, 'unread') },
       { key: 'starred', label: 'Starred', to: href(category, 'starred') },
-    ]} />
+    ]} />}
   </div>;
 }
 
@@ -57,8 +59,8 @@ export const InboxMessageToolbar: React.FC<Props> = (p) => {
         <DashboardControl buttonRef={moreButton} ariaLabel="More message actions" ariaExpanded={moreOpen} ariaControls="inbox-more-actions" onClick={() => setMoreOpen(!moreOpen)} trailingIcon={<ChevronDown size={14} />}>More</DashboardControl>
         <DropdownPortal open={moreOpen} anchorRef={moreButton} onClose={() => setMoreOpen(false)} align="right" className="ams-inbox2-more-content">
           <div id="inbox-more-actions">
-            <button type="button" onClick={() => { setMoreOpen(false); p.onExport(); }} disabled={!p.canExport} title="Exports all records in the current category; search and filters are not applied."><Download size={16} />Export CSV</button>
-            <button type="button" onClick={() => { setMoreOpen(false); p.onProcess(); }} disabled={!p.canManage || p.busy || !p.newCount}><Check size={16} />Mark new as in review</button>
+            <button type="button" onClick={() => { setMoreOpen(false); p.onExport(); }} disabled={!p.canExport} title="Exports records from the current base inbox category; saved view, search and filters are not applied."><Download size={16} />Export CSV</button>
+            <button type="button" onClick={() => { setMoreOpen(false); p.onProcess(); }} disabled={!p.canManage || p.busy || !p.newCount} title="Processes all new records in the base category, not only visible filtered results."><Check size={16} />Process new records (category)</button>
             <span className="ams-inbox2-more-label">Other saved views</span>
             <button type="button" disabled title="A canonical resolved-message workflow is not connected.">Resolved · Not connected</button>
             <button type="button" disabled title="A canonical archive workflow is not connected.">Archived · Not connected</button>

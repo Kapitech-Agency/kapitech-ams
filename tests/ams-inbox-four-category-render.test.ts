@@ -6,7 +6,7 @@ import test from 'node:test';
 import { buildSync } from 'esbuild';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { type InboxCategory } from '../src/components/admin/inbox/inboxPresentation';
+import { formatInboxBudget, getInboxRecordTypeLabel, type InboxCategory } from '../src/components/admin/inbox/inboxPresentation';
 import { getAmsModuleSubnavigation, isAmsModuleSubnavigationItemActive } from '../src/lib/amsModuleSubnavigation';
 
 const root = process.cwd();
@@ -61,14 +61,15 @@ test('all four Inbox categories remain navigable without a design mode or sample
 test('unconnected categories provide an honest state and a path to real messages', () => {
   for (const view of ['client-requests', 'project-support']) {
     const html = renderPage('/admin/inbox?view=' + view);
-    assert.match(html, /messages are not available here yet/);
+    assert.match(html, /source unavailable/);
+    assert.doesNotMatch(html, /Search inbound messages|Message saved views/);
     assert.match(html, /href="\/admin\/inbox\?view=messages"[^>]*>.*?View all messages/);
     assert.doesNotMatch(html, /data-message-id=|class="ams-message-count"|Preview this workspace|Explore the design/);
   }
 });
 
 test('saved and table views compose with the category without introducing sample data', () => {
-  const html = renderPage('/admin/inbox?view=client-requests&saved=starred&layout=table');
+  const html = renderPage('/admin/inbox?view=client&saved=starred&layout=table');
   assert.equal((navigation(html, 'Message categories').match(/aria-current="page"/g) || []).length, 1);
   assert.equal((navigation(html, 'Message saved views').match(/aria-current="page"/g) || []).length, 1);
   assert.match(html, /saved=starred/);
@@ -145,7 +146,8 @@ test('Response Templates renders existing built-in responses and real source cou
   assert.match(html, /Copy response/);
   assert.match(html, /Use from Messages/);
   assert.match(html, /aria-label="Search response templates"/);
-  assert.match(html, /Filter templates by category/);
+  assert.match(html, /Template controls/);
+  assert.match(html, /Filters/);
   assert.doesNotMatch(html, /href="mailto:|href="https:\/\/wa.me|Design preview|Save template|Updated today/);
 });
 
@@ -199,4 +201,25 @@ test('Messages, Follow-ups and Routing share module heading and primary tab styl
   }
   const messages = renderPage('/admin/inbox?view=messages');
   assert.doesNotMatch(navigation(messages, 'Message saved views'), /ams-inbox-workspace-tabs/);
+});
+
+test('Inbox supports explicit saved triage views without fabricating follow-up dates', () => {
+  const html = renderPage('/admin/inbox?view=client&saved=unassigned&layout=table');
+  const views = navigation(html, 'Message saved views');
+  assert.equal((views.match(/aria-current="page"/g) || []).length, 1);
+  assert.match(views, /saved=unassigned/);
+  assert.match(views, /saved=action-needed/);
+  assert.match(views, /Unassigned/);
+  assert.doesNotMatch(views, /Overdue follow-ups|Follow-ups due/);
+});
+
+test('Inbox register type and budget presentation never interprets unknown currency or mutates free text', () => {
+  assert.equal(getInboxRecordTypeLabel({ type: 'vendor' }), 'Vendor application');
+  assert.equal(getInboxRecordTypeLabel({ type: 'inquiry' }), 'Sales inquiry');
+  assert.equal(getInboxRecordTypeLabel({}), 'Legacy inquiry');
+  assert.equal(formatInboxBudget('Rp 10000000'), 'IDR 10.000.000');
+  assert.equal(formatInboxBudget('IDR 0'), 'IDR 0');
+  assert.equal(formatInboxBudget('USD 1000'), 'USD 1000');
+  assert.equal(formatInboxBudget('Rp 20M – Rp 50M'), 'Rp 20M – Rp 50M');
+  assert.equal(formatInboxBudget('10000'), '10000');
 });

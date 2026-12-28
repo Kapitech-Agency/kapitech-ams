@@ -38,6 +38,7 @@ import { formatReportingPeriodLabel, getReportingPeriodRange, getReportingYearOp
 import { getInvoiceDate, getInvoiceOutstanding, getPaymentRows, isIssuedInvoice } from '../../lib/financeWorkbook';
 import { isInboxActionable, isInboxHighPriority, isInboxUnassigned } from '../../lib/inboxTriage';
 import { normalizeContactSubmission, type ContactSubmission } from '../../lib/submissions';
+import { hasDatedDashboardValue } from '../../lib/dashboardPresentation';
 
 const DASHBOARD_WORKSPACE_VIEWS = ['overview', 'analytics'] as const;
 type DashboardWorkspaceView = (typeof DASHBOARD_WORKSPACE_VIEWS)[number];
@@ -318,6 +319,18 @@ const getDashboardActivitySeverity = (value: unknown): 'critical' | 'warning' | 
 const normalizeDashboardActivityActor = (value: unknown): string =>
   String(value ?? '').trim() || 'System';
 
+const formatDashboardActivityAction = (value: unknown): string => {
+  const action = String(value || 'Recorded audit event');
+  if (!/^[A-Z0-9]+(?:_[A-Z0-9]+)+$/.test(action)) return action;
+  const label = action.toLowerCase().replace(/_/g, ' ');
+  return label.charAt(0).toUpperCase() + label.slice(1);
+};
+
+const dashboardActivityLocalDay = (date: Date) => {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
+  return ['year', 'month', 'day'].map((type) => parts.find((part) => part.type === type)?.value || '').join('-');
+};
+
 const getDashboardSavedProgress = (project: any): number | null => {
   const rawValue = project?.progressPercent;
   if (rawValue === null || rawValue === undefined || (typeof rawValue === 'string' && !rawValue.trim())) return null;
@@ -481,6 +494,13 @@ const buildFinancialTrendForReportingPeriod = (mode: ReportingPeriodMode, value:
     }
   }
   return aggregateFinancialTrend(specs, invoices, expenses);
+};
+
+// Presentation evidence only: a date bucket is not evidence of a financial record.
+const hasFinancialTrendEvidence = (buckets: Array<{ startDate: string; endDate: string }>, invoices: any[], expenses: any[]) => {
+  const contains = (date: unknown, amount: unknown) => hasDatedDashboardValue(buckets, date, amount);
+  return invoices.some((invoice) => isIssuedInvoice(invoice) && contains(getInvoiceDate(invoice), invoice.total ?? invoice.amount)) ||
+    expenses.some((expense) => isDashboardExpenseEligible(expense) && contains(expense.date || expense.expenseDate || expense.createdAt, expense.amount));
 };
 
 const formatFinancialTrendDate = (value: string) => {
@@ -1196,13 +1216,10 @@ const AnalyticsView: React.FC<{
     : financialPeriodRange
       ? buildFinancialTrendForReportingPeriod(financialPeriodMode, financialPeriodValue, [], [])
       : buildRecentFinancialTrend([], []);
-  const financialTrendHasRecords = financialTrend.some((point) => point.primary > 0 || (point.secondary ?? 0) > 0);
-  const financialChartRows = financialChartBuckets.map((point) => ({
-    ...point,
-    primary: financialTrendHasRecords ? point.primary : 0,
-    secondary: financialTrendHasRecords ? (point.secondary ?? 0) : 0,
-    tertiary: undefined,
-  }));
+  const financialTrendHasRecords = financialDataAvailable && hasFinancialTrendEvidence(financialTrend, inCurrencyIssuedInvoices, inCurrencyExpenses);
+  const financialChartRows = financialTrendHasRecords
+    ? financialTrend.map((point) => ({ ...point, tertiary: undefined }))
+    : [];
   const financialTrendEmptyTitle = !financialSourceRecordsReturned
     ? 'No financial records returned'
     : !selectedCurrencyFinancialRowsReturned
@@ -1211,12 +1228,12 @@ const AnalyticsView: React.FC<{
         ? 'No usable financial records in selected currency'
         : 'No eligible financial records in selected period';
   const financialTrendEmptyDescription = !financialSourceRecordsReturned
-    ? 'No invoice or eligible expense values were recorded in this period.'
+    ? 'No eligible dated financial values were recorded in this period.'
     : !selectedCurrencyFinancialRowsReturned
       ? 'No invoice or expense records match ' + currency + '.'
       : !financialRecordsReturned
         ? 'Records were returned, but none qualifies as an issued invoice or eligible expense in ' + currency + '.'
-        : 'No invoice or eligible expense values were recorded in this period.';
+        : 'No eligible dated financial values were recorded in this period.';
   const formatReportDate = (value: string) => {
     const date = new Date(value + 'T00:00:00');
     return Number.isFinite(date.getTime())
@@ -1271,11 +1288,11 @@ const AnalyticsView: React.FC<{
             </div>
 
             {!financialDataAvailable ? (
-              <DashboardUnavailable title="Financial movement unavailable" description="Invoice and expense sources are not both available to this role or service." compact />
+              <div className="ams-finance-chart-stage ams-dashboard-analytics-financial-chart is-empty is-unavailable"><DashboardUnavailable title="Financial movement unavailable" description="Invoice and expense sources are not both available to this role or service." compact /></div>
             ) : (
               <>
                 <div className={['ams-finance-chart-stage', 'ams-dashboard-analytics-financial-chart', financialTrendHasRecords ? '' : 'is-empty'].filter(Boolean).join(' ')}>
-                  <TrendChart
+                  {financialTrendHasRecords ? <TrendChart
                     data={financialChartRows}
                     primaryLabel="Invoices issued"
                     secondaryLabel="Recorded expenses"
@@ -1285,8 +1302,7 @@ const AnalyticsView: React.FC<{
                     presentation="maven"
                     showDataTable={false}
                     ariaLabel={'Issued invoice values and recorded expenses for ' + selectedRangeLabel + '. The chart shows two series only; the difference is not posted profit.'}
-                  />
-                  {!financialTrendHasRecords ? (
+                  /> : (
                     <div className="ams-finance-chart-empty-state" role="status">
                       <div className="ams-finance-chart-empty-state__copy">
                         <CircleDollarSign size={17} aria-hidden="true" />
@@ -1294,7 +1310,7 @@ const AnalyticsView: React.FC<{
                         <span>{financialTrendEmptyDescription}</span>
                       </div>
                     </div>
-                  ) : null}
+                  )}
                 </div>
 
                 {financialTrendHasRecords && financialTrend.length > 0 ? (
@@ -1466,7 +1482,7 @@ const AnalyticsView: React.FC<{
           <AdminPanel headerDivider={false}
             title="Inquiry pipeline"
             className="h-full ams-overview-panel"
-            description="Current inquiry status and requested service demand."
+            description="Sales inquiries only · current status across all loaded records. The date filter scopes the volume trend, not the pipeline totals."
             actions={(
               <DashboardControl to="/admin/inbox" variant="action" size="compact" icon={<Users size={14}/>} className="ams-dashboard-card-action">Open Inbox</DashboardControl>
             )}
@@ -2100,14 +2116,14 @@ export const GlobalExecutiveDashboard: React.FC = () => {
         const action = String(activity.action || 'Recorded audit event');
         const actor = normalizeDashboardActivityActor(activity.actor);
         const severity = getDashboardActivitySeverity(activity.severity);
-        const searchableText = (action + ' ' + actor + ' ' + severity).toLowerCase();
+        const searchableText = (action + ' ' + formatDashboardActivityAction(action) + ' ' + actor + ' ' + severity).toLowerCase();
         if (query && !searchableText.includes(query)) return false;
         if (activityActorFilter !== '__all_actors__' && actor !== activityActorFilter) return false;
         if (activitySeverityFilter !== 'all' && severity !== activitySeverityFilter) return false;
         const timestamp = activity.timestamp ? new Date(activity.timestamp).getTime() : Number.NaN;
         if (activityTimeFilter === 'custom') {
           if (!Number.isFinite(timestamp)) return false;
-          const eventDay = new Date(timestamp).toISOString().slice(0, 10);
+          const eventDay = dashboardActivityLocalDay(new Date(timestamp));
           if (activityStartDate && eventDay < activityStartDate) return false;
           if (activityEndDate && eventDay > activityEndDate) return false;
         } else if (cutoff !== null) {
@@ -2508,6 +2524,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
 
   const isDeadlineCustomRangeInvalid = Boolean(deadlineStartDate && deadlineEndDate && deadlineStartDate > deadlineEndDate);
   const isDeadlineCustomRangeUnselected = overviewDeadlineFilter === 'custom' && !deadlineStartDate && !deadlineEndDate;
+  const nextPortfolioCommitment = allUpcomingCommitments.find((item) => item.dueDate >= currentDayKey);
   const commitmentHorizonItems = allUpcomingCommitments.filter((item) => item.dueDate <= nextThirtyDaysKey);
   const upcomingCommitments = allUpcomingCommitments.filter((item) => {
     if (overviewDeadlineFilter === 'custom') {
@@ -2618,12 +2635,10 @@ export const GlobalExecutiveDashboard: React.FC = () => {
     : [];
   const overviewCashMovementMaximum = Math.max(1, ...overviewMoneyMovementRows.map((bucket) => bucket.cashReceived));
   const overviewExpenseMovementMaximum = Math.max(1, ...overviewMoneyMovementRows.map((bucket) => bucket.recordedExpenses));
-  const overviewFinanceTrendHasRecords = overviewFinanceTrendRows.some((bucket) => bucket.primary > 0 || bucket.secondary > 0);
-  const overviewFinanceChartRows = overviewFinanceTrendRows.length
-    ? overviewFinanceTrendRows.map((bucket) => overviewFinanceTrendHasRecords
-      ? bucket
-      : { ...bucket, primary: 0, secondary: 0, tertiary: 0 })
-    : buildRecentFinancialTrend([], []);
+  const overviewFinanceTrendHasRecords = hasFinancialTrendEvidence(overviewFinanceTrendRows, issuedInvoicesInSelectedCurrency, financeExpenseRows);
+  const overviewFinanceChartRows = overviewFinanceTrendHasRecords
+    ? overviewFinanceTrendRows
+    : [];
   const projectRiskBreakdown: DonutPoint[] = operationalSnapshot.projects === null
     ? []
     : buildProjectDeliveryBreakdown(rawProjectRows).map((item) => ({ label: item.label, value: item.value, tone: item.tone }));
@@ -2742,6 +2757,399 @@ export const GlobalExecutiveDashboard: React.FC = () => {
 
       {view === 'overview' ? (
         <>
+          <section className="ams-overview-card-row grid min-w-0 gap-4 min-[1100px]:grid-cols-12" aria-label="Finance and project overview">
+            {canOpenFinanceOverview ? (
+              <section
+                className={['min-w-0', canOpenProjects ? 'min-[1100px]:col-span-7' : 'min-[1100px]:col-span-12'].join(' ')}
+                data-ams-feature-slug="dashboard-finance-overview"
+                aria-label="Finance overview"
+              >
+                <AdminPanel headerDivider={false}
+                  title="Finance"
+                  className="h-full ams-overview-panel ams-overview-panel--finance ams-dashboard-finance-panel"
+                  bodyClassName="ams-dashboard-finance-body p-4 sm:p-5"
+                  actions={(
+                    <div className="ams-dashboard-card-header-actions ams-dashboard-finance-header-actions">
+                      <div className="ams-card-period-controls" data-ams-feature-slug="dashboard-finance-period-controls">
+                        <DashboardCalendarPeriodFilter caption="Period" ariaLabel="Finance reporting period" mode={overviewFinancePeriodMode} value={overviewFinancePeriodValue} periodLabel={overviewFinancePeriodLabel} options={overviewFinancePeriodOptions} onModeChange={(mode, value) => { setOverviewFinancePeriodMode(mode); setOverviewFinancePeriodValue(value); }} onValueChange={setOverviewFinancePeriodValue} />
+                      </div>
+                      <DashboardControl to={canOpenInvoiceRegister?'/admin/finance?tab=accounts-receivable':'/admin/finance?tab=expenses'} variant="action" size="compact" icon={<CircleDollarSign size={14}/>} className="ams-dashboard-card-action">Open Finance</DashboardControl>
+                    </div>
+                  )}
+                >
+                  <div className="ams-finance-primary-grid grid min-w-0 gap-4 min-[1100px]:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)]">
+                    <div className="ams-finance-primary-metric flex min-w-0 flex-col gap-4">
+                      <div>
+                        <div className="ams-finance-primary-metric__label">
+                          <p className="text-xs font-medium text-muted">{canOpenInvoiceRegister ? 'Outstanding receivables' : 'Expenses recorded in period'}</p>
+                          <span className="ams-finance-primary-metric__icon" aria-hidden="true"><CircleDollarSign size={15} /></span>
+                        </div>
+                        <p className="ams-finance-primary-metric__value mt-2 break-words text-2xl font-semibold tracking-tight tabular-nums text-fg sm:text-3xl">
+                          {canOpenInvoiceRegister
+                            ? outstandingValueAvailable && liveOutstanding !== null ? formatLiveMoney(liveOutstanding, financeCurrency) : '—'
+                            : expensesValueAvailable && livePeriodExpenses !== null ? formatLiveMoney(livePeriodExpenses, financeCurrency) : '—'}
+                        </p>
+                        <p className="ams-finance-primary-metric__context ams-finance-receivables__context mt-1.5 text-[11px] leading-4 text-muted" role="status">
+                          {canOpenInvoiceRegister
+                            ? operationalSnapshot.invoices === null
+                              ? 'Invoice source unavailable.'
+                              : outstandingValueAvailable
+                                ? 'Open issued invoices'
+                                : 'No issued invoice records'
+                            : operationalSnapshot.expenses === null
+                              ? 'Expense source unavailable.'
+                              : expensesValueAvailable
+                                ? 'Eligible expenses · selected period'
+                                : 'No eligible expense records are available to confirm a selected-period total.'}
+                        </p>
+                      </div>
+
+                      {canOpenInvoiceRegister && <div className="ams-dashboard-finance-quick-context">
+                        <div><p className="text-[10px] text-muted">Cash received · selected period</p><p className="mt-1 text-sm font-semibold tabular-nums text-fg">{cashValueAvailable && livePeriodCashCollected !== null ? formatLiveMoney(livePeriodCashCollected, financeCurrency) : '—'}</p></div>
+                        {dashboardOverview.attentionItemsDataAvailable && dashboardOverview.attentionItems?.find(item => item.id === 'att_invoices_overdue') ? <Link to="/admin/finance?tab=accounts-receivable" className="text-[11px] font-medium text-danger hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Review overdue invoices <ArrowUpRight size={11} aria-hidden="true" className="inline" /></Link> : null}
+                      </div>}
+                      <div data-ams-feature-slug="dashboard-finance-control" className="ams-finance-control-links flex flex-wrap gap-2">
+                        {canOpenInvoiceRegister ? (
+                          <DashboardControl to="/admin/finance?tab=accounts-receivable" variant="action" size="compact" icon={<ReceiptText size={13}/>} className="ams-dashboard-card-action">Receivables</DashboardControl>
+                        ) : null}
+                        {canOpenExpenseRegister ? (
+                          <DashboardControl to="/admin/finance?tab=expenses" variant="action" size="compact" icon={<ReceiptText size={13}/>} className="ams-dashboard-card-action">Expenses</DashboardControl>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    <div className="ams-finance-trend-region ams-dashboard-finance-trend-region min-w-0" data-ams-feature-slug="dashboard-finance-trend">
+                      <div className="ams-finance-trend-heading mb-3 flex flex-wrap items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <h3 className="text-xs font-semibold text-fg">Invoices vs expenses</h3>
+                          <p className="ams-finance-trend-description mt-1 text-[10px] leading-4 text-muted">Issued invoices by invoice date · expenses by record date</p>
+                        </div>
+
+                      </div>
+                      {operationalSnapshot.invoices === null || operationalSnapshot.expenses === null ? (
+                        <div className="ams-finance-chart-stage is-empty is-unavailable">
+                          <DashboardUnavailable title="Financial movement unavailable" description="Invoice and expense sources are not both available to this role or service." compact />
+                        </div>
+                      ) : (
+                        <div className={['ams-finance-chart-stage', overviewFinanceTrendHasRecords ? '' : 'is-empty'].filter(Boolean).join(' ')}>
+                          {overviewFinanceTrendHasRecords ? <TrendChart
+                            data={overviewFinanceChartRows}
+                            primaryLabel="Issued invoices"
+                            secondaryLabel="Recorded expenses"
+                            tertiaryLabel=""
+                            primaryFormat={(value) => formatLiveMoney(value, financeCurrency)}
+                            axisFormat={(value) => new Intl.NumberFormat('en-US', { style: 'currency', currency: financeCurrency, notation: 'compact', maximumFractionDigits: 1 }).format(value)}
+                            presentation="maven"
+                            ariaLabel={'Issued-invoice totals by invoice date and eligible expenses by recorded date. Scope: ' + describeFinancialTrendScope(overviewFinanceChartRows, Boolean(overviewFinancePeriodRange), overviewFinancePeriodLabel) + '. This comparison is not posted profit or cash flow.'}
+                          /> : (
+                            <div className="ams-finance-chart-empty-state" role="status">
+                              <div className="ams-finance-chart-empty-state__copy">
+                                <CircleDollarSign size={17} aria-hidden="true" />
+                                <p>No eligible financial records</p>
+                                <span>No eligible dated financial values were recorded in this period.</span>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {(canOpenInvoiceRegister || canOpenExpenseRegister || canOpenQuotationRegister) ? (
+                    <details className="ams-dashboard-finance-details">
+                      <summary>Cash, expenses &amp; quotation follow-up <ChevronDown size={14} aria-hidden="true" /></summary>
+                  {(canOpenInvoiceRegister || canOpenExpenseRegister) ? (
+                    <section className="ams-finance-movement" data-ams-feature-slug="dashboard-finance-movement" aria-label="Money movement">
+                      <div className="ams-finance-movement__heading">
+                        <div className="ams-finance-movement__title-group">
+                          <h3>Cash &amp; expense movement</h3>
+                          <p>Recorded receipts and eligible expenses by period bucket.</p>
+                        </div>
+
+                      </div>
+                      <div className={['ams-finance-movement__grid', canOpenInvoiceRegister && canOpenExpenseRegister ? 'is-balanced' : 'is-single'].join(' ')}>
+                        {canOpenInvoiceRegister ? (
+                          <div className="ams-finance-movement-card ams-finance-movement-card--cash" data-ams-feature-slug="dashboard-cash-received" aria-label="Cash received">
+                            <div className="ams-finance-movement-card__copy min-w-0">
+                              <div className="ams-finance-movement-card__label">
+                                <p className="text-[11px] font-medium text-muted">Cash received</p>
+                                <span className="ams-finance-movement-card__icon" aria-hidden="true"><ArrowUpRight size={13} /></span>
+                              </div>
+                              <p className="ams-finance-movement-card__value mt-1.5 break-words text-base font-semibold tabular-nums text-fg">{cashValueAvailable && livePeriodCashCollected !== null ? formatLiveMoney(livePeriodCashCollected, financeCurrency) : '—'}</p>
+                              <p className="ams-finance-movement-card__context">Receipts recorded in this period</p>
+
+                            </div>
+                            <div className="ams-finance-movement-card__chart">
+                              {cashValueAvailable && overviewMoneyMovementRows.length ? (
+                                <>
+                                  <div className="ams-money-movement-sparkline ams-money-movement-sparkline--cash" role="img" aria-label={'Cash received by period bucket: ' + overviewMoneyMovementRows.map((bucket) => bucket.label + ' ' + formatLiveMoney(bucket.cashReceived, financeCurrency)).join(', ')}>
+                                    {overviewMoneyMovementRows.map((bucket) => {
+                                      const barHeight = bucket.cashReceived > 0 ? Math.max(5, bucket.cashReceived / overviewCashMovementMaximum * 100) : 0;
+                                      return <span key={bucket.startDate} className="ams-money-movement-sparkbar" style={{ height: barHeight + '%' }} title={bucket.label + ': ' + formatLiveMoney(bucket.cashReceived, financeCurrency)} />;
+                                    })}
+                                  </div>
+                                  <div className="ams-finance-movement-card__axis-labels mt-2 flex items-center justify-between gap-2 text-[10px] text-muted"><span>{overviewMoneyMovementRows[0].label}</span><span>{overviewMoneyMovementRows[overviewMoneyMovementRows.length - 1].label}</span></div>
+                                </>
+                              ) : (
+                                <p className="ams-finance-movement-card__empty flex min-h-[48px] items-center text-[11px] leading-4 text-muted" role="status">{operationalSnapshot.invoices === null ? 'Invoice source unavailable.' : cashValueAvailable ? 'Period trend unavailable.' : 'No issued invoice records are available for this currency.'}</p>
+                              )}
+                            </div>
+                          </div>
+                        ) : null}
+                        {canOpenExpenseRegister ? (
+                          <div className="ams-finance-movement-card ams-finance-movement-card--expenses" data-ams-feature-slug="dashboard-expenses-recorded" aria-label="Expenses recorded">
+                            <div className="ams-finance-movement-card__copy min-w-0">
+                              <div className="ams-finance-movement-card__label">
+                                <p className="text-[11px] font-medium text-muted">Expenses recorded</p>
+                                <span className="ams-finance-movement-card__icon" aria-hidden="true"><ReceiptText size={13} /></span>
+                              </div>
+                              <p className="ams-finance-movement-card__value mt-1.5 break-words text-base font-semibold tabular-nums text-fg">{expensesValueAvailable && livePeriodExpenses !== null ? formatLiveMoney(livePeriodExpenses, financeCurrency) : '—'}</p>
+                              <p className="ams-finance-movement-card__context">Eligible expenses recorded in this period</p>
+
+                            </div>
+                            <div className="ams-finance-movement-card__chart">
+                              {expensesValueAvailable && overviewMoneyMovementRows.length ? (
+                                <>
+                                  <div className="ams-money-movement-sparkline ams-money-movement-sparkline--expenses" role="img" aria-label={'Recorded expenses by period bucket: ' + overviewMoneyMovementRows.map((bucket) => bucket.label + ' ' + formatLiveMoney(bucket.recordedExpenses, financeCurrency)).join(', ')}>
+                                    {overviewMoneyMovementRows.map((bucket) => {
+                                      const barHeight = bucket.recordedExpenses > 0 ? Math.max(5, bucket.recordedExpenses / overviewExpenseMovementMaximum * 100) : 0;
+                                      return <span key={bucket.startDate} className="ams-money-movement-sparkbar" style={{ height: barHeight + '%' }} title={bucket.label + ': ' + formatLiveMoney(bucket.recordedExpenses, financeCurrency)} />;
+                                    })}
+                                  </div>
+                                  <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-muted"><span>{overviewMoneyMovementRows[0].label}</span><span>{overviewMoneyMovementRows[overviewMoneyMovementRows.length - 1].label}</span></div>
+                                </>
+                              ) : (
+                                <p className="ams-finance-movement-card__empty flex min-h-[48px] items-center text-[11px] leading-4 text-muted" role="status">{operationalSnapshot.expenses === null ? 'Expense source unavailable.' : expensesValueAvailable ? 'Period trend unavailable.' : 'No eligible expense records are available for this currency.'}</p>
+                              )}
+                            </div>
+                          </div>
+                        ) : null}
+                      </div>
+                    </section>
+                  ) : null}
+
+                  {canOpenQuotationRegister ? (
+                    <section
+                      className="ams-quotation-follow-up mt-4"
+                      data-ams-feature-slug="dashboard-commercial-quotation-pipeline"
+                      aria-label="Quotation follow-up"
+                    >
+                      <div className="ams-quotation-follow-up__header flex min-w-0 flex-wrap items-start gap-3">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-sm font-semibold text-fg">Quotation follow-up</h3>
+                            <span className="rounded-full border border-line bg-bg px-2 py-0.5 text-[10px] text-muted">
+                              {dashboardQuotationFilterCounts.all} active
+                            </span>
+                          </div>
+                          <p className="ams-quotation-follow-up__description mt-1 text-[11px] leading-4 text-muted">Review pending stages and quotations nearing expiry.</p>
+                        </div>
+                      </div>
+
+                      {operationalSnapshot.quotations === null ? (
+                        <div className="mt-3 ams-dashboard-state ams-dashboard-state--compact" role="status">
+                          <span className="ams-dashboard-state__icon" aria-hidden="true"><AlertTriangle size={15} /></span>
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-fg">{operationalSnapshot.loading ? 'Loading quotation records' : 'Quotation data unavailable'}</p>
+                            <p className="mt-1 text-[11px] leading-4 text-muted">The follow-up queue cannot be confirmed from the current quotation source.</p>
+                          </div>
+                        </div>
+                      ) : dashboardQuotationRows.length === 0 ? (
+                        <div className="mt-3"><DashboardEmptyState eyebrow="QUOTATION REGISTER" icon={<FileText size={17} aria-hidden="true" />} title={'No quotation records in ' + financeCurrency} description="The quotation source returned no records in this currency." compact action={<DashboardControl to="/admin/finance?tab=quotations" variant="action" size="compact" icon={<FileText size={14}/>} className="ams-dashboard-card-action">Open quotation ledger</DashboardControl>} /></div>
+                      ) : activeDashboardQuotations.length === 0 ? (
+                        <div className="mt-3"><DashboardEmptyState eyebrow="QUOTATION FOLLOW-UP" tone="success" icon={<CheckCircle2 size={17} aria-hidden="true" />} title="No quotations need follow-up" description={overviewQuotationFilter === 'all' ? 'No active quotations currently meet the follow-up criteria.' : 'No active quotations match the selected stage.'} compact action={<DashboardControl to="/admin/finance?tab=quotations" variant="action" size="compact" icon={<FileText size={14}/>} className="ams-dashboard-card-action">Open quotation ledger</DashboardControl>} /></div>
+                      ) : (
+                        <>
+                          <DashboardFilterGroup ariaLabel="Filter quotations by stage" value={overviewQuotationFilter} onChange={(value)=>setOverviewQuotationFilter(value as DashboardQuotationFilter)} density="comfortable" className="ams-dashboard-quotation-filter mt-3" options={[
+                            {value:'all',label:'All active',count:dashboardQuotationFilterCounts.all},
+                            {value:'review',label:'Review',count:dashboardQuotationFilterCounts.review},
+                            {value:'approved',label:'Approved',count:dashboardQuotationFilterCounts.approved},
+                            {value:'sent',label:'Sent',count:dashboardQuotationFilterCounts.sent},
+                            {value:'draft',label:'Draft',count:dashboardQuotationFilterCounts.draft}
+                          ]} />
+
+                          {visibleDashboardQuotations.length === 0 ? (
+                            <div className="mt-2 px-1 py-3">
+                              <DashboardEmptyState
+                                eyebrow="QUOTATION FILTER"
+                                icon={<Filter size={17} aria-hidden="true" />}
+                                title="No quotations match this stage"
+                                description="Try another quotation stage or open the quotation ledger to review the full register."
+                                compact
+                                action={(
+                                  <>
+                                    <DashboardControl type="button" variant="action" size="compact" icon={<RefreshCw size={13}/>} showArrow={false} className="ams-dashboard-card-action" onClick={() => setOverviewQuotationFilter('all')}>Clear stage filter</DashboardControl>
+                                    <DashboardControl to="/admin/finance?tab=quotations" variant="action" size="compact" icon={<FileText size={14}/>} className="ams-dashboard-card-action">Open quotation ledger</DashboardControl>
+                                  </>
+                                )}
+                              />
+                            </div>
+                          ) : (
+                            <div className="ams-finance-quotation-rows mt-2">
+                              {visibleDashboardQuotations.map((quotation) => {
+                                const expired = isValidDashboardDate(quotation.validUntil) && quotation.validUntil < currentDayKey;
+                                const expiringSoon = isValidDashboardDate(quotation.validUntil) && quotation.validUntil >= currentDayKey && quotation.validUntil <= nextSevenDaysKey;
+                                const statusTone = quotation.status === 'review'
+                                  ? 'border-warning/25 bg-warning/10 text-warning'
+                                  : quotation.status === 'approved'
+                                    ? 'border-success/25 bg-success/10 text-success'
+                                    : quotation.status === 'sent'
+                                      ? 'border-info/25 bg-info/10 text-info'
+                                      : 'border-line bg-bg text-muted';
+                                const validityTone = expired ? 'text-danger' : expiringSoon ? 'text-warning' : 'text-muted';
+                                const validityLabel = !isValidDashboardDate(quotation.validUntil)
+                                  ? 'Validity not recorded'
+                                  : expired
+                                    ? 'Expired · ' + formatDashboardDate(quotation.validUntil)
+                                    : 'Valid until ' + formatDashboardDate(quotation.validUntil);
+                                return (
+                                  <article key={quotation.id} className="ams-finance-quotation-row flex min-w-0 flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                                    <div className="min-w-0 flex-1">
+                                      <div className="flex flex-wrap items-center gap-2">
+                                        <p className="break-words text-xs font-semibold text-fg">{quotation.quotationNumber || quotation.title}</p>
+                                        <span className={['rounded-full border px-2 py-0.5 text-[10px] font-medium', statusTone].join(' ')}>
+                                          {dashboardQuotationStatusLabel(quotation.status)}
+                                        </span>
+                                      </div>
+                                      {quotation.quotationNumber && quotation.title && quotation.title !== quotation.quotationNumber ? (
+                                        <p className="mt-1 break-words text-[11px] font-medium text-fg">{quotation.title}</p>
+                                      ) : null}
+                                      <p className="mt-1 break-words text-[11px] text-muted">{quotation.clientCompany || quotation.clientName || 'Client not recorded'}{quotation.owner ? ' · ' + quotation.owner : ''}</p>
+                                      <p className={['mt-1 text-[10px] leading-4', validityTone].join(' ')}>{validityLabel}</p>
+                                    </div>
+                                    <div className="shrink-0 sm:text-right">
+                                      <p className="text-xs font-semibold tabular-nums text-fg">{quotation.total === null ? 'Amount not recorded' : formatLiveMoney(quotation.total, quotation.currency)}</p>
+                                      {quotation.invoiceId ? <p className="mt-1 text-[10px] text-muted">Invoice linked</p> : null}
+                                    </div>
+                                  </article>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                        </>
+                      )}
+                    </section>
+                  ) : null}
+                    </details>
+                  ) : null}
+</AdminPanel>
+              </section>
+            ) : null}
+
+            {canOpenProjects ? (
+              <section
+                className={['min-w-0', canOpenFinanceOverview ? 'min-[1100px]:col-span-5' : 'min-[1100px]:col-span-12'].join(' ')}
+                data-ams-feature-slug="dashboard-project-portfolio"
+                aria-label="Project portfolio"
+              >
+                <AdminPanel headerDivider={false}
+                  title="Projects"
+                  className="h-full ams-overview-panel ams-overview-panel--projects ams-dashboard-projects-panel"
+                  bodyClassName="ams-dashboard-projects-body p-4 sm:p-5"
+                  actions={(
+                    <DashboardControl to="/admin/projects?projects=all" variant="action" size="compact" icon={<FolderKanban size={14}/>} className="ams-dashboard-card-action">Open Projects</DashboardControl>
+                  )}
+                >
+                  {operationalSnapshot.projects === null ? (
+                    <DashboardUnavailable title="Project portfolio unavailable" description="The canonical Projects source did not return current records." compact />
+                  ) : rawProjectRows.length === 0 ? (
+                    <DashboardEmptyState eyebrow="PROJECT PORTFOLIO" icon={<FolderKanban size={17} aria-hidden="true" />} title="No project records yet" description="Portfolio metrics and service-line distribution appear when the Projects register contains records." compact />
+                  ) : (
+                    <div className="ams-project-portfolio-body space-y-4">
+                      <div className="ams-project-summary-grid grid grid-cols-3 gap-2" aria-label="Current project portfolio metrics">
+                        <div className="ams-project-summary-item" data-ams-feature-slug="dashboard-active-project-count">
+                          <span className="ams-project-summary-item__icon" aria-hidden="true"><FolderKanban size={14} /></span>
+                          <p>Active</p>
+                          <strong>{activeProjectRows.length}</strong>
+                        </div>
+                        <div className="ams-project-summary-item ams-project-summary-item--danger" data-ams-feature-slug="dashboard-overdue-commitment-count">
+                          <span className="ams-project-summary-item__icon" aria-hidden="true"><AlertTriangle size={14} /></span>
+                          <p>Overdue</p>
+                          <strong>{overdueCommitmentCount ?? '—'}</strong>
+                        </div>
+                        <div className="ams-project-summary-item ams-project-summary-item--tasks" data-ams-feature-slug="dashboard-open-task-count">
+                          <span className="ams-project-summary-item__icon" aria-hidden="true"><CheckCircle2 size={14} /></span>
+                          <p>Open tasks</p>
+                          <strong>{activeTaskCount ?? '—'}</strong>
+                        </div>
+                      </div>
+
+                      <section className="ams-dashboard-next-commitment" aria-label="Next delivery commitment">
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-medium text-muted">Next delivery commitment</p>
+                          {nextPortfolioCommitment ? <>
+                            <p className="mt-1 break-words text-xs font-semibold text-fg">{nextPortfolioCommitment.projectName} · {nextPortfolioCommitment.title}</p>
+                            <p className="mt-1 text-[11px] text-muted">{formatDashboardDate(nextPortfolioCommitment.dueDate)} · {nextPortfolioCommitment.owner}</p>
+                          </> : <p className="mt-1 text-[11px] text-muted">No upcoming dated open commitment.</p>}
+                        </div>
+                        {nextPortfolioCommitment?.projectHref && canOpenDashboardRoute(nextPortfolioCommitment.projectHref) ? <DashboardControl to={nextPortfolioCommitment.projectHref} variant="action" size="compact" className="ams-dashboard-card-action">Open project</DashboardControl> : null}
+                      </section>
+                      {activeProjectRows.length === 0 ? (
+                        <DashboardEmptyState eyebrow="PROJECT PORTFOLIO" icon={<FolderKanban size={17} aria-hidden="true" />} title="No active project distribution" description="Portfolio risk and workload visuals appear when active projects are available." compact />
+                      ) : (
+                        <>
+                          <section className="ams-project-risk-section">
+                            <div className="ams-project-risk-section__heading">
+                              <h3>Portfolio signals</h3>
+                              <span>Current status and deadline mix</span>
+                            </div>
+                            <div className="ams-project-risk-layout grid min-w-0 gap-3 sm:grid-cols-[150px_minmax(0,1fr)]">
+                            {projectRiskBreakdown.reduce((sum, item) => sum + item.value, 0) > 0 ? (
+                              <DonutChart data={projectRiskBreakdown} ariaLabel="Active projects grouped by saved risk and deadline signals" showLegend={false} centerLabel="Active" presentation="maven" />
+                            ) : (
+                              <div className="min-w-0"><DashboardEmptyState eyebrow="RISK DISTRIBUTION" icon={<FolderKanban size={17} aria-hidden="true" />} title="No risk signals to chart" description="No saved risk or deadline signals are available for these projects." compact /></div>
+                            )}
+                            <div className="min-w-0 space-y-2">
+                              {projectRiskBreakdown.map((item) => {
+                                const toneClass = item.tone === 'danger' ? 'bg-danger' : item.tone === 'warning' ? 'bg-warning' : 'bg-success';
+                                return (
+                                  <div key={item.label} className="ams-project-risk-row flex items-center justify-between gap-3 py-1.5">
+                                    <span className="flex min-w-0 items-center gap-2 text-[11px] text-muted">
+                                      <span className={['h-2 w-2 shrink-0 rounded-full', toneClass].join(' ')} aria-hidden="true" />
+                                      <span className="break-words">{item.label}</span>
+                                    </span>
+                                    <span className="shrink-0 text-xs font-semibold tabular-nums text-fg">{item.value}</span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        </section>
+
+                        <section className="ams-project-workload pt-3">
+                            <div className="ams-project-workload__heading mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                              <h3 className="text-xs font-semibold text-fg">Creative & IT workload</h3>
+                              <span>Open tasks by service line</span>
+
+                            </div>
+                            <div className="ams-project-workload__rows space-y-3">
+                              {serviceLineSummaries.map((line) => (
+                                <div key={line.key} className="ams-project-workstream min-w-0 space-y-1.5" data-ams-feature-slug={'dashboard-workstream-open-task-load-' + line.key}>
+                                  <div className="flex items-baseline justify-between gap-3">
+                                    <span className="min-w-0 text-xs font-medium text-fg">{line.label}</span>
+                                    <span className="shrink-0 text-[10px] tabular-nums text-muted">{line.projectCount} projects{canOpenTasks && operationalSnapshot.tasks !== null ? ' · ' + line.openTaskCount + ' open tasks' : ''}</span>
+                                  </div>
+                                  {canOpenTasks && operationalSnapshot.tasks !== null ? (
+                                    <div className="h-2 overflow-hidden rounded-full bg-line" role="img" aria-label={'Open task load for ' + line.label + ': ' + line.openTaskCount + ' tasks.'}>
+                                      <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: (workstreamOpenTaskMaximum > 0 ? line.openTaskCount / workstreamOpenTaskMaximum * 100 : 0) + '%' }} />
+                                    </div>
+                                  ) : (
+                                    <p className="text-[10px] text-muted" role="status">Task queue unavailable for this role or source.</p>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                        </section>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </AdminPanel>
+              </section>
+            ) : null}
+          </section>
+
           <section className="ams-overview-card-row ams-dashboard-delivery-row grid min-w-0 gap-4 min-[1100px]:grid-cols-12" aria-label="Project delivery and exceptions">
             {canOpenProjects ? (
               <section className="ams-dashboard-project-progress-section min-w-0 min-[1100px]:col-span-7" data-ams-feature-slug="dashboard-project-progress" aria-label="Projects in progress">
@@ -2854,7 +3262,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                         tone="success"
                         icon={<CheckCircle2 size={17} aria-hidden="true" />}
                         title="No active exceptions"
-                        description="Available sources returned no cross-module issues that need attention."
+                        description="Available exception sources returned no active issues. Inbox assignment and triage are shown separately below."
                         compact
                       />
                     </div>
@@ -2907,8 +3315,8 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                   <div className="ams-dashboard-inbox-triage" data-ams-feature-slug="dashboard-inbox-triage" aria-label="Inbound inquiry triage">
                     <div className="ams-dashboard-inbox-triage__header flex items-center justify-between gap-3 px-4 py-3">
                       <div>
-                        <h3 className="text-xs font-semibold text-fg">Inbox triage</h3>
-                        
+                        <h3 className="text-xs font-semibold text-fg">Inbox triage</h3><p className="mt-1 text-[10px] text-muted">All loaded inbound submissions · current state</p>
+
                       </div>
                       <DashboardControl to="/admin/inbox?view=messages" variant="action" size="compact" icon={<Users size={13}/>} className="ams-dashboard-card-action">Open Inbox</DashboardControl>
                     </div>
@@ -2920,13 +3328,13 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                       <>
                         <div className="ams-dashboard-inbox-metrics grid grid-cols-3 gap-3 px-4 py-3">
                           {[
-                            { label: 'New', value: inboxTriageSummary.newCount },
-                            { label: 'Unassigned', value: inboxTriageSummary.unassignedCount },
+                            { label: 'New', value: inboxTriageSummary.newCount, href: '/admin/inbox?view=messages&saved=unread' },
+                            { label: 'Unassigned', value: inboxTriageSummary.unassignedCount, href: '/admin/inbox?view=messages&saved=unassigned' },
                             { label: 'High priority', value: inboxTriageSummary.highPriorityCount }
                           ].map((metric) => (
                             <div key={metric.label} className="ams-dashboard-inbox-metric min-w-0">
                               <p className="text-[10px] leading-4 text-muted">{metric.label}</p>
-                              <p className="mt-0.5 text-base font-semibold tabular-nums text-fg">{metric.value}</p>
+                              {metric.href ? <Link to={metric.href} aria-label={metric.label + ' messages: ' + metric.value} className="mt-0.5 inline-flex text-base font-semibold tabular-nums text-fg hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{metric.value}<ArrowUpRight size={11} aria-hidden="true" /></Link> : <p className="mt-0.5 text-base font-semibold tabular-nums text-fg">{metric.value}</p>}
                             </div>
                           ))}
                         </div>
@@ -3151,385 +3559,6 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                 )}
               </AdminPanel>
             </section>
-          </section>
-
-<section className="ams-overview-card-row grid min-w-0 gap-4 min-[1100px]:grid-cols-12" aria-label="Finance and project overview">
-            {canOpenFinanceOverview ? (
-              <section
-                className={['min-w-0', canOpenProjects ? 'min-[1100px]:col-span-7' : 'min-[1100px]:col-span-12'].join(' ')}
-                data-ams-feature-slug="dashboard-finance-overview"
-                aria-label="Finance overview"
-              >
-                <AdminPanel headerDivider={false}
-                  title="Finance"
-                  className="h-full ams-overview-panel ams-overview-panel--finance ams-dashboard-finance-panel"
-                  bodyClassName="ams-dashboard-finance-body p-4 sm:p-5"
-                  actions={(
-                    <div className="ams-dashboard-card-header-actions ams-dashboard-finance-header-actions">
-                      <div className="ams-card-period-controls" data-ams-feature-slug="dashboard-finance-period-controls">
-                        <DashboardCalendarPeriodFilter caption="Period" ariaLabel="Finance reporting period" mode={overviewFinancePeriodMode} value={overviewFinancePeriodValue} periodLabel={overviewFinancePeriodLabel} options={overviewFinancePeriodOptions} onModeChange={(mode, value) => { setOverviewFinancePeriodMode(mode); setOverviewFinancePeriodValue(value); }} onValueChange={setOverviewFinancePeriodValue} />
-                      </div>
-                      <DashboardControl to={canOpenInvoiceRegister?'/admin/finance?tab=accounts-receivable':'/admin/finance?tab=expenses'} variant="action" size="compact" icon={<CircleDollarSign size={14}/>} className="ams-dashboard-card-action">Open Finance</DashboardControl>
-                    </div>
-                  )}
-                >
-                  <div className="ams-finance-primary-grid grid min-w-0 gap-4 min-[1100px]:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)]">
-                    <div className="ams-finance-primary-metric flex min-w-0 flex-col gap-4">
-                      <div>
-                        <div className="ams-finance-primary-metric__label">
-                          <p className="text-xs font-medium text-muted">{canOpenInvoiceRegister ? 'Outstanding receivables' : 'Expenses recorded in period'}</p>
-                          <span className="ams-finance-primary-metric__icon" aria-hidden="true"><CircleDollarSign size={15} /></span>
-                        </div>
-                        <p className="ams-finance-primary-metric__value mt-2 break-words text-2xl font-semibold tracking-tight tabular-nums text-fg sm:text-3xl">
-                          {canOpenInvoiceRegister
-                            ? outstandingValueAvailable && liveOutstanding !== null ? formatLiveMoney(liveOutstanding, financeCurrency) : '—'
-                            : expensesValueAvailable && livePeriodExpenses !== null ? formatLiveMoney(livePeriodExpenses, financeCurrency) : '—'}
-                        </p>
-                        <p className="ams-finance-primary-metric__context ams-finance-receivables__context mt-1.5 text-[11px] leading-4 text-muted" role="status">
-                          {canOpenInvoiceRegister
-                            ? operationalSnapshot.invoices === null
-                              ? 'Invoice source unavailable.'
-                              : outstandingValueAvailable
-                                ? 'Open issued invoices'
-                                : 'No issued invoice records'
-                            : operationalSnapshot.expenses === null
-                              ? 'Expense source unavailable.'
-                              : expensesValueAvailable
-                                ? 'Eligible expenses · selected period'
-                                : 'No eligible expense records are available to confirm a selected-period total.'}
-                        </p>
-                      </div>
-
-                      <div data-ams-feature-slug="dashboard-finance-control" className="ams-finance-control-links flex flex-wrap gap-2">
-                        {canOpenInvoiceRegister ? (
-                          <DashboardControl to="/admin/finance?tab=accounts-receivable" variant="action" size="compact" icon={<ReceiptText size={13}/>} className="ams-dashboard-card-action">Receivables</DashboardControl>
-                        ) : null}
-                        {canOpenExpenseRegister ? (
-                          <DashboardControl to="/admin/finance?tab=expenses" variant="action" size="compact" icon={<ReceiptText size={13}/>} className="ams-dashboard-card-action">Expenses</DashboardControl>
-                        ) : null}
-                      </div>
-                    </div>
-
-                    <div className="ams-finance-trend-region ams-dashboard-finance-trend-region min-w-0" data-ams-feature-slug="dashboard-finance-trend">
-                      <div className="ams-finance-trend-heading mb-3 flex flex-wrap items-center justify-between gap-3">
-                        <div className="min-w-0">
-                          <h3 className="text-xs font-semibold text-fg">Invoices vs expenses</h3>
-                          <p className="ams-finance-trend-description mt-1 text-[10px] leading-4 text-muted">Issued invoices by invoice date · expenses by record date</p>
-                        </div>
-
-                      </div>
-                      {operationalSnapshot.invoices === null || operationalSnapshot.expenses === null ? (
-                        <div className="ams-dashboard-state ams-dashboard-state--compact" role="status">
-                          <span className="ams-dashboard-state__icon" aria-hidden="true"><AlertTriangle size={16} /></span>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-semibold text-fg">Financial movement unavailable</p>
-                            <p className="mt-1 break-words text-[11px] leading-4 text-muted">Invoice and expense sources are not both available to this role or service.</p>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className={['ams-finance-chart-stage', overviewFinanceTrendHasRecords ? '' : 'is-empty'].filter(Boolean).join(' ')}>
-                          <TrendChart
-                            data={overviewFinanceChartRows}
-                            primaryLabel="Issued invoices"
-                            secondaryLabel="Recorded expenses"
-                            tertiaryLabel=""
-                            primaryFormat={(value) => formatLiveMoney(value, financeCurrency)}
-                            axisFormat={(value) => new Intl.NumberFormat('en-US', { style: 'currency', currency: financeCurrency, notation: 'compact', maximumFractionDigits: 1 }).format(value)}
-                            presentation="maven"
-                            ariaLabel={'Issued-invoice totals by invoice date and eligible expenses by recorded date. Scope: ' + describeFinancialTrendScope(overviewFinanceChartRows, Boolean(overviewFinancePeriodRange), overviewFinancePeriodLabel) + '. This comparison is not posted profit or cash flow.'}
-                          />
-                          {!overviewFinanceTrendHasRecords ? (
-                            <div className="ams-finance-chart-empty-state" role="status">
-                              <div className="ams-finance-chart-empty-state__copy">
-                                <CircleDollarSign size={17} aria-hidden="true" />
-                                <p>No eligible financial records</p>
-                                <span>No invoice or eligible expense values were recorded in this period.</span>
-                              </div>
-                            </div>
-                          ) : null}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                
-                  {(canOpenInvoiceRegister || canOpenExpenseRegister) ? (
-                    <section className="ams-finance-movement" data-ams-feature-slug="dashboard-finance-movement" aria-label="Money movement">
-                      <div className="ams-finance-movement__heading">
-                        <div className="ams-finance-movement__title-group">
-                          <h3>Cash &amp; expense movement</h3>
-                          <p>Recorded receipts and eligible expenses by period bucket.</p>
-                        </div>
-                        
-                      </div>
-                      <div className={['ams-finance-movement__grid', canOpenInvoiceRegister && canOpenExpenseRegister ? 'is-balanced' : 'is-single'].join(' ')}>
-                        {canOpenInvoiceRegister ? (
-                          <div className="ams-finance-movement-card ams-finance-movement-card--cash" data-ams-feature-slug="dashboard-cash-received" aria-label="Cash received">
-                            <div className="ams-finance-movement-card__copy min-w-0">
-                              <div className="ams-finance-movement-card__label">
-                                <p className="text-[11px] font-medium text-muted">Cash received</p>
-                                <span className="ams-finance-movement-card__icon" aria-hidden="true"><ArrowUpRight size={13} /></span>
-                              </div>
-                              <p className="ams-finance-movement-card__value mt-1.5 break-words text-base font-semibold tabular-nums text-fg">{cashValueAvailable && livePeriodCashCollected !== null ? formatLiveMoney(livePeriodCashCollected, financeCurrency) : '—'}</p>
-                              <p className="ams-finance-movement-card__context">Receipts recorded in this period</p>
-                              
-                            </div>
-                            <div className="ams-finance-movement-card__chart">
-                              {cashValueAvailable && overviewMoneyMovementRows.length ? (
-                                <>
-                                  <div className="ams-money-movement-sparkline ams-money-movement-sparkline--cash" role="img" aria-label={'Cash received by period bucket: ' + overviewMoneyMovementRows.map((bucket) => bucket.label + ' ' + formatLiveMoney(bucket.cashReceived, financeCurrency)).join(', ')}>
-                                    {overviewMoneyMovementRows.map((bucket) => {
-                                      const barHeight = bucket.cashReceived > 0 ? Math.max(5, bucket.cashReceived / overviewCashMovementMaximum * 100) : 0;
-                                      return <span key={bucket.startDate} className="ams-money-movement-sparkbar" style={{ height: barHeight + '%' }} title={bucket.label + ': ' + formatLiveMoney(bucket.cashReceived, financeCurrency)} />;
-                                    })}
-                                  </div>
-                                  <div className="ams-finance-movement-card__axis-labels mt-2 flex items-center justify-between gap-2 text-[10px] text-muted"><span>{overviewMoneyMovementRows[0].label}</span><span>{overviewMoneyMovementRows[overviewMoneyMovementRows.length - 1].label}</span></div>
-                                </>
-                              ) : (
-                                <p className="ams-finance-movement-card__empty flex min-h-[48px] items-center text-[11px] leading-4 text-muted" role="status">{operationalSnapshot.invoices === null ? 'Invoice source unavailable.' : cashValueAvailable ? 'Period trend unavailable.' : 'No issued invoice records are available for this currency.'}</p>
-                              )}
-                            </div>
-                          </div>
-                        ) : null}
-                        {canOpenExpenseRegister ? (
-                          <div className="ams-finance-movement-card ams-finance-movement-card--expenses" data-ams-feature-slug="dashboard-expenses-recorded" aria-label="Expenses recorded">
-                            <div className="ams-finance-movement-card__copy min-w-0">
-                              <div className="ams-finance-movement-card__label">
-                                <p className="text-[11px] font-medium text-muted">Expenses recorded</p>
-                                <span className="ams-finance-movement-card__icon" aria-hidden="true"><ReceiptText size={13} /></span>
-                              </div>
-                              <p className="ams-finance-movement-card__value mt-1.5 break-words text-base font-semibold tabular-nums text-fg">{expensesValueAvailable && livePeriodExpenses !== null ? formatLiveMoney(livePeriodExpenses, financeCurrency) : '—'}</p>
-                              <p className="ams-finance-movement-card__context">Eligible expenses recorded in this period</p>
-                              
-                            </div>
-                            <div className="ams-finance-movement-card__chart">
-                              {expensesValueAvailable && overviewMoneyMovementRows.length ? (
-                                <>
-                                  <div className="ams-money-movement-sparkline ams-money-movement-sparkline--expenses" role="img" aria-label={'Recorded expenses by period bucket: ' + overviewMoneyMovementRows.map((bucket) => bucket.label + ' ' + formatLiveMoney(bucket.recordedExpenses, financeCurrency)).join(', ')}>
-                                    {overviewMoneyMovementRows.map((bucket) => {
-                                      const barHeight = bucket.recordedExpenses > 0 ? Math.max(5, bucket.recordedExpenses / overviewExpenseMovementMaximum * 100) : 0;
-                                      return <span key={bucket.startDate} className="ams-money-movement-sparkbar" style={{ height: barHeight + '%' }} title={bucket.label + ': ' + formatLiveMoney(bucket.recordedExpenses, financeCurrency)} />;
-                                    })}
-                                  </div>
-                                  <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-muted"><span>{overviewMoneyMovementRows[0].label}</span><span>{overviewMoneyMovementRows[overviewMoneyMovementRows.length - 1].label}</span></div>
-                                </>
-                              ) : (
-                                <p className="ams-finance-movement-card__empty flex min-h-[48px] items-center text-[11px] leading-4 text-muted" role="status">{operationalSnapshot.expenses === null ? 'Expense source unavailable.' : expensesValueAvailable ? 'Period trend unavailable.' : 'No eligible expense records are available for this currency.'}</p>
-                              )}
-                            </div>
-                          </div>
-                        ) : null}
-                      </div>
-                    </section>
-                  ) : null}
-
-                  {canOpenQuotationRegister ? (
-                    <section
-                      className="ams-quotation-follow-up mt-4"
-                      data-ams-feature-slug="dashboard-commercial-quotation-pipeline"
-                      aria-label="Quotation follow-up"
-                    >
-                      <div className="ams-quotation-follow-up__header flex min-w-0 flex-wrap items-start gap-3">
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-sm font-semibold text-fg">Quotation follow-up</h3>
-                            <span className="rounded-full border border-line bg-bg px-2 py-0.5 text-[10px] text-muted">
-                              {dashboardQuotationFilterCounts.all} active
-                            </span>
-                          </div>
-                          <p className="ams-quotation-follow-up__description mt-1 text-[11px] leading-4 text-muted">Review pending stages and quotations nearing expiry.</p>
-                        </div>
-                      </div>
-
-                      {operationalSnapshot.quotations === null ? (
-                        <div className="mt-3 ams-dashboard-state ams-dashboard-state--compact" role="status">
-                          <span className="ams-dashboard-state__icon" aria-hidden="true"><AlertTriangle size={15} /></span>
-                          <div className="min-w-0">
-                            <p className="text-xs font-semibold text-fg">{operationalSnapshot.loading ? 'Loading quotation records' : 'Quotation data unavailable'}</p>
-                            <p className="mt-1 text-[11px] leading-4 text-muted">The follow-up queue cannot be confirmed from the current quotation source.</p>
-                          </div>
-                        </div>
-                      ) : dashboardQuotationRows.length === 0 ? (
-                        <div className="mt-3"><DashboardEmptyState eyebrow="QUOTATION REGISTER" icon={<FileText size={17} aria-hidden="true" />} title={'No quotation records in ' + financeCurrency} description="The quotation source returned no records in this currency." compact action={<DashboardControl to="/admin/finance?tab=quotations" variant="action" size="compact" icon={<FileText size={14}/>} className="ams-dashboard-card-action">Open quotation ledger</DashboardControl>} /></div>
-                      ) : activeDashboardQuotations.length === 0 ? (
-                        <div className="mt-3"><DashboardEmptyState eyebrow="QUOTATION FOLLOW-UP" tone="success" icon={<CheckCircle2 size={17} aria-hidden="true" />} title="No quotations need follow-up" description={overviewQuotationFilter === 'all' ? 'No active quotations currently meet the follow-up criteria.' : 'No active quotations match the selected stage.'} compact action={<DashboardControl to="/admin/finance?tab=quotations" variant="action" size="compact" icon={<FileText size={14}/>} className="ams-dashboard-card-action">Open quotation ledger</DashboardControl>} /></div>
-                      ) : (
-                        <>
-                          <DashboardFilterGroup ariaLabel="Filter quotations by stage" value={overviewQuotationFilter} onChange={(value)=>setOverviewQuotationFilter(value as DashboardQuotationFilter)} density="comfortable" className="ams-dashboard-quotation-filter mt-3" options={[
-                            {value:'all',label:'All active',count:dashboardQuotationFilterCounts.all},
-                            {value:'review',label:'Review',count:dashboardQuotationFilterCounts.review},
-                            {value:'approved',label:'Approved',count:dashboardQuotationFilterCounts.approved},
-                            {value:'sent',label:'Sent',count:dashboardQuotationFilterCounts.sent},
-                            {value:'draft',label:'Draft',count:dashboardQuotationFilterCounts.draft}
-                          ]} />
-
-                          {visibleDashboardQuotations.length === 0 ? (
-                            <div className="mt-2 px-1 py-3">
-                              <DashboardEmptyState
-                                eyebrow="QUOTATION FILTER"
-                                icon={<Filter size={17} aria-hidden="true" />}
-                                title="No quotations match this stage"
-                                description="Try another quotation stage or open the quotation ledger to review the full register."
-                                compact
-                                action={(
-                                  <>
-                                    <DashboardControl type="button" variant="action" size="compact" icon={<RefreshCw size={13}/>} showArrow={false} className="ams-dashboard-card-action" onClick={() => setOverviewQuotationFilter('all')}>Clear stage filter</DashboardControl>
-                                    <DashboardControl to="/admin/finance?tab=quotations" variant="action" size="compact" icon={<FileText size={14}/>} className="ams-dashboard-card-action">Open quotation ledger</DashboardControl>
-                                  </>
-                                )}
-                              />
-                            </div>
-                          ) : (
-                            <div className="ams-finance-quotation-rows mt-2">
-                              {visibleDashboardQuotations.map((quotation) => {
-                                const expired = isValidDashboardDate(quotation.validUntil) && quotation.validUntil < currentDayKey;
-                                const expiringSoon = isValidDashboardDate(quotation.validUntil) && quotation.validUntil >= currentDayKey && quotation.validUntil <= nextSevenDaysKey;
-                                const statusTone = quotation.status === 'review'
-                                  ? 'border-warning/25 bg-warning/10 text-warning'
-                                  : quotation.status === 'approved'
-                                    ? 'border-success/25 bg-success/10 text-success'
-                                    : quotation.status === 'sent'
-                                      ? 'border-info/25 bg-info/10 text-info'
-                                      : 'border-line bg-bg text-muted';
-                                const validityTone = expired ? 'text-danger' : expiringSoon ? 'text-warning' : 'text-muted';
-                                const validityLabel = !isValidDashboardDate(quotation.validUntil)
-                                  ? 'Validity not recorded'
-                                  : expired
-                                    ? 'Expired · ' + formatDashboardDate(quotation.validUntil)
-                                    : 'Valid until ' + formatDashboardDate(quotation.validUntil);
-                                return (
-                                  <article key={quotation.id} className="ams-finance-quotation-row flex min-w-0 flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-                                    <div className="min-w-0 flex-1">
-                                      <div className="flex flex-wrap items-center gap-2">
-                                        <p className="break-words text-xs font-semibold text-fg">{quotation.quotationNumber || quotation.title}</p>
-                                        <span className={['rounded-full border px-2 py-0.5 text-[10px] font-medium', statusTone].join(' ')}>
-                                          {dashboardQuotationStatusLabel(quotation.status)}
-                                        </span>
-                                      </div>
-                                      {quotation.quotationNumber && quotation.title && quotation.title !== quotation.quotationNumber ? (
-                                        <p className="mt-1 break-words text-[11px] font-medium text-fg">{quotation.title}</p>
-                                      ) : null}
-                                      <p className="mt-1 break-words text-[11px] text-muted">{quotation.clientCompany || quotation.clientName || 'Client not recorded'}{quotation.owner ? ' · ' + quotation.owner : ''}</p>
-                                      <p className={['mt-1 text-[10px] leading-4', validityTone].join(' ')}>{validityLabel}</p>
-                                    </div>
-                                    <div className="shrink-0 sm:text-right">
-                                      <p className="text-xs font-semibold tabular-nums text-fg">{quotation.total === null ? 'Amount not recorded' : formatLiveMoney(quotation.total, quotation.currency)}</p>
-                                      {quotation.invoiceId ? <p className="mt-1 text-[10px] text-muted">Invoice linked</p> : null}
-                                    </div>
-                                  </article>
-                                );
-                              })}
-                            </div>
-                          )}
-
-                        </>
-                      )}
-                    </section>
-                  ) : null}
-</AdminPanel>
-              </section>
-            ) : null}
-
-            {canOpenProjects ? (
-              <section
-                className={['min-w-0', canOpenFinanceOverview ? 'min-[1100px]:col-span-5' : 'min-[1100px]:col-span-12'].join(' ')}
-                data-ams-feature-slug="dashboard-project-portfolio"
-                aria-label="Project portfolio"
-              >
-                <AdminPanel headerDivider={false}
-                  title="Projects"
-                  className="h-full ams-overview-panel ams-overview-panel--projects ams-dashboard-projects-panel"
-                  bodyClassName="ams-dashboard-projects-body p-4 sm:p-5"
-                  actions={(
-                    <DashboardControl to="/admin/projects?projects=all" variant="action" size="compact" icon={<FolderKanban size={14}/>} className="ams-dashboard-card-action">Open Projects</DashboardControl>
-                  )}
-                >
-                  {operationalSnapshot.projects === null ? (
-                    <DashboardUnavailable title="Project portfolio unavailable" description="The canonical Projects source did not return current records." compact />
-                  ) : rawProjectRows.length === 0 ? (
-                    <DashboardEmptyState eyebrow="PROJECT PORTFOLIO" icon={<FolderKanban size={17} aria-hidden="true" />} title="No project records yet" description="Portfolio metrics and service-line distribution appear when the Projects register contains records." compact />
-                  ) : (
-                    <div className="ams-project-portfolio-body space-y-4">
-                      <div className="ams-project-summary-grid grid grid-cols-3 gap-2" aria-label="Current project portfolio metrics">
-                        <div className="ams-project-summary-item" data-ams-feature-slug="dashboard-active-project-count">
-                          <span className="ams-project-summary-item__icon" aria-hidden="true"><FolderKanban size={14} /></span>
-                          <p>Active</p>
-                          <strong>{activeProjectRows.length}</strong>
-                        </div>
-                        <div className="ams-project-summary-item ams-project-summary-item--danger" data-ams-feature-slug="dashboard-overdue-commitment-count">
-                          <span className="ams-project-summary-item__icon" aria-hidden="true"><AlertTriangle size={14} /></span>
-                          <p>Overdue</p>
-                          <strong>{overdueCommitmentCount ?? '—'}</strong>
-                        </div>
-                        <div className="ams-project-summary-item ams-project-summary-item--tasks" data-ams-feature-slug="dashboard-open-task-count">
-                          <span className="ams-project-summary-item__icon" aria-hidden="true"><CheckCircle2 size={14} /></span>
-                          <p>Open tasks</p>
-                          <strong>{activeTaskCount ?? '—'}</strong>
-                        </div>
-                      </div>
-
-                      {activeProjectRows.length === 0 ? (
-                        <DashboardEmptyState eyebrow="PROJECT PORTFOLIO" icon={<FolderKanban size={17} aria-hidden="true" />} title="No active project distribution" description="Portfolio risk and workload visuals appear when active projects are available." compact />
-                      ) : (
-                        <>
-                          <section className="ams-project-risk-section">
-                            <div className="ams-project-risk-section__heading">
-                              <h3>Portfolio signals</h3>
-                              <span>Current status and deadline mix</span>
-                            </div>
-                            <div className="ams-project-risk-layout grid min-w-0 gap-3 sm:grid-cols-[150px_minmax(0,1fr)]">
-                            {projectRiskBreakdown.reduce((sum, item) => sum + item.value, 0) > 0 ? (
-                              <DonutChart data={projectRiskBreakdown} ariaLabel="Active projects grouped by saved risk and deadline signals" showLegend={false} centerLabel="Active" presentation="maven" />
-                            ) : (
-                              <div className="min-w-0"><DashboardEmptyState eyebrow="RISK DISTRIBUTION" icon={<FolderKanban size={17} aria-hidden="true" />} title="No risk signals to chart" description="No saved risk or deadline signals are available for these projects." compact /></div>
-                            )}
-                            <div className="min-w-0 space-y-2">
-                              {projectRiskBreakdown.map((item) => {
-                                const toneClass = item.tone === 'danger' ? 'bg-danger' : item.tone === 'warning' ? 'bg-warning' : 'bg-success';
-                                return (
-                                  <div key={item.label} className="ams-project-risk-row flex items-center justify-between gap-3 py-1.5">
-                                    <span className="flex min-w-0 items-center gap-2 text-[11px] text-muted">
-                                      <span className={['h-2 w-2 shrink-0 rounded-full', toneClass].join(' ')} aria-hidden="true" />
-                                      <span className="break-words">{item.label}</span>
-                                    </span>
-                                    <span className="shrink-0 text-xs font-semibold tabular-nums text-fg">{item.value}</span>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        </section>
-
-                        <section className="ams-project-workload pt-3">
-                            <div className="ams-project-workload__heading mb-3 flex flex-wrap items-baseline justify-between gap-2">
-                              <h3 className="text-xs font-semibold text-fg">Creative & IT workload</h3>
-                              <span>Open tasks by service line</span>
-                              
-                            </div>
-                            <div className="ams-project-workload__rows space-y-3">
-                              {serviceLineSummaries.map((line) => (
-                                <div key={line.key} className="ams-project-workstream min-w-0 space-y-1.5" data-ams-feature-slug={'dashboard-workstream-open-task-load-' + line.key}>
-                                  <div className="flex items-baseline justify-between gap-3">
-                                    <span className="min-w-0 text-xs font-medium text-fg">{line.label}</span>
-                                    <span className="shrink-0 text-[10px] tabular-nums text-muted">{line.projectCount} projects{canOpenTasks && operationalSnapshot.tasks !== null ? ' · ' + line.openTaskCount + ' open tasks' : ''}</span>
-                                  </div>
-                                  {canOpenTasks && operationalSnapshot.tasks !== null ? (
-                                    <div className="h-2 overflow-hidden rounded-full bg-line" role="img" aria-label={'Open task load for ' + line.label + ': ' + line.openTaskCount + ' tasks.'}>
-                                      <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: (workstreamOpenTaskMaximum > 0 ? line.openTaskCount / workstreamOpenTaskMaximum * 100 : 0) + '%' }} />
-                                    </div>
-                                  ) : (
-                                    <p className="text-[10px] text-muted" role="status">Task queue unavailable for this role or source.</p>
-                                  )}
-                                </div>
-                              ))}
-                            </div>
-                        </section>
-                        </>
-                      )}
-                    </div>
-                  )}
-                </AdminPanel>
-              </section>
-            ) : null}
           </section>
 
 <section className="ams-overview-card-row grid min-w-0 gap-4 min-[1100px]:grid-cols-12" aria-label="Team and client delivery">
@@ -3856,7 +3885,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                               <tr>
                                 <th scope="col">Activity</th>
                                 <th scope="col">Actor</th>
-                                <th scope="col">Date &amp; time (UTC)</th>
+                                <th scope="col">Date &amp; time (WIB)</th>
                                 <th scope="col">Severity</th>
                               </tr>
                             </thead>
@@ -3872,16 +3901,16 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                                 const timestamp = activity.timestamp ? new Date(activity.timestamp) : null;
                                 const timestampValid = Boolean(timestamp && !Number.isNaN(timestamp.getTime()));
                                 const timestampLabel = timestampValid && timestamp
-                                  ? new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' }).format(timestamp) + ' UTC'
+                                  ? new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }).format(timestamp) + ' WIB'
                                   : 'Time not recorded';
                                 const timestampCompactLabel = timestampValid && timestamp
-                                  ? new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' }).format(timestamp)
+                                  ? new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }).format(timestamp) + ' WIB'
                                   : 'No time';
                                 const actor = normalizeDashboardActivityActor(activity.actor);
                                 return (
                                   <tr key={String(activity.id || activity.timestamp || index)}>
                                     <td>
-                                      <p className="ams-dashboard-activity-table__action">{activity.action || 'Recorded audit event'}</p>
+                                      <p className="ams-dashboard-activity-table__action" title={activity.action}>{formatDashboardActivityAction(activity.action)}</p>
                                       <p className="ams-dashboard-activity-table__mobile-actor">{actor}</p>
                                     </td>
                                     <td className="ams-dashboard-activity-table__actor">{actor}</td>
@@ -3890,7 +3919,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                                         className="ams-dashboard-activity-table__time"
                                         dateTime={timestampValid && timestamp ? timestamp.toISOString() : undefined}
                                         aria-label={timestampLabel}
-                                        title={timestampLabel}
+                                        title={timestampValid && timestamp ? timestampLabel + ' · ' + timestamp.toISOString() + ' (UTC)' : timestampLabel}
                                       >
                                         <span className="ams-dashboard-activity-table__time-full">{timestampLabel}</span>
                                         <span className="ams-dashboard-activity-table__time-compact">{timestampCompactLabel}</span>
@@ -3927,7 +3956,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
               </section>
             ) : null}
 
-            
+
           </section>
         </>
       ) : (

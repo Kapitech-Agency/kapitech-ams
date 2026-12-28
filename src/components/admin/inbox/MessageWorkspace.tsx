@@ -7,7 +7,7 @@ import { DashboardControl } from '../DashboardControls';
 import { DashboardEmptyState } from '../DashboardEmptyState';
 import { Drawer } from '../../ui/Drawer';
 import { Skeleton } from '../../ui/Skeleton';
-import { INBOX_CATEGORY_CONTENT, getInboxMessageSubject, getInboxMessageContext, type InboxCategory } from './inboxPresentation';
+import { INBOX_CATEGORY_CONTENT, getInboxMessageSubject, getInboxMessageContext, getInboxRecordTypeLabel, formatInboxBudget, type InboxCategory } from './inboxPresentation';
 import './MessageWorkspace.css';
 
 type Props = {
@@ -79,12 +79,19 @@ export const MessageWorkspace: React.FC<Props> = (p) => {
   const subject = (item: ContactSubmission) => getInboxMessageSubject(item);
   const context = (item: ContactSubmission) => getInboxMessageContext(item);
   const star = (item: ContactSubmission) => <button type="button" className={'ams-message-star' + (item.starred ? ' is-saved' : '')} disabled={!p.canManage} aria-pressed={Boolean(item.starred)} aria-label={`${item.starred ? t('Unstar', 'Hapus bintang') : t('Star', 'Beri bintang')} ${item.fullName || item.email}`} onClick={(event) => p.onStar(event, item.id, item.starred)}><Star size={16} aria-hidden="true" /></button>;
+  const recordType = (item: ContactSubmission) => <span className="ams-message-type-badge">{getInboxRecordTypeLabel(item)}</span>;
+  const previewServices = (item: ContactSubmission) => {
+    const services = (item.services || []).filter(Boolean);
+    return services.length ? <span className="ams-message-register-services" title={services.join(' · ')}>
+      <span className="ams-message-register-service">{services[0]}</span>{services.length > 1 && <span className="ams-message-service-count" aria-label={services.length - 1 + ' more services'}>+{services.length - 1}</span>}
+    </span> : item.specialty || t('Not provided', 'Tidak disertakan');
+  };
   const badges = (item: ContactSubmission) => <><span className={'ams-message-status is-' + item.status}>{status(item)}</span>{item.priority === 'urgent' || item.priority === 'high' ? <span className={'ams-message-priority is-' + item.priority}>{item.priority === 'urgent' ? t('Urgent', 'Mendesak') : t('High priority', 'Prioritas tinggi')}</span> : null}</>;
   const state = <div className="ams-message-state">
     <DashboardEmptyState
       eyebrow={content.title}
       icon={<Inbox size={17} aria-hidden="true" />}
-      title={p.sourceUnavailable ? content.title : p.unavailable ? t('Inbox unavailable', 'Inbox tidak tersedia') : p.sourceEmpty ? t('Your next conversation starts here', 'Percakapan berikutnya dimulai di sini') : t('No matching messages', 'Tidak ada pesan yang sesuai')}
+      title={p.sourceUnavailable ? content.title + ' · source unavailable' : p.unavailable ? t('Inbox unavailable', 'Inbox tidak tersedia') : p.sourceEmpty ? t('Your next conversation starts here', 'Percakapan berikutnya dimulai di sini') : t('No matching messages', 'Tidak ada pesan yang sesuai')}
       description={p.sourceUnavailable ? content.empty : p.unavailable ? t('Messages could not be loaded. Retry to check the inbox.', 'Pesan gagal dimuat. Coba lagi untuk memeriksa inbox.') : p.sourceEmpty ? content.empty : t('Try a different search or reset the filters to see more messages.', 'Ubah pencarian atau reset filter untuk melihat pesan lainnya.')}
       action={p.sourceUnavailable ? <DashboardControl to="/admin/inbox?view=messages" showArrow={false}>View all messages</DashboardControl> : p.unavailable ? <DashboardControl onClick={p.onRetry}>{t('Retry', 'Coba lagi')}</DashboardControl> : !p.sourceEmpty ? <DashboardControl onClick={p.onReset}>{t('Reset filters', 'Reset filter')}</DashboardControl> : undefined}
     />
@@ -118,20 +125,21 @@ export const MessageWorkspace: React.FC<Props> = (p) => {
       <header className="ams-inbox-panel-header ams-message-panel-heading"><div className="ams-message-queue-title"><h2>{content.title}</h2>{!p.loading && !p.unavailable && !p.sourceUnavailable && <span className="ams-message-count">{p.items.length}</span>}</div><span>{!p.sourceUnavailable && t('Newest first', 'Terbaru dahulu')}</span></header>
       {p.loading ? <div role="status" aria-label={t('Loading messages', 'Memuat pesan')} className="ams-message-loading">{[0, 1, 2, 3, 4].map((row) => <div key={row} className="ams-message-loading-row"><Skeleton className="h-4 w-1/2" /><Skeleton className="h-3 w-3/4" /><Skeleton className="h-3 w-full" /><Skeleton className="h-3 w-1/3" /></div>)}</div>
         : !p.items.length ? state : p.table ? <div className="ams-table-scroll ams-message-table-scroll" role="region" tabIndex={0} aria-label={t('Scrollable message table', 'Tabel pesan dapat digeser')}>
-        <table data-ams-feature-slug="inbox-leads-directory" className="ams-table ams-message-table">
-          <thead><tr><th scope="col">{t('Sender', 'Pengirim')}</th><th scope="col">{t('Message', 'Pesan')}</th><th scope="col">{t('Source', 'Sumber')}</th>{p.commercial ? <><th scope="col">{t('Requested services', 'Layanan diminta')}</th><th scope="col">{t('Budget', 'Anggaran')}</th></> : null}<th scope="col">Status</th><th scope="col">{t('Owner', 'PIC')}</th><th scope="col">{t('Received', 'Diterima')}</th><th scope="col">{t('Saved', 'Tersimpan')}</th></tr></thead>
+        <table data-ams-feature-slug="inbox-leads-directory" className={'ams-table ams-message-table' + (p.commercial ? ' is-commercial' : '')}>
+          <thead><tr><th scope="col" className="ams-message-identity-cell">{t('Sender', 'Pengirim')}</th><th scope="col">Status</th><th scope="col">{t('Owner', 'PIC')}</th><th scope="col">{t('Message', 'Pesan')}</th><th scope="col">{t('Source', 'Sumber')}</th>{p.commercial ? <><th scope="col">{t('Requested services', 'Layanan diminta')}</th><th scope="col">{t('Budget', 'Anggaran')}</th></> : null}<th scope="col">{t('Received', 'Diterima')}</th><th scope="col">{t('Saved', 'Tersimpan')}</th></tr></thead>
           <tbody>{pageItems.map((item) => <tr key={item.id}>
-            <td><button type="button" className="ams-message-text-link" data-message-id={item.id} onClick={() => select(item)}>{item.fullName || item.email}</button><span className="ams-message-secondary">{item.company || item.email}</span></td>
-            <td><strong className="ams-message-table-subject">{subject(item)}</strong><p className="ams-message-preview">{item.message || t('No message provided', 'Pesan tidak disertakan')}</p></td><td>{item.source || t('Not recorded', 'Tidak tercatat')}</td>
-            {p.commercial ? <><td>{item.services?.join(', ') || item.specialty || t('Not provided', 'Tidak disertakan')}</td><td>{item.budget || t('Not provided', 'Tidak disertakan')}</td></> : null}
-            <td><span className="ams-message-row-context">{badges(item)}</span></td><td>{item.assignedTo || t('Unassigned', 'Belum ditugaskan')}</td><td><time dateTime={item.createdAt}>{date(item.createdAt)}</time></td><td>{star(item)}</td>
+            <td className="ams-message-identity-cell"><button type="button" className="ams-message-text-link" data-message-id={item.id} onClick={() => select(item)}>{item.fullName || item.email}</button><span className="ams-message-secondary">{item.company || item.email}</span></td>
+            <td><span className="ams-message-row-context">{badges(item)}</span></td><td className={!String(item.assignedTo || '').trim() ? 'ams-message-unassigned' : ''}>{item.assignedTo || t('Unassigned', 'Belum ditugaskan')}</td>
+            <td><strong className="ams-message-table-subject">{p.commercial ? t('Inquiry brief', 'Brief inquiry') : subject(item)}</strong><p className="ams-message-preview">{item.message || t('No message provided', 'Pesan tidak disertakan')}</p></td><td><span className="ams-message-source-cell">{recordType(item)}<span className="ams-message-secondary">{item.source || t('Not recorded', 'Tidak tercatat')}</span></span></td>
+            {p.commercial ? <><td>{previewServices(item)}</td><td className="ams-message-budget" title={item.budget}>{formatInboxBudget(item.budget) || t('Not provided', 'Tidak disertakan')}</td></> : null}
+            <td><time dateTime={item.createdAt}>{date(item.createdAt)}</time></td><td>{star(item)}</td>
           </tr>)}</tbody>
         </table></div> : <div className="ams-message-rows" data-ams-feature-slug="inbox-message-list" data-ams-slug="inbox-message-list">
           {pageItems.map((item) => <div key={item.id} className={'ams-message-row' + (selected?.id === item.id ? ' is-selected' : '')}>
             <button type="button" className="ams-message-row-select" data-message-id={item.id} aria-pressed={selected?.id === item.id} aria-controls="message-workspace-reader" onClick={() => select(item)}>
               <span className="ams-message-row-top"><span className="ams-message-row-person"><span className="ams-message-avatar ams-message-avatar--small" aria-hidden="true">{(item.fullName || item.email).slice(0, 1).toUpperCase()}</span><span><strong>{item.fullName || item.email}</strong><span className="ams-message-company">{item.company || item.email}</span></span></span><time dateTime={item.createdAt}>{date(item.createdAt)}</time></span>
               <span className="ams-message-row-subject">{subject(item)}</span><span className="ams-message-preview">{item.message || t('No message provided', 'Pesan tidak disertakan')}</span>
-              <span className="ams-message-row-bottom"><span className="ams-message-row-context">{badges(item)}</span><span className="ams-message-owner"><User size={12} aria-hidden="true" />{item.assignedTo || t('Unassigned', 'Belum ditugaskan')}</span></span>
+              <span className="ams-message-row-bottom"><span className="ams-message-row-context">{recordType(item)}{badges(item)}</span><span className={'ams-message-owner' + (!String(item.assignedTo || '').trim() ? ' ams-message-unassigned' : '')}><User size={12} aria-hidden="true" />{item.assignedTo || t('Unassigned', 'Belum ditugaskan')}</span></span>
             </button>{star(item)}
           </div>)}
         </div>}

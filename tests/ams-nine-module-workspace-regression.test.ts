@@ -9,7 +9,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file: string) => fs.readFile(path.join(root, file), 'utf8');
 
 
-test('Dashboard Overview keeps finance and portfolio as distinct reporting cards after urgent actions', async () => {
+test('Dashboard Overview keeps finance and portfolio as distinct decision cards before detailed actions', async () => {
   const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   assert.match(dashboard, /featureSlug="dashboard-module"/);
   const start = dashboard.indexOf("\n      {view === 'overview' ? (");
@@ -19,7 +19,7 @@ test('Dashboard Overview keeps finance and portfolio as distinct reporting cards
   const finance = overview.indexOf('data-ams-feature-slug="dashboard-finance-overview"');
   const projects = overview.indexOf('data-ams-feature-slug="dashboard-project-portfolio"');
   const progress = overview.indexOf('data-ams-feature-slug="dashboard-project-progress"');
-  assert.ok(progress >= 0 && finance > progress && projects > finance);
+  assert.ok(finance >= 0 && projects > finance && progress > projects);
   const deliveryRowStart = overview.indexOf('aria-label="Project delivery and exceptions"');
   const deliveryRowEnd = overview.indexOf('aria-label="Task queue and delivery deadlines"', deliveryRowStart);
   const deliveryRow = overview.slice(deliveryRowStart, deliveryRowEnd);
@@ -139,7 +139,7 @@ test('Dashboard Overview prioritizes Finance and Projects as distinct cards', as
   assert.ok(finance >= 0 && financeMovement > finance && projects > financeMovement);
   assert.equal(overview.includes('dashboard-overview-reporting-scope'), false);
   assert.equal(overview.includes('data-ams-feature-slug="dashboard-money-movement"'), false);
-  assert.ok(progress >= 0 && attention > progress && finance > attention);
+  assert.ok(finance >= 0 && projects > finance && progress > projects && attention > progress);
   assert.ok(taskQueue > attention && commitments > taskQueue);
   assert.ok(team > commitments && clientFocus > team && activity > clientFocus);
   assert.ok(shortcuts >= 0 && shortcuts < start, 'Shortcuts belong in the header, not in the lower content rows.');
@@ -866,7 +866,7 @@ const inbox = readInboxPresentation();
   assert.match(inbox, /priority=\{filterPriority\} onPriority=\{setFilterPriority\}/);
   assert.match(inbox, /owner=\{filterOwner\} onOwner=\{setFilterOwner\}/);
   assert.match(inbox, /channel=\{filterChannel\} onChannel=\{setFilterChannel\}/);
-  assert.match(inbox, /matchesStatus && matchesPriority && matchesOwner && matchesChannel && matchesStarred && matchesUnread && matchesSearch/);
+  assert.match(inbox, /matchesStatus && matchesPriority && matchesOwner && matchesChannel && matchesStarred && matchesUnread && matchesTriage && matchesSearch/);
 });
 
 

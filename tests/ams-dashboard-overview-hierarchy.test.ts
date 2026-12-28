@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file: string) => fs.readFile(path.join(root, file), 'utf8');
 
-test('Dashboard Overview prioritizes urgent delivery actions, deadlines, and header shortcuts before reporting context', async () => {
+test('Dashboard Overview prioritizes finance and project decisions, then exceptions and action queues', async () => {
   const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   const overviewStart = dashboard.indexOf("\n      {view === 'overview' ? (");
   const analyticsStart = dashboard.indexOf(") : (\n        <AnalyticsView", overviewStart);
@@ -26,8 +26,8 @@ test('Dashboard Overview prioritizes urgent delivery actions, deadlines, and hea
   const shortcuts = dashboard.indexOf('data-ams-feature-slug="dashboard-workspace-shortcuts"');
 
   assert.ok(projectProgress >= 0 && attention > projectProgress, 'Urgent delivery exceptions must lead the Overview before reporting context.');
-  assert.ok(taskQueue > attention && deadlines > taskQueue, 'Action queues and deadlines must precede portfolio and financial analysis.');
-  assert.ok(finance > deadlines && portfolio > finance, 'Finance and portfolio context follows immediate delivery actions.');
+  assert.ok(taskQueue > attention && deadlines > taskQueue, 'Action queues and deadlines must follow the delivery exception row.');
+  assert.ok(finance >= 0 && portfolio > finance && projectProgress > portfolio, 'Finance and project portfolio must lead the first decision row.');
   assert.equal(overview.includes('dashboard-overview-reporting-scope'), false, 'Do not repeat the reporting period as a second content card.');
   assert.ok(shortcuts >= 0 && shortcuts < overviewStart, 'Workspace shortcuts belong in the page header, not in the lower content rows.');
   assert.equal(overview.includes('dashboard-workspace-shortcuts'), false, 'Do not repeat workspace shortcuts as a lower card.');
@@ -224,7 +224,7 @@ test('Recent Activity uses a stable responsive filter toolbar and distinct row s
   assert.ok(activity.includes('className="sr-only" htmlFor="dashboard-recent-activity-search">Search recent activity</label>'));
   assert.equal(activity.includes('<span>Sort by</span>'), false);
   assert.ok(activity.includes('Search event, actor or severity'));
-  assert.ok(dashboard.includes("const searchableText = (action + ' ' + actor + ' ' + severity).toLowerCase();"));
+  assert.ok(dashboard.includes("const searchableText = (action + ' ' + formatDashboardActivityAction(action) + ' ' + actor + ' ' + severity).toLowerCase();"));
   assert.ok(dashboard.includes('if (query && !searchableText.includes(query)) return false;'));
   assert.ok(activity.includes('Filter activity by severity'));
   assert.ok(activity.includes('Filter activity by actor'));
@@ -233,7 +233,7 @@ test('Recent Activity uses a stable responsive filter toolbar and distinct row s
   assert.ok(activity.includes('Export filtered recent activity as CSV'));
   assert.ok(activity.includes('<table className="ams-dashboard-activity-table">'));
   assert.ok(activity.includes('<th scope="col">Actor</th>'));
-  assert.ok(activity.includes('<th scope="col">Date &amp; time (UTC)</th>'));
+  assert.ok(activity.includes('<th scope="col">Date &amp; time (WIB)</th>'));
   assert.ok(activity.includes('<th scope="col">Severity</th>'));
   assert.ok(activity.includes('<AdminTablePagination'));
 
@@ -256,7 +256,8 @@ test('Recent Activity normalizes actor names consistently and keeps timestamps r
   assert.ok(dashboard.includes('normalizeDashboardActivityActor(left.actor).localeCompare(normalizeDashboardActivityActor(right.actor))'));
   assert.ok(dashboard.includes('className="ams-dashboard-activity-table__time-full"'));
   assert.ok(dashboard.includes('className="ams-dashboard-activity-table__time-compact"'));
-  assert.ok(dashboard.includes('title={timestampLabel}'));
+  assert.ok(dashboard.includes("timeZone: 'Asia/Jakarta'"));
+  assert.ok(dashboard.includes("timestamp.toISOString() + ' (UTC)'"));
   assert.ok(styles.includes('.ams-dashboard-activity-table__time-compact'));
   assert.ok(styles.includes('.ams-dashboard-activity-table__time-full'));
   assert.equal((styles.match(/\/\* Recent Activity final refinement/g) || []).length, 0,
@@ -484,7 +485,7 @@ test('Project service-line filters are a single shared segmented control aligned
   assert.ok(controls.includes('--dashboard-control-padding-standard-x: 12px;'));
 });
 
-test('Dashboard card-local calendars sit in card headers, dropdown widths are stable, and empty Finance trends preserve their plot', async () => {
+test('Dashboard card-local calendars sit in card headers, dropdown widths are stable, and empty Finance trends preserve a chart area without invented values', async () => {
   const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   const styles = (await read('src/components/admin/GlobalExecutiveDashboard.css')) + '\n' + await read('src/components/admin/DashboardControls.css');
   const overviewStart = dashboard.indexOf("\n      {view === 'overview' ? (");
@@ -502,8 +503,9 @@ test('Dashboard card-local calendars sit in card headers, dropdown widths are st
   assert.ok(finance.indexOf('data-ams-feature-slug="dashboard-finance-period-controls"') < finance.indexOf('data-ams-feature-slug="dashboard-finance-trend"'));
   assert.ok(finance.includes('data={overviewFinanceChartRows}'));
   assert.ok(finance.includes('ams-finance-chart-empty-state'));
-  assert.ok(dashboard.includes('const overviewFinanceChartRows = overviewFinanceTrendRows.length'));
-  assert.ok(dashboard.includes('primary: 0, secondary: 0, tertiary: 0'));
+  assert.ok(dashboard.includes('const overviewFinanceChartRows = overviewFinanceTrendHasRecords'));
+  assert.ok(finance.includes('{overviewFinanceTrendHasRecords ? <TrendChart'));
+  assert.ok(styles.includes('.ams-finance-chart-stage.is-empty'));
   const recordedTimeStart = team.indexOf('data-ams-feature-slug="dashboard-recorded-time-by-person"');
   const recordedTimeEnd = team.indexOf('!canOpenTimeLogs', recordedTimeStart);
   const recordedTimeHeader = team.slice(recordedTimeStart, recordedTimeEnd);
@@ -532,7 +534,7 @@ test('Upcoming deadlines supports a card-local custom date window beyond the def
   const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   const styles = await read('src/components/admin/GlobalExecutiveDashboard.css');
   const start = dashboard.indexOf('data-ams-feature-slug="dashboard-delivery-commitments"');
-  const end = dashboard.indexOf('data-ams-feature-slug="dashboard-finance-overview"', start);
+  const end = dashboard.indexOf('data-ams-feature-slug="dashboard-team-workload"', start);
   assert.ok(start >= 0 && end > start);
   const deadlines = dashboard.slice(start, end);
   assert.ok(dashboard.includes("type DashboardDeadlineFilter = 'all' | 'overdue' | 'next7' | 'days8to30' | 'custom'"));
@@ -627,7 +629,7 @@ test('Dashboard card actions, Recorded time controls, calendar navigation and Ac
   assert.equal(dashboard.includes('dashboardActivityActorFilterWidth'), false, 'Actor filter width should follow the available grid track, not the longest actor label.');
   assert.equal(dashboard.includes('longestLabel * 6.8 + 44'), false);
   assert.equal(dashboard.includes("style={{ '--activity-actor-filter-width': dashboardActivityActorFilterWidth } as React.CSSProperties}"), false);
-  assert.ok(dashboard.includes("const searchableText = (action + ' ' + actor + ' ' + severity).toLowerCase();"));
+  assert.ok(dashboard.includes("const searchableText = (action + ' ' + formatDashboardActivityAction(action) + ' ' + actor + ' ' + severity).toLowerCase();"));
   assert.ok(dashboard.includes('ams-dashboard-activity-filter--actor'));
   assert.ok(dashboard.includes('ams-dashboard-activity-filter--severity'));
   assert.ok(dashboard.includes('ams-dashboard-activity-filter--order'));
@@ -1241,8 +1243,9 @@ test('Dashboard Analytics does not infer zero financial trends from empty or cur
   assert.ok(analytics.includes('No usable financial records in selected currency'));
   assert.ok(analytics.includes('financialTrendEmptyDescription'));
   assert.ok(analytics.includes('financialTrendEmptyTitle'));
-  assert.ok(analytics.includes('primary: financialTrendHasRecords ? point.primary : 0'));
-  assert.ok(analytics.includes('secondary: financialTrendHasRecords ? (point.secondary ?? 0) : 0'));
+  assert.ok(analytics.includes('const financialChartRows = financialTrendHasRecords'));
+  assert.ok(analytics.includes('{financialTrendHasRecords ? <TrendChart'));
+  assert.ok(analytics.includes('hasFinancialTrendEvidence(financialTrend, inCurrencyIssuedInvoices, inCurrencyExpenses)'));
   assert.ok(analytics.includes('className="ams-finance-chart-empty-state"'));
   assert.ok(analytics.includes('Financial movement unavailable'));
 });
@@ -1462,7 +1465,7 @@ test('Dashboard Overview adds a permission-gated Inbox triage card from the cano
   const triage = overview.indexOf('data-ams-feature-slug="dashboard-inbox-triage"');
   const queue = overview.indexOf('data-ams-feature-slug="dashboard-delivery-desk"');
   const deadlines = overview.indexOf('data-ams-feature-slug="dashboard-delivery-commitments"');
-  assert.ok(progress >= 0 && exceptions > progress && overview.indexOf('data-ams-feature-slug="dashboard-delivery-desk"') > exceptions && overview.indexOf('data-ams-feature-slug="dashboard-delivery-commitments"') > overview.indexOf('data-ams-feature-slug="dashboard-delivery-desk"') && finance > overview.indexOf('data-ams-feature-slug="dashboard-delivery-commitments"') && projects > finance);
+  assert.ok(progress >= 0 && exceptions > progress && overview.indexOf('data-ams-feature-slug="dashboard-delivery-desk"') > exceptions && overview.indexOf('data-ams-feature-slug="dashboard-delivery-commitments"') > overview.indexOf('data-ams-feature-slug="dashboard-delivery-desk"') && finance >= 0 && projects > finance && progress > projects);
   assert.ok(triage > exceptions && queue > triage && deadlines > queue);
   assert.ok(dashboard.includes("const canOpenInbox = canOpenDashboardRoute('/admin/inbox')"));
   assert.ok(dashboard.includes("canOpenInbox ? api.leads.getAll() : Promise.resolve"));
@@ -1530,19 +1533,19 @@ test('Dashboard Needs Attention places its clean-state pill and level filter in 
   assert.ok(body.includes("setAttentionSeverityFilter('all')"));
 });
 
-test('Dashboard Overview orders urgent delivery actions before finance and portfolio context', async () => {
+test('Dashboard Overview orders finance and portfolio before detailed delivery queues', async () => {
   const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   const start = dashboard.indexOf("\n      {view === 'overview' ? (");
   const stop = dashboard.indexOf(") : (\n        <AnalyticsView", start);
   assert.ok(start >= 0 && stop > start);
   const overview = dashboard.slice(start, stop);
   const order = [
+    'dashboard-finance-overview',
+    'dashboard-project-portfolio',
     'dashboard-project-progress',
     'dashboard-attention-center',
     'dashboard-delivery-desk',
     'dashboard-delivery-commitments',
-    'dashboard-finance-overview',
-    'dashboard-project-portfolio',
     'dashboard-team-workload',
     'dashboard-client-delivery-focus',
     'dashboard-recent-activity'

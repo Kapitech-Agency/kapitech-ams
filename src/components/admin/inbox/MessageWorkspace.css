@@ -137,3 +137,29 @@
 .ams-message-workspace.has-empty-state > .ams-message-register { grid-column: 1 / -1; height: auto; }
 .ams-message-workspace.has-empty-state > .ams-message-reader { display: none; }
 .ams-message-workspace:not(.has-selection) > .ams-message-reader { height: auto; }
+
+/* Batch 2: scan-first triage register. Full message/service details remain in the reader. */
+.ams-shell .ams-inbox-message-redesign .ams-message-type-badge {
+  display:inline-flex; align-items:center; width:fit-content; max-width:100%; border:1px solid var(--line); border-radius:var(--radius-badge); padding:3px 6px; color:var(--muted); font-size:10px; line-height:13px;
+}
+.ams-shell .ams-inbox-message-redesign .ams-message-source-cell { display:flex; flex-direction:column; align-items:flex-start; gap:4px; }
+.ams-shell .ams-inbox-message-redesign .ams-message-unassigned { color:var(--warning); font-weight:550; }
+.ams-shell .ams-inbox-message-redesign :is(.ams-message-table-subject,.ams-message-row-subject) { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+.ams-shell .ams-inbox-message-redesign .ams-message-register-services { display:flex; align-items:flex-start; flex-wrap:wrap; gap:4px; max-width:100%; }
+.ams-shell .ams-inbox-message-redesign :is(.ams-message-register-service,.ams-message-service-count) { border:1px solid var(--line); border-radius:var(--radius-badge); padding:3px 6px; font-size:11px; line-height:15px; }
+.ams-shell .ams-inbox-message-redesign .ams-message-register-service { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; max-width:100%; overflow-wrap:anywhere; }
+.ams-shell .ams-inbox-message-redesign .ams-message-service-count { flex-shrink:0; color:var(--muted); }
+.ams-shell .ams-inbox-message-redesign .ams-message-table { table-layout:fixed; min-width:870px; }
+.ams-shell .ams-inbox-message-redesign .ams-message-table.is-commercial { min-width:1120px; }
+.ams-shell .ams-inbox-message-redesign .ams-message-table :is(th,td) { padding:10px; overflow-wrap:anywhere; }
+.ams-shell .ams-inbox-message-redesign .ams-message-table th:nth-child(1) { width:170px; }
+.ams-shell .ams-inbox-message-redesign .ams-message-table th:nth-child(2) { width:110px; }
+.ams-shell .ams-inbox-message-redesign .ams-message-table th:nth-child(3) { width:120px; }
+.ams-shell .ams-inbox-message-redesign .ams-message-table th:nth-child(5) { width:136px; }
+.ams-shell .ams-inbox-message-redesign .ams-message-table th:nth-last-child(2) { width:112px; }
+.ams-shell .ams-inbox-message-redesign .ams-message-table th:last-child { width:58px; }
+.ams-shell .ams-inbox-message-redesign .ams-message-table.is-commercial th:nth-child(6) { width:145px; }
+.ams-shell .ams-inbox-message-redesign .ams-message-table.is-commercial th:nth-child(7) { width:125px; }
+.ams-shell .ams-inbox-message-redesign .ams-message-table .ams-message-identity-cell { position:sticky; left:0; background:var(--panel); border-right:1px solid var(--line); z-index:1; }
+.ams-shell .ams-inbox-message-redesign .ams-message-table th.ams-message-identity-cell { top:0; z-index:2; }
+.ams-shell .ams-inbox-message-redesign .ams-message-budget { font-variant-numeric:tabular-nums; }

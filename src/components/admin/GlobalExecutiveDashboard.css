@@ -12677,3 +12677,110 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   }
 }
 
+
+/* Batch 2 — decision-first Overview, independent content heights and truthful charts. */
+.ams-shell .ams-dashboard .ams-overview-card-row[aria-label="Finance and project overview"],
+.ams-shell .ams-dashboard .ams-dashboard-delivery-row,
+.ams-shell .ams-dashboard .ams-dashboard-analytics-workspace .ams-overview-card-row {
+  align-items: start;
+  grid-auto-rows: auto;
+}
+.ams-shell .ams-dashboard .ams-overview-card-row[aria-label="Finance and project overview"] > section,
+.ams-shell .ams-dashboard .ams-dashboard-delivery-row > section {
+  align-self: start;
+  min-height: 0;
+}
+.ams-shell .ams-dashboard .ams-overview-card-row[aria-label="Finance and project overview"] :is(.ams-dashboard-finance-panel,.ams-dashboard-projects-panel),
+.ams-shell .ams-dashboard .ams-dashboard-delivery-row :is(.ams-dashboard-project-progress-panel,.ams-dashboard-attention-panel,.ams-dashboard-task-queue-panel),
+.ams-shell .ams-dashboard .ams-dashboard-analytics-workspace .ams-overview-panel {
+  height: auto;
+  min-height: 0;
+  align-self: start;
+}
+.ams-shell .ams-dashboard .ams-overview-card-row[aria-label="Finance and project overview"] .ams-dashboard-projects-body > .ams-project-portfolio-body {
+  min-height: 0;
+  justify-content: flex-start;
+}
+.ams-shell .ams-dashboard .ams-finance-chart-stage.is-empty {
+  display: grid;
+  min-height: 132px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  margin-inline: 0;
+}
+.ams-shell .ams-dashboard .ams-finance-chart-stage.is-empty .ams-finance-chart-empty-state {
+  position: relative;
+  inset: auto;
+  min-height: 132px;
+  padding: 12px;
+  pointer-events: auto;
+}
+.ams-shell .ams-dashboard .ams-finance-chart-stage.is-empty .ams-finance-chart-empty-state__copy {
+  background: transparent;
+  border: 0;
+  padding: 4px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-analytics-financial-chart.is-empty {
+  min-height: 184px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-finance-details {
+  margin-top: 12px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  padding: 0 12px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-finance-details > summary {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 38px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 550;
+  color: var(--text);
+  list-style: none;
+}
+.ams-shell .ams-dashboard .ams-dashboard-finance-details > summary::-webkit-details-marker { display: none; }
+.ams-shell .ams-dashboard .ams-dashboard-finance-details > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ams-shell .ams-dashboard .ams-dashboard-finance-details[open] > summary > svg { transform: rotate(180deg); }
+.ams-shell .ams-dashboard .ams-dashboard-finance-details[open] { padding-bottom: 12px; }
+.ams-shell .ams-dashboard .ams-dashboard-next-commitment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-task-queue-panel,.ams-dashboard-analytics-workspace .ams-overview-panel) > div:first-child {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-task-queue-panel,.ams-dashboard-analytics-workspace .ams-overview-panel) > div:first-child > div:first-child {
+  flex: 1 1 180px;
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-task-queue-panel,.ams-dashboard-analytics-workspace .ams-overview-panel) > div:first-child h2 {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+.ams-shell .ams-dashboard .ams-dashboard-task-filter-toolbar .ams-dashboard-task-queue-filter {
+  flex-wrap: wrap;
+  height: auto;
+  max-height: none;
+}
+.ams-shell .ams-dashboard .ams-dashboard-finance-quick-context {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.ams-shell .ams-dashboard .ams-finance-chart-stage.is-unavailable { align-content:center; padding:12px; }

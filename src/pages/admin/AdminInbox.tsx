@@ -25,6 +25,7 @@ import { hasAdminPermission } from '../../lib/adminAuth';
 import { AdminFilterBar, AdminModuleHeader, AdminSectionTabs, AdminPageShell } from '../../components/admin/AdminModulePrimitives';
 import { InboxMessageNavigation, InboxMessageToolbar } from '../../components/admin/inbox/InboxMessageToolbar';
 import { DashboardControl } from '../../components/admin/DashboardControls';
+import { isInboxUnassigned, isInboxActionable } from '../../lib/inboxTriage';
 import type { InboxCategory } from '../../components/admin/inbox/inboxPresentation';
 import { MessageWorkspace } from '../../components/admin/inbox/MessageWorkspace';
 import { InboxFollowUps } from '../../components/admin/inbox/InboxFollowUps';
@@ -54,7 +55,7 @@ const AdminInboxMessages: React.FC = () => {
     : 'messages';
   const categoryView: InboxCategory = activeInboxTab === 'unread' || activeInboxTab === 'starred' ? 'messages' : activeInboxTab;
   const requestedSavedView = searchParams.get('saved');
-  const savedView = activeInboxTab === 'unread' || activeInboxTab === 'starred' ? activeInboxTab : requestedSavedView === 'unread' || requestedSavedView === 'starred' ? requestedSavedView : 'all';
+  const savedView = activeInboxTab === 'unread' || activeInboxTab === 'starred' ? activeInboxTab : requestedSavedView === 'unread' || requestedSavedView === 'starred' || requestedSavedView === 'unassigned' || requestedSavedView === 'action-needed' ? requestedSavedView : 'all';
   const isUnavailableCategory = categoryView === 'client-requests' || categoryView === 'project-support';
 
   // Retired design-mode links must return to the canonical workspace.
@@ -495,6 +496,7 @@ const AdminInboxMessages: React.FC = () => {
       const matchesChannel = filterChannel === 'all' || (item.type || 'inquiry') === filterChannel;
       const matchesStarred = savedView === 'starred' ? !!item.starred : true;
       const matchesUnread = savedView === 'unread' ? item.status === 'new' : true;
+      const matchesTriage = savedView === 'unassigned' ? isInboxUnassigned(item) : savedView === 'action-needed' ? isInboxActionable(item) : true;
 
       const queryLower = searchQuery.toLowerCase().trim();
       const matchesSearch = !queryLower || (
@@ -509,7 +511,7 @@ const AdminInboxMessages: React.FC = () => {
         (item.specialty || '').toLowerCase().includes(queryLower)
       );
 
-      return matchesStatus && matchesPriority && matchesOwner && matchesChannel && matchesStarred && matchesUnread && matchesSearch && matchesDate(item.createdAt);
+      return matchesStatus && matchesPriority && matchesOwner && matchesChannel && matchesStarred && matchesUnread && matchesTriage && matchesSearch && matchesDate(item.createdAt);
     });
   }, [activeTabItems, filterStatus, filterPriority, filterOwner, filterChannel, searchQuery, matchesDate, savedView]);
 
@@ -525,7 +527,7 @@ const AdminInboxMessages: React.FC = () => {
     const pageCount = Math.max(1, Math.ceil(filteredItems.length / pageSize));
   const pagedItems = filteredItems.slice((page - 1) * pageSize, page * pageSize);
   useEffect(() => { setPage((current) => Math.min(current, pageCount)); }, [pageCount]);
-  useEffect(() => { setPage(1); }, [activeInboxTab, filterStatus, filterPriority, filterOwner, filterChannel, searchQuery, reportPeriodValue, reportPeriodEnabled]);
+  useEffect(() => { setPage(1); }, [activeInboxTab, savedView, filterStatus, filterPriority, filterOwner, filterChannel, searchQuery, reportPeriodValue, reportPeriodEnabled]);
 
   // Export CSV
   const handleExportCSV = () => {
@@ -568,7 +570,7 @@ const AdminInboxMessages: React.FC = () => {
           <DashboardControl icon={<Mail size={14} />} onClick={() => setIsEmailModalOpen(true)}>Email alerts</DashboardControl>
         </>}
       />
-      <InboxMessageNavigation category={categoryView} saved={savedView} table={viewMode === 'table'} />
+      <InboxMessageNavigation category={categoryView} saved={savedView} table={viewMode === 'table'} sourceUnavailable={isUnavailableCategory} />
       {loadError && !isUnavailableCategory && (
         <div className="flex flex-col gap-3 rounded-card border border-warning/25 bg-warning/5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between" role="alert" data-ams-slug="inbox-load-unavailable">
           <div className="min-w-0">
@@ -602,7 +604,7 @@ const AdminInboxMessages: React.FC = () => {
         </div>
       )}
 
-      <InboxMessageToolbar
+      {!isUnavailableCategory && <InboxMessageToolbar
         search={searchQuery} onSearch={setSearchQuery}
         status={filterStatus} onStatus={setFilterStatus} statuses={inboxStatusOptions}
         priority={filterPriority} onPriority={setFilterPriority}
@@ -621,7 +623,7 @@ const AdminInboxMessages: React.FC = () => {
         canExport={activeTabItems.length > 0 && !loadError && !isUnavailableCategory}
         onRefresh={() => void refreshInbox()} onReset={() => { setSearchQuery(''); setFilterStatus('all'); setFilterPriority('all'); setFilterOwner('all'); setFilterChannel('all'); setPage(1); }}
         onExport={handleExportCSV} onProcess={handleMarkAllRead}
-      />
+      />}
       {/* 4. MAIN CONTENT VIEW: SPLIT VIEW vs TABLE VIEW */}
       {/* ------------------------------------------------------------- */}
       <MessageWorkspace
@@ -639,7 +641,7 @@ const AdminInboxMessages: React.FC = () => {
           page={page} pageSize={pageSize} onPage={setPage} onPageSize={setPageSize}
           onSelect={handleSelectSubmission}
           onBack={() => setSelectedSubmission(null)}
-          onReset={() => { setSearchQuery(''); setFilterStatus('all'); setFilterPriority('all'); setFilterOwner('all'); setFilterChannel('all'); setPage(1); }}
+          onReset={() => { setSearchQuery(''); setFilterStatus('all'); setFilterPriority('all'); setFilterOwner('all'); setFilterChannel('all'); setPage(1); if (savedView !== 'all') { const next = new URLSearchParams(searchParams); next.set('view', categoryView); next.delete('saved'); setSearchParams(next); } }}
           onRetry={() => void refreshInbox()}
           onStar={handleToggleStar}
           canManage={canManageCrm && !isUnavailableCategory}
@@ -672,11 +674,11 @@ const AdminInboxMessages: React.FC = () => {
           ? (language === 'id' ? 'Tindakan ini menghapus data inbox secara permanen dan tidak dapat dibatalkan.' : 'This permanently removes the inbox record and cannot be undone.')
           : isMixedInboxTab
               ? (language === 'id'
-                ? `Sebanyak ${confirmAction?.count ?? 0} record baru akan diproses sesuai jenis inbound.`
-                : `${confirmAction?.count ?? 0} new records will be moved to their next workflow stage.`)
+                ? `Sebanyak ${confirmAction?.count ?? 0} record baru dalam kategori dasar akan diproses. Tampilan tersimpan, pencarian, dan filter tidak membatasi tindakan ini.`
+                : `${confirmAction?.count ?? 0} new records in the base category will be moved to In Review. Saved view, search and filters do not limit this action.`)
               : (language === 'id'
-                ? `Sebanyak ${confirmAction?.count ?? 0} pesan baru akan diubah menjadi In Review.`
-                : `${confirmAction?.count ?? 0} new messages will be moved to In Review.`)}
+                ? `Sebanyak ${confirmAction?.count ?? 0} pesan baru dalam kategori dasar akan diubah menjadi In Review. Tampilan tersimpan, pencarian, dan filter tidak membatasi tindakan ini.`
+                : `${confirmAction?.count ?? 0} new messages in the base category will be moved to In Review. Saved view, search and filters do not limit this action.`)}
         footer={(
           <>
             <button type="button" onClick={() => setConfirmAction(null)} disabled={confirmActionLoading} className="min-h-10 rounded-control border border-line bg-panel px-4 text-xs font-medium text-muted hover:bg-bg hover:text-fg disabled:cursor-not-allowed disabled:opacity-50">Cancel</button>

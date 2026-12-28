@@ -293,7 +293,7 @@ test('Dashboard Performance and Analytics use AMS operational and finance record
   const deliveryDesk = overview.indexOf('data-ams-feature-slug="dashboard-delivery-desk"');
   const deliveryCommitments = overview.indexOf('data-ams-feature-slug="dashboard-delivery-commitments"');
   assert.ok(projectProgress >= 0 && overviewAttention > projectProgress && deliveryDesk > overviewAttention && deliveryCommitments > deliveryDesk);
-  assert.ok(financeOverview > deliveryCommitments && projectPortfolio > financeOverview);
+  assert.ok(financeOverview >= 0 && projectPortfolio > financeOverview && projectProgress > projectPortfolio);
   assert.equal(overview.includes('Priority 01'), false);
   assert.equal(overview.includes('data-ams-feature-slug="dashboard-agency-operating-indicators"'), false);
   assert.equal(overview.includes('title="Invoices vs expenses"'), false);
