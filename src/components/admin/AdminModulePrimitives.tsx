@@ -302,7 +302,7 @@ export const AdminModuleHeader: React.FC<AdminModuleHeaderProps> = ({
     className, navigation && navigation.items.length > 1 && 'mb-0'
   )}>
     <div className="min-w-0">
-      {eyebrow && <div className="mb-1 flex items-center gap-2 text-xs font-medium text-muted">{eyebrow}</div>}
+      {(eyebrow || (navigation && typeof title === 'string')) && <div className="ams-module-breadcrumb mb-1 flex items-center gap-2 text-xs font-medium text-muted">{eyebrow || <span>Workspace <span aria-hidden="true">›</span> {title}</span>}</div>}
       <h1 className={cn(
         'min-w-0 text-xl font-semibold leading-7 tracking-[-0.01em] text-fg',
         icon ? 'flex items-center gap-2.5' : 'block'

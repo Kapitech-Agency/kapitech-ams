@@ -1,5 +1,5 @@
 /* Shared Inbox toolbar contract. Module CSS must not redefine its control geometry. */
-.ams-filter-toolbar { display:flex; flex-direction:column; gap:12px; padding:12px; border:1px solid var(--line); border-radius:var(--radius-card); background:var(--panel); min-width:0; }
+.ams-filter-toolbar { display:flex; flex-direction:column; gap:12px; padding:4px 0; border:0; border-radius:0; background:transparent; min-width:0; }
 .ams-filter-toolbar-row { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
 .ams-filter-toolbar-search { display:flex; align-items:center; flex:1 1 240px; gap:8px; min-width:min(240px,100%); min-height:36px; padding:0 12px; color:var(--muted); border:1px solid var(--line); border-radius:var(--radius-control); background:var(--bg); }
 .ams-filter-toolbar-search:focus-within { outline:2px solid var(--accent); outline-offset:2px; }

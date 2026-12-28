@@ -285,8 +285,8 @@
 .ams-shell .ams-action:hover{color:var(--text);background:var(--panel-hover)}
 .ams-shell .ams-dashboard-card,.ams-shell .ams-panel{min-width:0;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 .ams-shell .ams-dashboard-card:hover{box-shadow:none}.ams-shell .ams-dashboard-card .text-2xl{font-size:24px;line-height:32px;font-weight:500;font-variant-numeric:tabular-nums}.ams-shell .ams-dashboard-card .text-base{font-size:14px;line-height:20px;font-weight:600}
-.ams-shell .ams-sidebar-expanded a[aria-current=page],.ams-shell .ams-sidebar-collapsed a[aria-current=page]{position:relative;box-shadow:none;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--text)}
-.ams-shell .ams-sidebar-expanded a[aria-current=page]::before,.ams-shell .ams-sidebar-collapsed a[aria-current=page]::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:2px;border-radius:1px;background:var(--accent)}
+.ams-shell .ams-sidebar-expanded a[aria-current=page],.ams-shell .ams-sidebar-collapsed a[aria-current=page]{position:relative;box-shadow:none;background:var(--panel-hover);border-color:var(--line);color:var(--text)}
+/* Current navigation uses the same neutral surface as selected view tabs; the icon supplies the brand cue. */
 .ams-shell .ams-sidebar-expanded,.ams-shell .ams-sidebar-collapsed{min-width:0}
 .ams-shell .ams-topnav-scroll{scrollbar-width:thin;scrollbar-color:var(--muted) transparent;scroll-padding-inline:12px}
 .ams-shell .ams-topnav-scroll::-webkit-scrollbar{width:8px;height:8px}
@@ -303,7 +303,7 @@
 .ams-shell .ams-popover-surface{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;box-shadow:none}.ams-shell .ams-notification-surface{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;box-shadow:none}
 .ams-shell .ams-popover-surface .ams-dropdown-item{min-height:36px;padding:8px 10px;background:transparent;color:var(--muted);border-radius:6px}
 .ams-shell .ams-popover-surface .ams-dropdown-item:hover,.ams-shell .ams-popover-surface .ams-dropdown-item[data-active=true]{background:var(--panel-hover);color:var(--text)}
-.ams-shell .ams-popover-surface .ams-dropdown-item[data-selected=true]{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--text);font-weight:600}
+.ams-shell .ams-popover-surface .ams-dropdown-item[data-selected=true]{background:var(--panel-hover);color:var(--text);font-weight:600}
 .ams-shell .ams-popover-surface .ams-dropdown-item[data-danger=true]{color:var(--danger)}
 .ams-shell .ams-popover-surface .ams-dropdown-item[data-danger=true]:hover,.ams-shell .ams-popover-surface .ams-dropdown-item[data-danger=true][data-active=true]{background:color-mix(in srgb,var(--danger) 10%,transparent);color:var(--danger)}
 .ams-shell .ams-inbox-page{min-width:0;width:100%;color:var(--text)}.ams-shell .ams-inbox-page>*{min-width:0}
@@ -747,10 +747,10 @@
 /* AMS DRAWER SYSTEM: canonical geometry, field type scale, and form rhythm. */
 .ams-drawer{--ams-drawer-gutter:20px;font-family:var(--font-sans);color:var(--text)}
 .ams-drawer-header{padding:16px var(--ams-drawer-gutter)}
-.ams-drawer-header h2{margin:0;font-size:14px;line-height:20px;font-weight:600}
+.ams-drawer-header h2{margin:0;font-size:16px;line-height:22px;font-weight:650}
 .ams-drawer-header p{margin-top:4px;font-size:12px;line-height:16px}
 .ams-drawer-close{width:36px;min-width:36px;height:36px;min-height:36px;padding:0}
-.ams-drawer-body{padding:20px var(--ams-drawer-gutter);font-size:13px;line-height:18px}
+.ams-drawer-body{padding:20px var(--ams-drawer-gutter);font-size:13px;line-height:20px}
 .ams-drawer{container-name:ams-drawer;container-type:inline-size}
 .ams-drawer-body{min-width:0}
 .ams-drawer-body form,.ams-drawer-body form .grid,.ams-drawer-body form .grid > *{min-width:0;max-width:100%}
@@ -799,10 +799,10 @@
 .ams-modal{background:var(--panel);color:var(--text);border-color:var(--line);font-family:var(--font-sans)}
 .ams-modal-backdrop>div[aria-hidden="true"]{background:rgb(0 0 0 / 45%);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
 .ams-modal-header{padding:16px 20px;background:var(--panel);border-color:var(--line)}
-.ams-modal-header h2{margin:0;color:var(--text);font-size:14px;line-height:20px;font-weight:600;letter-spacing:normal}
+.ams-modal-header h2{margin:0;color:var(--text);font-size:16px;line-height:22px;font-weight:650;letter-spacing:normal}
 .ams-modal-header p{margin-top:4px;color:var(--muted);font-size:12px;line-height:16px;font-weight:400}
 .ams-modal-close{width:36px;min-width:36px;height:36px;min-height:36px;padding:0}
-.ams-modal-body{min-width:0;padding:20px;color:var(--text);font-size:13px;line-height:18px}
+.ams-modal-body{min-width:0;padding:20px;color:var(--text);font-size:13px;line-height:20px}
 .ams-modal-footer{gap:8px;padding:16px 20px;background:var(--panel);border-color:var(--line)}
 .ams-modal-footer button:not([data-ams-keep-size]),.ams-modal-footer a{min-height:40px;height:40px;padding-inline:12px;font-size:12px;line-height:16px}
 @media(min-width:640px){.ams-modal-footer button:not([data-ams-keep-size]),.ams-modal-footer a{min-height:36px;height:36px}}

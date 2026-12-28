@@ -87,10 +87,10 @@ const NavigationLink: React.FC<NavigationLinkProps> = ({
       data-ams-slug={item.key}
       className={[
         'group flex min-h-10 w-full min-w-0 items-center gap-2.5 rounded-control border border-transparent px-2.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-        active ? 'bg-accent/10 text-fg' : 'text-muted hover:bg-bg/70 hover:text-fg',
+        active ? 'bg-panel text-fg ams-sidebar-link--current' : 'text-muted hover:bg-bg/70 hover:text-fg',
       ].join(' ')}
     >
-      <span className={['flex h-7 w-7 shrink-0 items-center justify-center', active ? 'text-fg' : 'text-muted group-hover:text-fg'].join(' ')}>
+      <span className={['flex h-7 w-7 shrink-0 items-center justify-center', active ? 'text-accent-text' : 'text-muted group-hover:text-fg'].join(' ')}>
         <Icon size={16} strokeWidth={active ? 2.1 : 1.8} aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
@@ -128,10 +128,10 @@ const NavigationGroup: React.FC<NavigationGroupProps> = ({
     <section
       aria-label={group.label}
       data-ams-nav-group={group.key}
-      className="space-y-1.5"
+      className="space-y-1 ams-sidebar-nav-group"
     >
       {showHeading && (
-        <h2 className="px-2.5 pb-1 pt-3 text-[10px] font-semibold text-muted">
+        <h2 className="ams-sidebar-group-label px-2.5 pb-1 pt-2 text-[10px] font-semibold text-muted">
           {group.label}
         </h2>
       )}
@@ -178,7 +178,7 @@ export const DynamicAdminSidebarNavigation: React.FC<DynamicAdminSidebarNavigati
       aria-label="Primary navigation"
       data-ams-feature-slug="role-based-sidebar"
       data-ams-navigation-layout="flat"
-      className="space-y-3"
+      className="space-y-2 ams-sidebar-navigation"
     >
       {groups.map((group) => (
         <NavigationGroup
@@ -217,7 +217,7 @@ export const AdminSystemSettingsNavigation: React.FC<AdminSystemSettingsNavigati
     <section
       aria-label="System center"
       data-ams-feature-slug="ams-system-settings-nav"
-      className="mt-3 border-t border-line pt-3"
+      className="ams-sidebar-system-navigation"
     >
       <h2 className="px-2.5 pb-1.5 text-[10px] font-semibold text-muted">
         System settings

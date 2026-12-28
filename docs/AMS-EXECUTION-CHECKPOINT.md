@@ -1,3 +1,9 @@
+## Taskly redesign — shared shell and primitives — 29 December 2026
+
+- Dashboard alignment [1711611](https://github.com/Kapitech-Agency/kapitech-ams/commit/1711611fddd00487db5884c23e8d7082344c8794) verified live: 4 equal Overview and Analytics KPI cards, neutral tabs, one genuine exception empty-state message, and actual Inbox chart without nested borders; no horizontal overflow. All three CI workflows passed. User then requested redesign across all AMS UI, module by module, using the reference's visual principles and Kapitech's real agency needs.
+- Shared shell stage: use actual agency workspace/tier context, relocate existing command palette to the desktop sidebar while preserving keyboard and mobile access, neutral active navigation with brand icon cue, shared module breadcrumb, pill-shaped prominent header actions, quieter filter/table surfaces and readable drawer/modal headings. Preserve role-filtered destinations, permissions, routing, focus and data. This is shared foundation, not a claim that all module main content is redesigned.
+- Next: verify shell across all nine modules in both themes where available, then redesign Inbox/Projects task surfaces, Clients, Finance, Team, Documents, CMS and Settings with evidence-based user workflows and worksheet-level acceptance.
+
 ## Taskly reference — Overview verified, Analytics alignment — 29 December 2026
 
 - Overview [94ff306](https://github.com/Kapitech-Agency/kapitech-ams/commit/94ff3064c5ffef70371adb5f59c05fc7c92c8457) verified live 1363px in both themes: four equal 261px signal cards, 697px primary lane and 367px supporting lane, no horizontal overflow. Inbox bars reflect actual 12 new, 13 unassigned and 0 high-priority records. Clicking the emphasized card opens the actual Unassigned message register with 13 results. Dark preference restored. All three CI workflows passed.

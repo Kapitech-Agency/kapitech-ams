@@ -10,7 +10,7 @@
     "reachableFiles": 120,
     "componentFiles": 44,
     "sharedComponentFiles": 18,
-    "cssBytes": 602420
+    "cssBytes": 605588
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -796,15 +796,15 @@
     {
       "file": "src/components/admin/AdminFilterToolbar.css",
       "reachable": true,
-      "bytes": 3256,
+      "bytes": 3219,
       "rules": 29,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/AdminModuleHeader.css",
       "reachable": true,
-      "bytes": 1272,
-      "rules": 8,
+      "bytes": 2340,
+      "rules": 12,
       "exactDuplicateRules": 0
     },
     {
@@ -866,8 +866,8 @@
     {
       "file": "src/components/admin/OperationalWorkspace.css",
       "reachable": true,
-      "bytes": 8402,
-      "rules": 50,
+      "bytes": 10697,
+      "rules": 68,
       "exactDuplicateRules": 0
     },
     {
@@ -901,8 +901,8 @@
     {
       "file": "src/index.css",
       "reachable": true,
-      "bytes": 50069,
-      "rules": 389,
+      "bytes": 49911,
+      "rules": 388,
       "exactDuplicateRules": 0
     }
   ],
@@ -1429,7 +1429,7 @@
         "AdminReportingPeriodBar": 2,
         "AdminSystemSettingsNavigation": 2,
         "AdminWorkspaceNavigationContext.Provider": 1,
-        "AmsBrandLogo": 3,
+        "AmsBrandLogo": 4,
         "Button": 6,
         "CommandPalette": 1,
         "DynamicAdminSidebarNavigation": 2,

@@ -206,7 +206,7 @@ export const Modal: React.FC<ModalProps> = ({
 
           <Button
             type="button"
-            variant="secondary"
+            variant="ghost"
             onClick={onClose}
             aria-label={closeLabel}
             title={closeLabel}

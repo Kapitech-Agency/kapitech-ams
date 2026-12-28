@@ -15,8 +15,8 @@
 .ams-shell :is(.ams-workspace-tab,.ams-worksheet-tab) { display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; min-height:36px; max-width:100%; padding:6px 12px; border:1px solid transparent; border-radius:8px; background:transparent; color:var(--muted); font-size:12px; line-height:16px; font-weight:600; white-space:normal; overflow-wrap:anywhere; text-decoration:none; box-shadow:none; }
 .ams-shell .ams-workspace-tab-measure .ams-workspace-tab { white-space:nowrap; max-width:none; }
 .ams-shell :is(.ams-workspace-tab,.ams-worksheet-tab):hover:not([aria-disabled="true"]):not([aria-current="page"]):not([aria-selected="true"]) { border-color:var(--line); background:var(--panel-hover); color:var(--text); }
-.ams-shell .ams-workspace-tab[aria-current="page"] { border-color:var(--accent); background:var(--accent); color:white; }
-.ams-shell .ams-workspace-tab[aria-current="page"]:hover { border-color:var(--accent-hover); background:var(--accent-hover); color:white; }
+.ams-shell .ams-workspace-tab[aria-current="page"] { border-color:var(--line); background:var(--panel-hover); color:var(--text); }
+.ams-shell .ams-workspace-tab[aria-current="page"]:hover { border-color:var(--muted); background:var(--panel-hover); color:var(--text); }
 .ams-shell .ams-worksheet-tab:is([aria-current="page"],[aria-selected="true"]) { border-color:color-mix(in srgb,var(--muted) 38%,var(--line)); background:var(--panel-hover); color:var(--text); box-shadow:none; }
 .ams-shell :is(.ams-workspace-tab,.ams-worksheet-tab):focus-visible { outline:2px solid var(--muted); outline-offset:2px; }
 .ams-shell :is(.ams-workspace-tab,.ams-worksheet-tab)[aria-disabled="true"] { border-style:dashed; color:var(--muted); opacity:.65; cursor:not-allowed; }
@@ -68,7 +68,7 @@
 .ams-shell .ams-cms-module .ams-register-action-group > button:disabled { opacity:.45; cursor:not-allowed; }
 .ams-shell .ams-cms-module .ams-register-action-group svg { width:15px; height:15px; flex:none; }
 .ams-shell .ams-cms-module .ams-data-table thead th { font-size:12px; line-height:16px; white-space:normal; }
-.ams-shell .ams-cms-module .ams-data-table tbody td { font-size:12px; line-height:18px; }
+.ams-shell .ams-cms-module .ams-data-table tbody td { font-size:13px; line-height:18px; }
 .ams-shell .ams-cms-module .ams-data-table tbody td :is(p,span)[class~="text-[10px]"],.ams-shell .ams-cms-module .ams-data-table tbody td :is(p,span)[class~="text-[11px]"] { font-size:11.5px; line-height:16px; }
 .ams-shell .ams-cms-module .ams-careers-worksheet-tabs { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
 .ams-shell .ams-cms-module .ams-careers-worksheet-tabs .ams-worksheet-tab { gap:6px; }
@@ -95,3 +95,37 @@
   pointer-events:none;
 }
 .ams-shell .ams-cms-module .ams-register-actions-cell:has(.ams-register-action-group > :is(:hover,:focus-visible)) { z-index:3; }
+
+/* Shared Taskly shell, using the live agency context and existing command
+   palette. The context card has no fake workspace-switch affordance. */
+.ams-shell .ams-sidebar-expanded {background:color-mix(in srgb,var(--panel) 65%,var(--bg));}
+.ams-shell .ams-sidebar-content {display:flex;flex-direction:column;gap:12px;}
+.ams-shell .ams-sidebar-workspace {
+  display:flex;align-items:center;gap:8px;min-width:0;padding:10px;
+  border:1px solid var(--line);border-radius:var(--radius-card);background:var(--panel);
+}
+.ams-shell .ams-sidebar-workspace__mark {
+  display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;
+  border-radius:8px;background:color-mix(in srgb,var(--accent) 8%,var(--panel));
+}
+.ams-shell .ams-sidebar-workspace__name {margin:0;font-size:12px;line-height:18px;font-weight:650;color:var(--text);}
+.ams-shell .ams-sidebar-workspace__meta {margin:0;font-size:10px;line-height:15px;color:var(--muted);overflow-wrap:anywhere;}
+.ams-shell .ams-sidebar-search {min-height:36px;border:1px solid var(--line);background:var(--panel);color:var(--muted);}
+.ams-shell .ams-sidebar-search:hover {background:var(--panel-hover);color:var(--text);}
+.ams-shell .ams-sidebar-search kbd {flex:none;font-size:9px;white-space:nowrap;}
+.ams-shell .ams-sidebar-navigation {display:flex;flex-direction:column;gap:8px;}
+.ams-shell .ams-sidebar-nav-group .ams-sidebar-group-label {font-size:10px;font-weight:600;letter-spacing:.025em;}
+.ams-shell .ams-sidebar-navigation a[data-ams-nav-item],.ams-shell .ams-sidebar-system-navigation a[data-ams-nav-item] {
+  font-size:13px;line-height:18px;font-weight:500;gap:8px;min-height:40px;
+}
+.ams-shell .ams-sidebar-link--current {border-color:var(--line);background:var(--panel-hover);}
+.ams-shell .ams-sidebar-link--current > span:first-child {color:var(--accent-text);}
+.ams-shell .ams-sidebar-system-navigation {padding-top:0;margin-top:0;}
+
+/* Shared register text hierarchy; preserve table semantics, independent
+   overflow ownership, row actions and keyboard navigation. */
+.ams-shell .ams-data-table thead th {
+  font-size:12px;line-height:16px;font-weight:600;color:var(--muted);
+}
+.ams-shell .ams-data-table tbody td {font-size:13px;line-height:18px;}
+.ams-shell .ams-data-table tbody tr:hover {background:var(--panel-hover);}

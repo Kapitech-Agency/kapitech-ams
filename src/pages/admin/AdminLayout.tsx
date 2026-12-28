@@ -192,7 +192,7 @@ export const AdminLayout: React.FC = () => {
         initial={false}
         animate={{ width: 220 }}
         transition={{ duration: 0.18, ease: 'easeOut' }}
-        className="hidden min-[900px]:flex w-[220px] shrink-0 flex-col relative bg-panel border-r border-line h-full z-30 overflow-hidden"
+        className="hidden min-[900px]:flex w-[220px] shrink-0 flex-col relative bg-panel border-r border-line h-full z-30 overflow-hidden ams-sidebar-expanded"
       >
         <div className="relative flex h-[52px] min-h-[52px] shrink-0 items-center border-b border-line px-3.5">
           <Link to="/admin/dashboard" aria-label="Kapitech AMS dashboard" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-control px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
@@ -206,15 +206,31 @@ export const AdminLayout: React.FC = () => {
           </Link>
         </div>
 
-        <div className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain px-3.5 py-4 custom-scrollbar">
+        <div className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain px-3.5 py-4 custom-scrollbar ams-sidebar-content">
+          <div className="ams-sidebar-workspace" aria-label="Agency workspace">
+            <span className="ams-sidebar-workspace__mark" aria-hidden="true"><AmsBrandLogo compact className="h-5 w-5"/></span>
+            <div className="min-w-0">
+              <p className="ams-sidebar-workspace__name">Kapitech Agency</p>
+              <p className="ams-sidebar-workspace__meta">{AGENCY_TIER_LABELS[agencyTier]} · Tier {agencyTier}</p>
+            </div>
+          </div>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setCommandPaletteOpen(true)}
+                aria-label="Search everything in AMS"
+                aria-keyshortcuts="Control+K Meta+K"
+                icon={<Search size={14} />}
+                className="ams-sidebar-search w-full justify-start gap-2 px-2.5"
+              >
+                <span className="min-w-0 flex-1 text-left text-[12px] font-medium">Search Everything</span>
+                <kbd className="rounded-control border border-line bg-panel px-1.5 py-0.5 text-[10px] text-muted">Ctrl K</kbd>
+              </Button>
           <DynamicAdminSidebarNavigation role={amsRole} pathname={location.pathname} search={location.search} hash={location.hash} />
         </div>
         <div className="shrink-0 border-t border-line bg-panel px-3.5 pb-3.5 pt-3">
           <AdminSystemSettingsNavigation role={amsRole} pathname={location.pathname} search={location.search} hash={location.hash} />
-          <div className="mt-2 flex items-center justify-between gap-2 px-2.5 pb-1 text-[10px] text-muted">
-            <span className="truncate">{AGENCY_TIER_LABELS[agencyTier]}</span>
-            <span className="shrink-0">Tier {agencyTier}</span>
-          </div>
+
         </div>
       </motion.aside>
 
@@ -391,20 +407,7 @@ export const AdminLayout: React.FC = () => {
         {/* Sticky desktop top bar */}
         <header className="hidden min-[900px]:flex h-[52px] min-h-[52px] border-b border-line bg-panel sticky top-0 z-30 items-center shrink-0" aria-label="AMS top bar">
           <div className="w-full max-w-[1560px] mx-auto px-4 sm:px-5 lg:px-6 flex min-w-0 items-center justify-between gap-3">
-            <div className="flex min-w-0 flex-1 items-center gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setCommandPaletteOpen(true)}
-                aria-label="Search everything in AMS"
-                aria-keyshortcuts="Control+K Meta+K"
-                icon={<Search size={14} />}
-                className="h-8 w-8 shrink-0 justify-center border-line bg-bg p-0 xl:w-auto xl:justify-start xl:gap-2 xl:px-2.5"
-              >
-                <span className="hidden text-[11px] font-medium xl:inline">Search Everything</span>
-                <kbd className="hidden rounded-badge border border-line bg-panel px-1.5 py-0.5 text-[10px] text-muted 2xl:inline">⌘K</kbd>
-              </Button>
-            </div>
+            <div className="min-w-0 flex-1" aria-hidden="true"/>
             <div className="flex shrink-0 items-center gap-1">
               {!isDashboardOverview ? <AdminReportingPeriodBar /> : null}
               <GlobalTimerControl userId={session?.user?.id} />

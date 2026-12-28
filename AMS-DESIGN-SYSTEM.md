@@ -8,7 +8,7 @@
 **Product:** Kapitech Agency Management System (AMS), a production-grade internal tool for running the agency: clients, projects, tasks, team, finance, and a private document vault.
 **Repo:** `Kapitech-Agency/kapitech-ams` (React 19 + Vite + TypeScript + Tailwind CSS v4, Express API).
 **Users:** agency staff and managers day to day; privileged **Master** and **IT** users for system, backup, and security tasks.
-**Direction:** dark-first, data-dense, calm, trustworthy. Crimson is the single accent and is used sparingly.
+**Direction:** Taskly-inspired calm operational workspaces, with equivalent light and dark hierarchy and the existing Kapitech crimson identity. Prefer readable work and measured whitespace over dense chrome.
 
 > **For the AI agent:** this file is the source of truth for every UI you build in this repo. Use the tokens exactly as written. Do not invent colors, radii, fonts, or spacing values. If something is missing, extend the system in the same spirit and say what you added.
 >
@@ -53,7 +53,7 @@ Use `AdminFilterToolbar` and `AdminFilterField` for new/redesigned list filters.
 ## 1. Principles
 
 1. **Data first.** The most important number on a screen is the largest thing on it. Chrome stays quiet.
-2. **One accent.** Crimson marks the primary series, the active nav item, the primary button, and focus. If everything is crimson, nothing is.
+2. **One accent.** Crimson marks primary actions, selected brand cues/icons, actual featured signals, and meaningful data series. Active navigation and view tabs use neutral surfaces. If everything is crimson, nothing is.
 3. **Borders over shadows in dark mode.** Depth comes from 1px lines and slightly lighter panels.
 4. **Color is never the only signal.** Status always pairs color with an icon or text.
 5. **Security is visible but calm.** Sensitive actions are explicit, confirmed, and clearly labeled. Nothing sensitive is ever exposed in the UI or stored client-side.
@@ -291,8 +291,8 @@ Canonical visual review widths: **1440, 1280, 1100, 1024, 900, 899, 768, 600, 59
 ## 3. Layout
 
 - **App shell:** left sidebar (220px, collapsible to 64px) + main column. Main column has a 52px top bar, then a route-level `AdminPageShell` that owns all page padding. `.ams-content` must not add a second layer of page padding.
-- **Responsive section navigation (Blueprint V1, 29 Dec 2026):** the topbar is global utilities only. The page header owns the workspace-navigation row immediately below the title/actions. Workspace tabs use solid crimson current state; worksheet/saved view rows are neutral, distinct and wrap. Measured More shows only overflow destinations and preserves the current label; no horizontal navigation scroll or duplicate mobile fallback. Dashboard Overview/Analytics retains its existing in-page reference. Single-workspace modules do not render a redundant tab.
-- **Grid:** content uses a 12-column CSS grid with 12px gaps. Common patterns: KPI strip of 6 equal columns; hero chart full width; secondary cards 4 across.
+- **Responsive section navigation (Blueprint V1, 29 Dec 2026):** the topbar is global utilities only. The page header owns the workspace-navigation row immediately below the title/actions. Workspace tabs use a neutral selected surface with foreground text; worksheet/saved view rows remain neutral, distinct and wrap. Measured More shows only overflow destinations and preserves the current label; no horizontal navigation scroll or duplicate mobile fallback. Dashboard Overview/Analytics retains its existing in-page reference. Single-workspace modules do not render a redundant tab.
+- **Grid:** use the existing 12px/16px rhythmic gaps and task-appropriate work surfaces. Dashboard uses four real glance cards, a roughly 65/35 independent work/context layout, and readable single-column reflow. Other modules use a dominant register/board/editor with supporting context rather than compulsory KPI rows.
 - **Breakpoints:** ≥1100 full layout; 900-1099 KPI strip 3 columns and secondary cards 2 across; <900 sidebar becomes a drawer; <600 single column (KPIs 2 across).
 - **Alignment:** left-align text; right-align numeric table columns.
 - **Safe areas:** add `env(safe-area-inset-*)` padding on mobile for edge-hugging elements.
@@ -335,16 +335,16 @@ Rules:
 For every component define default, hover, focus-visible, active, and disabled states. Focus is always a 2px `--accent` outline with 2px offset. Build them in `src/components/ui` (or the existing equivalent) with typed props and `cn()`.
 
 ### Sidebar
-- Background `--panel`, right border `--line`. Logo, then search field (opens the ⌘K palette), then nav.
+- Background blends existing panel/page tokens, right border `--line`. Logo, actual agency/tier context, labelled search trigger (opens the Ctrl/⌘K palette), then grouped role-scoped navigation. The single workspace context is informational, not a simulated switch.
 - Nav item: 8px 10px padding, radius 8, `--muted` text, Untitled UI icon at 16px through the shared icon bridge. Hover → `--text`.
-- **Active item** (use `NavLink`): 14% accent tint background, `--text` color, 2px inset accent bar on the left.
+- **Active item**: neutral `--panel-hover` background, subtle `--line` border, foreground label and restrained accent icon. Use actual query-aware current-route matching and `aria-current="page"`; no saturated selected fill or extra accent rail.
 - Sub-items indent 16px, size 12.
 - **Settings button** pinned to the bottom: ghost style, gear icon + "Settings" label, same size and states as a nav item. When collapsed it shows the icon only, with a tooltip.
 - Items the current role cannot access are **not rendered**.
 
 ### Top bar and section tabs
-- 52px high, bottom border `--line`. Keep section tabs on the left and utilities on the right.
-- **Desktop section navigation uses `AdminTopbarTabs` only.** Adopted operational navigation uses the approved Overview contract through `ams-operational-tabs` (or the existing Projects/Inbox shared context): 36px desktop height, symmetric 6px padding, 11/14 text, 8px radius, visible focus and solid crimson current state. Active/hover must not change padding. Clients must apply that shared context to both AdminLayout desktop and mobile navigation, as well as internal worksheets. The legacy default (32px/12px horizontal padding and tinted state) remains only for unreviewed consumers; it is not the operational reuse contract.
+- 52px high, bottom border `--line`. Global utilities stay on the right; desktop search lives in the sidebar and mobile search remains reachable from the compact topbar. Workspace navigation belongs below the local module title.
+- **Desktop section navigation uses `AdminTopbarTabs` only.** Adopted operational navigation uses the approved Overview contract through `ams-operational-tabs` (or the existing Projects/Inbox shared context): 36px desktop height, symmetric 6px padding, 11/14 text, 8px radius, visible focus and neutral current state. Active/hover must not change padding. Clients must apply that shared context to both AdminLayout desktop and mobile navigation, as well as internal worksheets. The legacy default (32px/12px horizontal padding and tinted state) remains only for unreviewed consumers; it is not the operational reuse contract.
 - **Responsive page navigation uses `AdminSectionTabs` only** below 900px. Dashboard, Inbox, Finance, Clients, Retainers, and SLA Monitoring must use the same component, align to the page gutter, and sit immediately after the module header. Do not apply negative top margins or custom grid/pill markup for individual modules.
 - **28 December 2026 — responsive navigation clarification:** Measure the desktop module-navigation rail against its actual reserved width. When it cannot fit, use the shared `CustomSelect` / `DropdownPortal` within `AdminTopbarTabs` to expose the current workspace and all authorized destinations. The measurement rail is inert and hidden from accessibility while compact; target-only options remain disabled and named. At 900–1099px the desktop profile is avatar-only with its existing accessible menu. Worksheet tabs wrap in their own surface instead of clipping; genuine record tables/boards may still scroll within their named region. Dashboard is the deliberate exception to shell duplication: its approved in-page Overview/Analytics links are the sole view controls on every width, and the legacy Performance URL still redirects to Analytics. All other shell module navigation uses the approved operational geometry.
 - Desktop and mobile tab sets must preserve the same reachable views and active-state semantics. Query-string views must use a shared `activeKey` derived from the URL. Every tab should expose `aria-current="page"` only for the active destination.
@@ -362,13 +362,13 @@ For every component define default, hover, focus-visible, active, and disabled s
 - A modal confirmation opened over an active drawer must render above it and own focus/Escape handling. The underlying drawer must suspend its focus trap until the modal closes; never allow two overlay focus traps to compete.
 - Modal is for concise non-input context, such as read-only detail previews and short utility summaries. Do not place forms, text/number/date inputs, textareas, selects, or custom input controls inside a Modal. The keyboard-first CommandPalette is the sole exception.
 - Use the shared Modal component and its canonical ams-modal, ams-modal-header, ams-modal-body, and ams-modal-footer styles. Modal/backdrop colors must use semantic panel/text/line tokens for the dialog and a fixed translucent black scrim for the overlay; do not use bg-bg as the scrim because it becomes a light wash in light theme.
-- Modal type scale: title 14/20 at 600; description 12/16 at 400; body content follows the existing module hierarchy (13/18 default); footer actions use 12/16 text, 40px target height on mobile and 36px on desktop. Keep the close control 36px, the header/body/footer spacing shared, and the footer pinned under a scrollable body.
+- Modal type scale: title 16/22 at 650; description 12/16 at 400; body content follows the shared 13/20 read scale; footer actions use 12/16 text, 40px target height on mobile and 36px on desktop. Keep the close control 36px, the header/body/footer spacing shared, and the footer pinned under a scrollable body.
 - A Modal that represents an in-flight async confirmation must set busy. Busy state blocks Escape/backdrop/close-button dismissal and disables cancel/confirm controls to prevent dismissing or submitting twice.
 - Destructive actions should use the shared ConfirmDialog pattern wherever practical. Keep the object name and consequence clear, disable duplicate submission while pending, and preserve existing permission checks and API flow.
 - Every form drawer must use explicit labels, visible validation/error messages, disabled/pending submit state, and Cancel/Close behavior that prevents accidental loss while saving. Long forms scroll inside the drawer; the primary action footer stays visible.
 - Use docs/AMS-DRAWER-GUIDELINES.md for new drawers. Avoid one-off type sizes, margin overrides, custom panel padding, and arbitrary drawer widths. Mark faithful source-content previews with data-ams-drawer-preview when they need to retain their own typography.
 ### KPI card
-- No panel background (sits on `--bg`). Label (`small`, muted) above value (`display`). Unit is `small`, muted, directly after the value.
+- Overview glance uses a quiet single panel with a small semantic icon, a concise muted label, a 24–32px value, and a short source/scope detail; actual contextual navigation only. At most one verified action signal may receive the intentional brand emphasis.
 - Optional change badge: inverted pill (`--text` background, `--bg` text, radius 5, 11px, 600).
 - One unit and at most one badge per KPI.
 
@@ -543,7 +543,7 @@ The exact primary-module order and ownership are defined by `docs/architecture/a
 
 | Do | Don't |
 |---|---|
-| Use crimson for the primary series, active nav, primary button, focus | Use crimson for errors or as a decorative wash |
+| Use crimson for the primary series, restrained nav icon, primary action or verified signal | Use crimson for errors or as a decorative wash |
 | Make the key number the largest element | Add gradients, glows, or heavy shadows in dark mode |
 | Pair status color with icon + text | Signal status with color alone |
 | Confirm destructive and system-wide actions | Let one click restore, delete, or revoke |
@@ -622,9 +622,9 @@ Inbox empty, filtered-empty, unavailable and unselected-reader presentation uses
 
 ## Inbox-wide Overview conformance — 1 November 2026
 
-Messages, Follow-ups and Routing & Templates use one `InboxWorkspace.css` domain panel contract. Blueprint V1 supersedes the former Inbox-only topbar and crimson worksheet treatment: shared header-level workspace links use solid crimson, while subordinate views use neutral styles in `OperationalWorkspace.css`. Saved filters and Review/Table remain neutral grey, using the shared selected-filter token and compact control size. Each navigation group has one explicit current link; do not use pathname-only matching for query views.
+Messages, Follow-ups and Routing & Templates use one `InboxWorkspace.css` domain panel contract. Blueprint V1 supersedes the former Inbox-only topbar and crimson worksheet treatment: shared header-level workspace links use neutral selected styling, while subordinate views use neutral styles in `OperationalWorkspace.css`. Saved filters and Review/Table remain neutral grey, using the shared selected-filter token and compact control size. Each navigation group has one explicit current link; do not use pathname-only matching for query views.
 
-Keep the module heading Inbox in all three workspaces. Reuse Overview's module-title and panel-header typography, subdued metadata and header/body boundaries; keep canonical Inbox panel geometry and task-specific content. Latest user preference: retain the previous padded, outlined search/filter toolbar, saved-filter appearance and control sizing; do not flatten or regroup these controls during navigation active-state fixes. A source-unavailable queue uses the compact shared Overview state rather than decorative empty columns. Standard navigation targets are 36px desktop and 40px on touch layouts, preserving the global hit-target contract. This supersedes per-view tinted active styles and earlier Follow-up placeholder-column examples.
+Keep the module heading Inbox in all three workspaces. Reuse Overview's module-title and panel-header typography, subdued metadata and header/body boundaries; keep canonical Inbox panel geometry and task-specific content. Taskly direction supersedes the previous outlined toolbar treatment: keep the search and filters as one quiet functional control row while preserving saved-filter appearance, state, and control sizing. Do not add a second toolbar frame. A source-unavailable queue uses the compact shared Overview state rather than decorative empty columns. Standard navigation targets are 36px desktop and 40px on touch layouts, preserving the global hit-target contract. This supersedes per-view tinted active styles and earlier Follow-up placeholder-column examples.
 
 
-Inbox filter preference correction: the user prefers the filter presentation preceding `b64bfc4b`. Restore its existing toolbar surface/padding, saved-view treatment, Review/Table sizing and original Refresh/More placement. Preserve solid-crimson module tabs and neutral worksheet/saved-view active states and the other accepted Overview conformance corrections. Navigation styling must not silently restyle filters.
+Historical Inbox filter preference preceding `b64bfc4b` is superseded visually by the Taskly standard. Preserve saved-view treatment, Review/Table sizing, and original Refresh/More behavior while using the shared unboxed filter surface. Preserve neutral module tabs and neutral worksheet/saved-view active states and the other accepted Overview conformance corrections. Navigation styling must not silently restyle filters.

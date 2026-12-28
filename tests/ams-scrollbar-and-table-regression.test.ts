@@ -120,7 +120,7 @@ test('shared workspace and worksheet tabs use consistent geometry and distinct s
   const styles = await read('src/components/admin/OperationalWorkspace.css');
   assert.match(primitives, /className="ams-workspace-tab"/);
   assert.match(primitives, /className="ams-worksheet-tab"/);
-  assert.match(styles, /\.ams-workspace-tab\[aria-current="page"\].*background:var\(--accent\)/);
+  assert.match(styles, /\.ams-workspace-tab\[aria-current="page"\].*background:var\(--panel-hover\)/);
   assert.match(styles, /\.ams-worksheet-tab:is\(\[aria-current="page"\],\[aria-selected="true"\]\).*background:var\(--panel-hover\)/);
   assert.doesNotMatch(primitives, /items-center gap-1 overflow-x-auto border-b border-line ams-topnav-scroll/);
 });
@@ -277,7 +277,7 @@ test('Taskly Dashboard has four source-bound glance metrics and independent work
 test('active workspace retains accent on hover and CMS action labels are visible on keyboard focus', async () => {
   const styles = await read('src/components/admin/OperationalWorkspace.css');
   assert.match(styles, /:hover:not\(\[aria-disabled="true"\]\):not\(\[aria-current="page"\]\):not\(\[aria-selected="true"\]\)/);
-  assert.match(styles, /\.ams-workspace-tab\[aria-current="page"\]:hover[^}]*background:var\(--accent-hover\); color:white/);
+  assert.match(styles, /\.ams-workspace-tab\[aria-current="page"\]:hover[^}]*background:var\(--panel-hover\); color:var\(--text\)/);
   assert.match(styles, /\[title\]:is\(:hover,:focus-visible\)::after\s*\{[^}]*content:attr\(title\)/);
 });
 
@@ -304,4 +304,20 @@ test('Analytics glance uses the same real metric card and keeps source evidence 
   assert.equal((glance.match(/<DashboardGlanceMetric/g)||[]).length,4);
   for(const source of ['financialTrendHasRecords','inCurrencyIssuedInvoices.length > 0','inCurrencyExpenses.length > 0','snapshot.projects === null','snapshot.inboxLeads === null']) assert.ok(glance.includes(source));
   assert.match(styles,/ams-dashboard-analytics-workspace\[data-ams-feature-slug="dashboard-analytics-workspace"\] > \.ams-overview-card-row > section > \.ams-overview-panel \{[^}]*background:var\(--panel\);[^}]*border:1px solid var\(--line\);/);
+});
+
+test('Taskly shared shell exposes the actual command palette in the sidebar and uses neutral navigation', async () => {
+  const layout = await read('src/pages/admin/AdminLayout.tsx');
+  const sidebar = await read('src/components/admin/DynamicAdminSidebar.tsx');
+  const css = await read('src/components/admin/OperationalWorkspace.css');
+  const global = await read('src/index.css');
+  const start=layout.indexOf('ams-sidebar-workspace'), end=layout.indexOf('<DynamicAdminSidebarNavigation',start);
+  const shell=layout.slice(start,end);
+  assert.ok(shell.includes('AGENCY_TIER_LABELS[agencyTier]'));
+  assert.ok(shell.includes('setCommandPaletteOpen(true)'));
+  assert.ok(shell.includes('aria-keyshortcuts="Control+K Meta+K"'));
+  assert.ok(sidebar.includes('ams-sidebar-link--current'));
+  assert.match(global,/ams-sidebar-expanded a\[aria-current=page\][^}]*background:var\(--panel-hover\)/);
+  assert.match(css,/ams-sidebar-link--current > span:first-child[^}]*color:var\(--accent-text\)/);
+  assert.ok(!shell.includes('aria-haspopup'), 'Single-workspace context must not imply an unsupported switch.');
 });

@@ -14,3 +14,18 @@
 @media(max-width:599px) {
   .ams-shell header.ams-module-header--workspace h1 { font-size:23px; line-height:29px; }
 }
+
+/* Taskly-derived shell: small orientation label, clear page title, and pill
+   geometry for prominent page-level actions only (not form/table controls). */
+.ams-shell header.ams-module-header--workspace .ams-module-breadcrumb {
+  font-size:11px;line-height:16px;font-weight:500;color:var(--muted);margin-bottom:4px;
+}
+.ams-shell header.ams-module-header--workspace > div:last-child:not(:first-child) :is(button[data-ams-button-variant="primary"],button[data-ams-button-variant="secondary"],a.ams-dashboard-control--primary,.ams-dashboard-control--action) {
+  border-radius:999px;
+}
+.ams-shell header.ams-module-header--workspace > div:last-child:not(:first-child) :is(button[data-ams-button-variant="primary"],button[data-ams-button-variant="secondary"],a.ams-dashboard-control--primary) {
+  min-height:36px;
+}
+@media(max-width:899px) {
+  .ams-shell header.ams-module-header--workspace > div:last-child:not(:first-child) :is(button[data-ams-button-variant="primary"],button[data-ams-button-variant="secondary"],a.ams-dashboard-control--primary) {min-height:40px;}
+}

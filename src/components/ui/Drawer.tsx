@@ -187,7 +187,7 @@ export const Drawer: React.FC<DrawerProps> = ({
           </div>
           <Button
             type="button"
-            variant="secondary"
+            variant="ghost"
             onClick={onClose}
             aria-label={closeLabel}
             title={closeLabel}
