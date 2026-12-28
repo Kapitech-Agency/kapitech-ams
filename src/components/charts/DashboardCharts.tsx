@@ -370,8 +370,8 @@ export const TrendChart: React.FC<{
           )}
         </div>
         {emptyState && (
-          <div className="absolute inset-0 z-20 grid place-items-center p-3 sm:p-6">
-            <div className="w-full max-w-sm rounded-control bg-panel">{emptyState}</div>
+          <div className="absolute inset-0 z-20 grid place-items-center p-3 sm:p-6 ams-trend-chart__empty-overlay">
+            <div className="w-full max-w-sm rounded-control bg-panel ams-trend-chart__empty-content">{emptyState}</div>
           </div>
         )}
       </div>

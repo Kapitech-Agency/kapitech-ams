@@ -1,7 +1,7 @@
 /* Shared geometry from the approved Dashboard Overview and operational Registry. */
 .ams-shell .ams-operational-panel > div:first-child { display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; flex-shrink:0; padding:13px 16px; min-height:58px; border-bottom:0; }
 .ams-shell .ams-operational-panel > div:first-child > div:last-child:not(:first-child) { width:auto; display:flex; align-items:center; }
-.ams-shell .ams-operational-panel h2 { margin:0; font-size:14px; line-height:19px; font-weight:650; letter-spacing:-.015em; }
+.ams-shell .ams-operational-panel h2 { margin:0; font-size:16px; line-height:22px; font-weight:650; letter-spacing:-.015em; }
 @media(max-width:639px) {
 .ams-shell .ams-operational-panel > div:first-child { padding:12px; }
 }
@@ -12,13 +12,13 @@
 .ams-shell .ams-workspace-navigation { position:relative; width:100%; min-width:0; }
 .ams-shell .ams-workspace-tab-measure { position:absolute; inset-inline-start:2px; top:0; display:flex; width:0; height:0; overflow:hidden; gap:6px; visibility:hidden; pointer-events:none; }
 .ams-shell .ams-workspace-tabs { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:2px; width:100%; min-width:0; }
-.ams-shell :is(.ams-workspace-tab,.ams-worksheet-tab) { display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; min-height:36px; max-width:100%; padding:6px 12px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--muted); font-size:12px; line-height:16px; font-weight:600; white-space:normal; overflow-wrap:anywhere; text-decoration:none; box-shadow:none; }
+.ams-shell :is(.ams-workspace-tab,.ams-worksheet-tab) { display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; min-height:36px; max-width:100%; padding:6px 12px; border:1px solid transparent; border-radius:8px; background:transparent; color:var(--muted); font-size:12px; line-height:16px; font-weight:600; white-space:normal; overflow-wrap:anywhere; text-decoration:none; box-shadow:none; }
 .ams-shell .ams-workspace-tab-measure .ams-workspace-tab { white-space:nowrap; max-width:none; }
-.ams-shell :is(.ams-workspace-tab,.ams-worksheet-tab):hover:not([aria-disabled="true"]):not([aria-current="page"]):not([aria-selected="true"]) { background:var(--panel-hover); color:var(--text); }
+.ams-shell :is(.ams-workspace-tab,.ams-worksheet-tab):hover:not([aria-disabled="true"]):not([aria-current="page"]):not([aria-selected="true"]) { border-color:var(--line); background:var(--panel-hover); color:var(--text); }
 .ams-shell .ams-workspace-tab[aria-current="page"] { border-color:var(--accent); background:var(--accent); color:white; }
 .ams-shell .ams-workspace-tab[aria-current="page"]:hover { border-color:var(--accent-hover); background:var(--accent-hover); color:white; }
 .ams-shell .ams-worksheet-tab:is([aria-current="page"],[aria-selected="true"]) { border-color:color-mix(in srgb,var(--muted) 38%,var(--line)); background:var(--panel-hover); color:var(--text); box-shadow:none; }
-.ams-shell :is(.ams-workspace-tab,.ams-worksheet-tab):focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.ams-shell :is(.ams-workspace-tab,.ams-worksheet-tab):focus-visible { outline:2px solid var(--muted); outline-offset:2px; }
 .ams-shell :is(.ams-workspace-tab,.ams-worksheet-tab)[aria-disabled="true"] { border-style:dashed; color:var(--muted); opacity:.65; cursor:not-allowed; }
 .ams-shell .ams-workspace-overflow { flex:0 0 88px; width:88px; min-width:0; }
 .ams-shell .ams-workspace-overflow--current { flex:0 1 min(100%,280px); width:min(100%,280px); }
@@ -50,7 +50,12 @@
    roster onto a 1080px content column. Keep action cells and details accessible. */
 .ams-shell .ams-team-directory-table :is(th,td) { white-space:normal; overflow-wrap:anywhere; }
 .ams-shell .ams-team-directory-table td { padding:10px 12px; }
-.ams-shell .ams-finance-trend-empty .ams-trend-chart__plot { min-height:160px; height:180px; aspect-ratio:auto; }
+/* Keep the financial reporting surface visible without a centered card
+   inside a blank plot. Actual dated series keep their normal chart. */
+.ams-shell .ams-finance-trend-empty .ams-trend-chart__plot { min-height:116px; height:auto; aspect-ratio:auto; display:flex; align-items:center; border:0; background:transparent; }
+.ams-shell .ams-finance-trend-empty .ams-trend-chart__plot > svg { position:absolute; inset:0; opacity:.25; pointer-events:none; }
+.ams-shell .ams-finance-trend-empty .ams-trend-chart__empty-overlay { position:relative; inset:auto; display:flex; align-items:center; justify-content:flex-start; width:100%; padding:0; }
+.ams-shell .ams-finance-trend-empty .ams-trend-chart__empty-content { max-width:none; width:100%; background:transparent; }
 
 
 /* Canonical CMS register affordance: status is informational; row actions are

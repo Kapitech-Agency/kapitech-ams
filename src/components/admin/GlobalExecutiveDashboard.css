@@ -13417,3 +13417,19 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   .ams-shell .ams-dashboard .ams-dashboard-finance-panel .ams-finance-primary-grid {grid-template-columns:minmax(0,1fr);}
 }
 .ams-shell .ams-dashboard :is(.ams-dashboard-team-tasks__header,.ams-dashboard-team-time__header) {min-height:44px;}
+
+/* Taste audit: the analytics task is to read actual evidence. Keep the
+   Finance-first order, but let an empty report shrink to its real content.
+   Data-bearing reports retain their full chart/table layout. */
+.ams-shell .ams-dashboard .ams-dashboard-analytics-workspace [data-ams-feature-slug="dashboard-analytics-financial-report"] .ams-overview-panel:has(.ams-finance-chart-stage.is-empty) > div:nth-child(2) {
+  padding-top:0; padding-bottom:16px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-analytics-workspace :is([data-ams-feature-slug="dashboard-analytics-receivables-report"],[data-ams-feature-slug="dashboard-analytics-project-status-report"]) .ams-overview-panel:has(> div:nth-child(2) > .ams-dashboard-empty) > div:nth-child(2) {
+  padding-top:0; padding-bottom:16px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-analytics-workspace :is([data-ams-feature-slug="dashboard-analytics-financial-report"],[data-ams-feature-slug="dashboard-analytics-receivables-report"],[data-ams-feature-slug="dashboard-analytics-project-status-report"]) .ams-dashboard-empty {
+  min-height:76px; padding-block:12px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-analytics-workspace .ams-dashboard-inquiry-metrics > div + div {
+  border-radius:0; box-shadow:none;
+}

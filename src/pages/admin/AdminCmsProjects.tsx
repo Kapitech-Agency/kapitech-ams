@@ -520,7 +520,7 @@ export const AdminCmsProjects: React.FC = () => {
                   <h2 className="break-words text-sm font-semibold text-fg">{project.title || 'Untitled case study'}</h2>
                   <p className="mt-1 break-words text-[11px] text-muted">{project.client || 'Client not set'} · /{project.slug || project.id}</p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
-                    <span className="inline-flex max-w-full items-center rounded-badge border border-accent/25 bg-accent/10 px-2 py-1 text-[10px] font-medium text-accent-text">{project.pillar || 'Unspecified'}</span>
+                    <span className="inline-flex max-w-full items-center text-xs font-medium text-muted">{project.pillar || 'Unspecified'}</span>
                     <span className={project.isPublished === false
                       ? 'inline-flex items-center rounded-badge border border-line bg-panel px-2 py-1 text-[10px] font-semibold text-muted'
                       : 'inline-flex items-center rounded-badge border border-success/20 bg-success/10 px-2 py-1 text-[10px] font-semibold text-success'}>{project.isPublished === false ? 'Draft' : 'Published'}</span>
@@ -576,7 +576,7 @@ export const AdminCmsProjects: React.FC = () => {
                       </div>
                     </div>
                   </td>
-                  <td className="px-3 py-2"><span className="inline-flex max-w-full whitespace-normal rounded-badge border border-accent/25 bg-accent/10 px-2 py-1 text-[10px] font-medium text-accent-text">{project.pillar || 'Unspecified'}</span></td>
+                  <td className="px-3 py-2"><span className="inline-flex max-w-full whitespace-normal text-xs font-medium text-muted">{project.pillar || 'Unspecified'}</span></td>
                   <td className="max-w-[220px] px-4 py-2.5"><span className="block break-words text-[11px] text-muted">{project.service || 'Not set'}</span></td>
                   <td className="px-4 py-2.5 font-mono text-[11px] tabular-nums text-fg">{project.year || '—'}</td>
                   <td className="px-3 py-2">

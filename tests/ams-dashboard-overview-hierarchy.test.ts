@@ -483,7 +483,7 @@ test('Project service-line filters are a single shared segmented control aligned
   assert.ok(itemRule.includes('padding: 0 var(--dashboard-control-padding-filter-x, 10px);'));
   assert.ok(contract.includes('.ams-dashboard-view-tabs'));
   assert.ok(contract.includes('overflow-x: visible;'), 'Dashboard tabs wrap rather than becoming a horizontal scroll strip.');
-  assert.ok(controls.includes('--dashboard-control-padding-standard-x: 12px;'));
+  assert.ok(controls.includes('--dashboard-control-padding-standard-x: 10px;'));
 });
 
 test('Dashboard card-local calendars sit in card headers, dropdown widths are stable, and empty Finance trends preserve a chart area without invented values', async () => {
@@ -745,7 +745,7 @@ test('Dashboard project and task filters use a shared segmented shell and canoni
   assert.ok(controls.includes('.ams-dashboard-control--filter[aria-pressed="true"]'));
   assert.ok(finalContract.includes('.ams-dashboard-project-service-filter'));
   assert.ok(finalContract.includes('.ams-dashboard-task-queue-filter'));
-  for (const token of ['--dashboard-control-padding-standard-x: 12px;', '--dashboard-control-padding-compact-x: 10px;', '--dashboard-control-padding-filter-x: 10px;']) {
+  for (const token of ['--dashboard-control-padding-standard-x: 10px;', '--dashboard-control-padding-compact-x: 10px;', '--dashboard-control-padding-filter-x: 8px;']) {
     assert.ok(controls.includes(token), 'Missing canonical padding token: ' + token);
   }
 });
@@ -2169,7 +2169,7 @@ test('All Dashboard buttons, filters, and calendar controls share the same compo
   assert.ok(controlStyles.includes('--dashboard-control-hover:'));
   assert.ok(controlStyles.includes('height: var(--dashboard-control-height, 36px);'));
   assert.ok(controlStyles.includes('height: var(--dashboard-control-compact-height, 32px);'));
-  assert.ok(controlStyles.includes('outline: 2px solid var(--accent);'));
+  assert.ok(controlStyles.includes('outline: 2px solid var(--muted);'));
   assert.ok(controlStyles.includes('overflow-x: visible;'));
   assert.ok(controlStyles.includes('@media (max-width: 599px)'));
   assert.doesNotMatch(controlStyles, /!important/);
@@ -2208,7 +2208,7 @@ test('Dashboard Overview action and filter controls use the shared symmetric-pad
   assert.ok(overview.includes('<DashboardControl'));
   assert.ok(overview.includes('<DashboardFilterGroup'));
   assert.doesNotMatch(overview, /<button\b/, 'Overview action/filter buttons must not bypass the shared component.');
-  assert.ok(controlsCss.includes('--dashboard-control-padding-standard-x: 12px;'),
+  assert.ok(controlsCss.includes('--dashboard-control-padding-standard-x: 10px;'),
     'Legacy CSS may define fallback geometry, but rendered button padding is owned by the shared component.');
 });
 
@@ -2344,13 +2344,13 @@ test('Dashboard card actions use the same compact visual contract as Project reg
   const marker = controls.lastIndexOf('/* Dashboard card-action baseline: Project registry is the visual reference. */');
   const contract = controls.slice(marker);
   assert.ok(marker >= 0, 'Shared card-action sizing must live in the Dashboard control system.');
-  assert.ok(contract.includes('height: 32px;'));
-  assert.ok(contract.includes('min-height: 32px;'));
+  assert.ok(contract.includes('height: 36px;'));
+  assert.ok(contract.includes('min-height: 36px;'));
   assert.ok(contract.includes('padding: 0 10px;'));
   assert.ok(contract.includes('border-radius: 8px;'));
-  assert.ok(contract.includes('font-size: 10px;'));
+  assert.ok(contract.includes('font-size: 12px;'));
   assert.ok(contract.includes('background: var(--dashboard-control-surface, var(--panel));'));
-  assert.ok(contract.includes('color: var(--muted);'));
+  assert.ok(contract.includes('color: var(--text);'));
 });
 
 

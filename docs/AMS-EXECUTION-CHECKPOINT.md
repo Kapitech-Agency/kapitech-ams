@@ -1,3 +1,9 @@
+## Taste-guided design quality pass — 29 December 2026
+
+- Reviewed the public Taste Skill 2.6 design/workspace/operations guidance as text, without executing unverified hooks, scripts or external asset downloads. Existing AMS canonical design and permission/source contracts take precedence.
+- Audited nine live entry workspaces; consolidate actual shared UI owners, quieter navigation, flat icon geometry, readable labels and accessible unboxed empty states. Refine Finance's empty plot and Inbox's no-selection inspector, use neutral CMS pillar labels, and keep empty Analytics reports compact. See [audit](AMS-TASTE-DESIGN-AUDIT-2026-12-29.md).
+- Preserve all data, routes, actions and security semantics; this is a visual/frontend pass. Entry-view and worksheet verification remain separate from owner acceptance.
+
 ## Dashboard visual density refinement — 29 December 2026
 
 - Dashboard Overview and Analytics only: widen the desktop card gutter from 12px to 20px and the space between major sections to 24px, with smaller responsive spacing on narrow viewports. Keep the existing Finance/Projects-first decision order and all controls.

@@ -1,124 +1,106 @@
-/* Inbox consumes the approved Overview empty-state geometry and final typography.
-   Dashboard keeps its existing stylesheet and rendered presentation unchanged. */
-.ams-shell :is(.ams-inbox-message-redesign, .ams-projects-workspace, .ams-operational-workspace, .ams-ui-workspace) .ams-dashboard-empty {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  min-width: 0;
-  padding: 18px 16px;
-  border: 1px dashed color-mix(in srgb, var(--line) 92%, transparent);
-  border-radius: 13px;
-  background: radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--accent) 5%, transparent), transparent 68%),
-    color-mix(in srgb, var(--bg) 42%, var(--panel));
-  text-align: left;
+/* The shared workspace state lives inside the parent surface, rather than
+   introducing a second card. Dashboard's legacy stylesheet retains its
+   scoped compatibility geometry; new consumers use this contract. */
+.ams-shell :is(.ams-ui-workspace,.ams-inbox-message-redesign,.ams-projects-workspace,.ams-operational-workspace):not(.ams-dashboard) .ams-dashboard-empty {
+  box-sizing:border-box;
+  container:ams-workspace-empty / inline-size;
+  display:flex;
+  align-items:flex-start;
+  width:100%;
+  min-width:0;
+  min-height:92px;
+  gap:14px;
+  padding:14px 4px;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  text-align:left;
 }
-
-.ams-shell :is(.ams-inbox-message-redesign, .ams-projects-workspace, .ams-operational-workspace, .ams-ui-workspace) .ams-dashboard-empty--compact {
-  padding: 13px 12px;
-  gap: 10px;
-  border-radius: 11px;
-  background: color-mix(in srgb, var(--bg) 54%, var(--panel));
+.ams-shell :is(.ams-ui-workspace,.ams-inbox-message-redesign,.ams-projects-workspace,.ams-operational-workspace):not(.ams-dashboard) .ams-dashboard-empty__icon {
+  box-sizing:border-box;
+  display:grid;
+  place-items:center;
+  width:36px;
+  height:36px;
+  flex:0 0 36px;
+  border:0;
+  border-radius:10px;
+  background:color-mix(in srgb,var(--text) 5%,var(--panel));
+  color:var(--muted);
 }
-
-.ams-shell :is(.ams-inbox-message-redesign, .ams-projects-workspace, .ams-operational-workspace, .ams-ui-workspace) .ams-dashboard-empty__icon {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  flex: 0 0 34px;
-  place-items: center;
-  border: 1px solid color-mix(in srgb, var(--accent) 15%, var(--line));
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--accent) 6%, var(--panel));
-  color: var(--muted);
+.ams-shell :is(.ams-ui-workspace,.ams-inbox-message-redesign,.ams-projects-workspace,.ams-operational-workspace):not(.ams-dashboard) .ams-dashboard-empty--success .ams-dashboard-empty__icon {
+  background:color-mix(in srgb,var(--success) 9%,var(--panel));
+  color:var(--success);
 }
-
-.ams-shell :is(.ams-inbox-message-redesign, .ams-projects-workspace, .ams-operational-workspace, .ams-ui-workspace) .ams-dashboard-empty__content {
-  min-width: 0;
-  flex: 1;
+.ams-shell :is(.ams-ui-workspace,.ams-inbox-message-redesign,.ams-projects-workspace,.ams-operational-workspace):not(.ams-dashboard) .ams-dashboard-empty__content {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  flex:1 1 auto;
+  min-width:0;
+  min-height:36px;
+  gap:5px;
 }
-
-.ams-shell :is(.ams-inbox-message-redesign, .ams-projects-workspace, .ams-operational-workspace, .ams-ui-workspace) .ams-dashboard-empty__eyebrow {
-  margin: 0 0 3px;
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 14px;
-  font-weight: 600;
-  letter-spacing: .04em;
-  text-transform: uppercase;
+/* The parent heading already supplies visual context. Keep the eyebrow
+   accessible without introducing repeated visible labels. */
+.ams-shell :is(.ams-ui-workspace,.ams-inbox-message-redesign,.ams-projects-workspace,.ams-operational-workspace):not(.ams-dashboard) .ams-dashboard-empty__eyebrow {
+  position:absolute;
+  width:1px;
+  height:1px;
+  padding:0;
+  margin:-1px;
+  overflow:hidden;
+  clip:rect(0,0,0,0);
+  border:0;
+  white-space:nowrap;
 }
-
-.ams-shell :is(.ams-inbox-message-redesign, .ams-projects-workspace, .ams-operational-workspace, .ams-ui-workspace) .ams-dashboard-empty__title {
-  margin: 0;
-  color: var(--text);
-  font-size: 12px;
-  line-height: 18px;
-  font-weight: 600;
-  letter-spacing: -.01em;
-  overflow-wrap: anywhere;
+.ams-shell :is(.ams-ui-workspace,.ams-inbox-message-redesign,.ams-projects-workspace,.ams-operational-workspace):not(.ams-dashboard) .ams-dashboard-empty__title {
+  margin:0;
+  color:var(--text);
+  font-size:14px;
+  line-height:20px;
+  font-weight:650;
+  overflow-wrap:anywhere;
 }
-
-.ams-shell :is(.ams-inbox-message-redesign, .ams-projects-workspace, .ams-operational-workspace, .ams-ui-workspace) .ams-dashboard-empty__description {
-  font-size: 11px;
-  line-height: 16px;
-  max-width: 56ch;
-  margin: 4px 0 0;
-  color: var(--muted);
-  overflow-wrap: anywhere;
+.ams-shell :is(.ams-ui-workspace,.ams-inbox-message-redesign,.ams-projects-workspace,.ams-operational-workspace):not(.ams-dashboard) .ams-dashboard-empty__description {
+  margin:0;
+  max-width:62ch;
+  color:var(--muted);
+  font-size:13px;
+  line-height:19px;
+  font-weight:400;
+  overflow-wrap:anywhere;
 }
-
-.ams-shell :is(.ams-inbox-message-redesign, .ams-projects-workspace, .ams-operational-workspace, .ams-ui-workspace) .ams-dashboard-empty__action {
-  display: flex;
-  flex-wrap: wrap;
+.ams-shell :is(.ams-ui-workspace,.ams-inbox-message-redesign,.ams-projects-workspace,.ams-operational-workspace):not(.ams-dashboard) .ams-dashboard-empty__action {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+  margin:7px 0 0;
 }
-
-.ams-shell :is(.ams-inbox-message-redesign, .ams-projects-workspace, .ams-operational-workspace, .ams-ui-workspace) .ams-dashboard-empty__action a {
-  min-height: 30px;
-  border-radius: 8px;
+.ams-shell :is(.ams-ui-workspace,.ams-inbox-message-redesign,.ams-projects-workspace,.ams-operational-workspace):not(.ams-dashboard) .ams-dashboard-empty__action :is(a,button) {
+  min-height:36px;
+  border-radius:8px;
 }
-
-.ams-shell :is(.ams-inbox-message-redesign, .ams-projects-workspace, .ams-operational-workspace, .ams-ui-workspace) .ams-dashboard-empty__action a:focus-visible {
-  outline-offset: 3px;
+.ams-shell :is(.ams-ui-workspace,.ams-inbox-message-redesign,.ams-projects-workspace,.ams-operational-workspace):not(.ams-dashboard) .ams-dashboard-empty__action :is(a,button):focus-visible {
+  outline:2px solid var(--muted);
+  outline-offset:2px;
 }
-
-@media (max-width: 599px) {
-  .ams-shell :is(.ams-inbox-message-redesign, .ams-projects-workspace, .ams-operational-workspace, .ams-ui-workspace) .ams-dashboard-empty {
-    gap: 9px;
-    padding: 13px 11px;
+@container ams-workspace-empty (min-width:450px) {
+  .ams-shell :is(.ams-ui-workspace,.ams-inbox-message-redesign,.ams-projects-workspace,.ams-operational-workspace):not(.ams-dashboard) .ams-dashboard-empty__content:has(.ams-dashboard-empty__action) {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) max-content;
+    grid-template-areas:"title action" "description action";
+    gap:5px 16px;
+    align-content:center;
   }
-
-  .ams-shell :is(.ams-inbox-message-redesign, .ams-projects-workspace, .ams-operational-workspace, .ams-ui-workspace) .ams-dashboard-empty__icon {
-    width: 30px;
-    height: 30px;
-    flex-basis: 30px;
-    border-radius: 9px;
-  }
+  .ams-shell .ams-dashboard-empty__content:has(.ams-dashboard-empty__action) > .ams-dashboard-empty__title {grid-area:title;}
+  .ams-shell .ams-dashboard-empty__content:has(.ams-dashboard-empty__action) > .ams-dashboard-empty__description {grid-area:description;}
+  .ams-shell .ams-dashboard-empty__content:has(.ams-dashboard-empty__action) > .ams-dashboard-empty__action {grid-area:action;align-self:center;margin:0;}
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .ams-shell :is(.ams-inbox-message-redesign, .ams-projects-workspace, .ams-operational-workspace, .ams-ui-workspace) .ams-dashboard-empty *,
-  .ams-shell :is(.ams-inbox-message-redesign, .ams-projects-workspace, .ams-operational-workspace, .ams-ui-workspace) .ams-dashboard-empty__action a {
-    transition-duration: 0.01ms;
-  }
+@media(max-width:599px) {
+  .ams-shell :is(.ams-ui-workspace,.ams-inbox-message-redesign,.ams-projects-workspace,.ams-operational-workspace):not(.ams-dashboard) .ams-dashboard-empty {padding:12px 2px;gap:11px;}
 }
-
-.ams-shell :is(.ams-inbox-message-redesign, .ams-projects-workspace, .ams-operational-workspace, .ams-ui-workspace) .ams-dashboard-empty--success .ams-dashboard-empty__icon {
-  border-color: color-mix(in srgb, var(--success) 22%, var(--line));
-  background: color-mix(in srgb, var(--success) 7%, var(--panel));
-  color: var(--success);
-}
-
-
-.ams-shell :is(.ams-inbox-message-redesign, .ams-projects-workspace, .ams-operational-workspace, .ams-ui-workspace) .ams-dashboard-empty__action {
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-}
-.ams-shell :is(.ams-inbox-message-redesign, .ams-projects-workspace, .ams-operational-workspace, .ams-ui-workspace) .ams-dashboard-empty__action .ams-dashboard-control {
-  box-sizing: border-box;
-  height: var(--ams-dashboard-control-height, 36px);
-  min-height: var(--ams-dashboard-control-height, 36px);
-  padding: 0 12px;
-  border-radius: 8px;
-  font-size: 11px;
-  line-height: 14px;
+@media(prefers-reduced-motion:reduce) {
+  .ams-shell .ams-dashboard-empty * {transition-duration:.01ms;}
 }
