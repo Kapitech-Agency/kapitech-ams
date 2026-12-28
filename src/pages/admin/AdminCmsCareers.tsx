@@ -503,7 +503,7 @@ export const AdminCmsCareers: React.FC = () => {
 
       
 
-      <div role="tablist" aria-label={isId ? "Workspace Careers" : "Careers workspace"} className="ams-workspace-tabs inline-flex max-w-full flex-wrap items-center gap-1 rounded-control border border-line bg-panel p-1">
+      <div role="tablist" aria-label={isId ? "Workspace Careers" : "Careers workspace"} className="ams-careers-worksheet-tabs ams-section-tabs" data-ams-tab-level="worksheet">
         {([
           ...(canManageJobs ? [{ key: 'jobs' as const, label: isId ? 'Lowongan' : 'Job openings', count: positions.length }] : []),
           { key: 'applicants' as const, label: isId ? 'Pelamar' : 'Applicants', count: applicantsLoaded ? applicants.length : null },
@@ -514,7 +514,7 @@ export const AdminCmsCareers: React.FC = () => {
             aria-disabled="true"
             title={isId ? 'Riwayat rekrutmen belum tersedia.' : 'Recruitment history is not available yet.'}
             data-ams-navigation-status="target-only"
-            className="inline-flex min-h-8 cursor-not-allowed items-center rounded-chip border border-transparent px-3 text-[11px] font-medium text-muted/50"
+            className="ams-worksheet-tab"
           >
             {tab.label}
           </span>
@@ -542,10 +542,10 @@ export const AdminCmsCareers: React.FC = () => {
               handleWorkspaceTabChange(nextKey);
               document.getElementById(`careers-${nextKey}-tab`)?.focus();
             }}
-            className={'inline-flex min-h-8 items-center gap-2 rounded-chip border px-3 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ' + (activeTab === tab.key ? 'border-accent/25 bg-accent/10 font-semibold text-fg' : 'border-transparent text-muted hover:bg-bg hover:text-fg')}
+            className="ams-worksheet-tab"
           >
             {tab.label}
-            {tab.count !== null && <span className={'rounded-badge border px-1.5 py-0.5 text-[10px] tabular-nums ' + (activeTab === tab.key ? 'border-accent/25 bg-accent/10 text-accent-text' : 'border-line bg-bg text-muted')}>{tab.count}</span>}
+            {tab.count !== null && <span className="rounded-badge border border-line bg-bg px-1.5 py-0.5 text-[11px] tabular-nums text-muted">{tab.count}</span>}
           </button>
         ))}
       </div>
@@ -634,7 +634,7 @@ export const AdminCmsCareers: React.FC = () => {
                         </button>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <button type="button" onClick={() => openEditEditor(position)} className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] font-medium text-fg hover:bg-panel-hover"><Pencil size={12} />{isId ? 'Edit' : 'Edit'}</button>
-                          <button type="button" onClick={() => setDeleteJobTarget(position)} className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-danger/20 bg-danger/5 text-danger hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={(isId ? 'Hapus ' : 'Delete ') + position.title}><Trash2 size={13} /></button>
+                          <button type="button" onClick={() => setDeleteJobTarget(position)} className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-danger/20 bg-danger/5 text-danger hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={(isId ? 'Hapus ' : 'Delete ') + position.title} title="Delete opening"><Trash2 size={13} /></button>
                         </div>
                       </div>
                     </article>
@@ -680,12 +680,12 @@ export const AdminCmsCareers: React.FC = () => {
                             </span>
                           </td>
                           <td className="ams-register-actions-cell px-4 py-3">
-                            <div className="flex items-center justify-end gap-1.5">
-                              <button type="button" onClick={() => void togglePublished(position)} className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line bg-bg px-2.5 text-[10px] font-medium text-muted hover:text-fg" title={position.isPublished ? 'Unpublish' : 'Publish'}>
-                                {position.isPublished ? <EyeOff size={12} /> : <Eye size={12} />}{position.isPublished ? (isId ? 'Sembunyikan' : 'Unpublish') : (isId ? 'Publish' : 'Publish')}
+                            <div className="ams-register-action-group">
+                              <button type="button" onClick={() => void togglePublished(position)} className="ams-register-action" title={position.isPublished ? 'Unpublish' : 'Publish'} aria-label={(position.isPublished ? 'Unpublish ' : 'Publish ') + position.title}>
+                                {position.isPublished ? <EyeOff size={15} /> : <Eye size={15} />}
                               </button>
-                              <button type="button" onClick={() => openEditEditor(position)} className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line bg-bg px-2.5 text-[10px] font-medium text-fg hover:bg-panel"><Pencil size={12} />{isId ? 'Edit' : 'Edit'}</button>
-                              <button type="button" onClick={() => setDeleteJobTarget(position)} className="inline-flex h-8 items-center justify-center rounded-control border border-danger/20 bg-danger/5 px-2 text-danger hover:bg-danger/10" aria-label={(isId ? 'Hapus ' : 'Delete ') + position.title}><Trash2 size={13} /></button>
+                              <button type="button" onClick={() => openEditEditor(position)} className="ams-register-action" aria-label={'Edit ' + position.title} title="Edit opening"><Pencil size={15} /></button>
+                              <button type="button" onClick={() => setDeleteJobTarget(position)} className="ams-register-action" aria-label={(isId ? 'Hapus ' : 'Delete ') + position.title} title="Delete opening" data-action-tone="danger"><Trash2 size={13} /></button>
                             </div>
                           </td>
                         </tr>
@@ -816,7 +816,7 @@ export const AdminCmsCareers: React.FC = () => {
                       <div className="mt-3 flex flex-wrap justify-end gap-1.5 border-t border-line pt-3">
                         <button type="button" onClick={() => openApplicantDetails(applicant)} className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] text-fg hover:border-accent/30 hover:bg-panel-hover"><Eye size={12} />{isId ? 'Detail' : 'Details'}</button>
                         <a href={'mailto:' + applicant.email} className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] text-fg hover:bg-panel-hover"><Send size={12} />Email</a>
-                        <button type="button" onClick={() => setDeleteApplicantTarget(applicant)} className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-danger/20 bg-danger/5 text-danger hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={(isId ? 'Hapus pelamar ' : 'Delete applicant ') + applicant.fullName}><Trash2 size={13} /></button>
+                        <button type="button" onClick={() => setDeleteApplicantTarget(applicant)} className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-danger/20 bg-danger/5 text-danger hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={(isId ? 'Hapus pelamar ' : 'Delete applicant ') + applicant.fullName} title="Delete applicant"><Trash2 size={13} /></button>
                       </div>
                     </article>
                   );
@@ -874,10 +874,10 @@ export const AdminCmsCareers: React.FC = () => {
                             </div>
                           </td>
                           <td className="ams-register-actions-cell px-4 py-3">
-                            <div className="flex items-center justify-end gap-1.5">
-                              <button type="button" onClick={() => openApplicantDetails(applicant)} className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line bg-bg px-2.5 text-[10px] text-fg hover:border-accent/30 hover:bg-panel"><Eye size={11} />{isId ? 'Detail' : 'Details'}</button>
-                              <a href={'mailto:' + applicant.email} className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line bg-bg px-2.5 text-[10px] text-fg hover:bg-panel"><Send size={11} />Email</a>
-                              <button type="button" onClick={() => setDeleteApplicantTarget(applicant)} className="inline-flex h-8 items-center justify-center rounded-control border border-danger/20 bg-danger/5 px-2 text-danger hover:bg-danger/10" aria-label={(isId ? 'Hapus pelamar ' : 'Delete applicant ') + applicant.fullName}><Trash2 size={13} /></button>
+                            <div className="ams-register-action-group">
+                              <button type="button" onClick={() => openApplicantDetails(applicant)} className="ams-register-action" aria-label={'View applicant ' + applicant.fullName} title="View applicant"><Eye size={15} /></button>
+                              <a href={'mailto:' + applicant.email} className="ams-register-action" aria-label={'Email ' + applicant.fullName} title="Email applicant"><Send size={15} /></a>
+                              <button type="button" onClick={() => setDeleteApplicantTarget(applicant)} className="ams-register-action" aria-label={(isId ? 'Hapus pelamar ' : 'Delete applicant ') + applicant.fullName} title="Delete applicant" data-action-tone="danger"><Trash2 size={13} /></button>
                             </div>
                           </td>
                         </tr>

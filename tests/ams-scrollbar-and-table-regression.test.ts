@@ -121,7 +121,7 @@ test('shared workspace and worksheet tabs use consistent geometry and distinct s
   assert.match(primitives, /className="ams-workspace-tab"/);
   assert.match(primitives, /className="ams-worksheet-tab"/);
   assert.match(styles, /\.ams-workspace-tab\[aria-current="page"\].*background:var\(--accent\)/);
-  assert.match(styles, /\.ams-worksheet-tab\[aria-current="page"\].*background:var\(--panel-hover\)/);
+  assert.match(styles, /\.ams-worksheet-tab:is\(\[aria-current="page"\],\[aria-selected="true"\]\).*background:var\(--panel-hover\)/);
   assert.doesNotMatch(primitives, /items-center gap-1 overflow-x-auto border-b border-line ams-topnav-scroll/);
 });
 
@@ -239,4 +239,30 @@ test('primary data surfaces remain named and keyboard-accessible across all nine
   for (const [file, pattern, moduleName] of checks) {
     assert.match(await read(file), pattern, moduleName + ' needs a named keyboard-accessible data scroll region');
   }
+});
+
+test('CMS desktop actions are standardized, accessible, and distinct from saved publication status', async () => {
+  const styles = await read('src/components/admin/OperationalWorkspace.css');
+  assert.match(styles, /ams-register-action-group[^}]*gap:5px/);
+  assert.match(styles, /ams-register-action-group > :is\(button,a\)[^}]*width:34px; height:34px/);
+  assert.match(styles, /ams-register-action-group > :is\(button,a\):focus-visible[^}]*outline:2px/);
+  for (const module of ['Projects','Services','Insights','Testimonials','Careers']) {
+    const source = await read('src/pages/admin/AdminCms'+module+'.tsx');
+    const groups = [...source.matchAll(/<div className="ams-register-action-group">([\s\S]*?)<\/div>/g)];
+    assert.ok(groups.length >= 1);
+    for (const [,group] of groups) {
+      assert.match(group, /aria-label=/);
+      assert.match(group, /title=/);
+      assert.doesNotMatch(group, /<AdminStatusBadge\b/);
+    }
+    if (module !== 'Insights') assert.match(source, /Published/);
+  }
+});
+
+test('Dashboard decision grid groups paired project summaries and task/deadline queues without empty peer cells', async () => {
+  const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
+  const styles = await read('src/components/admin/GlobalExecutiveDashboard.css');
+  assert.match(dashboard, /className="ams-dashboard-decision-grid"/);
+  assert.match(styles, /grid-template-areas:"finance portfolio" "finance progress" "queue attention" "deadlines attention"/);
+  assert.match(styles, /decision-grid:has\(\[data-ams-feature-slug="dashboard-finance-overview"\]\):has\(\[data-ams-feature-slug="dashboard-project-portfolio"\]\)/);
 });

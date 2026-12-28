@@ -2,6 +2,13 @@
 
 > **RESUME CONTEXT, not unverified production acceptance (5 November 2026).** This append-heavy log preserves many dated checkpoints. For a new task, use `AMS-RESUME-AFTER-INTERRUPTION.md`, inspect latest `main` and CI, and choose the newest relevant verified entry, not simply the longest or oldest section. Historical notes do not prove runtime functionality or Stage 5 user approval.
 
+## Visual acceptance correction 1 — 29 December 2026
+
+- Owner's nine screenshots reject the prior desktop composition. Scope is frontend presentation/visibility/usability, not feature expansion or backend. Baseline committed/deployed `3f0dfca551299bb2ded91a731d367c32bf07300b` has green CI but is not visual approval.
+- Correct the Overview decision grid and actual chart axis label geometry; preserve full financial point data, exact-value controls, existing permission gates and empty/unavailable distinctions. Align Careers worksheet buttons with the shared Inbox/Finance worksheet primitive geometry. Eliminate contrasting active underline and mismatched containers.
+- Use one compact, labelled action group across CMS desktop registers. Publication is an independent saved status, not action text. Preserve Publish/Unpublish, edit/inspect, language variant, public link and authorized delete handlers with accessible labels and permission-safe conditions. Existing mobile actions remain.
+- Add regression coverage for tick selection and full exact-value table, empty plot without labels, status/action separation, shared action geometry and the decision grid. Run quality gates, publish exact tested tree when checks pass, then inspect visible production results. Wide desktop/mobile and user acceptance remain open unless directly verified. The next iteration should audit the rest of the system at the same visibility and usability standard.
+
 ## Blueprint V1 Stage 5 — final desktop review and cross-module cleanup — 29 December 2026
 
 - Supporting-module baseline [187b320](https://github.com/Kapitech-Agency/kapitech-ams/commit/187b320dd4d585678b3d3d9317149680617d284e) passed all three exact-SHA workflows; nine exact live frontend assets and health endpoint matched. Documents: single Upload button and drawer 511/511px (no overflow), category/relationship fields 471px stacked. Case Studies register 1078/1078px with 61 actual records; five cover failures use truthful fallback, zero broken desktop img elements after loading. Insights, Services and Case Studies table scopes 1078/1078px, 18 actual service records.

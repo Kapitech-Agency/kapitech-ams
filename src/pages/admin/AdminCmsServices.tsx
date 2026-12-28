@@ -34,7 +34,7 @@ import { Drawer } from '../../components/ui/Drawer';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Button from '../../components/ui/Button';
 import { Skeleton } from '../../components/ui/Skeleton';
-import { AdminDataTableShell, AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminDataTableShell, AdminModuleHeader, AdminModuleNotice, AdminStatusBadge, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 
 
 type CmsServiceRecord = ServiceItemData & {
@@ -546,16 +546,7 @@ export const AdminCmsServices: React.FC = () => {
                   </td>
                   <td className="px-4 py-2.5"><span className="inline-flex rounded-badge border border-line bg-bg px-2 py-1 text-[10px] text-muted">{item.category}</span></td>
                   <td className="px-4 py-2.5">
-                    <button
-                      type="button"
-                      disabled={!item.id || publishingServiceId === item.id}
-                      onClick={() => void handleTogglePublished(item)}
-                      aria-pressed={item.isPublished === true}
-                      className={'inline-flex min-h-7 items-center gap-1.5 rounded-badge border px-2 py-1 text-[10px] font-semibold disabled:cursor-not-allowed disabled:opacity-50 ' + (item.isPublished === true ? 'border-success/20 bg-success/10 text-success' : 'border-line bg-bg text-muted')}
-                      title={item.isPublished === true ? 'Unpublish from website' : 'Publish to website'}
-                    >
-                      {publishingServiceId === item.id ? 'Saving…' : item.isPublished === true ? 'Published' : 'Draft'}
-                    </button>
+                    <AdminStatusBadge tone={item.isPublished === true ? 'success' : 'neutral'}>{publishingServiceId === item.id ? 'Saving…' : item.isPublished === true ? 'Published' : 'Draft'}</AdminStatusBadge>
                     <p className="mt-1 text-[10px] text-muted">Badge: {item.badgeId || item.badge || '—'}</p>
                   </td>
                   <td className="max-w-[250px] px-4 py-2.5">
@@ -566,10 +557,11 @@ export const AdminCmsServices: React.FC = () => {
                   </td>
                   <td className="px-4 py-2.5"><span className="font-mono text-[10px] text-muted">/{item.slug}</span></td>
                   <td className="ams-register-actions-cell px-4 py-2.5">
-                    <div className="flex items-center justify-end gap-1.5">
-                      <button type="button" onClick={() => setSelectedServiceForDetail(item)} className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line bg-bg px-2.5 text-[10px] font-medium text-fg hover:bg-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"><Eye size={12} />Inspect</button>
-                      <button type="button" disabled={!item.id} onClick={() => openServiceEditor(item)} className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line bg-bg px-2.5 text-[10px] font-medium text-fg hover:bg-panel disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"><Edit3 size={12} />Edit</button>
-                      <a href={`https://kapitech.id/services/${item.slug}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-control border border-accent/25 bg-accent/10 px-2.5 text-[10px] font-medium text-accent-text hover:bg-accent/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"><ExternalLink size={11} />Live</a>
+                    <div className="ams-register-action-group">
+                      <button type="button" onClick={() => void handleTogglePublished(item)} disabled={!item.id || publishingServiceId === item.id} aria-busy={publishingServiceId === item.id} aria-pressed={item.isPublished === true} className="ams-register-action" aria-label={(item.isPublished === true ? 'Unpublish ' : 'Publish ') + item.title} title={item.isPublished === true ? 'Unpublish service' : 'Publish service'}>{item.isPublished === true ? <EyeOff size={15} /> : <Eye size={15} />}</button>
+                      <button type="button" onClick={() => setSelectedServiceForDetail(item)} className="ams-register-action" aria-label={'Inspect ' + item.title} title="Inspect service"><Eye size={15} /></button>
+                      <button type="button" disabled={!item.id} onClick={() => openServiceEditor(item)} className="ams-register-action" aria-label={'Edit ' + item.title} title="Edit service"><Edit3 size={15} /></button>
+                      <a href={`https://kapitech.id/services/${item.slug}`} target="_blank" rel="noopener noreferrer" className="ams-register-action" aria-label={'Open public service ' + item.title} title="Open public service"><ExternalLink size={15} /></a>
                     </div>
                   </td>
                 </tr>

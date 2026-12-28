@@ -75,10 +75,27 @@ test('Shared trend preserves the empty plot without representing missing data as
     assert.match(empty, /<svg/);
     assert.match(empty, /<line/);
     assert.match(empty, /No records/);
-    assert.doesNotMatch(empty, /ams-trend-chart__primary-line|<table/);
+    assert.doesNotMatch(empty, /ams-trend-chart__primary-line|<table|data-ams-chart-axis/);
   }
 
   const recordedZero = renderToStaticMarkup(createElement(TrendChart, props));
   assert.match(recordedZero, /ams-trend-chart__primary-line/);
   assert.match(recordedZero, /<table/);
+});
+
+test('Trend labels are selectively displayed at fixed CSS text size without dropping exact values', async () => {
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { TrendChart, trendTickIndexes } = await import('../src/components/charts/DashboardCharts');
+  assert.deepEqual(trendTickIndexes(31, 5), [0, 8, 15, 23, 30]);
+  assert.deepEqual(trendTickIndexes(31, 2), [0,30]);
+  assert.deepEqual(trendTickIndexes(1, 4), [0]);
+  const data = Array.from({length:31},(_,i)=>({label:'Jan '+(i+1),primary:i}));
+  const html = renderToStaticMarkup(createElement(TrendChart,{data,primaryLabel:'Payments',ariaLabel:'Payments by date',presentation:'maven'}));
+  const axis = html.slice(html.indexOf('data-ams-chart-axis="html"'),html.indexOf('pointer-events-none absolute inset-x-3'));
+  assert.match(axis,/Jan 1<\/span>/);
+  assert.match(axis,/Jan 31<\/span>/);
+  assert.ok((axis.match(/Jan [0-9]+/g)||[]).length < 10);
+  assert.match(html,/<table/);
+  assert.ok(data.every(row=>html.includes(row.label)));
 });

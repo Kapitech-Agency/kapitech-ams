@@ -1,5 +1,15 @@
 # AMS Shared UI System — contract and implementation preparation
 
+> **29 December 2026, visual acceptance feedback:** Previous test/build and 1363px desktop review did not constitute design sign-off. Owner's screenshots at wide desktop exposed large empty peer-row gaps, colliding/stretching date labels, inconsistent worksheet active states, and inconsistent CMS action/status geometry. Preserve the existing color palette, source contracts and routing. Prioritize legibility, discoverability and operational use over decorative changes.
+
+- Overview decision grid groups related cards into a balanced two-column desktop composition: Finance alongside Projects/Projects in progress, with Task queue/Upcoming deadlines paired with Needs attention. Scope for permission-limited views and narrow layouts remains the original source-gated stacking. No placeholder metrics or artificial blank rows.
+- Trend charts preserve all recorded points, existing inspection and exact-value table. Use HTML axis labels at fixed readable CSS font size, capacity-aware tick labels and first/last anchors; empty/unavailable periods display the shared empty state with no tick labels or data paths. Do not compress labels into illegible SVG text or imply a zero series where records are absent.
+- Workspace navigation is solid accent; subordinate worksheet selection is neutral filled, stronger border and text, without a bright underline or mismatched segmented-card wrapper. Link and ARIA tab controls use the same geometry; disabled destinations remain visibly distinct and non-interactive.
+- CMS desktop row actions use one 34px labelled icon-control geometry, focus ring and semantic destructive hover. Status badges are read-only facts, separate from Publish/Unpublish actions. Tooltips and accessible names identify every action; existing mobile card actions and the permission/state/mutation handlers are retained. Visible data text and headings must be readable, not reduced to fit an arbitrary fixed table.
+- Visual acceptance: verify loaded and empty/error states at 1920/1440/1280/1100/900/600/390 CSS viewport widths, dark/light, keyboard and pointer. Check actual card rectangles, label collision, clipped actions, status visibility and control destinations; source/SSR and CI are necessary but not substitutes for rendered visual evidence. Record untested widths honestly and do not claim production readiness until approved.
+
+
+
 **Updated:** 2 November 2026. **Visual reference:** the approved Dashboard → Overview. **Scope:** all nine AMS modules; presentation, interaction and component architecture. This document does not authorize changes to business rules, source data, permissions, Finance, auth or backend contracts.
 
 The Design System owns tokens and exact geometry. This document owns component selection, composition, lifecycle, cleanup and adoption. The master/module specifications still own workflow meaning. A component in a specification is not proof of a persisted capability.

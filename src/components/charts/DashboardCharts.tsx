@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 export interface TrendPoint {
   label: string;
@@ -82,6 +82,14 @@ const smoothLinePath = (points: ChartCoordinate[], tension = 0.82) => {
   }, `M ${points[0].x} ${points[0].y}`);
 };
 
+/** Select axis labels, not financial records. All points remain inspectable. */
+export function trendTickIndexes(count: number, capacity: number): number[] {
+  if (count <= 0) return [];
+  if (count === 1) return [0];
+  const ticks = Math.min(count, Math.max(2, Math.floor(capacity)));
+  return Array.from({ length: ticks }, (_, i) => Math.round(i * (count - 1) / (ticks - 1)));
+}
+
 export const TrendChart: React.FC<{
   data: TrendPoint[];
   primaryLabel: string;
@@ -96,6 +104,18 @@ export const TrendChart: React.FC<{
 }> = ({ data, primaryLabel, secondaryLabel, tertiaryLabel = 'Net', primaryFormat = formatCompact, axisFormat, presentation = 'default', showDataTable = true, emptyState, ariaLabel }) => {
   const [hover, setHover] = useState<{ index: number; x: number; percent: number; yPercent: number } | null>(null);
   const [dragging, setDragging] = useState(false);
+  const plotRef = useRef<HTMLDivElement>(null);
+  const [plotWidth, setPlotWidth] = useState(600);
+  useEffect(() => {
+    const plot = plotRef.current;
+    if (!plot) return;
+    const update = () => setPlotWidth(plot.clientWidth || 600);
+    update();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(update);
+    observer.observe(plot);
+    return () => observer.disconnect();
+  }, [data.length, Boolean(emptyState)]);
   const gradientId = `dashboard-trend-${useId().replace(/:/g, '')}`;
   const isMavenPresentation = presentation === 'maven';
   const primaryLineColor = isMavenPresentation ? 'var(--series-3)' : 'var(--series-1)';
@@ -182,6 +202,7 @@ export const TrendChart: React.FC<{
   };
 
   const active = hover && !emptyState ? points[hover.index] : null;
+  const tickIndexes = emptyState ? [] : trendTickIndexes(points.length, Math.min(9, Math.floor(plotWidth * innerWidth / width / 88) + 1));
   const selectPoint = (index: number) => {
     const safeIndex = Math.max(0, Math.min(points.length - 1, index));
     const selectedPoint = points[safeIndex];
@@ -224,6 +245,7 @@ export const TrendChart: React.FC<{
       </div>
 
       <div
+        ref={plotRef}
         className={[
           'relative h-[250px] w-full overflow-hidden rounded-card border border-line/80 bg-bg/30 sm:h-[280px] lg:h-[320px] ams-trend-chart__plot',
           isMavenPresentation ? 'ams-trend-chart__plot--maven' : '',
@@ -262,7 +284,7 @@ export const TrendChart: React.FC<{
             return (
               <g key={ratio}>
                 <line x1={left} x2={width - right} y1={yy} y2={yy} stroke="var(--line)" strokeWidth="1" strokeDasharray={isMavenPresentation ? "1 0" : "2 5"} opacity={isMavenPresentation ? 0.34 : 0.55} vectorEffect="non-scaling-stroke" />
-                {!emptyState && <text x={left - 9} y={yy + 4} textAnchor="end" fontSize={isMavenPresentation ? "14" : "10"} fill="var(--muted)">{formatAxisValue(value)}</text>}
+
               </g>
             );
           })}
@@ -297,7 +319,7 @@ export const TrendChart: React.FC<{
             const activePoint = !emptyState && hover?.index === index;
             return (
               <g key={point.label}>
-                <text x={point.x} y={height - 15} textAnchor="middle" fontSize={isMavenPresentation ? "14" : "10"} fill="var(--muted)">{point.label}</text>
+
                 {activePoint && (
                   <>
                     <circle cx={point.x} cy={point.y} r="5.5" fill="var(--panel)" stroke={primaryLineColor} strokeWidth="2.2" vectorEffect="non-scaling-stroke" />
@@ -310,6 +332,23 @@ export const TrendChart: React.FC<{
             );
           })}
         </svg>
+        {!emptyState && (
+          <div className="pointer-events-none absolute inset-0 overflow-hidden text-muted" aria-hidden="true" data-ams-chart-axis="html">
+            {[0, 0.25, 0.5, 0.75, 1].map(ratio => (
+              <span key={ratio} className="absolute left-0 -translate-y-1/2 truncate pr-1 text-right text-[11px] leading-4 tabular-nums"
+                style={{ width: (left / width * 100) + '%', top: ((top + ratio * innerHeight) / height * 100) + '%' }}>
+                {formatAxisValue(maxValue - ratio * range)}
+              </span>
+            ))}
+            {tickIndexes.map((index, tick) => (
+              <span key={index} className="absolute bottom-2 max-w-[80px] truncate whitespace-nowrap text-[11px] leading-4 tabular-nums"
+                style={{ left: (points[index].x / width * 100) + '%', transform: tick === 0 ? 'none' : tick === tickIndexes.length - 1 ? 'translateX(-100%)' : 'translateX(-50%)' }}>
+                {points[index].label}
+              </span>
+            ))}
+          </div>
+        )}
+
 
         <div className="pointer-events-none absolute inset-x-3 top-3 bottom-3">
           {active && (

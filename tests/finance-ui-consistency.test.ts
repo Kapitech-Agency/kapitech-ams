@@ -32,7 +32,7 @@ test('Flat finance navigation keeps the complete worksheet workbook inside the F
   const primitives = await read('src/components/admin/AdminModulePrimitives.tsx');
   const styles = await read('src/components/admin/OperationalWorkspace.css');
   assert.ok(primitives.includes('className="ams-worksheet-tab"'));
-  assert.match(styles, /\.ams-worksheet-tab\[aria-current="page"\].*background:var\(--panel-hover\)/);
+  assert.match(styles, /\.ams-worksheet-tab:is\(\[aria-current="page"\],\[aria-selected="true"\]\).*background:var\(--panel-hover\)/);
   assert.match(workspace, /data-ams-slug="finance-workspace-navigation"/);
   assert.match(workspace, /data-ams-slug="finance-active-worksheet"/);
   assert.match(workspace, /const sheetItems = \[[\s\S]{0,260}key: 'quotations'[\s\S]{0,260}activeGroup\.tabs[\s\S]{0,400}canShowFinanceWorksheet\(item\.key\)/);

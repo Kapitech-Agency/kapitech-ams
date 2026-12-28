@@ -12807,3 +12807,36 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   min-height:0;
   height:auto;
 }
+
+
+/* Visual acceptance: paired decision grid. Portfolio and delivery progress
+   form one right-hand stack; tasks and deadlines form the left-hand stack.
+   All areas keep their original source, actions, reading order, and names. */
+.ams-shell .ams-dashboard .ams-dashboard-decision-grid {
+  display:grid;
+  min-width:0;
+  gap:12px;
+}
+@media(min-width:1100px) {
+  .ams-shell .ams-dashboard .ams-dashboard-decision-grid:has([data-ams-feature-slug="dashboard-finance-overview"]):has([data-ams-feature-slug="dashboard-project-portfolio"]) {
+    grid-template-columns:minmax(0,7fr) minmax(0,5fr);
+    grid-template-areas:"finance portfolio" "finance progress" "queue attention" "deadlines attention";
+    align-items:stretch;
+    grid-auto-rows:auto;
+  }
+  .ams-shell .ams-dashboard .ams-dashboard-decision-grid:has([data-ams-feature-slug="dashboard-finance-overview"]):has([data-ams-feature-slug="dashboard-project-portfolio"]) > .ams-overview-card-row { display:contents; }
+  .ams-shell .ams-dashboard .ams-dashboard-decision-grid:has([data-ams-feature-slug="dashboard-finance-overview"]):has([data-ams-feature-slug="dashboard-project-portfolio"]) [data-ams-feature-slug="dashboard-finance-overview"] { grid-area:finance; }
+  .ams-shell .ams-dashboard .ams-dashboard-decision-grid:has([data-ams-feature-slug="dashboard-finance-overview"]):has([data-ams-feature-slug="dashboard-project-portfolio"]) [data-ams-feature-slug="dashboard-project-portfolio"] { grid-area:portfolio; }
+  .ams-shell .ams-dashboard .ams-dashboard-decision-grid:has([data-ams-feature-slug="dashboard-finance-overview"]):has([data-ams-feature-slug="dashboard-project-portfolio"]) [data-ams-feature-slug="dashboard-project-progress"] { grid-area:progress; }
+  .ams-shell .ams-dashboard .ams-dashboard-decision-grid:has([data-ams-feature-slug="dashboard-finance-overview"]):has([data-ams-feature-slug="dashboard-project-portfolio"]) [data-ams-feature-slug="dashboard-attention-center"] { grid-area:attention; }
+  .ams-shell .ams-dashboard .ams-dashboard-decision-grid:has([data-ams-feature-slug="dashboard-finance-overview"]):has([data-ams-feature-slug="dashboard-project-portfolio"]) [data-ams-feature-slug="dashboard-delivery-desk"] { grid-area:queue; }
+  .ams-shell .ams-dashboard .ams-dashboard-decision-grid:has([data-ams-feature-slug="dashboard-finance-overview"]):has([data-ams-feature-slug="dashboard-project-portfolio"]) [aria-label="Upcoming delivery deadlines"] { grid-area:deadlines; }
+  .ams-shell .ams-dashboard .ams-dashboard-decision-grid > .ams-overview-card-row > section { display:flex; align-self:stretch; min-width:0; min-height:0; }
+  .ams-shell .ams-dashboard .ams-dashboard-decision-grid > .ams-overview-card-row > section > .ams-overview-panel { display:flex; flex-direction:column; flex:1 1 auto; width:100%; height:auto; min-height:0; align-self:stretch; }
+}
+.ams-shell .ams-dashboard .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) :is(.ams-finance-primary-grid,.ams-finance-primary-metric,.ams-dashboard-finance-trend-region) { min-height:0; height:auto; align-content:start; }
+.ams-shell .ams-dashboard .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-primary-metric { justify-content:flex-start; }
+.ams-shell .ams-dashboard .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-dashboard-finance-trend-region { display:flex; flex-direction:column; gap:8px; }
+.ams-shell .ams-dashboard .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-trend-heading { margin-bottom:0; }
+.ams-shell .ams-dashboard .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-chart-stage.is-empty { flex:0 0 auto; height:auto; min-height:112px; }
+.ams-shell .ams-dashboard .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-control-links { margin-top:0; }

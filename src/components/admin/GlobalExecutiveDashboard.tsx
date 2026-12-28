@@ -2757,6 +2757,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
 
       {view === 'overview' ? (
         <>
+          <div className="ams-dashboard-decision-grid">
           <section className="ams-overview-card-row grid min-w-0 gap-4 min-[1100px]:grid-cols-12" aria-label="Finance and project overview">
             {canOpenFinanceOverview ? (
               <section
@@ -3561,6 +3562,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
             </section>
           </section>
 
+          </div>
 <section className="ams-overview-card-row grid min-w-0 gap-4 min-[1100px]:grid-cols-12" aria-label="Team and client delivery">
             <section className="min-w-0 min-[1100px]:col-span-5" data-ams-feature-slug="dashboard-team-workload" aria-label="Team workload">
               <AdminPanel headerDivider={false}

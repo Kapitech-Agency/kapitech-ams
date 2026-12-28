@@ -437,8 +437,8 @@ test('Client 360 opens Document Library filtered to the canonical selected clien
 
 test('Careers jobs/applicants tabs follow compact AMS geometry and retain tab semantics', async () => {
   const careers = await read('src/pages/admin/AdminCmsCareers.tsx');
-  assert.match(careers, /ams-workspace-tabs inline-flex max-w-full flex-wrap/);
-  assert.match(careers, /inline-flex min-h-8 items-center gap-2 rounded-chip border px-3 text-\[11px\] font-medium/);
+  assert.match(careers, /ams-careers-worksheet-tabs ams-section-tabs/);
+  assert.match(careers, /className="ams-worksheet-tab"/);
   assert.match(careers, /role="tablist"/);
   assert.match(careers, /aria-selected=\{activeTab === tab\.key\}/);
   assert.match(careers, /aria-controls=/);

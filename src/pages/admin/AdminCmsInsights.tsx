@@ -881,14 +881,14 @@ export const AdminCmsInsights: React.FC = () => {
             <table className="ams-data-table w-full min-w-[960px] table-fixed text-left">
               <thead>
                 <tr className="border-b border-line bg-bg text-[10px] font-medium text-muted">
-                  <th className="w-[25%] px-3 py-3">Title</th>
+                  <th className="w-[21%] px-3 py-3">Title</th>
                   <th className="w-[9%] px-2 py-3">Language</th>
-                  <th className="w-[12%] px-2 py-3">Category</th>
+                  <th className="w-[10%] px-2 py-3">Category</th>
                   <th className="w-[10%] px-2 py-3">Status</th>
                   <th className="w-[10%] px-2 py-3">Author</th>
                   <th className="w-[10%] px-2 py-3">Published</th>
                   <th className="w-[10%] px-2 py-3">Updated</th>
-                  <th className="px-3 py-3 text-right ams-register-actions-cell">Actions</th>
+                  <th className="w-[20%] px-2 py-3 text-right ams-register-actions-cell">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -912,11 +912,11 @@ export const AdminCmsInsights: React.FC = () => {
                     <td className="px-3 py-2.5 text-muted">{formatDate(item.publishedAt)}</td>
                     <td className="px-3 py-2.5 text-muted">{formatDate(item.updatedAt)}</td>
                     <td className="ams-register-actions-cell px-3 py-2.5">
-                      <div className="flex justify-end gap-1">
-                        <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-bg text-muted hover:text-fg" onClick={() => void handleOpenEdit(item)} aria-label="Edit Insight"><Pencil size={13} /></button>
-                        <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-bg text-muted hover:text-fg" onClick={() => handleOpenVariant(item)} aria-label="Create language variant"><Globe size={13} /></button>
-                        {item.status === 'published' && <a href={'https://kapitech.id/insights/' + item.slug} target="_blank" rel="noreferrer" className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-bg text-muted hover:text-fg" aria-label="Open public Insight"><ArrowUpRight size={13} /></a>}
-                        <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-bg text-muted hover:border-danger/30 hover:text-danger" onClick={() => setDeleteTarget(item)} aria-label="Delete Insight"><Trash2 size={13} /></button>
+                      <div className="ams-register-action-group">
+                        <button type="button" className="ams-register-action" onClick={() => void handleOpenEdit(item)} aria-label="Edit Insight" title="Edit Insight"><Pencil size={13} /></button>
+                        <button type="button" className="ams-register-action" onClick={() => handleOpenVariant(item)} aria-label="Create language variant" title="Create language variant"><Globe size={13} /></button>
+                        {item.status === 'published' && <a href={'https://kapitech.id/insights/' + item.slug} target="_blank" rel="noreferrer" className="ams-register-action" aria-label="Open public Insight" title="Open public Insight"><ArrowUpRight size={13} /></a>}
+                        <button type="button" className="ams-register-action" onClick={() => setDeleteTarget(item)} aria-label="Delete Insight" title="Delete Insight" data-action-tone="danger"><Trash2 size={13} /></button>
                       </div>
                     </td>
                   </tr>

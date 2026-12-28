@@ -16,6 +16,7 @@ import {
   UploadCloud,
   FileText,
   Eye,
+  EyeOff,
   Sliders,
   Tag
 } from 'lucide-react';
@@ -28,7 +29,7 @@ import { useLanguage } from '../../lib/LanguageContext';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import { Skeleton } from '../../components/ui/Skeleton';
-import { AdminDataTableShell, AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminDataTableShell, AdminModuleHeader, AdminModuleNotice, AdminStatusBadge, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 
 
 /** Keep missing and failed source media explicit without replacing CMS data. */
@@ -552,13 +553,13 @@ export const AdminCmsProjects: React.FC = () => {
           <table className="ams-data-table w-full min-w-[960px] table-fixed text-left">
             <thead>
               <tr className="border-b border-line bg-bg text-[10px] font-medium text-muted">
-                <th className="w-[27%] px-3 py-3">Project</th>
-                <th className="w-[16%] px-3 py-3">Pillar</th>
-                <th className="w-[18%] px-3 py-3">Service</th>
-                <th className="w-[7%] px-3 py-3">Year</th>
-                <th className="w-[12%] px-3 py-3">Status</th>
+                <th className="w-[23%] px-3 py-3">Project</th>
+                <th className="w-[15%] px-3 py-3">Pillar</th>
+                <th className="w-[15%] px-3 py-3">Service</th>
+                <th className="w-[8%] px-3 py-3">Year</th>
+                <th className="w-[11%] px-3 py-3">Status</th>
                 <th className="w-[12%] px-3 py-3">Featured</th>
-                <th className="px-4 py-3 text-right ams-register-actions-cell">Actions</th>
+                <th className="w-[16%] px-2 py-3 text-right ams-register-actions-cell">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -579,17 +580,7 @@ export const AdminCmsProjects: React.FC = () => {
                   <td className="max-w-[220px] px-4 py-2.5"><span className="block break-words text-[11px] text-muted">{project.service || 'Not set'}</span></td>
                   <td className="px-4 py-2.5 font-mono text-[11px] tabular-nums text-fg">{project.year || '—'}</td>
                   <td className="px-3 py-2">
-                    <button
-                      type="button"
-                      onClick={() => handleTogglePublished(project)}
-                      className={project.isPublished === false
-                        ? 'inline-flex h-8 items-center gap-1 rounded-control border border-line bg-bg px-2.5 text-[10px] font-semibold text-muted hover:text-fg'
-                        : 'inline-flex h-8 items-center gap-1 rounded-control border border-success/20 bg-success/10 px-2.5 text-[10px] font-semibold text-success hover:bg-success/15'}
-                      aria-pressed={project.isPublished !== false}
-                    >
-                      <Eye size={11} />
-                      {project.isPublished === false ? 'Draft' : 'Published'}
-                    </button>
+                    <AdminStatusBadge tone={project.isPublished === false ? 'neutral' : 'success'}>{project.isPublished === false ? 'Draft' : 'Published'}</AdminStatusBadge>
                   </td>
                   <td className="px-3 py-2">
                     <button type="button" onClick={() => handleToggleFeatured(project)} className={`inline-flex h-8 items-center gap-1 rounded-control border px-2.5 text-[10px] font-semibold ${project.featured ? 'border-warning/20 bg-warning/10 text-warning' : 'border-line bg-bg text-muted hover:text-fg'}`} aria-pressed={project.featured}>
@@ -598,9 +589,10 @@ export const AdminCmsProjects: React.FC = () => {
                     </button>
                   </td>
                   <td className="ams-register-actions-cell px-3 py-2">
-                    <div className="flex items-center justify-end gap-1.5">
-                      <button type="button" onClick={() => handleOpenEdit(project)} data-ams-slug={'cms-project-edit-' + project.id} className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-bg text-muted hover:bg-panel hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={'Edit ' + project.title} title="Edit case study"><Edit3 size={13} /></button>
-                      <button type="button" onClick={() => handleDelete(project.id, project.title)} data-ams-slug={'cms-project-delete-' + project.id} className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-bg text-muted hover:border-danger/30 hover:bg-danger/10 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={'Delete ' + project.title} title="Delete case study"><Trash2 size={13} /></button>
+                    <div className="ams-register-action-group">
+                      <button type="button" onClick={() => handleTogglePublished(project)} className="ams-register-action" aria-pressed={project.isPublished !== false} aria-label={(project.isPublished === false ? 'Publish ' : 'Unpublish ') + project.title} title={project.isPublished === false ? 'Publish case study' : 'Unpublish case study'}>{project.isPublished === false ? <Eye size={15} /> : <EyeOff size={15} />}</button>
+                      <button type="button" onClick={() => handleOpenEdit(project)} data-ams-slug={'cms-project-edit-' + project.id} className="ams-register-action" aria-label={'Edit ' + project.title} title="Edit case study"><Edit3 size={13} /></button>
+                      <button type="button" onClick={() => handleDelete(project.id, project.title)} data-ams-slug={'cms-project-delete-' + project.id} className="ams-register-action" aria-label={'Delete ' + project.title} title="Delete case study" data-action-tone="danger"><Trash2 size={13} /></button>
                     </div>
                   </td>
                 </tr>

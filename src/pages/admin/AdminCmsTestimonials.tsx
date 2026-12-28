@@ -8,7 +8,7 @@ import { CustomSelect } from '../../components/ui/CustomSelect';
 import { Drawer } from '../../components/ui/Drawer';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { Button } from '../../components/ui/Button';
-import { AdminDataTableShell, AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminDataTableShell, AdminModuleHeader, AdminModuleNotice, AdminStatusBadge, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 import { ProfileIdentity } from '../../components/admin/ProfileIdentity';
 
 const normalizeCmsTestimonial = (item: TestimonialItem): TestimonialItem => ({
@@ -289,15 +289,16 @@ export const AdminCmsTestimonials: React.FC = () => {
               ))}
             </div>
             <div data-ams-feature-slug="cms-testimonials-table-scroll" data-ams-slug="cms-testimonials-table-scroll" className="hidden min-[1280px]:block overflow-x-auto custom-scrollbar" tabIndex={0} role="region" aria-label="Scrollable testimonials register">
-            <table className="ams-data-table w-full min-w-[980px] text-left">
+            <table className="ams-data-table w-full min-w-[980px] table-fixed text-left">
               <thead>
                 <tr className="border-b border-line bg-bg text-[10px] font-medium text-muted">
-                  <th className="px-4 py-3">Client</th>
-                  <th className="px-4 py-3">Company / role</th>
-                  <th className="px-4 py-3">Rating</th>
-                  <th className="px-4 py-3">Quote</th>
-                  <th className="px-4 py-3">Location</th>
-                  <th className="px-4 py-3 text-right ams-register-actions-cell">Actions</th>
+                  <th className="w-[17%] px-3 py-3">Client</th>
+                  <th className="w-[16%] px-3 py-3">Company / role</th>
+                  <th className="w-[9%] px-3 py-3">Rating</th>
+                  <th className="w-[22%] px-3 py-3">Quote</th>
+                  <th className="w-[11%] px-3 py-3">Location</th>
+                  <th className="w-[10%] px-3 py-3">Status</th>
+                  <th className="w-[15%] px-3 py-3 text-right ams-register-actions-cell">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -307,7 +308,7 @@ export const AdminCmsTestimonials: React.FC = () => {
                       <ProfileIdentity profile={{ name: item.author, role: item.role || undefined, contextLabel: item.company || undefined }} showRole={false} size="sm" />
                     </td>
                     <td className="px-3 py-2">
-                      <div className="min-w-[180px]">
+                      <div className="min-w-0">
                         <p className="truncate text-[11px] font-medium text-fg">{item.company || 'Company not set'}</p>
                         <p className="mt-0.5 truncate text-[10px] text-muted">{item.role || 'Role not set'}</p>
                       </div>
@@ -323,11 +324,12 @@ export const AdminCmsTestimonials: React.FC = () => {
                     <td className="px-3 py-2">
                       <span className="inline-flex items-center gap-1 text-[10px] text-muted"><MapPin size={11} />{item.location || 'Not set'}</span>
                     </td>
+                    <td className="px-3 py-2"><AdminStatusBadge tone={item.isPublished === true ? 'success' : 'neutral'}>{item.isPublished === true ? 'Published' : 'Draft'}</AdminStatusBadge></td>
                     <td className="ams-register-actions-cell px-3 py-2">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button type="button" onClick={() => void handleTogglePublished(item)} className={["inline-flex h-8 items-center justify-center gap-1.5 rounded-control border px-2.5 text-[10px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent", item.isPublished === true ? "border-success/20 bg-success/10 text-success" : "border-line bg-bg text-muted hover:text-fg"].join(" ")} aria-pressed={item.isPublished === true} aria-label={(item.isPublished === true ? "Unpublish " : "Publish ") + item.author} title={item.isPublished === true ? "Move to draft" : "Publish testimonial"}>{item.isPublished === true ? <Eye size={12} /> : <EyeOff size={12} />}{item.isPublished === true ? "Published" : "Draft"}</button>
-                        <button type="button" onClick={() => handleOpenEdit(item)} className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-bg text-muted hover:bg-panel hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={'Edit ' + item.author} title="Edit testimonial"><Edit3 size={13} /></button>
-                        <button type="button" onClick={() => setDeleteTarget({ id: item.id, author: item.author })} className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-bg text-muted hover:border-danger/30 hover:bg-danger/10 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={'Delete ' + item.author} title="Delete testimonial"><Trash2 size={13} /></button>
+                      <div className="ams-register-action-group">
+                        <button type="button" onClick={() => void handleTogglePublished(item)} className="ams-register-action" aria-pressed={item.isPublished === true} aria-label={(item.isPublished === true ? "Unpublish " : "Publish ") + item.author} title={item.isPublished === true ? "Unpublish testimonial" : "Publish testimonial"}>{item.isPublished === true ? <EyeOff size={15} /> : <Eye size={15} />}</button>
+                        <button type="button" onClick={() => handleOpenEdit(item)} className="ams-register-action" aria-label={'Edit ' + item.author} title="Edit testimonial"><Edit3 size={13} /></button>
+                        <button type="button" onClick={() => setDeleteTarget({ id: item.id, author: item.author })} className="ams-register-action" aria-label={'Delete ' + item.author} title="Delete testimonial" data-action-tone="danger"><Trash2 size={13} /></button>
                       </div>
                     </td>
                   </tr>
