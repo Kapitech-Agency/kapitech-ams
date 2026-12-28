@@ -8779,11 +8779,11 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
    distance between consecutive card rows. This final layer overrides older
    one-off grid declarations without changing each card's internal spacing. */
 .ams-shell .ams-dashboard {
-  --ams-dashboard-grid-gap: 12px;
+  --ams-dashboard-grid-gap: 20px;
 }
 
 /* AdminPageShell defaults to 24px between direct children. The Dashboard's
-   shell must use the same 12px token as the horizontal card gutter. */
+   shell uses the same 20px token as the horizontal card gutter. */
 .ams-shell .ams-page-shell.ams-dashboard {
   gap: var(--ams-dashboard-grid-gap);
 }
@@ -9620,7 +9620,7 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
 
 /* Shared dashboard surface and sizing tokens. */
 .ams-shell .ams-dashboard {
-  --ams-dashboard-gap: 12px;
+  --ams-dashboard-gap: var(--ams-dashboard-grid-gap);
   --ams-dashboard-control-height: 36px;
   --ams-dashboard-card-control-height: 32px;
   --ams-dashboard-filter-height: 26px;
@@ -12805,7 +12805,7 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
 .ams-shell .ams-dashboard .ams-dashboard-decision-grid {
   display:grid;
   min-width:0;
-  gap:12px;
+  gap:var(--ams-dashboard-grid-gap);
 }
 @media(min-width:1100px) {
   .ams-shell .ams-dashboard .ams-dashboard-decision-grid:has([data-ams-feature-slug="dashboard-finance-overview"]):has([data-ams-feature-slug="dashboard-project-portfolio"]) {
@@ -12861,7 +12861,7 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
 .ams-shell .ams-dashboard .ams-dashboard-project-progress-panel .ams-dashboard-control__label,
 .ams-shell .ams-dashboard .ams-dashboard-task-queue-panel .ams-dashboard-control__label { font-size:11.5px; line-height:16px; }
 
-.ams-shell .ams-dashboard .ams-dashboard-analytics-workspace { display:grid; gap:12px; min-width:0; }
+.ams-shell .ams-dashboard .ams-dashboard-analytics-workspace { display:grid; gap:var(--ams-dashboard-grid-gap); min-width:0; }
 .ams-shell .ams-dashboard .ams-dashboard-analytics-workspace > .ams-overview-card-row { display:contents; }
 .ams-shell .ams-dashboard .ams-dashboard-analytics-workspace > .ams-overview-card-row > section { min-width:0; min-height:0; align-self:stretch; display:flex; }
 .ams-shell .ams-dashboard .ams-dashboard-analytics-workspace > .ams-overview-card-row > section > .ams-overview-panel { min-height:0; height:auto; flex:1 1 auto; display:flex; flex-direction:column; align-self:stretch; }
@@ -13237,4 +13237,166 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
 .ams-portal-root .ams-popover-surface:is(.ams-calendar-period-filter__panel,.ams-dashboard-activity-calendar-panel) .ams-dashboard-control {
   --ams-dashboard-instance-padding:0 8px;
   min-height:32px; font-size:12px; line-height:16px; border-radius:8px;
+}
+
+/* Dashboard spacious workspace: preserve the decision grid and action order,
+   reduce competing outlines, and distinguish main cards from their contents.
+   Only the Dashboard uses this density. No content, route or filter is removed. */
+.ams-shell .ams-dashboard {
+  --ams-dashboard-grid-gap:20px;
+  --ams-dashboard-gap:var(--ams-dashboard-grid-gap);
+  --dashboard-content-inset:20px;
+  --dashboard-section-gap:24px;
+}
+.ams-shell .ams-page-shell.ams-dashboard {gap:var(--dashboard-section-gap);}
+.ams-shell .ams-dashboard :is(.ams-dashboard-decision-grid,.ams-dashboard-analytics-workspace,.ams-overview-card-row) {
+  gap:var(--ams-dashboard-grid-gap); column-gap:var(--ams-dashboard-grid-gap); row-gap:var(--ams-dashboard-grid-gap);
+}
+.ams-shell .ams-dashboard .ams-dashboard-page-header.ams-page-header {
+  margin:0; padding-top:4px; padding-bottom:2px; gap:16px 24px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-toolbar[aria-label="Dashboard view and reporting controls"] {
+  margin:0; padding-bottom:0;
+}
+.ams-shell .ams-dashboard .ams-overview-panel > div:first-child {
+  padding:18px var(--dashboard-content-inset) 14px; gap:12px 16px; align-items:center;
+}
+.ams-shell .ams-dashboard .ams-overview-panel > div:first-child h2 {
+  font-size:16px; line-height:22px; font-weight:650;
+}
+.ams-shell .ams-dashboard .ams-overview-panel > div:first-child p {
+  font-size:12px; line-height:18px; margin-top:4px;
+}
+
+/* Primary and secondary CTAs remain boxed; utility navigation and refresh
+   have a quiet resting state with the same 36px hit area and visible hover. */
+.ams-shell .ams-dashboard .ams-dashboard-page-header .ams-dashboard-header-actions .ams-dashboard-control.ams-dashboard-control--shortcut,
+.ams-shell .ams-dashboard .ams-dashboard-page-header .ams-dashboard-header-actions .ams-dashboard-control.ams-dashboard-header-action--refresh {
+  border-color:transparent; background:transparent; color:var(--text);
+}
+.ams-shell .ams-dashboard .ams-dashboard-page-header .ams-dashboard-header-actions .ams-dashboard-control.ams-dashboard-control--shortcut:hover:not(:disabled),
+.ams-shell .ams-dashboard .ams-dashboard-page-header .ams-dashboard-header-actions .ams-dashboard-control.ams-dashboard-header-action--refresh:hover:not(:disabled) {
+  border-color:var(--line); background:var(--dashboard-ui-control-hover);
+}
+.ams-shell .ams-dashboard .ams-overview-panel > div:first-child .ams-dashboard-control.ams-dashboard-card-action {
+  border-color:transparent; background:transparent; color:var(--text);
+}
+.ams-shell .ams-dashboard .ams-overview-panel > div:first-child .ams-dashboard-control.ams-dashboard-card-action:hover:not(:disabled) {
+  border-color:var(--line); background:var(--dashboard-ui-control-hover);
+}
+
+/* The outer card already frames its empty content. Avoid a second dashed
+   card inside it. The eyebrow remains available to assistive technology,
+   because the card/subsection heading already supplies visual context. */
+.ams-shell .ams-dashboard .ams-dashboard-empty,
+.ams-shell .ams-dashboard .ams-dashboard-empty.ams-dashboard-empty--compact {
+  padding:14px 4px; min-height:92px; border:0; border-radius:0;
+  background:transparent; gap:14px; align-items:flex-start;
+}
+.ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__eyebrow {
+  position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden;
+  clip:rect(0,0,0,0); white-space:nowrap; border:0;
+}
+.ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__content {
+  gap:5px; justify-content:center; min-height:36px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__title {
+  font-size:14px; line-height:20px; font-weight:650;
+}
+.ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__description {
+  font-size:13px; line-height:19px; max-width:62ch; margin:0;
+}
+.ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__icon {
+  width:36px; height:36px; flex-basis:36px; border:0; border-radius:10px;
+  background:color-mix(in srgb,var(--text) 5%,var(--panel));
+}
+.ams-shell .ams-dashboard .ams-dashboard-empty.ams-dashboard-empty--success .ams-dashboard-empty__icon {
+  background:color-mix(in srgb,var(--success) 9%,var(--panel)); color:var(--success); border:0;
+}
+@container ams-dashboard-empty (min-width:450px) {
+  .ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__content:has(.ams-dashboard-empty__action) {
+    grid-template-areas:"title action" "description action"; gap:5px 16px; align-content:center;
+  }
+  .ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__content:has(.ams-dashboard-empty__action) > .ams-dashboard-empty__eyebrow {grid-area:auto;}
+}
+.ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__action .ams-dashboard-control.ams-dashboard-card-action {
+  border-color:transparent; background:transparent; color:var(--text);
+}
+.ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__action .ams-dashboard-control.ams-dashboard-card-action:hover:not(:disabled) {
+  border-color:var(--line); background:var(--dashboard-ui-control-hover);
+}
+
+/* Two finance content sections share their parent instead of nested panels. */
+.ams-shell .ams-dashboard .ams-dashboard-finance-panel .ams-dashboard-finance-body {
+  padding:8px var(--dashboard-content-inset) 20px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-finance-panel .ams-finance-primary-grid {
+  gap:24px; align-items:stretch;
+}
+.ams-shell .ams-dashboard .ams-dashboard-finance-panel .ams-finance-primary-grid > :is(.ams-finance-primary-metric,.ams-dashboard-finance-trend-region),
+.ams-shell .ams-dashboard .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-primary-grid > :is(.ams-finance-primary-metric,.ams-dashboard-finance-trend-region) {
+  background:transparent; border:0; box-shadow:none; padding:8px 0; border-radius:0; gap:12px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-finance-panel .ams-finance-trend-heading h3 {
+  font-size:14px; line-height:20px; font-weight:600;
+}
+.ams-shell .ams-dashboard .ams-dashboard-finance-panel .ams-finance-trend-description {
+  font-size:12px; line-height:18px; max-width:none;
+}
+.ams-shell .ams-dashboard .ams-dashboard-finance-panel .ams-dashboard-finance-details {
+  margin-top:18px; border:0; border-top:1px solid var(--line); border-radius:0; background:transparent; padding:0;
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-project-progress-panel,.ams-dashboard-task-queue-panel) [data-ams-card-filter-strip="true"] {
+  padding:0 var(--dashboard-content-inset) 6px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-attention-panel .ams-dashboard-inbox-triage {
+  margin-top:8px; padding-top:12px; background:transparent; border-top:1px solid var(--line); border-radius:0;
+}
+.ams-shell .ams-dashboard .ams-dashboard-attention-panel .ams-dashboard-inbox-metrics {gap:12px;}
+.ams-shell .ams-dashboard .ams-dashboard-attention-panel .ams-dashboard-inbox-metric {
+  border:0; background:transparent; box-shadow:none; border-radius:0; padding:8px 0;
+}
+.ams-shell .ams-dashboard .ams-dashboard-attention-panel .ams-dashboard-inbox-metric + .ams-dashboard-inbox-metric {border-inline-start:1px solid var(--line);padding-inline-start:12px;}
+.ams-shell .ams-dashboard .ams-dashboard-team-panel > .ams-dashboard-team-body {
+  gap:24px; padding:8px var(--dashboard-content-inset) 20px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-team-panel > .ams-dashboard-team-body > :is(.ams-dashboard-team-tasks,.ams-dashboard-team-time) {
+  border:0; background:transparent; border-radius:0; box-shadow:none; padding:8px 0; margin:0;
+}
+@container ams-team-summary (min-width:560px) {
+  .ams-shell .ams-dashboard .ams-dashboard-team-panel > .ams-dashboard-team-body > .ams-dashboard-team-tasks {
+    position:relative; border:0; padding-inline-end:0;
+  }
+  .ams-shell .ams-dashboard .ams-dashboard-team-panel > .ams-dashboard-team-body > .ams-dashboard-team-tasks::after {
+    content:""; position:absolute; top:0; bottom:0; inset-inline-end:-12px; width:1px; background:var(--line); pointer-events:none;
+  }
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-team-tasks__header,.ams-dashboard-team-time__header) {margin-bottom:12px;}
+.ams-shell .ams-dashboard :is(.ams-dashboard-team-tasks__header,.ams-dashboard-team-time__header) h3 {font-size:14px;line-height:20px;}
+.ams-shell .ams-dashboard .ams-dashboard-team-section-caption {font-size:12px;line-height:17px;}
+
+/* Analytics keeps the same card rhythm, with a simple KPI strip and
+   chart sections instead of more nested bordered cards. */
+.ams-shell .ams-dashboard .ams-dashboard-inquiry-layout {gap:20px;}
+.ams-shell .ams-dashboard .ams-dashboard-inquiry-metrics {gap:16px;}
+.ams-shell .ams-dashboard .ams-dashboard-inquiry-metrics > div {
+  padding:14px 8px; background:transparent; border:0; border-radius:0; box-shadow:none;
+}
+.ams-shell .ams-dashboard .ams-dashboard-inquiry-metrics > div > p:first-child {font-size:12px;line-height:18px;}
+.ams-shell .ams-dashboard .ams-dashboard-inquiry-metrics > div > p:last-child {font-size:24px;line-height:30px;}
+@media(min-width:600px) {
+  .ams-shell .ams-dashboard .ams-dashboard-inquiry-metrics > div + div {border-inline-start:1px solid var(--line); padding-inline-start:20px;}
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-inquiry-volume,.ams-dashboard-inquiry-status,.ams-dashboard-inquiry-services) {
+  padding:16px 0; border:0; border-top:1px solid var(--line); border-radius:0; background:transparent;
+}
+.ams-shell .ams-dashboard .ams-dashboard-activity-panel .ams-dashboard-activity-tools {gap:10px;}
+.ams-shell .ams-dashboard .ams-dashboard-activity-panel .ams-dashboard-activity-table :is(th,td) {padding-block:14px;}
+@media(max-width:1099px) {
+  .ams-shell .ams-dashboard {--ams-dashboard-grid-gap:16px;--dashboard-section-gap:20px;--dashboard-content-inset:16px;}
+}
+@media(max-width:599px) {
+  .ams-shell .ams-dashboard {--ams-dashboard-grid-gap:14px;--dashboard-section-gap:18px;--dashboard-content-inset:14px;}
+  .ams-shell .ams-dashboard .ams-dashboard-empty,.ams-shell .ams-dashboard .ams-dashboard-empty.ams-dashboard-empty--compact {padding:12px 2px;gap:11px;}
+  .ams-shell .ams-dashboard .ams-overview-panel > div:first-child {padding-top:16px;padding-bottom:12px;}
 }

@@ -1237,12 +1237,12 @@ const AnalyticsView: React.FC<{
         ? 'No usable financial records in selected currency'
         : 'No eligible financial records in selected period';
   const financialTrendEmptyDescription = !financialSourceRecordsReturned
-    ? 'No eligible dated financial values were recorded in this period.'
+    ? 'No eligible dated financial values in this period.'
     : !selectedCurrencyFinancialRowsReturned
       ? 'No invoice or expense records match ' + currency + '.'
       : !financialRecordsReturned
         ? 'Records were returned, but none qualifies as an issued invoice or eligible expense in ' + currency + '.'
-        : 'No eligible dated financial values were recorded in this period.';
+        : 'No eligible dated financial values in this period.';
   const formatReportDate = (value: string) => {
     const date = new Date(value + 'T00:00:00');
     return Number.isFinite(date.getTime())
@@ -1381,7 +1381,7 @@ const AnalyticsView: React.FC<{
                 eyebrow="RECEIVABLES"
                 icon={<ReceiptText size={17} aria-hidden="true" />}
                 title="No invoice records returned"
-                description="An empty source is not represented as a confirmed zero balance."
+                description="No records returned; balance is not confirmed as zero."
               />
             ) : inCurrencyIssuedInvoices.length === 0 ? (
               <DashboardEmptyState
@@ -1432,7 +1432,7 @@ const AnalyticsView: React.FC<{
                 eyebrow="PROJECT STATUS"
                 icon={<FolderKanban size={17} aria-hidden="true" />}
                 title="No project records returned"
-                description="The current source contains no project rows to group by status."
+                description="No project records available to group by status."
               />
             ) : (
               <div className="space-y-4">
@@ -2856,7 +2856,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                             ariaLabel={'Issued-invoice totals by invoice date and eligible expenses by recorded date. Scope: ' + describeFinancialTrendScope(overviewFinanceChartRows, Boolean(overviewFinancePeriodRange), overviewFinancePeriodLabel) + '. This comparison is not posted profit or cash flow.'}
                           /> : (
                             <div className="ams-finance-chart-empty-state">
-                              <DashboardEmptyState eyebrow="FINANCIAL MOVEMENT" icon={<CircleDollarSign size={17} aria-hidden="true" />} title="No eligible financial records" description="No eligible dated financial values were recorded in this period." compact />
+                              <DashboardEmptyState eyebrow="FINANCIAL MOVEMENT" icon={<CircleDollarSign size={17} aria-hidden="true" />} title="No eligible financial records" description="No eligible dated financial values in this period." compact />
                             </div>
                           )}
                         </div>
@@ -3067,7 +3067,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                   {operationalSnapshot.projects === null ? (
                     <DashboardUnavailable title="Project portfolio unavailable" description="The canonical Projects source did not return current records." compact />
                   ) : rawProjectRows.length === 0 ? (
-                    <DashboardEmptyState eyebrow="PROJECT PORTFOLIO" icon={<FolderKanban size={17} aria-hidden="true" />} title="No project records yet" description="Portfolio metrics and service-line distribution appear when the Projects register contains records." compact />
+                    <DashboardEmptyState eyebrow="PROJECT PORTFOLIO" icon={<FolderKanban size={17} aria-hidden="true" />} title="No project records yet" description="Portfolio and service-line metrics appear when projects are recorded." compact />
                   ) : (
                     <div className="ams-project-portfolio-body space-y-4">
                       <div className="ams-project-summary-grid grid grid-cols-3 gap-2" aria-label="Current project portfolio metrics">
@@ -3182,7 +3182,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                   {operationalSnapshot.projects === null ? (
                     <div className="p-4"><DashboardUnavailable title="Project progress unavailable" description="The Projects source did not return current records." compact /></div>
                   ) : featuredDashboardProjects.length === 0 ? (
-                    <div className="px-4 py-4"><DashboardEmptyState eyebrow="PROJECT DELIVERY" icon={<FolderKanban size={17} aria-hidden="true" />} title={activeProjectRows.length === 0 ? 'No active projects yet' : 'No projects match this filter'} description={activeProjectRows.length === 0 ? 'Active delivery work will appear here when projects are in progress.' : 'Try All or choose the other service line to see matching projects.'} /></div>
+                    <div className="px-4 py-4"><DashboardEmptyState eyebrow="PROJECT DELIVERY" icon={<FolderKanban size={17} aria-hidden="true" />} title={activeProjectRows.length === 0 ? 'No active projects yet' : 'No projects match this filter'} description={activeProjectRows.length === 0 ? 'Projects in progress appear here.' : 'Try All or choose the other service line to see matching projects.'} /></div>
                   ) : (
                     <div className="ams-dashboard-project-delivery-list">
                       {featuredDashboardProjects.map((project) => {
@@ -3273,7 +3273,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                         tone="success"
                         icon={<CheckCircle2 size={17} aria-hidden="true" />}
                         title="No active exceptions"
-                        description="Available exception sources returned no active issues. Inbox assignment and triage are shown separately below."
+                        description="No active issues from available sources. Review inbox triage below."
                         compact
                       />
                     </div>
@@ -3393,7 +3393,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                   <div className="p-4"><DashboardUnavailable title="Task queue unavailable" description="The canonical Tasks source is not available to this role or did not return records." compact /></div>
                 ) : dashboardWorkTasks.length === 0 ? (
                   <div className="px-4 py-4" role="status">
-                    <DashboardEmptyState eyebrow="TASK QUEUE" icon={<CheckCircle2 size={17} aria-hidden="true" />} title="No task records yet" description="Tasks will appear here when they are created in the Tasks workspace." />
+                    <DashboardEmptyState eyebrow="TASK QUEUE" icon={<CheckCircle2 size={17} aria-hidden="true" />} title="No task records yet" description="Tasks created in the Tasks workspace appear here." />
                   </div>
                 ) : activeDashboardTasks.length === 0 ? (
                   <div className="px-4 py-4"><DashboardEmptyState eyebrow="TASK QUEUE" tone="success" icon={<CheckCircle2 size={17} aria-hidden="true" />} title="Queue cleared" description="Every task in the current scope is complete. Switch to another queue to review other work." /></div>
@@ -3459,7 +3459,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                 {operationalSnapshot.projects === null ? (
                   <div className="p-4"><DashboardUnavailable title="Delivery schedule unavailable" description="Project and milestone records were not returned. Deadlines are not inferred." compact /></div>
                 ) : rawProjectRows.length === 0 ? (
-                  <div className="px-4 py-4"><DashboardEmptyState eyebrow="DELIVERY TIMELINE" icon={<CalendarDays size={17} aria-hidden="true" />} title="No delivery dates to display" description="The project register returned no records, so upcoming deadlines cannot be determined." action={canOpenProjects ? <DashboardControl to="/admin/projects?projects=all" variant="action" size="compact" icon={<FolderKanban size={14}/>} className="ams-dashboard-card-action">Open Projects</DashboardControl> : undefined} /></div>
+                  <div className="px-4 py-4"><DashboardEmptyState eyebrow="DELIVERY TIMELINE" icon={<CalendarDays size={17} aria-hidden="true" />} title="No delivery dates to display" description="No project records. Delivery dates cannot be determined." action={canOpenProjects ? <DashboardControl to="/admin/projects?projects=all" variant="action" size="compact" icon={<FolderKanban size={14}/>} className="ams-dashboard-card-action">Open Projects</DashboardControl> : undefined} /></div>
                 ) : (
                   <>
                     <div className="ams-dashboard-deadline-summary" data-ams-feature-slug="dashboard-delivery-horizon-visualization">
@@ -3595,7 +3595,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                     </div>
                   </div>
                   ) : taskLoadByAssignee.length === 0 ? (
-                    <DashboardEmptyState eyebrow="TEAM WORKLOAD" icon={<Users size={17} aria-hidden="true" />} title="No open assignments" description="Open task distribution will appear here when tasks have owners." compact />
+                    <DashboardEmptyState eyebrow="TEAM WORKLOAD" icon={<Users size={17} aria-hidden="true" />} title="No open assignments" description="Assigned open tasks appear here by owner." compact />
                   ) : (
                     <div className="ams-dashboard-owner-list">
                       {taskLoadByAssignee.slice(0, 4).map((owner) => (
@@ -3646,7 +3646,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                       eyebrow="RECORDED TIME"
                       icon={<Clock3 size={17} aria-hidden="true" />}
                       title="No recorded time in this period"
-                      description="Hours are shown only when team members have saved time entries for the selected scope."
+                      description="Saved time entries for this period appear here."
                       compact
                       action={canOpenTimeLogs ? <DashboardControl to="/admin/time-logs" variant="action" size="compact" icon={<Clock3 size={14}/>} className="ams-dashboard-card-action ams-dashboard-team-time__action">Open Time Logs</DashboardControl> : undefined}
                     />
@@ -3683,7 +3683,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                   {operationalSnapshot.projects === null ? (
                     <div className="p-4"><DashboardUnavailable title="Client delivery data unavailable" description="The Projects source did not return records. Client delivery counts are not inferred." compact /></div>
                   ) : clientDeliveryFocus.length === 0 ? (
-                    <div className="px-4 py-4"><DashboardEmptyState eyebrow="CLIENT DELIVERY" icon={<Users size={17} aria-hidden="true" />} title="No client delivery items" description="Client-linked delivery summaries appear when active projects are connected to client records." action={canOpenClientDirectory ? <DashboardControl to="/admin/clients/all-clients" variant="action" size="compact" icon={<Users size={14}/>} className="ams-dashboard-card-action">Open Clients</DashboardControl> : undefined} /></div>
+                    <div className="px-4 py-4"><DashboardEmptyState eyebrow="CLIENT DELIVERY" icon={<Users size={17} aria-hidden="true" />} title="No client delivery items" description="Link active projects to clients to see delivery summaries." action={canOpenClientDirectory ? <DashboardControl to="/admin/clients/all-clients" variant="action" size="compact" icon={<Users size={14}/>} className="ams-dashboard-card-action">Open Clients</DashboardControl> : undefined} /></div>
                   ) : (
                     <div className="ams-dashboard-client-delivery-list">
                       {clientDeliveryFocus.slice(0, 4).map((client) => (

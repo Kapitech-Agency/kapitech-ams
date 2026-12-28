@@ -1373,7 +1373,7 @@ test('Dashboard Analytics reuses approved Overview rows, proportions, panels and
 });
 
 
-test('Dashboard Analytics outer spacing follows the shared 12px Dashboard card gutter', async () => {
+test('Dashboard Analytics outer spacing follows the shared adaptive Dashboard card gutter', async () => {
   const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   const styles = await read('src/components/admin/GlobalExecutiveDashboard.css');
   const start = dashboard.indexOf('const AnalyticsView: React.FC');
@@ -1391,7 +1391,7 @@ test('Dashboard Analytics outer spacing follows the shared 12px Dashboard card g
   assert.match(spacing, /\.ams-dashboard-analytics-workspace\s*\{[\s\S]*?display:\s*flex;[\s\S]*?flex-direction:\s*column;[\s\S]*?gap:\s*var\(--ams-dashboard-gap,\s*12px\);/);
   assert.ok(analytics.includes('className="ams-overview-card-row grid min-w-0 gap-4 min-[1100px]:grid-cols-12"'));
   assert.match(spacing, /\.ams-dashboard-analytics-workspace\s*>\s*\.ams-overview-card-row\s*\{[\s\S]*?margin:\s*0;[\s\S]*?margin-block-start:\s*0;/);
-  assert.match(styles, /\.ams-shell \.ams-dashboard\s*\{[\s\S]*?--ams-dashboard-gap:\s*12px;/,
+  assert.match(styles, /\.ams-shell \.ams-dashboard\s*\{[\s\S]*?--ams-dashboard-gap:\s*var\(--ams-dashboard-grid-gap\);/,
     'Analytics must reuse the Dashboard spacing token instead of defining a competing value.');
 });
 
@@ -2262,7 +2262,7 @@ test('Dashboard Overview uses one spacing token for all horizontal and vertical 
   const styles = await read('src/components/admin/GlobalExecutiveDashboard.css');
   const marker = '/* Dashboard unified grid gutter contract — 27 October 2026.';
   const finalLayer = styles.slice(styles.lastIndexOf(marker));
-  assert.ok(finalLayer.includes('--ams-dashboard-grid-gap: 12px;'));
+  assert.ok(finalLayer.includes('--ams-dashboard-grid-gap: 20px;'));
   assert.match(finalLayer, /\.ams-overview-card-row,[\s\S]*?gap: var\(--ams-dashboard-grid-gap\);[\s\S]*?column-gap: var\(--ams-dashboard-grid-gap\);[\s\S]*?row-gap: var\(--ams-dashboard-grid-gap\);/);
   assert.match(finalLayer, /\.ams-shell \.ams-page-shell\.ams-dashboard\s*\{[^}]*gap: var\(--ams-dashboard-grid-gap\);/s);
   assert.match(finalLayer, /\.ams-overview-card-row \+ \.ams-overview-card-row\s*\{\s*margin-top: 0;\s*margin-block-start: 0;/);
@@ -2520,4 +2520,16 @@ test('Dashboard focused action links, inactive tabs and primary icons preserve r
   assert.match(detail,/ams-dashboard-control--primary \.ams-dashboard-control__icon svg \{[\s\S]*?color:#fff/);
   assert.match(detail,/ams-dashboard-view-tab:not\(\.is-active\):not\(\[aria-current="page"\]\):hover[\s\S]*?background:var\(--dashboard-ui-control-hover\)/);
   assert.match(detail,/ams-finance-chart-stage.is-empty.is-unavailable \{[\s\S]*?border:0; background:transparent/);
+});
+
+test('Dashboard spacious layout keeps real cards and removes redundant internal framing', async () => {
+  const css=await read('src/components/admin/GlobalExecutiveDashboard.css');
+  const detail=css.slice(css.lastIndexOf('/* Dashboard spacious workspace:'));
+  assert.match(detail,/--ams-dashboard-grid-gap:20px/);
+  assert.match(detail,/--dashboard-section-gap:24px/);
+  assert.match(detail,/ams-dashboard-empty\.ams-dashboard-empty--compact \{[\s\S]*?border:0; border-radius:0;[\s\S]*?background:transparent/);
+  assert.match(detail,/ams-dashboard-empty__eyebrow \{[\s\S]*?clip:rect\(0,0,0,0\)/);
+  assert.match(detail,/ams-dashboard-team-tasks::after \{[\s\S]*?width:1px/);
+  assert.match(detail,/ams-dashboard-inquiry-metrics > div \{[\s\S]*?background:transparent; border:0/);
+  assert.match(detail,/ams-dashboard-control--shortcut[\s\S]*?border-color:transparent; background:transparent/);
 });

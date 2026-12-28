@@ -1,3 +1,10 @@
+## Dashboard visual density refinement — 29 December 2026
+
+- Dashboard Overview and Analytics only: widen the desktop card gutter from 12px to 20px and the space between major sections to 24px, with smaller responsive spacing on narrow viewports. Keep the existing Finance/Projects-first decision order and all controls.
+- Reduce repeated visual framing: the parent card is the surface for empty content; remove nested dashed boxes, finance and workload sub-panel outlines, and redundant KPI borders. The contextual empty-state eyebrow remains accessible while the heading, title, and plain description provide the visual hierarchy.
+- Primary and secondary actions stay visibly boxed; shortcut navigation and card-level tertiary links are quiet at rest with consistent hit targets and visible hover/focus. Increase card headings and empty-state body type, never shrink the user's content to make it fit.
+- No new data, no backend, routing, permissions or business-logic changes. Verify both tabs and actual data states.
+
 ## Dashboard micro-design refinement — 29 December 2026
 
 - Correct the legacy selector applying crimson directly to every child span of an active segment. Only the primary action and selected view tab use Kapitech crimson; utility filter/open/hover/keyboard-focus states are neutral, and semantic success, warning and error remain distinct.
