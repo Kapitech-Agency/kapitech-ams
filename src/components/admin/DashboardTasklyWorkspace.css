@@ -323,3 +323,7 @@
   box-shadow:none;
 }
 .ams-shell .ams-dashboard .ams-dashboard-analytics-workspace .ams-overview-panel > div:first-child {padding:16px 16px 12px;}
+
+.ams-shell .ams-dashboard .ams-dashboard-page-header .ams-dashboard-header-primary-actions > a.ams-dashboard-control {
+  border-radius:999px;
+}

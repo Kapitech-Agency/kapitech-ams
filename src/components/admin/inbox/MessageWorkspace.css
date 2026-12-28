@@ -21,7 +21,7 @@
 .ams-message-panel-heading > span, .ams-message-secondary, .ams-message-company, .ams-message-owner, .ams-message-section-heading > span { color: var(--muted); font-size: 12px; line-height: 16px; }
 .ams-message-row { position: relative; display: flex; align-items: flex-start; margin: 0 8px 4px; padding: 0; border-radius: var(--radius-control); background: transparent; }
 .ams-message-row:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
-.ams-message-row.is-selected { background: color-mix(in srgb, var(--text) 6%, var(--panel)); box-shadow: inset 2px 0 var(--accent); }
+.ams-message-row.is-selected { background: color-mix(in srgb, var(--text) 6%, var(--panel)); box-shadow: none; border-color: var(--muted); }
 .ams-message-row-select { display: flex; flex: 1; flex-direction: column; align-items: stretch; width: 100%; gap: 4px; padding: 12px; text-align: left; cursor: pointer; border-radius: var(--radius-control); }
 .ams-message-row-top { align-items: flex-start; flex-wrap: wrap; gap: 8px; padding-right: 36px; margin-bottom: 4px; }
 .ams-message-row > .ams-message-star { position: absolute; top: 8px; right: 4px; }
@@ -46,8 +46,8 @@
 .ams-message-star.is-saved { color: var(--warning); }
 .ams-message-star.is-saved svg { fill: currentColor; }
 .ams-message-workspace button:disabled, .ams-message-workspace textarea:disabled { opacity: .5; cursor: not-allowed; }
-.ams-message-workspace :is(button, a, textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.ams-message-workspace h2:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ams-message-workspace :is(button, a, textarea):focus-visible { outline: 2px solid var(--muted); outline-offset: 2px; }
+.ams-message-workspace h2:focus-visible { outline: 2px solid var(--muted); outline-offset: 2px; }
 .ams-message-reader-header, .ams-message-reader-content, .ams-message-reader-footer { padding: 16px; }
 .ams-message-reader-header { display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--line); }
 .ams-message-reader-utilities { flex-wrap: wrap; color: var(--muted); font-size: 12px; }
@@ -96,9 +96,6 @@
 .ams-message-table .ams-message-preview { white-space: normal; max-width: 72ch; }
 .ams-message-text-link { min-height: 36px; text-align: left; text-decoration: underline; text-underline-offset: 4px; font-weight: 600; }
 .ams-message-secondary { display: block; }
-.ams-message-reader { display: none; }
-.ams-message-workspace.has-selection > .ams-message-register { display: none; }
-.ams-message-workspace.has-selection > .ams-message-reader { display: block; }
 @media (min-width: 600px) { .ams-message-scope { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
 @media (max-width: 899px) { .ams-message-star { width: 40px; min-height: 40px; } .ams-inbox-message-redesign .ams-dashboard-control { min-height: 40px; height: auto; } }
 @media (max-width: 599px) {
@@ -109,23 +106,12 @@
   .ams-message-sender > time { flex-basis: 100%; }
   .ams-message-reader-context { align-items: flex-start; }
 }
-@media (min-width: 1100px) {
-  .ams-message-workspace { grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: start; }
-  .ams-message-register, .ams-message-workspace.has-selection > .ams-message-register { grid-column: span 5; display: flex; flex-direction: column; height: var(--inbox-pane-height, auto); max-height: 100dvh; }
-  .ams-message-reader, .ams-message-workspace.has-selection > .ams-message-reader { grid-column: span 7; display: flex; flex-direction: column; height: var(--inbox-pane-height, auto); max-height: 100dvh; }
-  .ams-message-rows, .ams-message-loading, .ams-message-table-scroll { overflow-y: auto; scrollbar-gutter: stable; min-height: 0; }
-  .ams-message-reader-content { overflow-y: auto; min-height: 0; scrollbar-gutter: stable; }
-  .ams-message-reader-header, .ams-message-reader-footer, .ams-message-panel-heading { flex-shrink: 0; }
-  .ams-message-workspace.is-table > .ams-message-register { grid-column: 1 / -1; }
-  .ams-message-workspace.is-table > .ams-message-reader { display: none; }
-}
-
-
-/* Keep the shared pagination readable inside the five-column review register. */
-.ams-message-workspace:not(.is-table) .ams-message-register .ams-table-pagination > div { flex-direction: column; align-items: stretch; gap: 8px; }
-.ams-message-register .ams-table-pagination > div > div:last-child { width: 100%; flex-direction: row; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
-.ams-message-register .ams-table-pagination [aria-label="Page navigation"] { flex-wrap: nowrap; }
-.ams-message-reader-placeholder { overflow-y: auto; min-height: 0; }
+/* Taskly Messages uses one dominant register and the existing detail drawer
+   in both list and table modes. Document scroll is owned by the page shell;
+   only the genuine wide table keeps its named horizontal scroll region. */
+.ams-message-workspace > .ams-message-register { grid-column:1/-1; display:flex; flex-direction:column; height:auto; min-width:0; }
+.ams-message-register .ams-table-pagination > div > div:last-child { flex-wrap:wrap; gap:8px; }
+.ams-message-register .ams-table-pagination [aria-label="Page navigation"] { flex-wrap:nowrap; }
 .ams-message-reader--drawer { display: flex; flex-direction: column; height: auto; max-height: none; border: 0; border-radius: 0; overflow: visible; }
 .ams-message-reader-footer.is-drawer-footer { padding: 0; border-top: 0; }
 .ams-message-reader h2 { font-size: 14px; line-height: 20px; font-weight: 600; }
@@ -133,10 +119,8 @@
 
 /* Unconnected categories have one clear state and a route back to real messages. */
 
-/* Overview empty states are compact content, not full-height blank workspaces. */
-.ams-message-workspace.has-empty-state > .ams-message-register { grid-column: 1 / -1; height: auto; }
-.ams-message-workspace.has-empty-state > .ams-message-reader { display: none; }
-@media(min-width:1100px) { .ams-message-workspace:not(.has-selection):not(.has-empty-state):not(.is-table) > .ams-message-reader { height: var(--inbox-pane-height, auto); } .ams-message-reader-placeholder { display:flex; align-items:flex-start; justify-content:flex-start; flex:1; } .ams-message-reader-placeholder > * { width:100%; } }
+/* Empty or unavailable message registers use the same compact source state. */
+.ams-message-workspace.has-empty-state > .ams-message-register { height:auto; }
 .ams-message-handoff{border:1px solid var(--line);border-radius:var(--radius-card);padding:14px;display:grid;gap:8px;background:var(--bg)}
 .ams-message-reader-content .ams-message-handoff h3{margin:0}
 .ams-message-handoff p{font-size:12px;line-height:18px;color:var(--muted)}
@@ -167,3 +151,44 @@
 .ams-shell .ams-inbox-message-redesign .ams-message-table .ams-message-identity-cell { position:sticky; left:0; background:var(--panel); border-right:1px solid var(--line); z-index:1; }
 .ams-shell .ams-inbox-message-redesign .ams-message-table th.ams-message-identity-cell { top:0; z-index:2; }
 .ams-shell .ams-inbox-message-redesign .ams-message-budget { font-variant-numeric:tabular-nums; }
+
+/* Scan-first review list based directly on Taskly's horizontal work rows. */
+.ams-message-workspace .ams-message-rows {display:grid;gap:8px;padding:12px;min-width:0;}
+.ams-message-workspace .ams-message-row {
+  margin:0;
+  border:1px solid var(--line);
+  border-radius:var(--radius-control);
+  background:var(--panel);
+}
+.ams-message-workspace .ams-message-row:hover {background:var(--panel-hover);}
+.ams-message-workspace .ams-message-row-select {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-items:start;
+  gap:8px 16px;
+  padding:12px 48px 12px 12px;
+}
+.ams-message-workspace .ams-message-row-top {
+  flex-direction:column;
+  align-items:flex-start;
+  padding-right:0;
+  margin-bottom:0;
+  gap:4px;
+}
+.ams-message-workspace .ams-message-row-top time {padding-inline-start:44px;}
+.ams-message-workspace .ams-message-row-brief {display:grid;gap:4px;min-width:0;}
+.ams-message-workspace .ams-message-row-brief .ams-message-row-subject {font-size:13px;line-height:18px;}
+.ams-message-workspace .ams-message-row-bottom {margin:0;align-items:flex-start;justify-content:flex-start;gap:6px 12px;}
+.ams-message-workspace .ams-message-row-context {gap:4px;}
+.ams-message-workspace .ams-message-row > .ams-message-star {top:8px;right:6px;}
+@media(min-width:1100px) {
+  .ams-message-workspace .ams-message-row-select {grid-template-columns:minmax(0,1fr) minmax(0,1.55fr) minmax(0,.72fr);align-items:center;}
+  .ams-message-workspace .ams-message-row-bottom {flex-direction:column;align-items:flex-start;}
+}
+@media(max-width:599px) {
+  .ams-message-workspace .ams-message-row-select {padding:12px 48px 12px 12px;}
+}
+.ams-message-reader--drawer .ams-message-reader-header {padding:0 0 16px;}
+.ams-message-reader--drawer .ams-message-reader-content {padding:16px 0 0;overflow:visible;}
+.ams-message-reader--drawer .ams-message-reader-utilities > span {margin-left:0;}
+.ams-message-reader--drawer .ams-message-next-actions {flex-wrap:wrap;}

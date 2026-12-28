@@ -1,3 +1,9 @@
+## Taskly redesign — Inbox Messages — 29 December 2026
+
+- Shared shell [7940c05](https://github.com/Kapitech-Agency/kapitech-ams/commit/7940c05b1b944f8b6f8dd38e8d4892543ae5a950) verified live at 1363px: actual agency/tier card, sidebar search opens the existing palette with focused input and Escape restores focus; primary navigation reaches all nine modules. Actual neutral active tabs observed in Dashboard, Inbox, Projects, Clients, Finance, Team, CMS and Settings. CMS edit drawer uses 16px heading/quiet close; close restores focus, no fields or records changed. Settings source warning remains factual.
+- Inbox Messages now uses one full-width, scan-first register and the existing guarded detail drawer from either Review or Table. No permanently empty reader, forced split width, or nested vertical register scroller. Rows keep actual sender, date, brief, category, priority/status, assignee and separate saved action. All canonical handlers, URL views, filters, pagination, permissions, pending states and source boundaries unchanged.
+- Shared QA corrections: shorter single-line sidebar Search, actual primary header pill geometry, neutral ordinary dialog field focus (semantic invalid states preserved). Confirm both individual Inbox views, selected drawer and actual data states after deploy. Follow-ups/routing and other modules still require dedicated redesign acceptance.
+
 ## Taskly redesign — shared shell and primitives — 29 December 2026
 
 - Dashboard alignment [1711611](https://github.com/Kapitech-Agency/kapitech-ams/commit/1711611fddd00487db5884c23e8d7082344c8794) verified live: 4 equal Overview and Analytics KPI cards, neutral tabs, one genuine exception empty-state message, and actual Inbox chart without nested borders; no horizontal overflow. All three CI workflows passed. User then requested redesign across all AMS UI, module by module, using the reference's visual principles and Kapitech's real agency needs.

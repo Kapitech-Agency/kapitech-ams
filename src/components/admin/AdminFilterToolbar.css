@@ -2,7 +2,7 @@
 .ams-filter-toolbar { display:flex; flex-direction:column; gap:12px; padding:4px 0; border:0; border-radius:0; background:transparent; min-width:0; }
 .ams-filter-toolbar-row { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
 .ams-filter-toolbar-search { display:flex; align-items:center; flex:1 1 240px; gap:8px; min-width:min(240px,100%); min-height:36px; padding:0 12px; color:var(--muted); border:1px solid var(--line); border-radius:var(--radius-control); background:var(--bg); }
-.ams-filter-toolbar-search:focus-within { outline:2px solid var(--accent); outline-offset:2px; }
+.ams-filter-toolbar-search:focus-within { outline:2px solid var(--muted); outline-offset:2px; }
 .ams-filter-toolbar-search input { flex:1; width:100%; min-width:0; min-height:36px; color:var(--text); font-size:13px; background:transparent; border:0; border-radius:0; padding:0; outline:none; box-shadow:none; }
 .ams-filter-toolbar-search input::placeholder { color:var(--muted); }
 .ams-filter-toolbar-search > svg { flex-shrink:0; }
@@ -19,7 +19,7 @@
 .ams-filter-toolbar-field > div { width:100%; }
 .ams-filter-toolbar-applied { display:flex; flex-wrap:wrap; align-items:center; gap:8px; color:var(--muted); font-size:12px; }
 .ams-filter-toolbar-applied button { min-height:36px; color:var(--text); text-decoration:underline; text-underline-offset:4px; }
-.ams-filter-toolbar :is(button,a):focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.ams-filter-toolbar :is(button,a):focus-visible { outline:2px solid var(--muted); outline-offset:2px; }
 .ams-shell .ams-operational-panel .ams-filter-toolbar { margin:4px 16px 12px; }
 @media(max-width:1099px) { .ams-filter-toolbar-fields { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:899px) { .ams-filter-toolbar-search input, .ams-shell .ams-filter-toolbar-controls > .ams-dashboard-control { min-height:40px; height:auto; } }

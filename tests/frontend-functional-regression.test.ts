@@ -212,7 +212,7 @@ test('AMS navigation follows the nine-module structure and keeps actions in thei
   assert.equal(layout.includes('data-ams-slug="active-module-title"'), false);
   assert.ok(sidebar.includes('aria-label="Primary navigation"'));
   assert.ok(sidebar.includes('data-ams-navigation-layout="flat"'));
-  assert.ok(layout.includes('Search Everything'));
+  assert.ok(layout.includes('aria-label="Search everything in AMS"'));
   assert.ok(layout.includes('GlobalTimerControl'));
   assert.ok(layout.includes('AdminNotificationCenter'));
   assert.ok(layout.includes('onLogout={handleLogout}'));

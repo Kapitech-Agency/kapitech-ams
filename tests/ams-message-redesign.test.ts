@@ -27,7 +27,8 @@ test('new Message reader keeps creative/IT brief first, followed by scope, owner
   assert.match(html, /Brand identity/);
   assert.match(html, /Web development/);
   assert.match(html, /Budget discussed at discovery/);
-  assert.match(html, /Back to messages/);
+  assert.match(html, /aria-label="Close drawer"/);
+  assert.match(html, /role="dialog"/);
   assert.doesNotMatch(html, /Convert to client|aria-label="Delete message"|View linked client/);
 });
 
@@ -46,7 +47,8 @@ test('selection and star controls are separate and the canonical message text is
   const html = render({ items: [{ ...record, message: '<script>alert(1)</script>', starred: true }] });
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
   assert.doesNotMatch(html, /<script>/);
-  assert.match(html, /aria-controls="message-workspace-reader"/);
+  assert.match(html, /aria-haspopup="dialog"/);
+  assert.doesNotMatch(html, /role="dialog"/);
   assert.match(html, /aria-label="Unstar QA sender"/);
   let buttonDepth = 0;
   for (const token of html.matchAll(/<\/?button\b[^>]*>/g)) {
@@ -75,14 +77,17 @@ test('existing client navigation remains permission aware and pending notes cann
   assert.doesNotMatch(html, /message-workspace-notes[^>]*>\s*<script>/);
 });
 
-test('desktop split and narrow-screen back flow remain scoped to the new Message UI', () => {
+test('Taskly Messages keeps a full-width list and opens existing details in a drawer on every width', () => {
   const css = readFileSync(path.join(root, 'src/components/admin/inbox/MessageWorkspace.css'), 'utf8');
-  assert.match(css, /@media \(min-width: 1100px\)/);
-  assert.match(css, /grid-column: span 5/);
-  assert.match(css, /grid-column: span 7/);
-  assert.match(css, /has-selection > \.ams-message-register \{ display: none/);
+  assert.match(css, /@media\(min-width:1100px\)/);
+  assert.match(css, /ams-message-workspace > \.ams-message-register \{ grid-column:1 \/ -1|ams-message-workspace > \.ams-message-register \{ grid-column:1\/-1/);
+  assert.match(css, /grid-template-columns:minmax\(0,1fr\) minmax\(0,1.55fr\) minmax\(0,.72fr\)/);
+  assert.doesNotMatch(css, /has-selection > \.ams-message-register \{ display: none/);
   assert.match(css, /overflow-wrap: anywhere/);
   assert.doesNotMatch(css, /!important|#[\da-f]{3,8}\b/i);
+  assert.match(render({selected:record}), /data-ams-feature-slug="inbox-message-detail-drawer"/);
+  assert.match(render({selected:record,table:true}), /data-ams-feature-slug="inbox-message-detail-drawer"/);
+  assert.doesNotMatch(render(),/role="dialog"|Select a conversation/);
 });
 
 test('Inbox empty and unselected states reuse the approved Overview component and compact anatomy', () => {
@@ -90,7 +95,7 @@ test('Inbox empty and unselected states reuse the approved Overview component an
   const inbox = readFileSync(path.join(root, 'src/components/admin/inbox/MessageWorkspace.tsx'), 'utf8');
   assert.match(dashboard, /import \{ DashboardEmptyState \} from '.\/DashboardEmptyState'/);
   assert.match(inbox, /import \{ DashboardEmptyState \} from '..\/DashboardEmptyState'/);
-  for (const overrides of [{ items: [], sourceEmpty: true }, { items: [], sourceEmpty: false }, { items: [], unavailable: true }, { items: [], sourceUnavailable: true }, {}]) {
+  for (const overrides of [{ items: [], sourceEmpty: true }, { items: [], sourceEmpty: false }, { items: [], unavailable: true }, { items: [], sourceUnavailable: true }]) {
     const html = render(overrides);
     assert.match(html, /ams-dashboard-empty ams-dashboard-empty--compact/);
     assert.match(html, /ams-dashboard-empty__icon/);

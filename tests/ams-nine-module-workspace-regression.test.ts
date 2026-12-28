@@ -773,7 +773,7 @@ test('Inbox uses the message reader as the primary workspace without a redundant
   assert.ok(inbox.includes('ams-message-row'));
   assert.equal(inbox.includes('inbox-client-pipeline'), false,
     'Sales inquiry status context stays in the selected record and filterable list, not a duplicate summary strip.');
-  assert.ok(inbox.includes('grid-column: span 5') && inbox.includes('grid-column: span 7'));
+  assert.ok(inbox.includes('grid-column:1/-1; display:flex') && inbox.includes('<Drawer slug="inbox-message-detail-drawer" open={Boolean(selected)}'));
 });
 
 
@@ -848,7 +848,7 @@ test('Inbox defaults directly to Messages and uses a compact master-detail hiera
   assert.ok(inbox.includes('data-ams-feature-slug="inbox-message-list"'));
   assert.ok(inbox.includes('pageItems.map((item) =>'));
   assert.ok(inbox.includes('aria-pressed={selected?.id === item.id}'));
-  assert.ok(inbox.includes('grid-column: span 5') && inbox.includes('grid-column: span 7'));
+  assert.ok(inbox.includes('grid-column:1/-1; display:flex') && inbox.includes('<Drawer slug="inbox-message-detail-drawer" open={Boolean(selected)}'));
   assert.ok(inbox.includes('data-ams-feature-slug="inbox-leads-directory"'));
   assert.ok(inbox.includes('Inbox unavailable'));
   assert.ok(inbox.includes('No matching messages'));

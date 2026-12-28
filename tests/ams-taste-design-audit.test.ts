@@ -30,7 +30,7 @@ test('Taste audit: compact empty Finance chart, unselected Inbox inspector, and 
   ]);
   assert.match(finance,/ams-finance-trend-empty[^}]*min-height:116px/);
   assert.match(chart,/ams-trend-chart__empty-overlay/);
-  assert.match(inbox,/ams-message-reader-placeholder \{ display:flex; align-items:flex-start; justify-content:flex-start/);
+  assert.match(inbox,/ams-message-workspace > \.ams-message-register \{ grid-column:1\/-1/);
   assert.doesNotMatch(cms,/border-accent\/25[^"]*">\{project\.pillar/);
   assert.match(cms,/handleTogglePublished\(project\)/);
   assert.match(cms,/handleDelete\(project\.id, project\.title\)/);

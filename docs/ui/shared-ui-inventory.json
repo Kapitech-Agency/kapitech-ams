@@ -10,7 +10,7 @@
     "reachableFiles": 120,
     "componentFiles": 44,
     "sharedComponentFiles": 18,
-    "cssBytes": 605588
+    "cssBytes": 606746
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -796,15 +796,15 @@
     {
       "file": "src/components/admin/AdminFilterToolbar.css",
       "reachable": true,
-      "bytes": 3219,
+      "bytes": 3217,
       "rules": 29,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/AdminModuleHeader.css",
       "reachable": true,
-      "bytes": 2340,
-      "rules": 12,
+      "bytes": 2607,
+      "rules": 13,
       "exactDuplicateRules": 0
     },
     {
@@ -824,8 +824,8 @@
     {
       "file": "src/components/admin/DashboardTasklyWorkspace.css",
       "reachable": true,
-      "bytes": 14768,
-      "rules": 83,
+      "bytes": 14913,
+      "rules": 84,
       "exactDuplicateRules": 0
     },
     {
@@ -859,8 +859,8 @@
     {
       "file": "src/components/admin/inbox/MessageWorkspace.css",
       "reachable": true,
-      "bytes": 17432,
-      "rules": 156,
+      "bytes": 17702,
+      "rules": 158,
       "exactDuplicateRules": 0
     },
     {
@@ -901,8 +901,8 @@
     {
       "file": "src/index.css",
       "reachable": true,
-      "bytes": 49911,
-      "rules": 388,
+      "bytes": 50389,
+      "rules": 389,
       "exactDuplicateRules": 0
     }
   ],

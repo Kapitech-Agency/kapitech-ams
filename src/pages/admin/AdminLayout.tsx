@@ -223,7 +223,7 @@ export const AdminLayout: React.FC = () => {
                 icon={<Search size={14} />}
                 className="ams-sidebar-search w-full justify-start gap-2 px-2.5"
               >
-                <span className="min-w-0 flex-1 text-left text-[12px] font-medium">Search Everything</span>
+                <span className="min-w-0 flex-1 whitespace-nowrap text-left text-[12px] font-medium">Search</span>
                 <kbd className="rounded-control border border-line bg-panel px-1.5 py-0.5 text-[10px] text-muted">Ctrl K</kbd>
               </Button>
           <DynamicAdminSidebarNavigation role={amsRole} pathname={location.pathname} search={location.search} hash={location.hash} />

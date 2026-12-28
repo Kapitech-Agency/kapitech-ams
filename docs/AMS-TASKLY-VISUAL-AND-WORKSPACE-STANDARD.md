@@ -25,7 +25,7 @@
 
 ## Apply module by module
 
-- Inbox: dominant message list and real inspector; filters and assignment/status actions near the work.
+- Inbox: Messages uses a dominant full-width scan-first register in Review and Table modes. Each real sender row groups identity/date, brief, status/owner and a distinct saved action; a selected record uses the existing accessible detail drawer in both modes, keeping the list context and avoiding an empty detail column. Filters and assignment/status actions remain near the work. Follow-ups and routing retain real source boundaries.
 - Projects: registry, board or execution workspace as primary; actual milestones, progress, resource and exception context secondary.
 - Clients: searchable directory, client relationships and details; no decorative KPI unless it answers a client-management question.
 - Finance: report/register primary, scoped totals and actual cash/receivable evidence nearby; accounting semantics unchanged.

@@ -1102,3 +1102,11 @@
 .ams-shell .ams-table-pagination [role="group"] button {min-width:36px}
 .ams-shell .ams-table-pagination :is(p,span){font-size:12px;line-height:16px}
 @media(max-width:639px){.ams-shell .ams-table-pagination button{min-height:40px}.ams-shell .ams-table-pagination [role="group"] button{min-width:40px}}
+
+/* Ordinary focus is a neutral navigation affordance, never an error signal.
+   Keep an explicit outline; invalid controls retain their semantic danger
+   treatment and checkbox/radio native behavior. */
+.ams-shell :is(.ams-drawer-body,.ams-modal-body) :is(input,select,textarea):not([aria-invalid="true"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus {
+  border-color:var(--muted);box-shadow:none;
+  outline:2px solid var(--muted);outline-offset:2px;
+}

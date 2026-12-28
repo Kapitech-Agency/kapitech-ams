@@ -58,7 +58,7 @@ test('Inbox opens on a source-backed Messages master-detail workspace without an
   assert.ok(workspace.includes('aria-pressed={selected?.id === item.id}'));
   assert.ok(source.includes('const inboxListItems = useMemo('));
   assert.ok(workspace.includes('data-ams-feature-slug="inbox-leads-directory"'), 'The canonical table view remains available.');
-  assert.ok(css.includes('grid-column: span 5') && css.includes('grid-column: span 7'));
+  assert.ok(css.includes('grid-column:1/-1; display:flex') && workspace.includes('<Drawer slug="inbox-message-detail-drawer" open={Boolean(selected)}'));
   assert.ok(workspace.includes('No matching messages'));
   assert.ok(workspace.includes('Inbox unavailable'));
   assert.doesNotMatch(source, /Follow-ups due/i, 'Do not invent due-date or SLA data.');
