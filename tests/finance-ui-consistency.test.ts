@@ -289,7 +289,7 @@ test('Finance worksheet search, date display, and register permissions are wired
   const closingView = workspace.slice(closingStart, allocationStart);
   assert.match(closingView, /<CustomDatePicker type="month" value=\{selectedClosingMonth\} onChange=\{setSelectedClosingMonth\}/);
   assert.match(closingView, /aria-label="Closing month"/);
-  assert.match(closingView, /Closing month: \{selectedClosingMonth\}/);
+  assert.match(closingView, /value=\{selectedClosingMonth\}/);
   assert.match(closingView, /slug="finance-closing-month-picker"/);
   assert.doesNotMatch(closingView, /slug="finance-closing-month-picker"[^>]*disabled=\{locked\}/, 'Users must be able to navigate away from a locked month.');
   assert.match(workspace, /You do not have permission to approve Finance records/);
@@ -975,7 +975,7 @@ test('Monthly Closing separates checklist completion from authoritative source v
   const checklist = closing.indexOf('title="Monthly closing checklist"');
   assert.ok(periodPanel >= 0 && preflightPanel > periodPanel && checklist > preflightPanel,
     'Period selection, final source gates and checklist should be separate workspace layers.');
-  assert.match(closing, /Checklist completion is necessary, but it is not final close readiness/);
+  assert.match(closing, /Checklist completion is not final close readiness/);
   assert.match(closing, /The server performs the final checks when you request closure/);
   assert.match(closing, /no unresolved source-journal exceptions or period drafts/);
   assert.match(closing, /month-end statement or count evidence that matches the posted General Ledger/);

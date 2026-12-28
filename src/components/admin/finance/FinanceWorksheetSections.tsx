@@ -21,7 +21,7 @@ export function FinanceWorksheetSections({
   const active = sections.some(section => section.key === selected) ? selected : sections[0].key;
   return (
     <div className="min-w-0 space-y-4">
-      <div className="space-y-2">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <p className="text-xs font-semibold text-muted">{label}</p>
         <DashboardFilterGroup
           ariaLabel={label}

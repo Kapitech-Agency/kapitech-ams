@@ -263,14 +263,15 @@ export const FinanceDataTable: React.FC<{
     exportFinanceCsv('finance-' + safeTitle + '-' + getLocalDateInputValue() + '.csv', columns.map((column) => column.label), exportableRows);
   };
 
-  const panelActions = actions || (exportable && rows.length > 0) ? (
+  const panelActions = (
     <div className="flex flex-wrap items-center justify-end gap-2">
+      {rows.length > 0 && <span className="text-xs tabular-nums text-muted" aria-live="polite">{rows.length} rows</span>}
       {actions}
       {exportable && rows.length > 0 && (
         <DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" icon={<Download size={14} />} onClick={exportRows}>Export CSV</DashboardControl>
       )}
     </div>
-  ) : undefined;
+  );
 
   const mobileSortControls = (<div className="flex min-w-0 items-end gap-2">
             <label className="block min-w-0 flex-1 text-[11px] font-medium text-muted">
@@ -309,7 +310,7 @@ export const FinanceDataTable: React.FC<{
           </div>);
 
   return (
-    <AdminPanel className="ams-operational-panel ams-overview-panel" title={title} description={description} actions={panelActions} bodyClassName="p-0">
+    <AdminPanel className="ams-operational-panel ams-overview-panel" title={title} description={description} actions={actions || rows.length > 0 ? panelActions : undefined} bodyClassName="p-0">
       <AdminDataTableShell embedded>
       {!rows.length ? <DashboardEmptyState inset eyebrow={title} title="No records to display" description={emptyMessage} /> : <>
       {compactCardLayout && (
@@ -345,7 +346,7 @@ export const FinanceDataTable: React.FC<{
                       <h4 className="mb-2 text-[11px] font-semibold text-muted">{group.label}</h4>
                       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                         {group.indexes.map((index) => (
-                          <div key={index} className="min-w-0 rounded-control border border-line/70 p-2">
+                          <div key={index} className="min-w-0 py-1">
                             <dt className="text-[10px] leading-4 text-muted">{columns[index]?.label}</dt>
                             <dd className="mt-1 break-words text-xs font-medium leading-5 text-fg">{row.cells[index]}</dd>
                           </div>
@@ -2011,9 +2012,33 @@ const FinanceWorkbookWorkspace: React.FC = () => {
           </>
         ) : (
           <>
-            <div data-ams-feature-slug="finance-executive-summary-period" className="rounded-card border border-line bg-panel px-4 py-3 flex min-w-0 flex-wrap items-center justify-between gap-3">
+            <div data-ams-feature-slug="finance-executive-summary-period" className="flex min-w-0 flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-muted"><strong className="text-fg">Reporting period: {dashboardPeriodLabel}</strong> · {dashboardRange ? formatDate(dashboardRange.startDate) + ' – ' + formatDate(dashboardRange.endDate) : 'Reporting period unavailable'} · Currency: IDR · Outstanding balance is a current snapshot</p>
               <DashboardControl variant="action" size="compact" to="/admin/finance?tab=dashboard">Compare period</DashboardControl>
+            </div>
+            <AdminMetricStrip metrics={metrics} itemClassName="[&_.ams-metric-context]:whitespace-normal" />
+            <div className="ams-finance-taskly-lanes">
+            <AdminPanel className="ams-operational-panel ams-overview-panel" title="Client collections and recorded expenses" description={dashboardPeriodLabel + ' · IDR · ' + (daily ? 'Daily' : 'Monthly')}>
+              {!hasRecordedMovement || !dashboardRange || invoiceSourceError || expenseSourceError ?
+                <DashboardEmptyState inset eyebrow="Finance Overview" title={!dashboardRange || invoiceSourceError || expenseSourceError ? 'Trend data unavailable' : 'No recorded movements in this period'} description={!dashboardRange ? 'Select a valid reporting period.' : invoiceSourceError || expenseSourceError ? 'Refresh Finance to reload invoices and expenses.' : 'Recorded client payments and expenses will appear here for the selected period.'} icon={<WalletCards size={17} />} />
+                : <div className="min-w-0 px-4 pb-4">
+                <TrendChart
+                  data={trend}
+                  primaryLabel="Client payments recorded"
+                  secondaryLabel="Expenses recorded"
+                  primaryFormat={value => formatMoney(value)}
+                  axisFormat={value => new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(value)}
+                  presentation="maven"
+                  ariaLabel="Client collections and recorded expenses by date"
+                />
+              </div>}
+            </AdminPanel>
+            <AdminPanel title="Receivables attention" description="Current balances, independent of reporting period." className="ams-operational-panel ams-overview-panel">
+              {invoiceSourceError ? <DashboardEmptyState inset eyebrow="Source unavailable" title="Overdue status unavailable" description="Refresh invoice records before following up." icon={<ShieldAlert size={17} />} /> :
+                overdueInvoiceRows.length > 0 ? <div className="px-4 pb-4"><div className="flex items-center gap-2"><ShieldAlert size={17} className="text-danger" aria-hidden="true"/><p className="text-2xl font-semibold tabular-nums text-fg">{overdueInvoiceRows.length}</p><p className="text-xs text-muted">Overdue invoices</p></div><p className="mt-2 text-xs leading-5 text-muted">Review the full overdue queue below before contacting clients.</p></div> :
+                <DashboardEmptyState inset eyebrow="Receivables" title={idrInvoices.length === 0 ? 'No invoices recorded' : 'No overdue balances'} description="No overdue invoice balances in the current invoice source." icon={<WalletCards size={17} />} />}
+              <div className="border-t border-line px-4 py-3"><DashboardControl to="/admin/finance?tab=accounts-receivable" variant="quiet" size="compact">Review receivables</DashboardControl></div>
+            </AdminPanel>
             </div>
             {overdueInvoiceRows.length>0 || invoiceSourceError ? (
 <FinanceDataTable
@@ -2028,36 +2053,9 @@ const FinanceWorkbookWorkspace: React.FC = () => {
                 : 'No overdue invoice balances in the current invoice source.'}
               actions={<DashboardControl type="button" onClick={() => navigate('/admin/finance?tab=accounts-receivable')} variant="action" size="compact" className="ams-dashboard-card-action">Review receivables</DashboardControl>}
             />
-            ) : <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-panel px-4 py-3"><AdminStatusBadge tone="success">No overdue invoice balances in the current invoice source.</AdminStatusBadge><DashboardControl to="/admin/finance?tab=accounts-receivable" variant="action" size="compact">Review receivables</DashboardControl></div>}
+            ) : null}
 
-            <AdminMetricStrip metrics={metrics} itemClassName="[&_.ams-metric-context]:whitespace-normal" />
-            <AdminPanel className="ams-operational-panel ams-overview-panel" title="Client collections and recorded expenses" description={dashboardPeriodLabel + ' · IDR · ' + (daily ? 'Daily' : 'Monthly')}>
-              <div className={'min-w-0 p-4'+(!hasRecordedMovement?' ams-finance-trend-empty':'')}>
-                <TrendChart
-                  data={trend}
-                  primaryLabel="Client payments recorded"
-                  secondaryLabel="Expenses recorded"
-                  primaryFormat={value => formatMoney(value)}
-                  axisFormat={value => new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(value)}
-                  presentation="maven"
-                  ariaLabel="Client collections and recorded expenses by date"
-                  emptyState={hasRecordedMovement ? undefined : (
-                    <DashboardEmptyState eyebrow="Finance Overview"
-                      title={!dashboardRange || invoiceSourceError || expenseSourceError ? 'Trend data unavailable' : 'No recorded movements in this period'}
-                      description={!dashboardRange ? 'Select a valid reporting period.' : invoiceSourceError || expenseSourceError ? 'Refresh Finance to reload invoices and expenses.' : 'Recorded client payments and expenses will appear here for the selected period.'}
-                    />
-                  )}
-                />
-              </div>
-            </AdminPanel>
 
-            <details className="rounded-card border border-line bg-panel p-4" data-ams-feature-slug="finance-executive-summary-definitions">
-              <summary className="cursor-pointer text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Metric definitions & reporting basis</summary>
-              <div className="mt-3 space-y-2 text-xs leading-5 text-muted">
-                <p>Invoice value issued uses invoice issue date. Client payments recorded use recorded invoice payment dates. Expenses recorded use the expense date. Current outstanding receivables reflect the current invoice balance, not only invoices issued in the selected period.</p>
-                <p>Recorded cash movement is shown in Dashboard comparison. It can include supported bank adjustments and internal transfers, so it is not the same as client payments. These figures are not a substitute for posted General Ledger profit or bank reconciliation.</p>
-              </div>
-            </details>
 <FinanceDataTable
               title="Recent invoice register"
               description="Issued invoice records in the selected reporting period, with current outstanding balances. Values retain each invoice currency."
@@ -2067,6 +2065,13 @@ const FinanceWorkbookWorkspace: React.FC = () => {
                 ? (idrInvoices.length > 0 ? 'Invoice source refresh failed. Displayed records may be stale.' : 'Invoice source unavailable; an empty register is not confirmed.')
                 : 'No issued invoices were returned by AMS.'}
             />
+            <details className="rounded-card border border-line bg-panel p-4" data-ams-feature-slug="finance-executive-summary-definitions">
+              <summary className="cursor-pointer text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Metric definitions & reporting basis</summary>
+              <div className="mt-3 space-y-2 text-xs leading-5 text-muted">
+                <p>Invoice value issued uses invoice issue date. Client payments recorded use recorded invoice payment dates. Expenses recorded use the expense date. Current outstanding receivables reflect the current invoice balance, not only invoices issued in the selected period.</p>
+                <p>Recorded cash movement is shown in Dashboard comparison. It can include supported bank adjustments and internal transfers, so it is not the same as client payments. These figures are not a substitute for posted General Ledger profit or bank reconciliation.</p>
+              </div>
+            </details>
           </>
         )}
       </div>
@@ -3115,10 +3120,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         ];
         return (
           <div className="space-y-4">
-            <WorkbookNote tone={locked?'info':'warning'} title={locked?'Selected closing month is closed':'Checklist progress'}>
-              Closing month: {selectedClosingMonth}. {completed} of {WORKBOOK_CLOSING_ITEMS.length} controls are marked Done. Checklist completion is necessary, but it is not final close readiness. Review the authoritative source gates below before requesting closure.
-            </WorkbookNote>
-<AdminPanel className="ams-operational-panel ams-overview-panel" title="Closing period" bodyClassName="p-4">
+<AdminPanel className="ams-operational-panel ams-overview-panel" title="Closing period" description={locked?'Selected closing month is closed':'Checklist completion is not final close readiness.'} bodyClassName="px-4 pb-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <label className="block max-w-xs flex-1 text-xs font-medium text-muted">Closing month
                   <CustomDatePicker type="month" value={selectedClosingMonth} onChange={setSelectedClosingMonth} locale={locale} className="mt-1.5 w-full" triggerClassName="h-10 min-h-10" aria-label="Closing month" slug="finance-closing-month-picker" />
@@ -3127,6 +3129,11 @@ const FinanceWorkbookWorkspace: React.FC = () => {
                   <AdminStatusBadge tone={locked?'success':'warning'}>{locked?'Closed':'Open'}</AdminStatusBadge>
                   {canApproveFinanceRecords && <Button type="button" variant="secondary" disabled={locked||completed!==WORKBOOK_CLOSING_ITEMS.length||registerSaving} loading={registerSaving} onClick={()=>setPendingConfirmation({kind:'close-period',period:selectedClosingMonth})}>Close period</Button>}
                 </div>
+              </div>
+              <div className="mt-4 border-t border-line pt-3">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold text-fg">Checklist progress</p><p className="text-xs tabular-nums text-muted">{completed} of {WORKBOOK_CLOSING_ITEMS.length} controls are marked Done.</p></div>
+                <progress className="ams-finance-checklist-progress" max={WORKBOOK_CLOSING_ITEMS.length} value={completed} aria-label="Completed checklist controls" />
+                <p className="mt-2 text-xs leading-5 text-muted">Review the authoritative source gates below before requesting closure.</p>
               </div>
             </AdminPanel>
 <FinanceWorksheetSections label="Month-end close steps" defaultSection="checklist" sections={[
@@ -3670,7 +3677,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
       </div>
       </div>
       {handoffs.length > 0 && (
-        <section aria-label="Related finance work" className="rounded-card border border-line bg-panel px-4 py-3 flex flex-wrap items-center gap-3 min-w-0">
+        <section aria-label="Related finance work" className="flex flex-wrap items-center gap-3 min-w-0 border-t border-line py-3">
           <span className="text-xs font-semibold text-muted">Related finance work</span>
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             {handoffs.map(item => <DashboardControl key={item.tab} to={financeWorksheetDestination(item.tab)} variant="action" size="compact">{item.label}</DashboardControl>)}

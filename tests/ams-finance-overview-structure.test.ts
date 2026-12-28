@@ -40,14 +40,17 @@ test('Finance Executive Summary highlights overdue invoices using the existing F
   const metricStrip = summary.indexOf('<AdminMetricStrip metrics={metrics}');
   const figureDefinitions = summary.indexOf('data-ams-feature-slug="finance-executive-summary-definitions"');
   const recentRegister = summary.indexOf('title="Recent invoice register"');
-  assert.ok(periodContext >= 0 && exceptionQueue > periodContext && metricStrip > exceptionQueue && figureDefinitions > metricStrip && recentRegister > figureDefinitions,
-    'Executive Summary should show period context, actual exception queue, metrics, definitions and recent records.');
+  assert.ok(periodContext >= 0 && metricStrip > periodContext && exceptionQueue > metricStrip && recentRegister > exceptionQueue && figureDefinitions > recentRegister,
+    'Executive Summary should show period context, glance metrics, actionable receivables and the recent register before definitions.');
   assert.ok(summary.includes("formatMoney(getInvoiceOutstanding(invoice), invoice.currency)"));
   assert.ok(summary.includes('const overdueInvoiceRows: TableRow[] = overdueInvoices.map((invoice) => ({'), 'The complete overdue queue should be paginated by FinanceDataTable instead of silently truncating at a fixed row count.');
   assert.ok(summary.includes("navigate('/admin/finance?tab=accounts-receivable')"));
   assert.ok(summary.includes('Invoice source refresh failed. Overdue rows use the last loaded invoice records and may be stale.'));
   assert.ok(summary.includes('Overdue invoice exceptions unavailable because the invoice source did not load.'));
   assert.ok(summary.includes('No overdue invoice balances in the current invoice source.'));
+  assert.ok(summary.includes('ams-finance-taskly-lanes'));
+  assert.ok(summary.includes('!hasRecordedMovement || !dashboardRange || invoiceSourceError || expenseSourceError'));
+  assert.ok(summary.includes('title="Receivables attention"'));
 });
 
 test('Finance Executive Summary keeps cash movement and posted profit semantically separate', async () => {
@@ -98,4 +101,27 @@ test('Trend labels are selectively displayed at fixed CSS text size without drop
   assert.ok((axis.match(/Jan [0-9]+/g)||[]).length < 10);
   assert.match(html,/<table/);
   assert.ok(data.every(row=>html.includes(row.label)));
+});
+
+
+test('Finance record controls sit within their owning ledger ahead of the records', async () => {
+  const source = await read('src/pages/admin/AdminInvoicing.tsx');
+  for (const [panel, filter] of [
+    ['finance-records-section', 'finance-records-section-filters'],
+    ['finance-invoice-ledger','finance-invoice-ledger-filters'],
+    ['finance-income-expenses-ledger','finance-income-expenses-ledger-filters']
+  ]) {
+    const panelStart = source.indexOf('slug="' + panel + '" featureSlug="' + panel + '"');
+    const filterStart = source.indexOf('slug="' + filter + '"', panelStart);
+    const records = source.indexOf('<AdminDataTableShell embedded>', panelStart);
+    assert.ok(panelStart >= 0 && filterStart > panelStart && records > filterStart, panel);
+  }
+});
+
+test('Month-end checklist visualization is based on existing completed controls, not readiness scoring', async () => {
+  const source = await read('src/pages/admin/AdminFinanceWorkspace.tsx');
+  const branch = source.slice(source.indexOf("case 'monthly-closing':"), source.indexOf("case 'project-allocation':"));
+  assert.match(branch, /max=\{WORKBOOK_CLOSING_ITEMS.length\} value=\{completed\}/);
+  assert.match(branch, /Checklist completion is not final close readiness/);
+  assert.match(branch, /disabled=\{locked\|\|completed!==WORKBOOK_CLOSING_ITEMS.length\|\|registerSaving\}/);
 });

@@ -10,7 +10,7 @@
     "reachableFiles": 120,
     "componentFiles": 44,
     "sharedComponentFiles": 18,
-    "cssBytes": 609866
+    "cssBytes": 610793
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -867,8 +867,8 @@
     {
       "file": "src/components/admin/OperationalWorkspace.css",
       "reachable": true,
-      "bytes": 12351,
-      "rules": 79,
+      "bytes": 13278,
+      "rules": 86,
       "exactDuplicateRules": 0
     },
     {
@@ -1253,7 +1253,7 @@
         "ClipboardCheck": 1,
         "ConfirmDialog": 2,
         "CustomSelect": 6,
-        "DashboardControl": 4,
+        "DashboardControl": 6,
         "DashboardEmptyState": 2,
         "Drawer": 2,
         "ExternalLink": 4,
@@ -1310,10 +1310,10 @@
         "AdminModuleHeader": 2,
         "AdminModuleNotice": 2,
         "AdminPageShell": 2,
-        "AdminPanel": 6,
+        "AdminPanel": 7,
         "AdminProjectProfitability": 1,
         "AdminSectionTabs": 1,
-        "AdminStatusBadge": 14,
+        "AdminStatusBadge": 13,
         "AdminTablePagination": 1,
         "AdminVendors": 1,
         "ArrowDown": 5,
@@ -1325,7 +1325,7 @@
         "CustomDatePicker": 4,
         "CustomSelect": 9,
         "DashboardControl": 20,
-        "DashboardEmptyState": 2,
+        "DashboardEmptyState": 4,
         "Download": 9,
         "Drawer": 2,
         "FileText": 2,
@@ -1337,12 +1337,12 @@
         "Modal": 1,
         "Plus": 10,
         "RefreshCw": 5,
-        "ShieldAlert": 4,
+        "ShieldAlert": 6,
         "StatusBadge": 15,
         "Trash2": 1,
         "TrendChart": 1,
-        "WalletCards": 6,
-        "WorkbookNote": 21
+        "WalletCards": 8,
+        "WorkbookNote": 20
       }
     },
     {
@@ -1378,7 +1378,7 @@
         "AdminFilterToolbar": 5,
         "AdminMetricCard": 1,
         "AdminModuleNotice": 3,
-        "AdminPanel": 6,
+        "AdminPanel": 7,
         "AdminTablePagination": 7,
         "AlertCircle": 4,
         "ArrowDown": 2,

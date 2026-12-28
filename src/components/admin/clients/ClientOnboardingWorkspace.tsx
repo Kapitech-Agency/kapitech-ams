@@ -27,7 +27,7 @@ export const ClientOnboardingChecklistBoundary: React.FC = () =>
         ['04','Kickoff','Review readiness evidence and recorded delivery context. A formal kickoff approval source is not connected.'],
       ].map(([number,title,description])=><article key={number} className="min-w-0 flex items-start gap-3"><span className="ams-onboarding-step" aria-hidden="true">{number}</span><div className="min-w-0"><h3 className="text-sm font-semibold text-fg">{title}</h3><p className="mt-1.5 text-xs leading-5 text-muted">{description}</p></div></article>)}
     </div>
-    <p className="flex gap-2 border-t border-line px-4 py-3 text-xs leading-5 text-muted" role="status"><ClipboardCheck size={15} className="mt-0.5 shrink-0" />Review guidance only. The sequence is review guidance, not a completion status. Assigned requirements, owners, due dates and approved completion evidence are not configured. Profile review does not approve onboarding.</p>
+    <p className="flex gap-2 border-t border-line px-4 py-3 text-xs leading-5 text-muted" role="status"><ClipboardCheck size={15} className="mt-0.5 shrink-0" />The sequence is review guidance, not a completion status. Assigned requirements, owners, due dates and approved completion evidence are not configured. Profile review does not approve onboarding.</p>
   </AdminPanel>;
 
 type Props = {

@@ -2902,17 +2902,21 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
       )}
 
       {(loading || (financeView === 'quotations' && quotationLoading)) ? (
-        <div className="space-y-5" aria-label="Loading finance">
+        <div className="space-y-4" aria-label="Loading finance">
+          {embedded ? <AdminPanel title="Loading finance register" className="ams-operational-panel ams-overview-panel" bodyClassName="p-4">
+            <div className="h-9 rounded-control animate-pulse bg-line/60" />
+            <div className="mt-4 space-y-3">{Array.from({length:3},(_,index)=><div key={index} className="h-11 rounded-control animate-pulse bg-line/50" />)}</div>
+          </AdminPanel> : <>
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{Array.from({ length: 4 }).map((_, index) => <div key={index} className="h-[82px] animate-pulse rounded-card border border-line bg-panel" />)}</div>
           <div className="grid gap-5 xl:grid-cols-3"><div className="h-80 animate-pulse rounded-card border border-line bg-panel xl:col-span-2"/><div className="h-80 animate-pulse rounded-card border border-line bg-panel"/></div>
           <div className="h-72 animate-pulse rounded-card border border-line bg-panel"/>
+          </>}
         </div>
       ) : financeView === 'quotations' ? (
         <div className="space-y-5">
           <FinanceWorksheetSections label="Quotation workspace" sections={[
             { key: 'register', label: 'Quotation register', content: <>
-<><AdminFilterToolbar slug="finance-records-section-filters" searchValue={quotationSearch} onSearchChange={setQuotationSearch} searchLabel="Search quotations" searchPlaceholder="Search quotation or client" activeFilterCount={Number(quotationStatusFilter !== 'all')} onReset={() => { setQuotationSearch(''); setQuotationStatusFilter('all'); }} columns={3}><AdminFilterField label="Status"><CustomSelect value={quotationStatusFilter} onChange={(value)=>setQuotationStatusFilter(value as typeof quotationStatusFilter)} options={[{value:'all',label:'All statuses'},{value:'draft',label:'Draft'},{value:'review',label:'Internal review'},{value:'approved',label:'Approved'},{value:'sent',label:'Sent'},{value:'accepted',label:'Accepted'},{value:'rejected',label:'Rejected'}]} className="min-w-0" triggerClassName="w-full" aria-label="Quotation status filter"/></AdminFilterField>
-<AdminFilterField label="Sort"><CustomSelect value={quotationSort} onChange={(value)=>setQuotationSort(value as QuotationSort)} options={[{value:'newest',label:'Newest'},{value:'oldest',label:'Oldest'},{value:'value_high',label:'Highest value'},{value:'value_low',label:'Lowest value'},{value:'valid_until',label:'Valid until'}]} className="min-w-0" triggerClassName="w-full" aria-label="Quotation sort"/></AdminFilterField>{currencyFilter}</AdminFilterToolbar><AdminPanel className="ams-operational-panel ams-overview-panel" title={<>Quotation ledger</>} description={<>Search, filter, and sort the commercial pipeline.</>} actions={<div className="flex flex-wrap items-center gap-2">
+<><AdminPanel className="ams-operational-panel ams-overview-panel" title={<>Quotation ledger</>} description={<>Search, filter, and sort the commercial pipeline.</>} actions={<div className="flex flex-wrap items-center gap-2">
           <DashboardControl variant="action" size="compact" className="ams-dashboard-card-action"
             icon={<RefreshCw size={14} />} onClick={() => void loadQuotations()} disabled={quotationLoading}>
             Refresh quotations
@@ -2925,7 +2929,10 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
               New quotation
             </DashboardControl>
           )}
-        </div>} slug="finance-records-section" featureSlug="finance-records-section"><AdminDataTableShell embedded>
+        </div>} slug="finance-records-section" featureSlug="finance-records-section">
+<AdminFilterToolbar slug="finance-records-section-filters" searchValue={quotationSearch} onSearchChange={setQuotationSearch} searchLabel="Search quotations" searchPlaceholder="Search quotation or client" activeFilterCount={Number(quotationStatusFilter !== 'all')} onReset={() => { setQuotationSearch(''); setQuotationStatusFilter('all'); }} columns={3}><AdminFilterField label="Status"><CustomSelect value={quotationStatusFilter} onChange={(value)=>setQuotationStatusFilter(value as typeof quotationStatusFilter)} options={[{value:'all',label:'All statuses'},{value:'draft',label:'Draft'},{value:'review',label:'Internal review'},{value:'approved',label:'Approved'},{value:'sent',label:'Sent'},{value:'accepted',label:'Accepted'},{value:'rejected',label:'Rejected'}]} className="min-w-0" triggerClassName="w-full" aria-label="Quotation status filter"/></AdminFilterField>
+<AdminFilterField label="Sort"><CustomSelect value={quotationSort} onChange={(value)=>setQuotationSort(value as QuotationSort)} options={[{value:'newest',label:'Newest'},{value:'oldest',label:'Oldest'},{value:'value_high',label:'Highest value'},{value:'value_low',label:'Lowest value'},{value:'valid_until',label:'Valid until'}]} className="min-w-0" triggerClassName="w-full" aria-label="Quotation sort"/></AdminFilterField>{currencyFilter}</AdminFilterToolbar>
+<AdminDataTableShell embedded>
   <div className="min-w-0">{filteredQuotations.length===0?<div className="p-4"><EmptyState title={quotationError ? 'Quotation data unavailable' : quotations.length === 0 ? 'No quotations yet' : 'No matching quotations'} description={quotationError ? 'Retry quotations before relying on this list.' : quotations.length === 0 ? 'New quotations will appear in this register.' : 'Adjust the search, status filter, or reporting period.'}/></div>:<FinanceRecordSurface caption="Quotation ledger"><table className="ams-finance-table min-w-[1180px] border-separate border-spacing-0 text-xs">
 <thead className="sticky top-0 z-10">
 <tr>
@@ -3000,12 +3007,14 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
         </div>
       ) : financeView === 'income-expenses' ? (
         <div className="space-y-5">
-          <>{!embeddedIncomeExpenseMode && <DashboardFilterGroup ariaLabel="Ledger type" value={incomeExpenseMode} onChange={value => setIncomeExpenseMode(value as typeof incomeExpenseMode)} options={[{value:'income',label:'Income'},{value:'expenses',label:'Expenses'}]} />}{incomeExpenseMode === 'income' ? <AdminFilterToolbar searchValue={incomeSearch} onSearchChange={setIncomeSearch} searchLabel="Search income" searchPlaceholder="Search invoice or client" activeFilterCount={0} onReset={() => setIncomeSearch('')}>{currencyFilter}</AdminFilterToolbar> : <AdminFilterToolbar slug="finance-income-expenses-ledger-filters" searchValue={expenseSearch} onSearchChange={setExpenseSearch} searchLabel="Search expenses" searchPlaceholder="Search expense or supplier" activeFilterCount={[expenseTypeFilter, expenseCategoryFilter, expensePeriodFilter].filter(value => value !== 'all').length} onReset={() => { setExpenseSearch(''); setExpenseTypeFilter('all'); setExpenseCategoryFilter('all'); setExpensePeriodFilter('all'); }} columns={4}><AdminFilterField label="Type"><CustomSelect value={expenseTypeFilter} onChange={setExpenseTypeFilter} options={expenseTypeOptions} triggerClassName="w-full" aria-label="Expense type filter"/></AdminFilterField>
+          <>{!embeddedIncomeExpenseMode && <DashboardFilterGroup ariaLabel="Ledger type" value={incomeExpenseMode} onChange={value => setIncomeExpenseMode(value as typeof incomeExpenseMode)} options={[{value:'income',label:'Income'},{value:'expenses',label:'Expenses'}]} />}<AdminPanel className="ams-operational-panel ams-overview-panel" title={<>{incomeExpenseMode === 'expenses' ? 'Expense ledger' : 'Income & expenses ledger'}</>} description={<>{incomeExpenseMode === 'expenses' ? 'Record and review expenses directly in this Finance tab. Voiding keeps an auditable server record.' : 'Review collected income and recorded operating spend from the same finance workspace.'}</>} actions={incomeExpenseMode === 'expenses' ? (<div className="flex flex-wrap items-center gap-2"><DashboardControl onClick={() => void loadData(true)} disabled={refreshing} variant="action" size="compact" className="ams-dashboard-card-action" icon={<RefreshCw size={14} className={refreshing ? 'animate-spin' : ''}/>}>{refreshing ? 'Refreshing' : 'Refresh'}</DashboardControl>
+<DashboardControl onClick={exportExpensesCsv} disabled={expenseSourceBlocked || !filteredExpenses.length} variant="action" size="compact" className="ams-dashboard-card-action" icon={<Download size={14}/>}>Export CSV</DashboardControl>
+<DashboardControl onClick={openExpenseModal} variant="primary" size="compact" className="ams-dashboard-card-action" icon={<Plus size={14}/>}>Add expense</DashboardControl></div>) : undefined} slug="finance-income-expenses-ledger" featureSlug="finance-income-expenses-ledger">
+{incomeExpenseMode === 'income' ? <AdminFilterToolbar searchValue={incomeSearch} onSearchChange={setIncomeSearch} searchLabel="Search income" searchPlaceholder="Search invoice or client" activeFilterCount={0} onReset={() => setIncomeSearch('')}>{currencyFilter}</AdminFilterToolbar> : <AdminFilterToolbar slug="finance-income-expenses-ledger-filters" searchValue={expenseSearch} onSearchChange={setExpenseSearch} searchLabel="Search expenses" searchPlaceholder="Search expense or supplier" activeFilterCount={[expenseTypeFilter, expenseCategoryFilter, expensePeriodFilter].filter(value => value !== 'all').length} onReset={() => { setExpenseSearch(''); setExpenseTypeFilter('all'); setExpenseCategoryFilter('all'); setExpensePeriodFilter('all'); }} columns={4}><AdminFilterField label="Type"><CustomSelect value={expenseTypeFilter} onChange={setExpenseTypeFilter} options={expenseTypeOptions} triggerClassName="w-full" aria-label="Expense type filter"/></AdminFilterField>
 <AdminFilterField label="Category"><CustomSelect value={expenseCategoryFilter} onChange={setExpenseCategoryFilter} options={expenseCategoryOptions} triggerClassName="w-full" aria-label="Expense category filter"/></AdminFilterField>
 <AdminFilterField label="Period"><CustomSelect value={expensePeriodFilter} onChange={(value) => setExpensePeriodFilter(value as typeof expensePeriodFilter)} options={expensePeriodOptions} triggerClassName="w-full" aria-label="Expense period filter"/></AdminFilterField>
-<AdminFilterField label="Sort"><CustomSelect value={expenseSort} onChange={(value) => setExpenseSort(value as typeof expenseSort)} options={[{value:'date_desc',label:'Newest'},{value:'date_asc',label:'Oldest'},{value:'amount_high',label:'Highest amount'},{value:'amount_low',label:'Lowest amount'}]} triggerClassName="w-full" aria-label="Expense sort"/></AdminFilterField>{currencyFilter}</AdminFilterToolbar>}<AdminPanel className="ams-operational-panel ams-overview-panel" title={<>{incomeExpenseMode === 'expenses' ? 'Expense ledger' : 'Income & expenses ledger'}</>} description={<>{incomeExpenseMode === 'expenses' ? 'Record and review expenses directly in this Finance tab. Voiding keeps an auditable server record.' : 'Review collected income and recorded operating spend from the same finance workspace.'}</>} actions={incomeExpenseMode === 'expenses' ? (<div className="flex flex-wrap items-center gap-2"><DashboardControl onClick={() => void loadData(true)} disabled={refreshing} variant="action" size="compact" className="ams-dashboard-card-action" icon={<RefreshCw size={14} className={refreshing ? 'animate-spin' : ''}/>}>{refreshing ? 'Refreshing' : 'Refresh'}</DashboardControl>
-<DashboardControl onClick={exportExpensesCsv} disabled={expenseSourceBlocked || !filteredExpenses.length} variant="action" size="compact" className="ams-dashboard-card-action" icon={<Download size={14}/>}>Export CSV</DashboardControl>
-<DashboardControl onClick={openExpenseModal} variant="primary" size="compact" className="ams-dashboard-card-action" icon={<Plus size={14}/>}>Add expense</DashboardControl></div>) : undefined} slug="finance-income-expenses-ledger" featureSlug="finance-income-expenses-ledger"><AdminDataTableShell embedded>
+<AdminFilterField label="Sort"><CustomSelect value={expenseSort} onChange={(value) => setExpenseSort(value as typeof expenseSort)} options={[{value:'date_desc',label:'Newest'},{value:'date_asc',label:'Oldest'},{value:'amount_high',label:'Highest amount'},{value:'amount_low',label:'Lowest amount'}]} triggerClassName="w-full" aria-label="Expense sort"/></AdminFilterField>{currencyFilter}</AdminFilterToolbar>}
+<AdminDataTableShell embedded>
 
   {incomeExpenseMode === 'income' ? (
     <div className="space-y-0">
@@ -3210,7 +3219,16 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
           )}
 <FinanceWorksheetSections label="Client billing workspace" sections={[
 { key: 'register', label: 'Invoice register', content: <>
-<><AdminFilterToolbar slug="finance-invoice-ledger-filters" searchValue={search} onSearchChange={setSearch} searchLabel="Search invoices" searchPlaceholder="Search invoice, client or project" activeFilterCount={[statusFilter, paymentFilter, dueFilter].filter(value => value !== 'all').length + Number(ledgerPeriod !== 'all')} onReset={() => { setSearch(''); setStatusFilter('all'); setPaymentFilter('all'); setDueFilter('all'); setLedgerPeriod('all'); }} columns={4}><AdminFilterField label="Invoice status"><CustomSelect
+<><AdminPanel className="ams-operational-panel ams-overview-panel" title={<>{embeddedReceivablesOnly ? 'Accounts receivable' : 'Invoice ledger'}</>} description={<>
+            {embeddedReceivablesOnly
+              ? 'Outstanding client invoices only · record and review payments in this tab.'
+              : (ledgerPeriod === 'all' ? 'All periods' : reportingQuarter?.label || 'Current quarter') + ' · Search, filter, and manage billing records.'}
+          </>} actions={<div className="flex min-w-0 w-full flex-wrap items-center gap-2 sm:w-auto">
+          <DashboardControl onClick={() => void loadData(true)} disabled={refreshing} variant="action" size="compact" className="ams-dashboard-card-action" icon={<RefreshCw size={14} className={refreshing ? 'animate-spin' : ''}/>}>{refreshing ? 'Refreshing' : 'Refresh'}</DashboardControl>
+          <DashboardControl onClick={exportInvoicesCsv} disabled={invoiceSourceBlocked || !filteredInvoices.length} variant="action" size="compact" className="ams-dashboard-card-action" icon={<Download size={14}/>}>Export CSV</DashboardControl>
+          {!headerCreateAction && !embeddedReceivablesOnly && canCreateInvoice && !invoiceSourceBlocked && <DashboardControl onClick={openCreateInvoice} variant="primary" size="compact" className="ams-dashboard-card-action" icon={<Plus size={14}/>}>New invoice</DashboardControl>}
+        </div>} slug="finance-invoice-ledger" featureSlug="finance-invoice-ledger">
+<AdminFilterToolbar slug="finance-invoice-ledger-filters" searchValue={search} onSearchChange={setSearch} searchLabel="Search invoices" searchPlaceholder="Search invoice, client or project" activeFilterCount={[statusFilter, paymentFilter, dueFilter].filter(value => value !== 'all').length + Number(ledgerPeriod !== 'all')} onReset={() => { setSearch(''); setStatusFilter('all'); setPaymentFilter('all'); setDueFilter('all'); setLedgerPeriod('all'); }} columns={4}><AdminFilterField label="Invoice status"><CustomSelect
             value={statusFilter}
             onChange={setStatusFilter}
             options={embeddedReceivablesOnly ? statusOptions.filter((option) => ['all', 'sent', 'partially_paid', 'overdue'].includes(option.value)) : statusOptions} className="min-w-0" triggerClassName="w-full"
@@ -3262,15 +3280,8 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
       ))}
     </div>
   </fieldset>
-</AdminFilterToolbar><AdminPanel className="ams-operational-panel ams-overview-panel" title={<>{embeddedReceivablesOnly ? 'Accounts receivable' : 'Invoice ledger'}</>} description={<>
-            {embeddedReceivablesOnly
-              ? 'Outstanding client invoices only · record and review payments in this tab.'
-              : (ledgerPeriod === 'all' ? 'All periods' : reportingQuarter?.label || 'Current quarter') + ' · Search, filter, and manage billing records.'}
-          </>} actions={<div className="flex min-w-0 w-full flex-wrap items-center gap-2 sm:w-auto">
-          <DashboardControl onClick={() => void loadData(true)} disabled={refreshing} variant="action" size="compact" className="ams-dashboard-card-action" icon={<RefreshCw size={14} className={refreshing ? 'animate-spin' : ''}/>}>{refreshing ? 'Refreshing' : 'Refresh'}</DashboardControl>
-          <DashboardControl onClick={exportInvoicesCsv} disabled={invoiceSourceBlocked || !filteredInvoices.length} variant="action" size="compact" className="ams-dashboard-card-action" icon={<Download size={14}/>}>Export CSV</DashboardControl>
-          {!headerCreateAction && !embeddedReceivablesOnly && canCreateInvoice && !invoiceSourceBlocked && <DashboardControl onClick={openCreateInvoice} variant="primary" size="compact" className="ams-dashboard-card-action" icon={<Plus size={14}/>}>New invoice</DashboardControl>}
-        </div>} slug="finance-invoice-ledger" featureSlug="finance-invoice-ledger"><AdminDataTableShell embedded>
+</AdminFilterToolbar>
+<AdminDataTableShell embedded>
   {clientContextId && (
     <div className="flex flex-col gap-2 border-b border-line bg-bg px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-5" role="status" data-ams-slug="finance-invoice-client-context">
       <div className="min-w-0">

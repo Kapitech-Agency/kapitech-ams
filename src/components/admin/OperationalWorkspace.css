@@ -147,3 +147,14 @@
 .ams-shell .ams-client-register-identity:hover > span:first-child { text-decoration: underline; text-underline-offset: 4px; }
 .ams-shell .ams-onboarding-step { width: 30px; height:30px; flex: 0 0 30px; display: inline-flex; justify-content:center; align-items:center; border-radius:var(--radius-control); border:1px solid var(--line); color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
 @media (max-width:599px) { .ams-shell .ams-client-register-controls > .ams-dashboard-filter-group { margin-inline: 12px; } }
+
+
+/* Finance: source-based glance row, a primary chart and actionable balance context. */
+.ams-shell .ams-finance-taskly-lanes { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; align-items:start; }
+@media(min-width:1180px) { .ams-shell .ams-finance-taskly-lanes { grid-template-columns:minmax(0,1.8fr) minmax(0,1fr); } }
+.ams-shell .ams-finance-taskly-lanes > * { min-width:0; }
+
+.ams-shell .ams-finance-checklist-progress { width:100%; height:8px; display:block; accent-color:var(--success); border:0; border-radius:999px; overflow:hidden; background:var(--line); }
+.ams-shell .ams-finance-checklist-progress::-webkit-progress-bar { background:var(--line); border-radius:999px; }
+.ams-shell .ams-finance-checklist-progress::-webkit-progress-value { background:var(--success); border-radius:999px; }
+.ams-shell .ams-finance-checklist-progress::-moz-progress-bar { background:var(--success); border-radius:999px; }

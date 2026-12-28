@@ -165,7 +165,7 @@ test('Onboarding evidence distinguishes unavailable, loading and valid-empty acc
   const boundary=render(ClientOnboardingChecklistBoundary,{});
   assert.match(boundary,/Profile review does not approve onboarding/);
   assert.doesNotMatch(boundary,/Next action|ams-dashboard-empty--compact/);
-  assert.match(boundary,/Review guidance only/);
+  assert.match(boundary,/review guidance, not a completion status/);
 });
 
 
