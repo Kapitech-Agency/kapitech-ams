@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file: string) => fs.readFile(path.join(root, file), 'utf8');
 
-test('Dashboard Analytics follows the approved Overview row pattern without nested selector tabs', async () => {
+test('Dashboard Analytics uses a dedicated readable analytical grid without nested selector tabs', async () => {
   const source = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   const styles = await read('src/components/admin/GlobalExecutiveDashboard.css');
   const start = source.indexOf('const AnalyticsView: React.FC');
@@ -21,21 +21,21 @@ test('Dashboard Analytics follows the approved Overview row pattern without nest
   const projects = analytics.indexOf('data-ams-feature-slug="dashboard-analytics-project-status-report"');
   const inquiry = analytics.indexOf('data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report"');
   assert.ok(rowOne >= 0 && financial > rowOne && receivables > financial && rowTwo > receivables && projects > rowTwo && inquiry > projects,
-    'Analytics cards should follow the two-row Overview composition.');
-  assert.match(analytics, /min-\[1100px\]:col-span-7" data-ams-feature-slug="dashboard-analytics-financial-report"/);
-  assert.match(analytics, /min-\[1100px\]:col-span-5" data-ams-feature-slug="dashboard-analytics-receivables-report"/);
-  assert.match(analytics, /min-\[1100px\]:col-span-5" data-ams-feature-slug="dashboard-analytics-project-status-report"/);
-  assert.match(analytics, /min-\[1100px\]:col-span-7" data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report"/);
+    'Analytics preserves the source and reading order of financial, receivables, project and inquiry reports.');
+  assert.match(analytics, /className="min-w-0" data-ams-feature-slug="dashboard-analytics-financial-report"/);
+  assert.match(analytics, /className="min-w-0" data-ams-feature-slug="dashboard-analytics-receivables-report"/);
+  assert.match(analytics, /className="min-w-0" data-ams-feature-slug="dashboard-analytics-project-status-report"/);
+  assert.match(analytics, /className="min-w-0" data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report"/);
   assert.equal(analytics.includes('data-ams-feature-slug="dashboard-analytics-controls"'), false);
   assert.equal(analytics.includes('aria-label="Analytics report"'), false);
   assert.equal(source.includes('DASHBOARD_ANALYTICS_REPORT_OPTIONS'), false);
   assert.equal(analytics.includes('setReport('), false);
   assert.match(analytics, /title="Outstanding receivables"\s+className="h-full ams-overview-panel"/,
-    'Outstanding Receivables and Financial Movement must share the same row height.');
+    'Receivables keeps shared panel styling.');
   assert.doesNotMatch(styles, /\.ams-overview-card-row\[aria-label="Financial movement and receivables"\] > section\[data-ams-feature-slug="dashboard-analytics-receivables-report"\] \.ams-overview-panel\s*\{\s*height:\s*auto;/,
-    'The Receivables card must not be forced to natural height.');
-  assert.ok(analytics.includes('<DashboardControl to="/admin/finance?tab=chart-of-accounts"'));
-  assert.equal(styles.includes('.ams-dashboard-analytics-report-grid'), false, 'Analytics must not have a custom grid.');
+    'Avoid legacy per-card forced sizing.');
+  assert.ok(analytics.includes('<DashboardControl to="/admin/finance?tab=executive-summary"'));
+  assert.match(styles, /grid-template-areas:"financial financial" "receivables status" "pipeline pipeline"/);
   assert.ok(styles.includes('.ams-dashboard-analytics-workspace > .ams-overview-card-row'));
   assert.ok(analytics.includes('data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report"'));
   assert.equal(analytics.includes('dashboard-analytics-kpis'), false);
@@ -87,7 +87,7 @@ test('Dashboard Analytics distinguishes balance and status snapshots from period
   assert.ok(analytics.includes('Current status distribution'));
   assert.ok(analytics.includes('This current snapshot is not filtered by the selected financial trend period'));
   assert.ok(analytics.includes('not trends for the selected financial period'));
-  assert.ok(analytics.includes('to="/admin/finance?tab=chart-of-accounts"'));
+  assert.ok(analytics.includes('to="/admin/finance?tab=executive-summary"'));
   assert.ok(analytics.includes('to="/admin/finance?tab=accounts-receivable"'));
   assert.ok(analytics.includes('to="/admin/projects"'));
 });
@@ -151,4 +151,17 @@ test('Analytics financial chart has an independent calendar filter and remains v
   assert.ok(analytics.includes('showDataTable={false}'));
   assert.match(styles, /\.ams-dashboard-analytics-financial-actions > \.ams-card-period-controls/);
   assert.match(styles, /\.ams-dashboard-analytics-financial-chart \.ams-trend-chart__plot/);
+});
+
+test('Analytics dedicates full-width charts and the inquiry period control scopes the volume only', async () => {
+  const source=await read('src/components/admin/GlobalExecutiveDashboard.tsx');
+  const css=await read('src/components/admin/GlobalExecutiveDashboard.css');
+  const analytics=source.slice(source.indexOf('const AnalyticsView:'),source.indexOf('type DashboardCalendarPeriodFilterProps'));
+  assert.match(css,/grid-template-areas:"financial financial" "receivables status" "pipeline pipeline"/);
+  assert.match(css,/grid-template-areas:"metrics metrics" "volume status" "services services" "source source"/);
+  assert.match(analytics,/ariaLabel="Inquiry volume reporting period"/);
+  assert.match(analytics,/setInquiryPeriodOverride\(null\)/);
+  assert.match(analytics,/buildInquiryVolumeTrend\(inquiryRecords, inquiryPeriodMode, inquiryPeriodValue, true, inquiryPeriodScope\)/);
+  assert.match(analytics,/axisFormat=\{\(count\) => Number.isInteger\(count\) \? String\(count\) : ''\}/);
+  assert.match(analytics,/const inquiryRecords = inquiryRows.filter\(\(record\) => record.type === 'inquiry'\)/);
 });

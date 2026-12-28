@@ -264,16 +264,16 @@ test('Dashboard Performance and Analytics use AMS operational and finance record
   const analyticsProjects = analyticsView.indexOf('data-ams-feature-slug="dashboard-analytics-project-status-report"');
   const analyticsInquiry = analyticsView.indexOf('data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report"');
   assert.ok(rowOne >= 0 && analyticsFinancial > rowOne && analyticsReceivables > analyticsFinancial && rowTwo > analyticsReceivables && analyticsProjects > rowTwo && analyticsInquiry > analyticsProjects,
-    'Analytics follows Overview row 1 (7/5) and row 2 (5/7).');
-  assert.ok(analyticsView.includes('min-[1100px]:col-span-7" data-ams-feature-slug="dashboard-analytics-financial-report"'));
-  assert.ok(analyticsView.includes('min-[1100px]:col-span-5" data-ams-feature-slug="dashboard-analytics-receivables-report"'));
-  assert.ok(analyticsView.includes('min-[1100px]:col-span-5" data-ams-feature-slug="dashboard-analytics-project-status-report"'));
-  assert.ok(analyticsView.includes('min-[1100px]:col-span-7" data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report"'));
+    'Analytics follows the source order without forcing a narrow inquiry report.');
+  assert.ok(analyticsView.includes('className=\"min-w-0\" data-ams-feature-slug=\"dashboard-analytics-financial-report\"'));
+  assert.ok(analyticsView.includes('className=\"min-w-0\" data-ams-feature-slug=\"dashboard-analytics-receivables-report\"'));
+  assert.ok(analyticsView.includes('className=\"min-w-0\" data-ams-feature-slug=\"dashboard-analytics-project-status-report\"'));
+  assert.ok(analyticsView.includes('className=\"min-w-0\" data-ams-feature-slug=\"dashboard-analytics-inquiry-pipeline-report\"'));
   assert.ok(analyticsView.includes('className="h-full ams-overview-panel"'));
-  assert.ok(analyticsView.includes('<DashboardControl to="/admin/finance?tab=chart-of-accounts"'));
+  assert.ok(analyticsView.includes('<DashboardControl to="/admin/finance?tab=executive-summary"'));
   assert.ok(analyticsView.includes('aria-label="Exact invoice and expense values by period"'), 'The chart must have an exact-value table alternative.');
   assert.doesNotMatch(analyticsView, /dashboard-analytics-kpis/, 'Mixed-scope KPI cards must not be introduced.');
-  assert.ok(analyticsView.includes('Open Transactions & Cash') && analyticsView.includes('Open Accounts Receivable') && analyticsView.includes('Open Projects'), 'Each report must drill down to its owning module.');
+  assert.ok(analyticsView.includes('Open Finance') && analyticsView.includes('Open Accounts Receivable') && analyticsView.includes('Open Projects'), 'Each report must drill down to its owning module.');
   assert.doesNotMatch(dashboard, /Preview data only|sampleProjects|sampleTeam|sampleRevenueByRange|isSlugFixtureMode|fixtureMode/);
   assert.ok(dashboard.includes('Task queue unavailable'));
   assert.ok(dashboard.includes('Task queue unavailable for this role or source.'));

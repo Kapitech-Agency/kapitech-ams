@@ -615,7 +615,7 @@ Show service demand or campaign outcomes only when sourced. Include objective, p
 
 ### Dashboard acceptance
 - Overview, Performance, and Analytics have distinct purposes.
-- Analytics uses the same two `ams-overview-card-row` wrappers as Overview: Financial Movement 7/Receivables 5, then Project Status 5/Inquiry Pipeline 7; the Inquiry Pipeline remains permission-gated. The same `ams-overview-panel` and `DashboardControl` primitives are reused, with no Analytics-specific grid or nested report tabs.
+- Analytics uses shared `ams-overview-panel` and `DashboardControl` but the 29 December visual acceptance correction supersedes the old 7/5 peer-row layout: full-width Financial Movement, paired Receivables/Project Status snapshots, full-width permission-gated Inquiry Pipeline. Use a responsive grid, not nested report tabs; scope the volume chart with its own period override without changing snapshot metrics.
 - Overview row order prioritizes project delivery/needs-attention, then task queue/deadlines, then Finance/Project Portfolio, team/client context, and recent activity; no artificial priority numbering.
 - Date filters are card-local on Overview: Finance and Recorded Time have independent period selectors; task queue/deadline controls remain within their operational card. No global date selector is shown on Overview.
 - Finance trend values come from canonical issued-invoice and eligible-expense records, with source and period semantics clear; no arithmetic difference is described as posted profit or cash flow.

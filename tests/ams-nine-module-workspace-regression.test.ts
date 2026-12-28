@@ -637,7 +637,7 @@ test('CMS editor headers share the same spacing ownership', async () => {
 test('Dashboard header stays consistent with the Overview shell across workspaces', async () => {
   const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   assert.doesNotMatch(dashboard, /eyebrow=\{view === 'overview' \? undefined : 'Agency operations'\}/);
-  assert.match(dashboard, /description="Delivery priorities, client commitments and agency operations\."/);
+  assert.match(dashboard, /description=\{view === \'analytics\' \? "Financial movement, delivery status and sales demand from recorded AMS data\." : "Delivery priorities, client commitments and agency operations\."\}/);
   assert.doesNotMatch(dashboard, /Compare delivery progress, bottlenecks, and recorded team effort over the selected period/);
   assert.doesNotMatch(dashboard, /Explore supported trends across financial movement, inquiry demand, and portfolio status/);
   assert.match(dashboard, /aria-label="Dashboard views"/);

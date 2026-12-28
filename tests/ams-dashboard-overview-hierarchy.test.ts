@@ -1155,7 +1155,7 @@ test('Dashboard Overview separates current operations from period-scoped Analyti
   assert.ok(dashboard.includes('Recent 30-day default window'));
   assert.equal(analytics.includes('All dates defaults to the recent 30 days.'), false,
     'Analytics no longer duplicates the shared reporting-period scope in a nested selector card.');
-  assert.ok(analytics.includes('const inquiryVolumeTrend = buildInquiryVolumeTrend('),
+  assert.ok(analytics.includes('const inquiryVolumeTrend = inquiryPeriodOverride') && analytics.includes('buildInquiryVolumeTrend(inquiryRecords, inquiryPeriodMode, inquiryPeriodValue, true, inquiryPeriodScope)'),
     'Inquiry volume retains its own source-backed period scope.');
   assert.equal(overview.includes('dashboard-overview-reporting-scope'), false);
   assert.equal(dashboard.includes('aria-label="Reporting date range"'), false);
@@ -1295,7 +1295,7 @@ test('Dashboard Performance header and reporting period follow the shared Overvi
   assert.ok(headerStart >= 0 && headerEnd > headerStart);
   const header = dashboard.slice(headerStart, headerEnd);
   assert.ok(header.includes('title="Dashboard"'));
-  assert.ok(header.includes('description="Delivery priorities, client commitments and agency operations."'));
+  assert.ok(header.includes('Delivery priorities, client commitments and agency operations.') && header.includes('Financial movement, delivery status and sales demand from recorded AMS data.'));
   assert.ok(header.includes('data-ams-feature-slug="dashboard-workspace-shortcuts"'));
   assert.equal(header.includes("view === 'overview' ?"), false, 'Quick shortcuts and header layout must not change between Dashboard tabs.');
   assert.ok(dashboard.includes('reportPeriodMode={reportPeriodMode}'));
@@ -1318,11 +1318,11 @@ test('Dashboard Analytics reuses approved Overview rows, proportions, panels and
   const projects = analytics.indexOf('data-ams-feature-slug="dashboard-analytics-project-status-report"');
   const inquiry = analytics.indexOf('data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report"');
   assert.ok(rowOne >= 0 && financial > rowOne && receivables > financial && rowTwo > receivables && projects > rowTwo && inquiry > projects,
-    'Analytics must use the two approved Overview-style card rows.');
-  assert.match(analytics, /<section className="min-w-0 min-\[1100px\]:col-span-7" data-ams-feature-slug="dashboard-analytics-financial-report"/);
-  assert.match(analytics, /<section className="min-w-0 min-\[1100px\]:col-span-5" data-ams-feature-slug="dashboard-analytics-receivables-report"/);
-  assert.match(analytics, /<section className="min-w-0 min-\[1100px\]:col-span-5" data-ams-feature-slug="dashboard-analytics-project-status-report"/);
-  assert.match(analytics, /<section className="min-w-0 min-\[1100px\]:col-span-7" data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report"/);
+    'Analytics keeps source reading order and uses shared Overview cards.');
+  assert.match(analytics, /<section className="min-w-0" data-ams-feature-slug="dashboard-analytics-financial-report"/);
+  assert.match(analytics, /<section className="min-w-0" data-ams-feature-slug="dashboard-analytics-receivables-report"/);
+  assert.match(analytics, /<section className="min-w-0" data-ams-feature-slug="dashboard-analytics-project-status-report"/);
+  assert.match(analytics, /<section className="min-w-0" data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report"/);
   assert.equal(analytics.includes('data-ams-feature-slug="dashboard-analytics-controls"'), false, 'Nested report-selection tabs stay removed.');
   assert.equal(analytics.includes('data-ams-feature-slug="dashboard-analytics-report-grid"'), false, 'Analytics must not retain an invented custom grid.');
   assert.equal(dashboard.includes('DASHBOARD_ANALYTICS_REPORT_OPTIONS'), false);
@@ -1330,7 +1330,7 @@ test('Dashboard Analytics reuses approved Overview rows, proportions, panels and
   assert.equal((analytics.match(/className="h-full ams-overview-panel"/g) || []).length, 4,
     'All four Analytics cards should use the Overview full-height composition within their grid rows.');
   assert.match(analytics, /title="Outstanding receivables"\s+className="h-full ams-overview-panel"/,
-    'Outstanding Receivables must stretch to the same height as Financial Movement.');
+    'Outstanding Receivables retains shared panel styling.');
   assert.doesNotMatch(styles, /\.ams-overview-card-row\[aria-label="Financial movement and receivables"\] > section\[data-ams-feature-slug="dashboard-analytics-receivables-report"\] \.ams-overview-panel\s*\{\s*height:\s*auto;/,
     'No CSS override may shrink Outstanding Receivables back to natural height.');
   assert.ok((analytics.match(/<DashboardControl to="\/admin\//g) || []).length >= 4,
@@ -1407,7 +1407,7 @@ test('Dashboard Analytics exposes the canonical inquiry pipeline only when Inbox
   assert.ok(projectStart >= 0 && inquiryStart > projectStart, 'Project Status and Inquiry Pipeline should share the second Overview-style row.');
   const inquiry = analytics.slice(inquiryStart);
 
-  assert.ok(analytics.includes(`      {canOpenInbox ? (\n        <section className="min-w-0 min-[1100px]:col-span-7" data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report"`),
+  assert.ok(analytics.includes(`      {canOpenInbox ? (\n        <section className="min-w-0" data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report"`),
     'The inquiry report must render only when the existing Inbox access gate allows it.');
   assert.equal(analytics.includes('setReport('), false, 'The nested report-selector state must be removed.');
   assert.ok(analytics.includes("record.type === 'inquiry'"));
@@ -2458,4 +2458,13 @@ test('Dashboard Performance outer spacing matches Overview shell and card gutter
   assert.match(spacing, /@media\s*\(max-width:\s*599px\)[\s\S]*?\.ams-dashboard-performance-workspace\s*\{[\s\S]*?gap:\s*12px;/, 'Mobile card rows should use the same compact 12px rhythm.');
   assert.match(spacing, /\.ams-dashboard-performance-workspace\s*>\s*\.ams-dashboard-performance-row\s*\{[\s\S]*?margin:\s*0;/);
   assert.match(styles, /\.ams-shell \.ams-dashboard \.ams-overview-card-row\s*\{[\s\S]*?column-gap:\s*12px;[\s\S]*?row-gap:\s*12px;/);
+});
+
+test('Dashboard filter controls occupy separate grid cells; card headings can wrap and team sections fit the container', async () => {
+  const css=await read('src/components/admin/GlobalExecutiveDashboard.css');
+  assert.match(css,/ams-dashboard-activity-filter-group > \.ams-dashboard-activity-filter \{ grid-area:auto; grid-column:auto; grid-row:auto/);
+  assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\); gap:8px/);
+  assert.match(css,/ams-overview-panel > div:first-child h2 \{\s*white-space:normal; overflow:visible; text-overflow:clip/);
+  assert.match(css,/@container ams-project-progress \(max-width:520px\)/);
+  assert.match(css,/@container ams-team-summary \(min-width:560px\)/);
 });

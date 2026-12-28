@@ -1141,6 +1141,14 @@ const AnalyticsView: React.FC<{
   const financialPeriodRange = useMemo(() => getReportingPeriodRange(financialPeriodValue, financialPeriodMode, 'en-GB'), [financialPeriodMode, financialPeriodValue]);
   const financialPeriodOptions = useMemo(() => getDashboardReportingPeriodOptions(financialPeriodMode, financialPeriodValue), [financialPeriodMode, financialPeriodValue]);
   const financialPeriodLabel = financialPeriodRange?.label || 'Selected period';
+  const [inquiryPeriodOverride, setInquiryPeriodOverride] = useState<{ mode: ReportingPeriodMode; value: string } | null>(null);
+  const inquiryPeriodMode = inquiryPeriodOverride?.mode ?? reportPeriodMode;
+  const inquiryPeriodValue = inquiryPeriodOverride?.value ?? reportPeriodValue;
+  const inquiryPeriodRange = getReportingPeriodRange(inquiryPeriodValue, inquiryPeriodMode, 'en-GB');
+  const inquiryPeriodLabel = inquiryPeriodOverride || reportPeriodEnabled ? inquiryPeriodRange?.label || 'Selected period' : 'Recent 30 days';
+  const inquiryPeriodScope = inquiryPeriodRange ? inquiryPeriodRange.label + ' (' + inquiryPeriodRange.startDate + ' – ' + inquiryPeriodRange.endDate + ')' : inquiryPeriodLabel;
+  const inquiryPeriodOptions = useMemo(() => getDashboardReportingPeriodOptions(inquiryPeriodMode, inquiryPeriodValue), [inquiryPeriodMode, inquiryPeriodValue]);
+
   const invoiceRows = snapshot.invoices || [];
   const expenseRows = snapshot.expenses || [];
   const inCurrencyInvoices = invoiceRows.filter((row) => String(row.currency || 'IDR').toUpperCase() === currency);
@@ -1195,7 +1203,9 @@ const AnalyticsView: React.FC<{
     value: group.count,
     tone: getInquiryStatusTone(group.status),
   }));
-  const inquiryVolumeTrend = buildInquiryVolumeTrend(
+  const inquiryVolumeTrend = inquiryPeriodOverride
+    ? buildInquiryVolumeTrend(inquiryRecords, inquiryPeriodMode, inquiryPeriodValue, true, inquiryPeriodScope)
+    : buildInquiryVolumeTrend(
     inquiryRecords,
     reportPeriodMode,
     reportPeriodValue,
@@ -1259,7 +1269,7 @@ const AnalyticsView: React.FC<{
     <div className="ams-dashboard-analytics-workspace" data-ams-feature-slug="dashboard-analytics-workspace">
 
       <section className="ams-overview-card-row grid min-w-0 gap-4 min-[1100px]:grid-cols-12" aria-label="Financial movement and receivables">
-        <section className="min-w-0 min-[1100px]:col-span-7" data-ams-feature-slug="dashboard-analytics-financial-report" aria-label="Financial movement report">
+        <section className="min-w-0" data-ams-feature-slug="dashboard-analytics-financial-report" aria-label="Financial movement report">
           <AdminPanel headerDivider={false}
             title="Issued invoices vs recorded expenses"
             className="h-full ams-overview-panel"
@@ -1277,7 +1287,7 @@ const AnalyticsView: React.FC<{
                     onValueChange={setFinancialPeriodValue}
                   />
                 </div>
-                <DashboardControl to="/admin/finance?tab=chart-of-accounts" variant="action" size="compact" icon={<CircleDollarSign size={14}/>} className="ams-dashboard-card-action">Open Transactions & Cash</DashboardControl>
+                <DashboardControl to="/admin/finance?tab=executive-summary" variant="action" size="compact" icon={<CircleDollarSign size={14}/>} className="ams-dashboard-card-action">Open Finance</DashboardControl>
               </div>
             )}
             bodyClassName="p-4 sm:p-5"
@@ -1359,7 +1369,7 @@ const AnalyticsView: React.FC<{
             )}
           </AdminPanel>
         </section>
-        <section className="min-w-0 min-[1100px]:col-span-5" data-ams-feature-slug="dashboard-analytics-receivables-report" aria-label="Receivables report">
+        <section className="min-w-0" data-ams-feature-slug="dashboard-analytics-receivables-report" aria-label="Receivables report">
           <AdminPanel headerDivider={false}
             title="Outstanding receivables"
             className="h-full ams-overview-panel"
@@ -1410,7 +1420,7 @@ const AnalyticsView: React.FC<{
         </section>
       </section>
       <section className="ams-overview-card-row grid min-w-0 gap-4 min-[1100px]:grid-cols-12" aria-label="Project status and inquiry pipeline">
-        <section className="min-w-0 min-[1100px]:col-span-5" data-ams-feature-slug="dashboard-analytics-project-status-report" aria-label="Project status report">
+        <section className="min-w-0" data-ams-feature-slug="dashboard-analytics-project-status-report" aria-label="Project status report">
           <AdminPanel headerDivider={false}
             title="Project status"
             className="h-full ams-overview-panel"
@@ -1478,11 +1488,11 @@ const AnalyticsView: React.FC<{
         </section>
 
       {canOpenInbox ? (
-        <section className="min-w-0 min-[1100px]:col-span-7" data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report" aria-label="Inquiry pipeline report">
+        <section className="min-w-0" data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report" aria-label="Inquiry pipeline report">
           <AdminPanel headerDivider={false}
             title="Inquiry pipeline"
             className="h-full ams-overview-panel"
-            description="Sales inquiries only · current status across all loaded records. The date filter scopes the volume trend, not the pipeline totals."
+            description="Sales inquiries · volume by reporting period; status and service demand reflect the current records."
             actions={(
               <DashboardControl to="/admin/inbox" variant="action" size="compact" icon={<Users size={14}/>} className="ams-dashboard-card-action">Open Inbox</DashboardControl>
             )}
@@ -1500,8 +1510,8 @@ const AnalyticsView: React.FC<{
                   : 'The Inbox source returned no inquiry submissions.'}
               />
             ) : (
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 gap-2 min-[600px]:grid-cols-3">
+              <div className="ams-dashboard-inquiry-layout">
+                <div className="ams-dashboard-inquiry-metrics grid grid-cols-1 gap-2 min-[600px]:grid-cols-3">
                   {[
                     { label: 'Inquiry records', value: inquiryRecords.length },
                     { label: 'Open inquiries', value: openInquiryCount },
@@ -1514,7 +1524,7 @@ const AnalyticsView: React.FC<{
                   ))}
                 </div>
                 <section
-                  className="space-y-3 rounded-card border border-line bg-bg p-3 sm:p-4"
+                  className="ams-dashboard-inquiry-volume space-y-3 rounded-card border border-line bg-bg p-3 sm:p-4"
                   data-ams-feature-slug="dashboard-analytics-inquiry-volume-trend"
                   aria-label="Inquiry volume trend"
                 >
@@ -1523,16 +1533,19 @@ const AnalyticsView: React.FC<{
                       <h3 className="text-sm font-semibold text-fg">Inquiry volume</h3>
                       <p className="mt-1 text-[11px] leading-5 text-muted">{inquiryVolumeTrend.scopeLabel} · grouped by saved submission date</p>
                     </div>
-                    <span className="inline-flex w-fit items-center gap-2 rounded-badge border border-line bg-panel px-2.5 py-1 text-[10px] text-muted">
-                      <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
-                      New inquiries
-                    </span>
+                    <div className="ams-dashboard-inquiry-period-actions">
+                      <DashboardCalendarPeriodFilter ariaLabel="Inquiry volume reporting period" caption="Period" mode={inquiryPeriodMode} value={inquiryPeriodValue} periodLabel={inquiryPeriodLabel} options={inquiryPeriodOptions}
+                        onModeChange={(mode, value) => setInquiryPeriodOverride({mode, value})} onValueChange={value => setInquiryPeriodOverride({mode:inquiryPeriodMode, value})} />
+                      {inquiryPeriodOverride && <DashboardControl variant="quiet" size="compact" onClick={() => setInquiryPeriodOverride(null)}>Use dashboard period</DashboardControl>}
+                    </div>
                   </div>
                   {datedInquiryCount > 0 && inquiryVolumeTrend.data.length > 0 ? (
                     <TrendChart
                       data={inquiryVolumeTrend.data}
                       primaryLabel="New inquiries"
                       primaryFormat={(count) => count + (count === 1 ? ' inquiry' : ' inquiries')}
+                      axisFormat={(count) => Number.isInteger(count) ? String(count) : ''}
+                      presentation="maven"
                       ariaLabel={'New inquiry count by date bucket for ' + inquiryVolumeTrend.scopeLabel + '. The chart uses saved inquiry submission dates.'}
                     />
                   ) : (
@@ -1550,9 +1563,9 @@ const AnalyticsView: React.FC<{
                   </p>
                 </section>
 
-                <div className="grid grid-cols-1 gap-3 min-[900px]:grid-cols-2">
+                <div className="ams-dashboard-inquiry-details">
                   <section
-                    className="min-w-0 space-y-3 rounded-card border border-line bg-bg p-3 sm:p-4"
+                    className="ams-dashboard-inquiry-status min-w-0 space-y-3 rounded-card border border-line bg-bg p-3 sm:p-4"
                     data-ams-feature-slug="dashboard-analytics-inquiry-status-visualization"
                     aria-label="Inquiry status distribution"
                   >
@@ -1579,7 +1592,7 @@ const AnalyticsView: React.FC<{
                     )}
                   </section>
                   <section
-                    className="min-w-0 space-y-3 rounded-card border border-line bg-bg p-3 sm:p-4"
+                    className="ams-dashboard-inquiry-services min-w-0 space-y-3 rounded-card border border-line bg-bg p-3 sm:p-4"
                     aria-label="Requested services"
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -1591,7 +1604,7 @@ const AnalyticsView: React.FC<{
                     </div>
                     <p className="text-[11px] leading-5 text-muted">One inquiry may request multiple services, so service counts can overlap.</p>
                     {inquiryServiceGroups.length > 0 ? (
-                      <div className="space-y-3">
+                      <div className="ams-dashboard-inquiry-service-list">
                         {inquiryServiceGroups.slice(0, 8).map((group) => {
                           const width = Math.max(4, (group.count / maxInquiryServiceCount) * 100);
                           return (
@@ -1617,7 +1630,7 @@ const AnalyticsView: React.FC<{
                     )}
                   </section>
                 </div>
-                <p className="border-t border-line pt-3 text-[11px] leading-5 text-muted">
+                <p className="ams-dashboard-inquiry-source border-t border-line pt-3 text-[11px] leading-5 text-muted">
                   Source: canonical AMS Inbox submissions. Only records with type “inquiry” are included; Careers applicants, vendors and newsletter subscriptions are excluded. Status is the current record status. Client linkage requires a saved Client Directory ID. No conversion rate or booked revenue is inferred.
                 </p>
               </div>
@@ -2670,7 +2683,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
       <AdminModuleHeader slug="dashboard-header" variant="workspace"
         className="mb-0 ams-dashboard-page-header"
         title="Dashboard"
-        description="Delivery priorities, client commitments and agency operations."
+        description={view === 'analytics' ? "Financial movement, delivery status and sales demand from recorded AMS data." : "Delivery priorities, client commitments and agency operations."}
         actions={(
           <div
             className="ams-dashboard-header-actions flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end"
@@ -3564,7 +3577,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
 
           </div>
 <section className="ams-overview-card-row grid min-w-0 gap-4 min-[1100px]:grid-cols-12" aria-label="Team and client delivery">
-            <section className="min-w-0 min-[1100px]:col-span-5" data-ams-feature-slug="dashboard-team-workload" aria-label="Team workload">
+            <section className="min-w-0 min-[1100px]:col-span-7" data-ams-feature-slug="dashboard-team-workload" aria-label="Team workload">
               <AdminPanel headerDivider={false}
                 title="Team workload"
                 className="h-full ams-overview-panel ams-dashboard-team-panel"
@@ -3663,7 +3676,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
             </section>
 
             {canOpenProjects ? (
-              <section className="min-w-0 min-[1100px]:col-span-7" data-ams-feature-slug="dashboard-client-delivery-focus" aria-label="Client delivery focus">
+              <section className="min-w-0 min-[1100px]:col-span-5" data-ams-feature-slug="dashboard-client-delivery-focus" aria-label="Client delivery focus">
                 <AdminPanel headerDivider={false}
                   title="Client delivery focus"
                   className="h-full ams-overview-panel ams-overview-panel--list"
