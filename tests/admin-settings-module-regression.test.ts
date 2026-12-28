@@ -177,7 +177,7 @@ test('Notification settings availability stays separate from provider delivery r
   assert.match(source, /status=\{notificationLabel\}/);
   assert.match(source, /\{ label: 'Notifications', key: 'notifications' \}/);
   assert.match(source, /const gate = productionReadiness\?\.gates\?\.\[key\]/);
-  assert.match(source, /\['Notification settings', notificationStatus === 'available' \? 'Settings available'/);
+  assert.match(source, /\{label:'Notification settings',value:notificationStatus === 'available' \? 'Settings available'/);
   assert.doesNotMatch(source, /notificationStatus === 'connected'|Provider credentials remain server-side/,
     'A successful settings read does not prove provider delivery is connected.');
 });
@@ -464,4 +464,13 @@ test('Users & Access distinguishes missing MFA data from explicitly disabled MFA
   assert.equal((accountView.match(/accountMfaTone\(account\.mfaEnabled\)/g) || []).length, 2,
     'Compact cards and desktop table must use the same MFA tone.');
   assert.doesNotMatch(accountView, /account\.mfaEnabled \? 'Enabled' : 'Not configured'/);
+});
+
+test('System settings status cards and security-maintenance affordances retain actual source and form boundaries', async () => {
+  const source = await read('src/pages/admin/AdminSettings.tsx');
+  assert.match(source, /<AdminMetricCard label=\{label\} value=\{value\}/);
+  assert.match(source, /SummaryCard label="Production readiness"[\s\S]*?value=\{readinessLabel\}/);
+  assert.match(source, /<details className="ams-settings-password-disclosure[\s\S]*?<form onSubmit=\{handleUpdateSecurity\}/);
+  assert.match(source, /type="password" autoComplete="new-password" required minLength=\{12\} maxLength=\{128\} value=\{newAccPassword\}/);
+  assert.match(source, /<AdminMetricStrip className="mt-4" metrics=\{\[/);
 });

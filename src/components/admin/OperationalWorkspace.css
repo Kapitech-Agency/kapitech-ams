@@ -165,3 +165,9 @@
 .ams-shell .ams-cms-register .ams-data-table-shell--embedded { border-radius:0 0 var(--radius-card) var(--radius-card); }
 
 .ams-shell .ams-cms-register [role="list"] button[title] svg, .ams-shell .ams-cms-register [role="list"] a[title] svg { width:15px; height:15px; flex-shrink:0; }
+
+
+/* Security maintenance disclosure keeps routine access review in view. */
+.ams-shell .ams-settings-password-disclosure > summary::after { content:""; width:10px; height:10px; flex:0 0 10px; border-right:1.5px solid var(--muted); border-bottom:1.5px solid var(--muted); transform:rotate(45deg); margin-inline-end:3px; }
+.ams-shell .ams-settings-password-disclosure[open] > summary::after { transform:rotate(225deg); }
+.ams-shell .ams-settings-password-disclosure > summary:focus-visible { outline:2px solid var(--muted); outline-offset:4px; border-radius:var(--radius-control); }
