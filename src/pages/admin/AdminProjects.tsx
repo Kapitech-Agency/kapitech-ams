@@ -2183,10 +2183,19 @@ export const AdminProjects: React.FC = () => {
 
       {view === 'overview' && (
         <div className="space-y-4" data-ams-feature-slug="projects-overview-workspace" data-ams-slug="projects-overview-workspace">
+          <section data-ams-feature-slug="projects-overview-supporting-metrics" aria-label="Project delivery summary">
+            <AdminMetricStrip metrics={[
+              { id:'open-projects', slug:'projects-overview-metric-open-projects', label:'Open projects', value:serverMode ? String(activeProjects.length) : '—', context:serverMode?'Not completed · reporting scope':loading?'Loading records':'Project data unavailable', icon:<FolderKanban size={16}/>, toneClassName:'text-info', href:canAccessAmsRoute(currentAmsRole,'/admin/projects','?projects=all')?'/admin/projects?projects=all':undefined },
+              { id:'open-tasks', slug:'projects-overview-metric-open-tasks', label:'Open tasks', value:serverMode ? String(metrics.openTasks) : '—', context:serverMode?'Not marked Done · open projects':loading?'Loading records':'Project data unavailable', icon:<CheckCircle2 size={16}/>, toneClassName:'text-success', href:canAccessAmsRoute(currentAmsRole,'/admin/tasks','')?'/admin/tasks':undefined },
+              { id:'review-tasks', slug:'projects-overview-metric-review-tasks', label:'Tasks in review', value:serverMode ? String(overviewReviewTasks.length) : '—', context:serverMode?'Review stage · not client approval':loading?'Loading records':'Project data unavailable', icon:<Clock size={16}/>, toneClassName:'text-warning', href:canAccessAmsRoute(currentAmsRole,'/admin/tasks','?taskscope=review')?'/admin/tasks?taskscope=review':undefined },
+              { id:'overdue-milestones', slug:'projects-overview-metric-overdue-milestones', label:'Overdue milestones', value:serverMode ? String(metrics.milestonesAtRisk) : '—', context:serverMode?'Uncompleted · past due':loading?'Loading records':'Project data unavailable', icon:<CalendarDays size={16}/>, toneClassName:serverMode&&metrics.milestonesAtRisk>0?'text-danger':'text-muted', href:canAccessAmsRoute(currentAmsRole,'/admin/projects','?projects=planning-delivery&planningView=milestones')?planningWorksheetHref('milestones'):undefined },
+            ]} />
+          </section>
           {serverMode && !loading && projects.length === 0 ? <AdminPanel className="ams-operational-panel ams-overview-panel" title="Project delivery" headerDivider={false}>
             <DashboardEmptyState inset eyebrow="Project portfolio" title="No projects recorded yet" description="Create the first project to define its client, service, owner and delivery schedule. Delivery exceptions, milestones and review queues will appear when recorded." icon={<FolderKanban size={17}/>} />
           </AdminPanel> : <>
-          <section className="ams-projects-overview-grid grid min-w-0 gap-4 min-[1100px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]" data-ams-feature-slug="projects-overview-primary" aria-label="Project delivery and attention">
+          <section className="ams-projects-overview-grid" data-ams-feature-slug="projects-overview-primary" aria-label="Project delivery and attention">
+            <div className="ams-projects-overview-lane" aria-label="Delivery work">
             <AdminPanel headerDivider={false} className="ams-projects-overview-panel ams-operational-panel ams-overview-panel" title="Delivery exceptions" bodyClassName="ams-projects-overview-body"
               actions={<span className="ams-projects-overview-count">{serverMode ? overviewAttentionProjects.length : '—'} to review</span>}>
               {loading && !serverMode ? (
@@ -2217,6 +2226,31 @@ export const AdminProjects: React.FC = () => {
               )}
             </AdminPanel>
 
+            <AdminPanel headerDivider={false} className="ams-projects-overview-panel ams-operational-panel ams-overview-panel" title="Next milestones" bodyClassName="ams-projects-overview-body"
+              actions={<DashboardControl variant="action" size="compact" icon={<CalendarDays size={14} />} className="ams-dashboard-card-action" to={planningWorksheetHref('milestones')}>Open milestones</DashboardControl>}>
+              {loading && !serverMode ? (
+                <div className="ams-projects-overview-state" role="status" aria-label="Loading milestones">{[1, 2, 3].map(item => <div key={item} className="h-14 animate-pulse rounded-control bg-bg" />)}</div>
+              ) : !serverMode ? (
+                <div className="ams-projects-overview-state"><DashboardEmptyState eyebrow="Delivery milestones" title="Milestones unavailable" description="Refresh to load milestone dates and completion states." icon={<CalendarDays size={17} />} /></div>
+              ) : overviewMilestoneQueue.length === 0 ? (
+                <div className="ams-projects-overview-state"><DashboardEmptyState eyebrow="Delivery milestones" title="No dated open milestones" description="No uncompleted milestones with valid dates are recorded in the current portfolio." icon={<CalendarDays size={17} />} /></div>
+              ) : (
+                <>
+                  <div className="ams-projects-overview-list" role="region" aria-label="Next and overdue project milestones" tabIndex={0}>
+                    {overviewMilestoneQueue.slice(0,5).map(({ project, milestone }) => (
+                      <button type="button" key={project.id + ':' + milestone.id} onClick={() => openProjectDetail(project)} className="ams-projects-overview-record">
+                        <span className="ams-projects-overview-record-main"><span className="ams-projects-overview-record-title">{milestone.title}</span><span className="ams-projects-overview-record-meta">{project.name} &middot; {project.clientCompany || project.clientName || 'Client not linked'}</span><span className="ams-projects-overview-record-meta">Project lead: {project.teamLead || 'Not assigned'}</span></span>
+                        <span className="ams-projects-overview-record-end"><span className={isOverdue(milestone.dueDate) ? 'text-danger' : 'text-fg'}>{formatDate(milestone.dueDate)}</span><span className="ams-projects-overview-tag">{isOverdue(milestone.dueDate) ? 'Overdue' : 'Upcoming'}</span><ArrowUpRight size={13} aria-hidden="true" /></span>
+                      </button>
+                    ))}
+                  </div>
+                  <p className="ams-projects-overview-footnote">{metrics.milestonesAtRisk} overdue · showing {Math.min(5,overviewMilestoneQueue.length)} of {overviewMilestoneQueue.length} dated open milestones.</p>
+                </>
+              )}
+            </AdminPanel>
+
+            </div>
+            <aside className="ams-projects-overview-lane" aria-label="Portfolio and review context">
             <AdminPanel headerDivider={false} className="ams-projects-overview-panel ams-operational-panel ams-overview-panel" title="Project status distribution" bodyClassName="ams-projects-overview-body"
               actions={<DashboardControl variant="action" size="compact" icon={<FolderKanban size={14} />} className="ams-dashboard-card-action" onClick={() => openView('all')} showArrow ariaLabel="View all project records">View all</DashboardControl>}>
               {loading && !serverMode ? (
@@ -2241,29 +2275,6 @@ export const AdminProjects: React.FC = () => {
               )}
             </AdminPanel>
 
-            <AdminPanel headerDivider={false} className="ams-projects-overview-panel ams-operational-panel ams-overview-panel" title="Next milestones" bodyClassName="ams-projects-overview-body"
-              actions={<DashboardControl variant="action" size="compact" icon={<CalendarDays size={14} />} className="ams-dashboard-card-action" to={planningWorksheetHref('milestones')}>Open milestones</DashboardControl>}>
-              {loading && !serverMode ? (
-                <div className="ams-projects-overview-state" role="status" aria-label="Loading milestones">{[1, 2, 3].map(item => <div key={item} className="h-14 animate-pulse rounded-control bg-bg" />)}</div>
-              ) : !serverMode ? (
-                <div className="ams-projects-overview-state"><DashboardEmptyState eyebrow="Delivery milestones" title="Milestones unavailable" description="Refresh to load milestone dates and completion states." icon={<CalendarDays size={17} />} /></div>
-              ) : overviewMilestoneQueue.length === 0 ? (
-                <div className="ams-projects-overview-state"><DashboardEmptyState eyebrow="Delivery milestones" title="No dated open milestones" description="No uncompleted milestones with valid dates are recorded in the current portfolio." icon={<CalendarDays size={17} />} /></div>
-              ) : (
-                <>
-                  <div className="ams-projects-overview-list" role="region" aria-label="Next and overdue project milestones" tabIndex={0}>
-                    {overviewMilestoneQueue.slice(0,5).map(({ project, milestone }) => (
-                      <button type="button" key={project.id + ':' + milestone.id} onClick={() => openProjectDetail(project)} className="ams-projects-overview-record">
-                        <span className="ams-projects-overview-record-main"><span className="ams-projects-overview-record-title">{milestone.title}</span><span className="ams-projects-overview-record-meta">{project.name} &middot; {project.clientCompany || project.clientName || 'Client not linked'}</span><span className="ams-projects-overview-record-meta">Project lead: {project.teamLead || 'Not assigned'}</span></span>
-                        <span className="ams-projects-overview-record-end"><span className={isOverdue(milestone.dueDate) ? 'text-danger' : 'text-fg'}>{formatDate(milestone.dueDate)}</span><span className="ams-projects-overview-tag">{isOverdue(milestone.dueDate) ? 'Overdue' : 'Upcoming'}</span><ArrowUpRight size={13} aria-hidden="true" /></span>
-                      </button>
-                    ))}
-                  </div>
-                  <p className="ams-projects-overview-footnote">{metrics.milestonesAtRisk} overdue · showing {Math.min(5,overviewMilestoneQueue.length)} of {overviewMilestoneQueue.length} dated open milestones.</p>
-                </>
-              )}
-            </AdminPanel>
-
             <AdminPanel headerDivider={false} className="ams-projects-overview-panel ams-operational-panel ams-overview-panel" title="Tasks in review" bodyClassName="ams-projects-overview-body"
               actions={<span className="ams-projects-overview-count">{serverMode ? overviewReviewTasks.length : '—'} tasks</span>}>
               {loading && !serverMode ? (
@@ -2284,18 +2295,7 @@ export const AdminProjects: React.FC = () => {
               )}
               <p className="ams-projects-overview-footnote">Task stage only. Client approval and a designated reviewer are not recorded here.</p>
             </AdminPanel>
-          </section>
-          <section className="ams-projects-overview-summary grid gap-3 min-[600px]:grid-cols-2 min-[900px]:grid-cols-3" data-ams-feature-slug="projects-overview-supporting-metrics" aria-label="Project delivery summary">
-            {[
-              { label: 'Open projects', value: serverMode ? String(activeProjects.length) : '—', context: 'Projects not marked completed' },
-              { label: 'Open tasks', value: serverMode ? String(metrics.openTasks) : '—', context: 'Tasks not marked Done' },
-              { label: 'Overdue milestones', value: serverMode ? String(metrics.milestonesAtRisk) : '—', context: 'Uncompleted milestones past due' },
-            ].map(metric => (
-              <article key={metric.label} data-ams-slug={'projects-overview-metric-' + metric.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}>
-                <div><span>{metric.label}</span><strong>{metric.value}</strong></div>
-                <p>{serverMode ? metric.context : loading ? 'Loading project records' : 'Project data unavailable'}</p>
-              </article>
-            ))}
+            </aside>
           </section>
           <details className="ams-projects-overview-help"><summary>About delivery signals</summary><p>Health flags use project status, progress and dates. Milestones are overdue only when uncompleted and past due. Separate blocker reasons, client approval history and verified capacity conflicts are not available in this overview.</p></details>
           </>}

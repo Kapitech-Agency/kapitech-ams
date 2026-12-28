@@ -7,11 +7,11 @@
 .ams-delivery-eyebrow { font-size:10px; text-transform:uppercase; letter-spacing:.04em; }
 .ams-delivery-project-picker { display:grid; gap:8px; min-width:0; width:256px; }
 .ams-delivery-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-width:0; }
-.ams-delivery-grid { display:grid; grid-template-columns:minmax(0,7fr) minmax(0,5fr); gap:16px; align-items:stretch; }
+.ams-delivery-grid { display:grid; grid-template-columns:minmax(0,1.9fr) minmax(0,1fr); gap:16px; align-items:start; }
 .ams-delivery-pad { padding:16px; min-width:0; }
 .ams-delivery-pad h3,.ams-delivery-detail h3 { margin:0 0 8px; font-size:13px; line-height:18px; font-weight:650; }
 .ams-delivery-pad > .ams-delivery-actions { margin-top:16px; }
-.ams-delivery-brief,.ams-delivery-detail > p { margin:0 0 16px; white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px; line-height:20px; color:var(--text); }
+.ams-delivery-brief,.ams-delivery-detail > p { margin:0 0 16px; white-space:pre-wrap; overflow-wrap:anywhere; font-size:13px; line-height:20px; color:var(--text); }
 .ams-delivery-facts { margin:0; }
 .ams-delivery-facts > div { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); gap:12px; padding:12px 0; border-bottom:1px solid var(--line); }
 .ams-delivery-facts > div:last-child { border-bottom:0; }

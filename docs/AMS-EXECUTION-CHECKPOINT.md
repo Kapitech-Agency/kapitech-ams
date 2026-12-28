@@ -1,3 +1,9 @@
+## Taskly redesign — Projects and shared metric cards — 29 December 2026
+
+- Inbox worksheet [187469a](https://github.com/Kapitech-Agency/kapitech-ams/commit/187469af245206372a2a8fd4416724213d9686ee) verified live; all CI passed. All four Follow-up scopes remain source unavailable, Routing Rules remains unavailable, four real built-in response templates render in the full register, search narrows 4 to 2 and back to 4; selected detail opens and returns focus to the template. No external send or record mutation. One transient page loading stall resolved after reload.
+- Projects Overview begins with four actual permission-aware scope-bound metrics before work, then independent delivery-exception/milestone and portfolio-status/review lanes. Real empty project source stays one compact onboarding state with genuine zero counts, no invented milestones, progress, owner or project. Registry/Tasks use their existing real registers and shared metric card hierarchy; other delivery worksheets use the selected source and independent 65/35 content lanes where applicable.
+- Shared AdminMetricCard now uses semantic icon-left heading, readable value and wrapping context; preserve explicit source/change/sparkline behavior, semantic danger values, and actual links. Verify exact shared rendering on Projects plus subsequent module consumers; no backend/auth/Finance-calculation changes.
+
 ## Taskly redesign — Inbox worksheet completion — 29 December 2026
 
 - Messages [2aa4e33](https://github.com/Kapitech-Agency/kapitech-ams/commit/2aa4e332306d68a9324382f126cf2d757e22b656) live; CI passed. Review rendered the actual 13-message source with ten current page rows in the full 1080px register, no root overflow and no empty detail column at 1363px. Selected real message opened the drawer in Review and Table, existing row stayed in place and close restored focus. No record mutations or communications performed. Search label is single-line.

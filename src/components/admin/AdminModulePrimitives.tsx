@@ -1,7 +1,7 @@
 import './OperationalWorkspace.css';
 import './AdminModuleHeader.css';
 import React, { useId } from 'react';
-import { Search, ChevronLeft, ChevronRight, CheckCircle2, AlertCircle, AlertTriangle, HelpCircle, X } from '../../lib/untitled-ui-icon-bridge';
+import { Search, ChevronLeft, ChevronRight, CheckCircle2, AlertCircle, AlertTriangle, HelpCircle, ArrowUpRight, X } from '../../lib/untitled-ui-icon-bridge';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { CustomSelect } from '../ui/CustomSelect';
 import { cn } from '../../lib/cn';
@@ -429,25 +429,24 @@ const MetricSparkline: React.FC<{ values?: number[]; label: React.ReactNode; ton
 export const AdminMetricCard: React.FC<AdminMetric & { className?: string; valueLayout?: 'inline' | 'stacked' }> = ({
   label, value, context, change, changeToneClassName = 'text-muted', sparkline, icon, toneClassName = 'text-fg', slug, id, sourceLabel, linkLabel, className, valueLayout = 'inline'
 }) => (
-  <article data-ams-slug={slug || (id ? 'metric-' + String(id).replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() : undefined)} className={cn('ams-dashboard-card rounded-card border border-line bg-panel p-4 transition-colors hover:bg-panel-hover', className)}>
-    <div className="flex items-start justify-between gap-3">
-      <div className="min-w-0">
-        <span className="block whitespace-normal text-xs font-medium leading-4 text-muted">{label}</span>
-          </div>
-      {icon && <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-control border border-line bg-bg', toneClassName)}>{icon}</span>}
+  <article data-ams-slug={slug || (id ? 'metric-' + String(id).replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() : undefined)} className={cn('ams-dashboard-card ams-taskly-metric-card rounded-card border border-line bg-panel p-4 transition-colors hover:bg-panel-hover', className)}>
+    <div className="ams-taskly-metric-heading flex items-center gap-2">
+      {icon && <span className={cn('ams-taskly-metric-icon flex h-7 w-7 shrink-0 items-center justify-center rounded-control', toneClassName)}>{icon}</span>}
+      <div className="min-w-0 flex-1"><span className="block whitespace-normal text-xs font-medium leading-4 text-muted">{label}</span></div>
+      {linkLabel && <ArrowUpRight size={14} aria-hidden="true" className="shrink-0 text-muted"/>}
     </div>
     <div className={cn('mt-3 flex min-w-0 gap-4', valueLayout === 'stacked' ? 'flex-col items-start' : 'items-end justify-between')}>
-      <div className={cn('min-w-0 text-2xl font-semibold leading-8 tracking-[-0.02em] tabular-nums', valueLayout === 'stacked' ? 'max-w-full break-words' : 'truncate', toneClassName)}>{value}</div>
+      <div className={cn('min-w-0 text-2xl font-semibold leading-8 tracking-[-0.02em] tabular-nums', valueLayout === 'stacked' || !sparkline?.length ? 'max-w-full break-words' : 'truncate', toneClassName.includes('text-danger') ? toneClassName : 'text-fg')}>{value}</div>
       {Array.isArray(sparkline) && sparkline.length >= 2 && <MetricSparkline values={sparkline} label={label} toneClassName={toneClassName} />}
     </div>
     {(change !== undefined || context !== undefined) && (
-      <div className="mt-2 flex min-h-5 min-w-0 items-center gap-2">
+      <div className="ams-taskly-metric-detail mt-2 flex min-h-5 min-w-0 flex-wrap items-center gap-2">
         {change !== undefined && <span className={cn('shrink-0 text-[11px] font-medium tabular-nums', changeToneClassName)}>{change}</span>}
-        {context !== undefined && <span className="ams-metric-context min-w-0 truncate text-[11px] leading-4 text-muted">{context}</span>}
+        {context !== undefined && <span className="ams-metric-context min-w-0 break-words text-[11px] leading-4 text-muted">{context}</span>}
       </div>
     )}
     {sourceLabel !== undefined && <p className="mt-2 text-[10px] leading-4 text-muted">Source: {sourceLabel}</p>}
-    {linkLabel && <p className="mt-3 border-t border-line pt-2 text-[10px] font-medium text-muted">{linkLabel}</p>}
+    {linkLabel && linkLabel !== 'Open details' && <p className="mt-2 text-[11px] font-medium text-muted">{linkLabel}</p>}
   </article>
 );
 

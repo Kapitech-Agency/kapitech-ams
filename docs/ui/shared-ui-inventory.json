@@ -10,7 +10,7 @@
     "reachableFiles": 120,
     "componentFiles": 44,
     "sharedComponentFiles": 18,
-    "cssBytes": 606944
+    "cssBytes": 609005
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -867,8 +867,8 @@
     {
       "file": "src/components/admin/OperationalWorkspace.css",
       "reachable": true,
-      "bytes": 10697,
-      "rules": 68,
+      "bytes": 11490,
+      "rules": 74,
       "exactDuplicateRules": 0
     },
     {
@@ -888,8 +888,8 @@
     {
       "file": "src/components/admin/ProjectsOverview.css",
       "reachable": true,
-      "bytes": 5637,
-      "rules": 43,
+      "bytes": 6905,
+      "rules": 52,
       "exactDuplicateRules": 0
     },
     {
@@ -1487,7 +1487,7 @@
       "components": {
         "AdminFilterField": 8,
         "AdminFilterToolbar": 2,
-        "AdminMetricStrip": 2,
+        "AdminMetricStrip": 3,
         "AdminModuleHeader": 1,
         "AdminPageShell": 1,
         "AdminPanel": 10,
@@ -1498,10 +1498,10 @@
         "BarChart3": 3,
         "Briefcase": 4,
         "Button": 19,
-        "CalendarDays": 4,
-        "CheckCircle2": 4,
+        "CalendarDays": 5,
+        "CheckCircle2": 5,
         "CircleDollarSign": 2,
-        "Clock": 1,
+        "Clock": 2,
         "Code2": 1,
         "CustomSelect": 18,
         "DashboardControl": 10,
@@ -1510,7 +1510,7 @@
         "Download": 2,
         "Drawer": 4,
         "ExternalLink": 4,
-        "FolderKanban": 3,
+        "FolderKanban": 4,
         "GripVertical": 2,
         "Link": 2,
         "Modal": 2,

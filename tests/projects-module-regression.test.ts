@@ -124,13 +124,13 @@ test('Project overview metrics and sprint project selection describe their actua
   const primary = overview.indexOf('data-ams-feature-slug="projects-overview-primary"');
   const exceptions = overview.indexOf('title="Delivery exceptions"', primary);
   const distribution = overview.indexOf('title="Project status distribution"', exceptions);
-  const supporting = overview.indexOf('data-ams-feature-slug="projects-overview-supporting-metrics"', distribution);
+  const supporting = overview.indexOf('data-ams-feature-slug="projects-overview-supporting-metrics"');
   const summary = overview.indexOf('aria-label="Project delivery summary"', supporting);
-  assert.ok(primary >= 0 && exceptions > primary && distribution > exceptions && supporting > distribution && summary > supporting,
-    'Delivery exceptions and status distribution should lead the supporting summary metrics.');
+  assert.ok(supporting >= 0 && summary > supporting && primary > summary && exceptions > primary && distribution > exceptions,
+    'Taskly places the genuine glance metrics above the delivery work and supporting status context.');
   assert.doesNotMatch(overview.slice(supporting, summary), /label: 'Delivery exceptions'/,
     'The exception count must not be duplicated as a KPI alongside the exception register.');
-  assert.match(overview, /min-\[1100px\]:grid-cols-\[minmax\(0,7fr\)_minmax\(0,5fr\)\]/);
+  assert.ok(overview.includes('aria-label="Delivery work"') && overview.includes('aria-label="Portfolio and review context"'));
   assert.doesNotMatch(overview, /xl:grid-cols-\[minmax\(0,7fr\)_minmax\(0,5fr\)\]/);
   assert.ok(source.includes('<ProjectDeliveryWorkspaces workspace={view as DeliveryWorkspace}'));
   assert.ok(source.includes('recordedCost={getRecordedExpense}'));
@@ -264,7 +264,7 @@ test('Project Overview uses shared empty states and exposes source-backed milest
 });
 
 
-test('Projects Overview keeps one grid with adaptive card height and compact summaries secondary', async () => {
+test('Projects Overview uses glance cards then independent primary and context lanes', async () => {
   const source = await read('src/pages/admin/AdminProjects.tsx');
   const css = await read('src/components/admin/ProjectsOverview.css');
   const overview = source.slice(source.indexOf('data-ams-feature-slug="projects-overview-workspace"'), source.indexOf('<ProjectDeliveryWorkspaces', source.indexOf('data-ams-feature-slug="projects-overview-workspace"')));
@@ -276,7 +276,8 @@ test('Projects Overview keeps one grid with adaptive card height and compact sum
   assert.match(overview, /role="region" aria-label="Tasks awaiting review" tabIndex=\{0\}/);
   assert.match(overview, /overviewMilestoneQueue.slice\(0,5\)/);
   assert.match(overview, /title="No projects recorded yet"/);
-  assert.ok(overview.indexOf('title="Tasks in review"') < overview.indexOf('projects-overview-supporting-metrics'));
+  assert.ok(overview.indexOf('projects-overview-supporting-metrics') < overview.indexOf('title="Tasks in review"'));
+  assert.match(css,/grid-template-columns:minmax\(0,1.9fr\) minmax\(0,1fr\)/);
 });
 
 

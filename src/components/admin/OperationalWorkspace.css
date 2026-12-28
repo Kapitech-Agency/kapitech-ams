@@ -129,3 +129,13 @@
 }
 .ams-shell .ams-data-table tbody td {font-size:13px;line-height:18px;}
 .ams-shell .ams-data-table tbody tr:hover {background:var(--panel-hover);}
+
+/* Existing shared AdminMetricStrip adopts the operational-glance hierarchy.
+   No fabricated trends or synthetic change values; preserve consumers' source
+   labels and stacked/inline chart geometry. */
+.ams-shell .ams-taskly-metric-card {min-height:124px;padding:16px;box-shadow:none;}
+.ams-shell .ams-taskly-metric-heading {align-items:center;justify-content:flex-start;gap:8px;}
+.ams-shell .ams-taskly-metric-icon {border:0;background:color-mix(in srgb,currentColor 12%,var(--panel));}
+.ams-shell .ams-taskly-metric-card .text-2xl {font-size:clamp(24px,2vw,30px);line-height:1.15;font-weight:650;letter-spacing:-.035em;}
+.ams-shell .ams-taskly-metric-detail {gap:4px 8px;}
+.ams-shell .ams-taskly-metric-detail .ams-metric-context {font-size:12px;line-height:18px;overflow-wrap:anywhere;}

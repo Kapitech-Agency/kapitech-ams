@@ -52,3 +52,18 @@
 @media(prefers-reduced-motion:reduce) {
   .ams-shell .ams-projects-overview :is(.ams-projects-overview-record,.ams-projects-overview-status-row) { transition:none; }
 }
+
+/* Project work mirrors the Taskly primary/companion arrangement. The source
+   order is the keyboard/read order; independent sections do not stretch to
+   the height of unrelated records. */
+.ams-shell .ams-projects-overview-grid {display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:16px;}
+.ams-shell .ams-projects-overview-lane {display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-content:start;min-width:0;}
+@media(min-width:1100px) {
+  .ams-shell .ams-projects-overview-grid {grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);}
+}
+.ams-shell .ams-projects-overview-list {display:grid;gap:8px;padding:4px 16px 12px;max-height:none;overflow:visible;}
+.ams-shell .ams-projects-overview-record {border:1px solid var(--line);border-radius:var(--radius-control);padding:12px;align-items:center;}
+.ams-shell .ams-projects-overview-record-title {font-size:13px;line-height:18px;}
+.ams-shell .ams-projects-overview-record-meta {font-size:12px;line-height:18px;}
+.ams-shell .ams-projects-overview-record-end {font-size:11px;line-height:16px;}
+.ams-shell .ams-projects-overview :is(.ams-projects-overview-record,.ams-projects-overview-status-row,.ams-projects-overview-list):focus-visible {outline:2px solid var(--muted);outline-offset:2px;}
