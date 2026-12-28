@@ -558,10 +558,10 @@ export const AdminCmsServices: React.FC = () => {
                   <td className="px-4 py-2.5"><span className="font-mono text-[10px] text-muted">/{item.slug}</span></td>
                   <td className="ams-register-actions-cell px-4 py-2.5">
                     <div className="ams-register-action-group">
-                      <button type="button" onClick={() => void handleTogglePublished(item)} disabled={!item.id || publishingServiceId === item.id} aria-busy={publishingServiceId === item.id} aria-pressed={item.isPublished === true} className="ams-register-action" aria-label={(item.isPublished === true ? 'Unpublish ' : 'Publish ') + item.title} title={item.isPublished === true ? 'Unpublish service' : 'Publish service'}>{item.isPublished === true ? <EyeOff size={15} /> : <Eye size={15} />}</button>
                       <button type="button" onClick={() => setSelectedServiceForDetail(item)} className="ams-register-action" aria-label={'Inspect ' + item.title} title="Inspect service"><Eye size={15} /></button>
                       <button type="button" disabled={!item.id} onClick={() => openServiceEditor(item)} className="ams-register-action" aria-label={'Edit ' + item.title} title="Edit service"><Edit3 size={15} /></button>
                       <a href={`https://kapitech.id/services/${item.slug}`} target="_blank" rel="noopener noreferrer" className="ams-register-action" aria-label={'Open public service ' + item.title} title="Open public service"><ExternalLink size={15} /></a>
+                      <button type="button" onClick={() => void handleTogglePublished(item)} disabled={!item.id || publishingServiceId === item.id} aria-busy={publishingServiceId === item.id} aria-pressed={item.isPublished === true} className="ams-register-action" aria-label={(item.isPublished === true ? 'Unpublish ' : 'Publish ') + item.title} title={item.isPublished === true ? 'Unpublish service' : 'Publish service'}>{item.isPublished === true ? <EyeOff size={15} /> : <Eye size={15} />}</button>
                     </div>
                   </td>
                 </tr>

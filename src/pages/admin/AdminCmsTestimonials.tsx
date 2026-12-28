@@ -327,8 +327,8 @@ export const AdminCmsTestimonials: React.FC = () => {
                     <td className="px-3 py-2"><AdminStatusBadge tone={item.isPublished === true ? 'success' : 'neutral'}>{item.isPublished === true ? 'Published' : 'Draft'}</AdminStatusBadge></td>
                     <td className="ams-register-actions-cell px-3 py-2">
                       <div className="ams-register-action-group">
-                        <button type="button" onClick={() => void handleTogglePublished(item)} className="ams-register-action" aria-pressed={item.isPublished === true} aria-label={(item.isPublished === true ? "Unpublish " : "Publish ") + item.author} title={item.isPublished === true ? "Unpublish testimonial" : "Publish testimonial"}>{item.isPublished === true ? <EyeOff size={15} /> : <Eye size={15} />}</button>
                         <button type="button" onClick={() => handleOpenEdit(item)} className="ams-register-action" aria-label={'Edit ' + item.author} title="Edit testimonial"><Edit3 size={13} /></button>
+                        <button type="button" onClick={() => void handleTogglePublished(item)} className="ams-register-action" aria-pressed={item.isPublished === true} aria-label={(item.isPublished === true ? "Unpublish " : "Publish ") + item.author} title={item.isPublished === true ? "Unpublish testimonial" : "Publish testimonial"}>{item.isPublished === true ? <EyeOff size={15} /> : <Eye size={15} />}</button>
                         <button type="button" onClick={() => setDeleteTarget({ id: item.id, author: item.author })} className="ams-register-action" aria-label={'Delete ' + item.author} title="Delete testimonial" data-action-tone="danger"><Trash2 size={13} /></button>
                       </div>
                     </td>

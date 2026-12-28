@@ -12840,3 +12840,14 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
 .ams-shell .ams-dashboard .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-trend-heading { margin-bottom:0; }
 .ams-shell .ams-dashboard .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-chart-stage.is-empty { flex:0 0 auto; height:auto; min-height:112px; }
 .ams-shell .ams-dashboard .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-control-links { margin-top:0; }
+
+
+/* Usability: modestly increase reading sizes and allow controls to reflow
+   rather than force reduced type to fit. Center an empty trend in its plot. */
+.ams-shell .ams-dashboard .ams-overview-panel > div:first-child h2 { font-size:15px; line-height:20px; }
+.ams-shell .ams-dashboard .ams-overview-panel .ams-dashboard-empty__title { font-size:13px; line-height:18px; }
+.ams-shell .ams-dashboard .ams-overview-panel .ams-dashboard-empty__description { font-size:12px; line-height:17px; }
+.ams-shell .ams-dashboard .ams-overview-panel .ams-dashboard-card-action .ams-dashboard-control__label { font-size:11.5px; line-height:16px; }
+.ams-shell .ams-dashboard .ams-project-progress-header-actions { flex-wrap:wrap; }
+.ams-shell .ams-dashboard .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-dashboard-finance-trend-region { justify-content:flex-start; }
+.ams-shell .ams-dashboard .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-chart-stage.is-empty { margin-block:auto; }

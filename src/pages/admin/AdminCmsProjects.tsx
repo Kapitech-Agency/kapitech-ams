@@ -590,8 +590,8 @@ export const AdminCmsProjects: React.FC = () => {
                   </td>
                   <td className="ams-register-actions-cell px-3 py-2">
                     <div className="ams-register-action-group">
-                      <button type="button" onClick={() => handleTogglePublished(project)} className="ams-register-action" aria-pressed={project.isPublished !== false} aria-label={(project.isPublished === false ? 'Publish ' : 'Unpublish ') + project.title} title={project.isPublished === false ? 'Publish case study' : 'Unpublish case study'}>{project.isPublished === false ? <Eye size={15} /> : <EyeOff size={15} />}</button>
                       <button type="button" onClick={() => handleOpenEdit(project)} data-ams-slug={'cms-project-edit-' + project.id} className="ams-register-action" aria-label={'Edit ' + project.title} title="Edit case study"><Edit3 size={13} /></button>
+                      <button type="button" onClick={() => handleTogglePublished(project)} className="ams-register-action" aria-pressed={project.isPublished !== false} aria-label={(project.isPublished === false ? 'Publish ' : 'Unpublish ') + project.title} title={project.isPublished === false ? 'Publish case study' : 'Unpublish case study'}>{project.isPublished === false ? <Eye size={15} /> : <EyeOff size={15} />}</button>
                       <button type="button" onClick={() => handleDelete(project.id, project.title)} data-ams-slug={'cms-project-delete-' + project.id} className="ams-register-action" aria-label={'Delete ' + project.title} title="Delete case study" data-action-tone="danger"><Trash2 size={13} /></button>
                     </div>
                   </td>

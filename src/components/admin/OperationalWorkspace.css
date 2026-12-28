@@ -14,8 +14,9 @@
 .ams-shell .ams-workspace-tabs { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:2px; width:100%; min-width:0; }
 .ams-shell :is(.ams-workspace-tab,.ams-worksheet-tab) { display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; min-height:36px; max-width:100%; padding:6px 12px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--muted); font-size:12px; line-height:16px; font-weight:600; white-space:normal; overflow-wrap:anywhere; text-decoration:none; box-shadow:none; }
 .ams-shell .ams-workspace-tab-measure .ams-workspace-tab { white-space:nowrap; max-width:none; }
-.ams-shell :is(.ams-workspace-tab,.ams-worksheet-tab):hover:not([aria-disabled="true"]) { background:var(--panel-hover); color:var(--text); }
+.ams-shell :is(.ams-workspace-tab,.ams-worksheet-tab):hover:not([aria-disabled="true"]):not([aria-current="page"]):not([aria-selected="true"]) { background:var(--panel-hover); color:var(--text); }
 .ams-shell .ams-workspace-tab[aria-current="page"] { border-color:var(--accent); background:var(--accent); color:white; }
+.ams-shell .ams-workspace-tab[aria-current="page"]:hover { border-color:var(--accent-hover); background:var(--accent-hover); color:white; }
 .ams-shell .ams-worksheet-tab:is([aria-current="page"],[aria-selected="true"]) { border-color:color-mix(in srgb,var(--muted) 38%,var(--line)); background:var(--panel-hover); color:var(--text); box-shadow:none; }
 .ams-shell :is(.ams-workspace-tab,.ams-worksheet-tab):focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .ams-shell :is(.ams-workspace-tab,.ams-worksheet-tab)[aria-disabled="true"] { border-style:dashed; color:var(--muted); opacity:.65; cursor:not-allowed; }
@@ -66,3 +67,26 @@
 .ams-shell .ams-cms-module .ams-data-table tbody td :is(p,span)[class~="text-[10px]"],.ams-shell .ams-cms-module .ams-data-table tbody td :is(p,span)[class~="text-[11px]"] { font-size:11.5px; line-height:16px; }
 .ams-shell .ams-cms-module .ams-careers-worksheet-tabs { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
 .ams-shell .ams-cms-module .ams-careers-worksheet-tabs .ams-worksheet-tab { gap:6px; }
+
+
+/* Visible labels for keyboard/pointer users, without broadening every row. */
+.ams-shell .ams-cms-module .ams-register-action-group > :is(button,a) { position:relative; }
+.ams-shell .ams-cms-module .ams-register-action-group > :is(button,a)[title]:is(:hover,:focus-visible)::after {
+  content:attr(title);
+  position:absolute;
+  bottom:calc(100% + 5px);
+  right:0;
+  padding:5px 8px;
+  z-index:5;
+  white-space:nowrap;
+  border:1px solid var(--line);
+  border-radius:var(--radius-control);
+  background:var(--panel);
+  color:var(--text);
+  font-size:11px;
+  line-height:16px;
+  font-weight:500;
+  box-shadow:0 4px 12px rgba(0,0,0,.15);
+  pointer-events:none;
+}
+.ams-shell .ams-cms-module .ams-register-actions-cell:has(.ams-register-action-group > :is(:hover,:focus-visible)) { z-index:3; }

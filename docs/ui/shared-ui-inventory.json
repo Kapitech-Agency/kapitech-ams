@@ -10,7 +10,7 @@
     "reachableFiles": 119,
     "componentFiles": 44,
     "sharedComponentFiles": 18,
-    "cssBytes": 531217
+    "cssBytes": 533237
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -820,8 +820,8 @@
     {
       "file": "src/components/admin/GlobalExecutiveDashboard.css",
       "reachable": true,
-      "bytes": 377771,
-      "rules": 1741,
+      "bytes": 378802,
+      "rules": 1748,
       "exactDuplicateRules": 0
     },
     {
@@ -855,8 +855,8 @@
     {
       "file": "src/components/admin/OperationalWorkspace.css",
       "reachable": true,
-      "bytes": 6735,
-      "rules": 43,
+      "bytes": 7724,
+      "rules": 47,
       "exactDuplicateRules": 0
     },
     {
@@ -909,7 +909,7 @@
         "AnalyticsView": 1,
         "ArrowUpRight": 10,
         "CalendarDays": 11,
-        "CheckCircle2": 17,
+        "CheckCircle2": 16,
         "ChevronDown": 3,
         "ChevronLeft": 1,
         "ChevronRight": 1,
@@ -918,7 +918,7 @@
         "Code2": 1,
         "CustomSelect": 4,
         "DashboardCalendarPeriodFilter": 3,
-        "DashboardControl": 48,
+        "DashboardControl": 47,
         "DashboardEmptyState": 33,
         "DashboardFilterGroup": 6,
         "DashboardUnavailable": 18,

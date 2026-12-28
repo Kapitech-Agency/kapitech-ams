@@ -1680,6 +1680,7 @@ test('Task queue filters live in the card header beside Open Tasks', async () =>
   assert.ok(headerActions.includes('overviewTaskQueueHref'));
   assert.equal(body.includes('ariaLabel="Task queue filters"'), false, 'The Task queue body should not repeat filters already placed in its header.');
   assert.equal(body.includes('ams-dashboard-task-filter-toolbar'), false);
+  assert.equal(body.includes('>Open Tasks</DashboardControl>'), false, 'Empty task state does not duplicate the existing header action.');
 });
 
 test('Dashboard Overview gates module links through the existing route-access policy', async () => {

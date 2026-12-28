@@ -681,10 +681,10 @@ export const AdminCmsCareers: React.FC = () => {
                           </td>
                           <td className="ams-register-actions-cell px-4 py-3">
                             <div className="ams-register-action-group">
+                              <button type="button" onClick={() => openEditEditor(position)} className="ams-register-action" aria-label={'Edit ' + position.title} title="Edit opening"><Pencil size={15} /></button>
                               <button type="button" onClick={() => void togglePublished(position)} className="ams-register-action" title={position.isPublished ? 'Unpublish' : 'Publish'} aria-label={(position.isPublished ? 'Unpublish ' : 'Publish ') + position.title}>
                                 {position.isPublished ? <EyeOff size={15} /> : <Eye size={15} />}
                               </button>
-                              <button type="button" onClick={() => openEditEditor(position)} className="ams-register-action" aria-label={'Edit ' + position.title} title="Edit opening"><Pencil size={15} /></button>
                               <button type="button" onClick={() => setDeleteJobTarget(position)} className="ams-register-action" aria-label={(isId ? 'Hapus ' : 'Delete ') + position.title} title="Delete opening" data-action-tone="danger"><Trash2 size={13} /></button>
                             </div>
                           </td>

@@ -2,6 +2,10 @@
 
 > **RESUME CONTEXT, not unverified production acceptance (5 November 2026).** This append-heavy log preserves many dated checkpoints. For a new task, use `AMS-RESUME-AFTER-INTERRUPTION.md`, inspect latest `main` and CI, and choose the newest relevant verified entry, not simply the longest or oldest section. Historical notes do not prove runtime functionality or Stage 5 user approval.
 
+## Visual acceptance correction 2 — 29 December 2026
+
+- Correction 1 [f38d587](https://github.com/Kapitech-Agency/kapitech-ams/commit/f38d587f9e9ba133029a15cfad287ec3bdfea40f) passed all three workflows and 1017 local tests (997 pass, 20 conditional PostgreSQL skips, 0 fail). Authenticated 1363px live QA measured full decision grid: Finance bottom equals project progress bottom (625px); upcoming deadlines bottom equals Needs attention bottom (1150px) with 12px gaps, eliminating the 250px+ empty peer-row gaps. Five CMS table regions each 1078/1078px and action outer rectangles 34×34px. Finance empty plot has zero SVG text/axis labels. Inbox categories/saved view and Careers worksheet tabs 36px, no inset shadow.
+- Live inspection found active primary workspace background lost its solid accent when hovered; restrict neutral hover to unselected controls and preserve accent on hover. Make CMS icon action labels visible on pointer/keyboard focus; lead with inspect/edit before Publish/Unpublish or delete. Maintain existing title/accessible labels, handlers and permission gates. Improve Dashboard card heading/empty description and action-label sizes with wrapping; remove duplicate Open Tasks action from empty queue, retain header route. Do not imply production-ready or final user visual acceptance. Browser at 1363px, not 1920px; all wide/narrow/mobile/other roles require further visual acceptance.
 ## Visual acceptance correction 1 — 29 December 2026
 
 - Owner's nine screenshots reject the prior desktop composition. Scope is frontend presentation/visibility/usability, not feature expansion or backend. Baseline committed/deployed `3f0dfca551299bb2ded91a731d367c32bf07300b` has green CI but is not visual approval.

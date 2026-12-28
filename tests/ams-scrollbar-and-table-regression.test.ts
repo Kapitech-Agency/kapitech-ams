@@ -266,3 +266,10 @@ test('Dashboard decision grid groups paired project summaries and task/deadline 
   assert.match(styles, /grid-template-areas:"finance portfolio" "finance progress" "queue attention" "deadlines attention"/);
   assert.match(styles, /decision-grid:has\(\[data-ams-feature-slug="dashboard-finance-overview"\]\):has\(\[data-ams-feature-slug="dashboard-project-portfolio"\]\)/);
 });
+
+test('active workspace retains accent on hover and CMS action labels are visible on keyboard focus', async () => {
+  const styles = await read('src/components/admin/OperationalWorkspace.css');
+  assert.match(styles, /:hover:not\(\[aria-disabled="true"\]\):not\(\[aria-current="page"\]\):not\(\[aria-selected="true"\]\)/);
+  assert.match(styles, /\.ams-workspace-tab\[aria-current="page"\]:hover[^}]*background:var\(--accent-hover\); color:white/);
+  assert.match(styles, /\[title\]:is\(:hover,:focus-visible\)::after\s*\{[^}]*content:attr\(title\)/);
+});
