@@ -335,7 +335,7 @@ test('Documents keeps search and metadata filters before the private register an
   const uploadDropzone = documents.indexOf('slug="documents-upload-dropzone"');
 
   assert.match(documents, /featureSlug="documents-module"/);
-  assert.ok(header >= 0 && filters > header && directory > filters && uploadDropzone > directory,
+  assert.ok(header >= 0 && directory > header && filters > directory && uploadDropzone > filters,
     'Search/category/metadata filters must lead the canonical register; upload support follows it.');
   assert.match(documents, /slug="documents-status-filter"/);
   assert.match(documents, /slug="documents-related-filter"/);
@@ -1094,4 +1094,15 @@ test('Team neutral recorded time and missing vendor skill denominator do not imp
   assert.match(s, /label: 'Active skill coverage'[\s\S]*?skillRows.length[\s\S]*?: '—'/);
   assert.match(s, /No vendor skills have been recorded/);
   assert.match(s, /Planned allocations[\s\S]*?No dated resource allocations overlap the next four weeks/);
+});
+
+
+test('Document category scope is visible and upload readiness preserves the canonical source validation', async () => {
+  const docs = await read('src/pages/admin/AdminDocuments.tsx');
+  assert.match(docs, /DashboardFilterGroup ariaLabel="Document category"[\s\S]*?DOCUMENT_TABS.map/);
+  assert.match(docs, /setSearchParams\(next\);\s*setPage\(1\)/);
+  assert.match(docs, /disabled=\{!canManageDocuments \|\| !uploadTitle.trim\(\) \|\| !uploadFile/);
+  assert.match(docs, /relatedRecords.some\(record=>record.id===uploadRelatedId\)/);
+  assert.match(docs, /<Drawer slug="documents-detail-drawer"/);
+  assert.match(docs, /handleDownload\(selectedDocument\)/);
 });

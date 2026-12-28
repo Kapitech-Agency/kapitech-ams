@@ -18,12 +18,12 @@ import {
 import { api } from '../../lib/apiClient';
 import { hasAdminPermission } from '../../lib/adminAuth';
 import { CustomSelect } from '../../components/ui/CustomSelect';
-import { Modal } from '../../components/ui/Modal';
 import { Drawer } from '../../components/ui/Drawer';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Button from '../../components/ui/Button';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState';
+import { DashboardControl, DashboardFilterGroup } from '../../components/admin/DashboardControls';
 import { ProfileIdentity } from '../../components/admin/ProfileIdentity';
 import {
   AdminModuleHeader,
@@ -665,13 +665,63 @@ export const AdminDocuments: React.FC = () => {
 
 
       <div data-ams-feature-slug="documents-workspace" className="space-y-4">
+
+
+        {relatedContextCaption && (
+          <div
+            className="flex items-start gap-2 rounded-control border border-line bg-bg px-3 py-2.5 text-xs text-muted"
+            role="status"
+            data-ams-slug="documents-related-context"
+          >
+            <span className="min-w-0">{relatedContextCaption}</span>
+          </div>
+        )}
+
+        {isLoading && documents.length > 0 && (
+          <div className="flex items-center gap-2 rounded-control border border-line bg-bg px-3 py-2 text-xs text-muted" role="status" data-ams-slug="documents-refreshing">
+            <RefreshCw size={13} className="animate-spin" />
+            <span>Refreshing document list. Previously loaded records remain visible.</span>
+          </div>
+        )}
+
+        {loadError && documents.length > 0 && (
+          <div className="flex flex-col gap-2 rounded-control border border-danger/20 bg-danger/5 px-3 py-3 text-xs text-danger sm:flex-row sm:items-center sm:justify-between" role="alert" data-ams-slug="documents-error">
+            <span>{loadError} Showing the last successfully loaded document list.</span>
+            <Button type="button" variant="secondary" onClick={() => void loadDocuments()} data-ams-slug="documents-error-retry">Retry</Button>
+          </div>
+        )}
+
+        <section aria-label="Documents directory" data-ams-slug="documents-directory" className="ams-operational-panel ams-data-table-shell overflow-hidden">
+          <div className="flex flex-col gap-3 border-b border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-fg">{tabLabel}</h2>
+              <p className="mt-1 text-xs leading-5 text-muted">
+                {isLoading && documents.length === 0 ? 'Loading document library…' : loadError && documents.length === 0 ? 'Document source unavailable' : filteredDocuments.length + ' visible file' + (filteredDocuments.length === 1 ? '' : 's')} · private internal vault
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="rounded-badge border border-info/20 bg-info/5 px-2 py-1 text-[10px] font-medium text-info">
+                <LockKeyhole size={11} className="mr-1 inline-block" />
+                Access controlled
+              </span>
+            </div>
+          </div>
+
+          <div className="px-4 pb-2 pt-3">
+            <DashboardFilterGroup ariaLabel="Document category" value={activeTab} options={DOCUMENT_TABS.map(tab=>({value:tab.key,label:tab.label}))} onChange={value => {
+              const next = new URLSearchParams(searchParams);
+              if (value === 'all') next.delete('documents'); else next.set('documents', value);
+              setSearchParams(next);
+              setPage(1);
+            }} />
+          </div>
         <AdminFilterToolbar
           slug="documents-filters"
           searchValue={searchQuery}
           onSearchChange={setSearchQuery}
           searchPlaceholder="Search documents, entities, tags..."
           searchLabel="Search documents"
-          activeFilterCount={Math.max(0, activeFilterCount - (searchQuery ? 1 : 0))}
+          activeFilterCount={Math.max(0, activeFilterCount - Number(Boolean(searchQuery)) - Number(activeTab !== 'all'))}
           onReset={resetFilters}
           actions={(
           <div className="min-w-0 w-full sm:w-[180px]">
@@ -698,21 +748,7 @@ export const AdminDocuments: React.FC = () => {
           </div>
           )}
         >
-          <AdminFilterField label="Category">
-            <CustomSelect
-              value={activeTab}
-              onChange={(value) => {
-                const next = new URLSearchParams(searchParams);
-                if (value === 'all') next.delete('documents');
-                else next.set('documents', value);
-                setSearchParams(next);
-                setPage(1);
-              }}
-              size="sm"
-              aria-label="Document category"
-              options={DOCUMENT_TABS.map((tab) => ({ value: tab.key, label: tab.label }))}
-            />
-          </AdminFilterField>
+
           <AdminFilterField label="Status">
             <CustomSelect
               value={statusFilter}
@@ -745,46 +781,6 @@ export const AdminDocuments: React.FC = () => {
 
         </AdminFilterToolbar>
 
-        {relatedContextCaption && (
-          <div
-            className="flex items-start gap-2 rounded-control border border-line bg-bg px-3 py-2.5 text-xs text-muted"
-            role="status"
-            data-ams-slug="documents-related-context"
-          >
-            <span className="min-w-0">{relatedContextCaption}</span>
-          </div>
-        )}
-
-        {isLoading && documents.length > 0 && (
-          <div className="flex items-center gap-2 rounded-control border border-line bg-bg px-3 py-2 text-xs text-muted" role="status" data-ams-slug="documents-refreshing">
-            <RefreshCw size={13} className="animate-spin" />
-            <span>Refreshing document list. Previously loaded records remain visible.</span>
-          </div>
-        )}
-
-        {loadError && documents.length > 0 && (
-          <div className="flex flex-col gap-2 rounded-control border border-danger/20 bg-danger/5 px-3 py-3 text-xs text-danger sm:flex-row sm:items-center sm:justify-between" role="alert" data-ams-slug="documents-error">
-            <span>{loadError} Showing the last successfully loaded document list.</span>
-            <Button type="button" variant="secondary" onClick={() => void loadDocuments()} data-ams-slug="documents-error-retry">Retry</Button>
-          </div>
-        )}
-
-        <section aria-label="Documents directory" data-ams-slug="documents-directory" className="ams-data-table-shell overflow-hidden">
-          <div className="flex flex-col gap-3 border-b border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-            <div className="min-w-0">
-              <h2 className="text-sm font-semibold text-fg">{tabLabel}</h2>
-              <p className="mt-1 text-xs leading-5 text-muted">
-                {filteredDocuments.length} visible file{filteredDocuments.length === 1 ? '' : 's'} · private internal vault
-              </p>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <span className="rounded-badge border border-info/20 bg-info/5 px-2 py-1 text-[10px] font-medium text-info">
-                <LockKeyhole size={11} className="mr-1 inline-block" />
-                Access controlled
-              </span>
-            </div>
-          </div>
-
           {isLoading && documents.length === 0 ? (
             <div className="space-y-2 p-4 sm:p-5" role="status" aria-label="Loading documents" data-ams-slug="documents-loading">
               {[1, 2, 3, 4, 5].map((item) => (
@@ -795,12 +791,7 @@ export const AdminDocuments: React.FC = () => {
               ))}
             </div>
           ) : loadError && documents.length === 0 ? (
-            <div className="flex min-h-[260px] flex-col items-center justify-center px-5 py-12 text-center" role="alert" data-ams-slug="documents-unavailable">
-              <div className="flex h-10 w-10 items-center justify-center rounded-control border border-danger/20 bg-danger/5 text-danger"><FileText size={17} /></div>
-              <h3 className="mt-3 text-sm font-semibold text-fg">Documents unavailable</h3>
-              <p className="mt-1 max-w-md text-xs leading-5 text-muted">{loadError}</p>
-              <Button type="button" variant="secondary" onClick={() => void loadDocuments()} className="mt-4" data-ams-slug="documents-unavailable-retry">Retry</Button>
-            </div>
+            <div role="alert" data-ams-slug="documents-unavailable"><DashboardEmptyState inset eyebrow="Source unavailable" title="Documents unavailable" description={loadError} icon={<FileText size={17}/>} action={<Button type="button" variant="secondary" onClick={() => void loadDocuments()} data-ams-slug="documents-unavailable-retry">Retry</Button>} /></div>
           ) : filteredDocuments.length === 0 ? (
             <div data-ams-slug="documents-empty">
               <DashboardEmptyState inset eyebrow="Document library" icon={<FileText size={17} />}
@@ -808,7 +799,7 @@ export const AdminDocuments: React.FC = () => {
                 description={documents.length ? 'Change the search or filters to widen the current document list.' : canManageDocuments ? 'Upload the first internal document to populate this vault.' : 'No documents are visible to your account in the current vault.'}
                 action={documents.length && activeFilterCount ? (
                   <Button type="button" variant="secondary" onClick={resetFilters} data-ams-slug="documents-empty-reset">Reset filters</Button>
-                ) : undefined}
+                ) : canManageDocuments && documents.length === 0 ? <DashboardControl variant="quiet" icon={<UploadCloud size={14}/>} onClick={()=>setUploadOpen(true)}>Upload document</DashboardControl> : undefined}
               />
             </div>
           ) : (
@@ -965,28 +956,29 @@ export const AdminDocuments: React.FC = () => {
         onClose={() => !uploading && setUploadOpen(false)}
         size="lg"
         title="Upload document"
-        description="Store an internal file through the current AMS document API."
+        description="Add an internal file and link it to its owning record when needed."
         footer={(
           <>
             <Button type="button" variant="secondary" onClick={() => setUploadOpen(false)} disabled={uploading} data-ams-slug="documents-upload-cancel">Cancel</Button>
-            <Button type="submit" form="documents-upload-form" variant="primary" loading={uploading} icon={<UploadCloud size={14} />} data-ams-slug="documents-upload-submit">Store document</Button>
+            <Button type="submit" form="documents-upload-form" variant="primary" loading={uploading} disabled={!canManageDocuments || !uploadTitle.trim() || !uploadFile || (uploadRelatedType !== 'General' && (!uploadRelatedId || !relatedRecords.some(record=>record.id===uploadRelatedId)))} icon={<UploadCloud size={14} />} data-ams-slug="documents-upload-submit">Store document</Button>
           </>
         )}
       >
         <form id="documents-upload-form" onSubmit={saveUpload} className="space-y-4" data-ams-feature-slug="documents-upload-form" data-ams-slug="documents-upload-form">
           <div data-ams-slug="documents-upload-title">
-            <label htmlFor="documents-upload-title" className="text-xs font-medium text-muted">Document title</label>
+            <label htmlFor="documents-upload-title" className="text-xs font-medium text-muted">Document title *</label>
             <input id="documents-upload-title" value={uploadTitle} onChange={(event) => setUploadTitle(event.target.value)} required placeholder="e.g. Master Services Agreement 2026" className="mt-1 h-10 w-full rounded-control border border-line bg-bg px-3 text-xs text-fg outline-none placeholder:text-muted focus:border-accent" />
           </div>
           <div className="ams-drawer-field-grid">
-            <div data-ams-slug="documents-upload-category"><label className="block text-xs font-medium text-muted">Category</label><CustomSelect aria-label="Category" value={uploadCategory} onChange={setUploadCategory} options={['Contract','Proposal','Invoice','Deliverable','Compliance','SOP & Guides','Legal & Corporate','Finance & Tax','HR & People','Security & Keys'].map((value) => ({ value, label: value }))} triggerClassName="mt-1 h-9 min-h-9 w-full" /></div>
-            <div data-ams-slug="documents-upload-related"><label className="block text-xs font-medium text-muted">Related entity</label><CustomSelect aria-label="Related entity" value={uploadRelatedType} onChange={(value) => { setUploadRelatedType(value); setUploadRelatedId(''); }} options={['General','Client','Project'].map((value) => ({ value, label: value }))} triggerClassName="mt-1 w-full" /></div>
+            <div data-ams-slug="documents-upload-category"><label className="block text-xs font-medium text-muted">Category</label><CustomSelect aria-label="Category" className="w-full" value={uploadCategory} onChange={setUploadCategory} options={['Contract','Proposal','Invoice','Deliverable','Compliance','SOP & Guides','Legal & Corporate','Finance & Tax','HR & People','Security & Keys'].map((value) => ({ value, label: value }))} triggerClassName="mt-1 h-9 min-h-9 w-full" /></div>
+            <div data-ams-slug="documents-upload-related"><label className="block text-xs font-medium text-muted">Related entity</label><CustomSelect aria-label="Related entity" className="w-full" value={uploadRelatedType} onChange={(value) => { setUploadRelatedType(value); setUploadRelatedId(''); }} options={['General','Client','Project'].map((value) => ({ value, label: value }))} triggerClassName="mt-1 w-full" /></div>
           </div>
           {uploadRelatedType !== 'General' && (
             <div data-ams-slug="documents-upload-related-record">
               <label className="text-xs font-medium text-muted">{uploadRelatedType} record *</label>
               <CustomSelect
                 aria-label={uploadRelatedType + ' record'}
+                className="w-full"
                 value={uploadRelatedId}
                 onChange={setUploadRelatedId}
                 options={relatedRecords.map((record) => ({ value: record.id, label: record.name }))}
@@ -998,7 +990,7 @@ export const AdminDocuments: React.FC = () => {
             </div>
           )}
           <div data-ams-slug="documents-upload-file">
-            <label htmlFor="documents-file-input" className="block text-xs font-medium text-muted">Document file</label>
+            <label htmlFor="documents-file-input" className="block text-xs font-medium text-muted">Document file *</label>
             <input id="documents-file-input" key={inputKey} type="file" accept={ACCEPTED_TYPES} onChange={(event) => pickFile(event.target.files?.[0] || null)} className="mt-1 block h-10 w-full rounded-control border border-line bg-bg px-2 py-2 text-xs text-fg" />
             <p className="mt-1 text-[10px] leading-4 text-muted">Maximum 25 MB. Access is handled by the current AMS session and role permissions.</p>
           </div>
@@ -1006,7 +998,7 @@ export const AdminDocuments: React.FC = () => {
         </form>
       </Drawer>
 
-      <Modal
+      <Drawer slug="documents-detail-drawer"
         open={Boolean(selectedDocument)}
         onClose={() => setSelectedDocument(null)}
         size="lg"
@@ -1021,23 +1013,23 @@ export const AdminDocuments: React.FC = () => {
       >
         {selectedDocument && (
           <div className="space-y-4" data-ams-feature-slug={'document-' + selectedDocument.id + '-details'} data-ams-slug={'document-' + selectedDocument.id + '-details'}>
-            <div className="flex items-start gap-3 rounded-card border border-line bg-bg p-4">
+            <div className="flex items-start gap-3 border-b border-line pb-4">
               <div className={'flex h-10 w-10 shrink-0 items-center justify-center rounded-control border ' + categoryTone(selectedDocument)}>{docIcon(selectedDocument)}</div>
               <div className="min-w-0 flex-1"><div className="truncate text-sm font-semibold text-fg">{titleOf(selectedDocument)}</div><div className="mt-1 text-xs text-muted">{typeOf(selectedDocument)} · {formatBytes(sizeBytesOf(selectedDocument))}</div></div>
               <span className={'rounded-badge border px-2 py-1 text-[10px] font-semibold ' + statusTone(selectedDocument)}>{statusLabel(selectedDocument)}</span>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-control border border-line bg-bg p-3"><div className="text-[10px] text-muted">Category</div><div className="mt-1 text-xs font-semibold text-fg">{categoryOf(selectedDocument)}</div></div>
-              <div className="rounded-control border border-line bg-bg p-3"><div className="text-[10px] text-muted">Related entity</div><div className="mt-1 text-xs font-semibold text-fg">{relatedLabel(selectedDocument)}{selectedDocument.relatedId ? <span className="mt-1 block break-all text-[10px] font-normal text-muted">Record ID: {selectedDocument.relatedId}</span> : null}{relatedHref(selectedDocument) ? <Link to={relatedHref(selectedDocument)!} className="mt-2 inline-flex text-xs font-medium text-accent-text hover:underline">Open linked {selectedDocument.relatedEntity?.toLowerCase()} record</Link> : null}</div></div>
-              <div className="rounded-control border border-line bg-bg p-3"><div className="text-[10px] text-muted">Last updated</div><div className="mt-1 text-xs font-semibold tabular-nums text-fg">{dateOf(selectedDocument)}</div></div>
-              <div className="rounded-control border border-line bg-bg p-3"><div className="text-[10px] text-muted">Owner</div><div className="mt-1"><ProfileIdentity profile={{ name: ownerOf(selectedDocument), contextLabel: 'Document owner' }} size="sm" showRole={false} /></div></div>
+              <div className="min-w-0 border-b border-line pb-3"><div className="text-[10px] text-muted">Category</div><div className="mt-1 text-xs font-semibold text-fg">{categoryOf(selectedDocument)}</div></div>
+              <div className="min-w-0 border-b border-line pb-3"><div className="text-[10px] text-muted">Related entity</div><div className="mt-1 text-xs font-semibold text-fg">{relatedLabel(selectedDocument)}{selectedDocument.relatedId ? <span className="mt-1 block break-all text-[10px] font-normal text-muted">Record ID: {selectedDocument.relatedId}</span> : null}{relatedHref(selectedDocument) ? <Link to={relatedHref(selectedDocument)!} className="mt-2 inline-flex text-xs font-medium text-accent-text hover:underline">Open linked {selectedDocument.relatedEntity?.toLowerCase()} record</Link> : null}</div></div>
+              <div className="min-w-0 border-b border-line pb-3"><div className="text-[10px] text-muted">Last updated</div><div className="mt-1 text-xs font-semibold tabular-nums text-fg">{dateOf(selectedDocument)}</div></div>
+              <div className="min-w-0 border-b border-line pb-3"><div className="text-[10px] text-muted">Owner</div><div className="mt-1"><ProfileIdentity profile={{ name: ownerOf(selectedDocument), contextLabel: 'Document owner' }} size="sm" showRole={false} /></div></div>
             </div>
-            {selectedDocument.description && <div className="rounded-card border border-line bg-bg p-4"><div className="text-xs font-semibold text-fg">Description</div><p className="mt-2 text-xs leading-5 text-muted">{selectedDocument.description}</p></div>}
-            {(selectedDocument.tags || []).length > 0 && <div className="rounded-card border border-line bg-bg p-4"><div className="text-xs font-semibold text-fg">Tags</div><div className="mt-2 flex flex-wrap gap-1.5">{(selectedDocument.tags || []).map((tag) => <span key={tag} className="rounded-badge border border-line bg-panel px-2 py-1 text-[10px] text-muted">{tag}</span>)}</div></div>}
+            {selectedDocument.description && <div className="border-b border-line pb-4"><div className="text-xs font-semibold text-fg">Description</div><p className="mt-2 text-xs leading-5 text-muted">{selectedDocument.description}</p></div>}
+            {(selectedDocument.tags || []).length > 0 && <div className="pb-3"><div className="text-xs font-semibold text-fg">Tags</div><div className="mt-2 flex flex-wrap gap-1.5">{(selectedDocument.tags || []).map((tag) => <span key={tag} className="rounded-badge border border-line bg-panel px-2 py-1 text-[10px] text-muted">{tag}</span>)}</div></div>}
             <div className="flex items-start gap-2 rounded-control border border-info/20 bg-info/5 px-3 py-3 text-[11px] text-muted"><LockKeyhole size={14} className="mt-0.5 shrink-0 text-info" /><span>Document access is handled through the current AMS session and role permissions. Storage URLs are not shown in the interface.</span></div>
           </div>
         )}
-      </Modal>
+      </Drawer>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
