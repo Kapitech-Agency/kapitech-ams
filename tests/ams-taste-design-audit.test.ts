@@ -35,3 +35,43 @@ test('Taste audit: compact empty Finance chart, unselected Inbox inspector, and 
   assert.match(cms,/handleTogglePublished\(project\)/);
   assert.match(cms,/handleDelete\(project\.id, project\.title\)/);
 });
+
+test('Taste audit: a loading Dashboard source is displayed as pending, never as a failed source or zero count', async () => {
+  const src=await readFile('src/components/admin/GlobalExecutiveDashboard.tsx','utf8');
+  const css=await readFile('src/components/admin/GlobalExecutiveDashboard.css','utf8');
+  assert.match(src,/aria-busy=\{loading \|\| undefined\}/);
+  assert.match(src,/loading \? <RefreshCw[\s\S]*?: <AlertTriangle/);
+  assert.match(src,/operationalSnapshot\.loading \? 'Loading project portfolio' : 'Project portfolio unavailable'/);
+  assert.match(src,/count:operationalSnapshot\.projects === null \? '—' : activeDashboardProjectFilterCounts\.all/);
+  assert.match(css,/ams-dashboard-state--loading \.ams-dashboard-state__icon \{[\s\S]*?color:var\(--muted\)/);
+});
+
+test('Taste audit: register loading is a responsive, accessible, inert table/list surface', async () => {
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { createRequire } = await import('node:module');
+  const { buildSync } = await import('esbuild');
+  const path = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+  const bundle=buildSync({entryPoints:[path.join(root,'src/components/admin/AdminModulePrimitives.tsx')],bundle:true,write:false,platform:'node',format:'cjs',packages:'external',alias:{'lucide-react':path.join(root,'src/lib/untitled-ui-icon-bridge.tsx')},loader:{'.css':'empty'}});
+  const compiled={exports:{} as any};
+  new Function('require','module','exports',bundle.outputFiles[0].text)(createRequire(import.meta.url),compiled,compiled.exports);
+  const markup=renderToStaticMarkup(createElement(compiled.exports.AdminRegisterLoading,{label:'Loading register',columns:['Title','Status','Actions'],rows:2}));
+  assert.match(markup,/role="status" aria-label="Loading register" aria-busy="true"/);
+  assert.match(markup,/min-\[1280px\]:block/);
+  assert.match(markup,/min-\[1280px\]:hidden/);
+  assert.match(markup,/<table/);
+  assert.doesNotMatch(markup,/<button|<a href=/);
+  for (const module of ['Projects','Services','Insights','Testimonials','Careers']) {
+    const src=await readFile('src/pages/admin/AdminCms'+module+'.tsx','utf8');
+    assert.match(src,/<AdminRegisterLoading/);
+  }
+});
+
+test('Taste audit: pending project and time sources cannot be confused with unavailable or recorded zero', async () => {
+  const projects=await readFile('src/components/admin/projects/ProjectDeliveryWorkspaces.tsx','utf8');
+  const time=await readFile('src/pages/admin/AdminTimeLogs.tsx','utf8');
+  assert.match(projects,/p\.loading \? 'Loading project records…' : 'Project source unavailable'/);
+  assert.match(time,/loading && logs\.length===0 \? \{\.\.\.metric,value:'—',context:'Loading time entries'\}/);
+});

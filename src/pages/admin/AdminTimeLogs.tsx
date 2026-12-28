@@ -419,7 +419,7 @@ export const AdminTimeLogs: React.FC = () => {
                 triggerClassName="w-full justify-between"
               /></AdminFilterField>}
       </AdminFilterToolbar>
-      <p className="text-[11px] text-muted">{filteredLogs.length} entries match the register. Reporting totals use recorded dates, member and project scope; text search narrows the register only.</p>
+      <p className="text-[11px] text-muted">{loading && logs.length === 0 ? 'Loading time entries…' : filteredLogs.length + ' entries match the register.'} Reporting totals use recorded dates, member and project scope; text search narrows the register only.</p>
 
         <Drawer
           slug="time-entry-drawer"
@@ -664,7 +664,7 @@ export const AdminTimeLogs: React.FC = () => {
             icon: <CalendarDays size={15} />,
             toneClassName: 'text-muted'
           }
-        ].map(metric=>statusTone==='error' && canRetryLoad && logs.length===0 ? {...metric,value:'—',context:'Source needs review'} : metric)}
+        ].map(metric=>loading && logs.length===0 ? {...metric,value:'—',context:'Loading time entries'} : statusTone==='error' && canRetryLoad && logs.length===0 ? {...metric,value:'—',context:'Source needs review'} : metric)}
       />
 
 

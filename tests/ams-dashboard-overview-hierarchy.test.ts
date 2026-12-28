@@ -463,9 +463,9 @@ test('Project service-line filters are a single shared segmented control aligned
   const contract = styles.slice(styles.lastIndexOf('/* Final Dashboard control contract. */'));
 
   assert.ok(projectCard.includes('<DashboardFilterGroup ariaLabel="Filter projects by service line"'));
-  assert.ok(projectCard.includes("{value:'all',label:'All',count:activeDashboardProjectFilterCounts.all}"));
-  assert.ok(projectCard.includes("{value:'creative',label:'Creative',count:activeDashboardProjectFilterCounts.creative}"));
-  assert.ok(projectCard.includes("{value:'technology',label:'IT',count:activeDashboardProjectFilterCounts.technology}"));
+  assert.ok(projectCard.includes("{value:'all',label:'All',count:operationalSnapshot.projects === null ? '—' : activeDashboardProjectFilterCounts.all}"));
+  assert.ok(projectCard.includes("{value:'creative',label:'Creative',count:operationalSnapshot.projects === null ? '—' : activeDashboardProjectFilterCounts.creative}"));
+  assert.ok(projectCard.includes("{value:'technology',label:'IT',count:operationalSnapshot.projects === null ? '—' : activeDashboardProjectFilterCounts.technology}"));
   assert.doesNotMatch(projectCard, /<button\b/, 'Service-line options must not be recreated as separate custom buttons.');
   assert.ok(projectCard.includes('size="compact" icon={<FolderKanban'), 'Project Registry establishes the shared compact action size.');
   const groupRuleStart = contract.lastIndexOf('.ams-shell .ams-dashboard .ams-project-progress-header-actions .ams-dashboard-project-service-filter,');
@@ -1796,9 +1796,9 @@ test('Dashboard Overview keeps reporting controls card-local and operational fil
   assert.ok(dashboard.includes("orderedActiveDashboardProjects\n    .filter((project) => overviewProjectFilter === 'all' || getDashboardServiceLine(project) === overviewProjectFilter)"));
   assert.ok(overview.includes('ariaLabel="Filter projects by service line"'));
   assert.ok(overview.includes('onChange={(value)=>setOverviewProjectFilter(value as DashboardProjectFilter)}'));
-  assert.ok(overview.includes('count:activeDashboardProjectFilterCounts.all'));
-  assert.ok(overview.includes('count:activeDashboardProjectFilterCounts.creative'));
-  assert.ok(overview.includes('count:activeDashboardProjectFilterCounts.technology'));
+  assert.ok(overview.includes("count:operationalSnapshot.projects === null ? '—' : activeDashboardProjectFilterCounts.all"));
+  assert.ok(overview.includes("count:operationalSnapshot.projects === null ? '—' : activeDashboardProjectFilterCounts.creative"));
+  assert.ok(overview.includes("count:operationalSnapshot.projects === null ? '—' : activeDashboardProjectFilterCounts.technology"));
   assert.ok((await read('src/components/admin/DashboardControls.tsx')).includes('count={o.count}'));
 
   assert.ok(dashboard.includes("const upcomingCommitments = allUpcomingCommitments.filter((item) => {"));
@@ -2083,7 +2083,7 @@ test('Dashboard Overview uses compact source states and custom controls without 
     'Quotation data unavailable',
     'Exception data unavailable'
   ]) assert.ok(overview.includes(title), 'Missing truthful Dashboard state: ' + title);
-  assert.ok(overview.includes('ams-dashboard-state--compact'));
+  assert.ok(overview.includes('<DashboardUnavailable') && dashboard.includes('ams-dashboard-state--compact'), 'Overview uses the shared compact pending/unavailable state.');
   assert.ok((await read('src/components/admin/DashboardEmptyState.tsx')).includes('ams-dashboard-empty'));
   assert.equal(overview.includes('min-h-[220px]'), false, 'Unavailable Finance charts must not reserve a chart-height blank panel.');
   assert.equal(overview.includes('min-h-[250px]'), false, 'An empty project source must not reserve a large blank portfolio area.');

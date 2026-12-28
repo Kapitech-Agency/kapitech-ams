@@ -29,8 +29,7 @@ import { useLanguage } from '../../lib/LanguageContext';
 import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { CustomSelect } from '../../components/ui/CustomSelect';
-import { Skeleton } from '../../components/ui/Skeleton';
-import { AdminDataTableShell, AdminModuleHeader, AdminModuleNotice, AdminStatusBadge, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminDataTableShell, AdminRegisterLoading, AdminModuleHeader, AdminModuleNotice, AdminStatusBadge, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 
 
 /** Keep missing and failed source media explicit without replacing CMS data. */
@@ -481,19 +480,7 @@ export const AdminCmsProjects: React.FC = () => {
       {/* Projects Grid with Drag-to-scroll support */}
       <div data-ams-feature-slug="cms-projects-directory" data-ams-slug="cms-projects-directory">
       {isLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4" role="status" aria-label="Loading case studies">
-          {[1, 2, 3, 4, 5, 6].map((item) => (
-            <div key={item} className="overflow-hidden rounded-card border border-line bg-panel">
-              <Skeleton className="h-48 rounded-none" />
-              <div className="space-y-3 p-4">
-                <Skeleton className="h-4 w-40" />
-                <Skeleton className="h-3 w-full" />
-                <Skeleton className="h-3 w-2/3" />
-                <div className="flex gap-1.5"><Skeleton className="h-5 w-14" /><Skeleton className="h-5 w-16" /></div>
-              </div>
-            </div>
-          ))}
-        </div>
+        <AdminRegisterLoading label="Loading case studies" columns={["Project", "Pillar", "Service", "Year", "Status", "Featured", "Actions"]} rows={4} />
       ) : loadError ? (
         <div className="rounded-card border border-danger/30 bg-danger/10 p-4">
           <p className="text-sm font-semibold text-fg">Unable to load case studies</p>

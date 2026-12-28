@@ -25,7 +25,7 @@ export const ClientOnboardingChecklistBoundary: React.FC = () =>
         ['02','Qualification','Record the brief, scope and account notes. A separate qualification decision is not configured.'],
         ['03','Agreement','Review saved Contracts & SOWs and linked documents. Document presence is not approval.'],
         ['04','Kickoff','Review readiness evidence and recorded delivery context. A formal kickoff approval source is not connected.'],
-      ].map(([number,title,description])=><article key={number} className="min-w-0 rounded-card border border-line bg-bg p-3"><p className="text-[10px] text-muted">{number} · Evidence to review</p><h3 className="mt-1 text-xs font-semibold text-fg">{title}</h3><p className="mt-2 text-[11px] leading-4 text-muted">{description}</p></article>)}
+      ].map(([number,title,description])=><article key={number} className="min-w-0 border-t border-line px-1 py-3"><h3 className="text-sm font-semibold text-fg">{title}</h3><p className="mt-1.5 text-xs leading-5 text-muted">{description}</p></article>)}
     </div>
     <DashboardEmptyState inset eyebrow="Requirements not configured" title="Profile review does not approve onboarding" description="The queue shows saved lead profiles. Assigned requirements, owners, due dates and approved completion evidence do not yet have a dedicated source. The sequence above is review guidance, not a completion status." icon={<ClipboardCheck size={17} />} />
   </AdminPanel>;

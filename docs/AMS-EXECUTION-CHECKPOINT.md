@@ -1,3 +1,9 @@
+## Taste audit, phase 2 — source-state and register continuity
+
+- Audit primary routed sections across the nine modules. Keep unsupported workflow boundaries explicit; no backend or auth work. Distinguish initial loading from unavailable sources and from recorded zero in Dashboard, Projects context and time logs. Preserve the prior loaded records.
+- Replace CMS mismatched grid skeletons with a reusable responsive register skeleton; no actual data or fake actionable rows. Keep actual row controls and sources intact. Make service capability text readable and onboarding evidence lighter.
+- See the [Taste design audit](AMS-TASTE-DESIGN-AUDIT-2026-12-29.md) for checked parent views and narrow/role/destructive-flow gaps.
+
 ## Taste-guided design quality pass — 29 December 2026
 
 - Reviewed the public Taste Skill 2.6 design/workspace/operations guidance as text, without executing unverified hooks, scripts or external asset downloads. Existing AMS canonical design and permission/source contracts take precedence.

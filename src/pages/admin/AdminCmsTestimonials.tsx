@@ -9,7 +9,7 @@ import { CustomSelect } from '../../components/ui/CustomSelect';
 import { Drawer } from '../../components/ui/Drawer';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { Button } from '../../components/ui/Button';
-import { AdminDataTableShell, AdminModuleHeader, AdminModuleNotice, AdminStatusBadge, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminDataTableShell, AdminRegisterLoading, AdminModuleHeader, AdminModuleNotice, AdminStatusBadge, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 import { ProfileIdentity } from '../../components/admin/ProfileIdentity';
 
 const normalizeCmsTestimonial = (item: TestimonialItem): TestimonialItem => ({
@@ -235,15 +235,7 @@ export const AdminCmsTestimonials: React.FC = () => {
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3" aria-label="Loading testimonials">
-          {[1, 2, 3, 4, 5, 6].map(i => (
-            <div key={i} className="rounded-card border border-line bg-panel p-4">
-              <div className="h-4 w-20 rounded-control bg-line/60" />
-              <div className="mt-5 h-14 w-full rounded-control bg-line/40" />
-              <div className="mt-5 h-9 w-32 rounded-control bg-line/50" />
-            </div>
-          ))}
-        </div>
+        <AdminRegisterLoading label="Loading testimonials" columns={["Client", "Company / role", "Rating", "Quote", "Location", "Status", "Actions"]} rows={4} />
       ) : loadError ? (
         <div className="rounded-card border border-danger/20 bg-danger/10 p-4">
           <p className="text-sm font-semibold text-fg">Unable to load testimonials</p>

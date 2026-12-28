@@ -614,13 +614,14 @@ const getInquiryStatusTone = (status: string): DonutPoint['tone'] => {
   return 'muted';
 };
 
-const DashboardUnavailable: React.FC<{ title: string; description: string; compact?: boolean }> = ({ title, description, compact = false }) => (
+const DashboardUnavailable: React.FC<{ title: string; description: string; compact?: boolean; loading?: boolean }> = ({ title, description, compact = false, loading = false }) => (
   <div
-    className={compact ? 'ams-dashboard-state ams-dashboard-state--compact' : 'flex min-h-[180px] flex-col items-center justify-center rounded-card border border-line bg-panel px-5 py-8 text-center'}
+    className={compact ? ['ams-dashboard-state', 'ams-dashboard-state--compact', loading ? 'ams-dashboard-state--loading' : ''].filter(Boolean).join(' ') : 'flex min-h-[180px] flex-col items-center justify-center rounded-card border border-line bg-panel px-5 py-8 text-center'}
     role="status"
+    aria-busy={loading || undefined}
   >
     <span className={compact ? 'ams-dashboard-state__icon' : undefined} aria-hidden="true">
-      <AlertTriangle size={compact ? 16 : 20} className={compact ? undefined : 'text-muted'} />
+      {loading ? <RefreshCw size={compact ? 16 : 20} className="motion-safe:animate-spin" /> : <AlertTriangle size={compact ? 16 : 20} className={compact ? undefined : 'text-muted'} />}
     </span>
     <div className={compact ? 'min-w-0 flex-1' : undefined}>
       <p className={compact ? 'text-xs font-semibold text-fg' : 'mt-3 text-xs font-semibold text-fg'}>{title}</p>
@@ -876,7 +877,7 @@ const PerformanceView: React.FC<{
             ) : null}
           >
             {snapshot.loading ? (
-              <DashboardUnavailable title="Loading task status" description="Current task records are loading from AMS." compact />
+              <DashboardUnavailable loading title="Loading task status" description="Current task records are loading from AMS." compact />
             ) : snapshot.tasks === null ? (
               <DashboardUnavailable title="Task status unavailable" description="The task service did not return records for the current role." compact />
             ) : tasks.length === 0 ? (
@@ -935,7 +936,7 @@ const PerformanceView: React.FC<{
             ) : null}
           >
             {snapshot.loading ? (
-              <div className="p-4"><DashboardUnavailable title="Loading project status" description="Current project records are loading from AMS." compact /></div>
+              <div className="p-4"><DashboardUnavailable loading title="Loading project status" description="Current project records are loading from AMS." compact /></div>
             ) : snapshot.projects === null ? (
               <div className="p-4"><DashboardUnavailable title="Project status unavailable" description="Project risk cannot be assessed because live project records were not returned." compact /></div>
             ) : scopedProjects.length === 0 ? (
@@ -1019,7 +1020,7 @@ const PerformanceView: React.FC<{
             bodyClassName="p-4 sm:p-5"
           >
             {snapshot.loading ? (
-              <DashboardUnavailable title="Loading time records" description="Recorded time entries are loading from AMS." compact />
+              <DashboardUnavailable loading title="Loading time records" description="Recorded time entries are loading from AMS." compact />
             ) : snapshot.timeLogs === null ? (
               <DashboardUnavailable title="Time records unavailable" description="The time tracking source did not return records." compact />
             ) : scopedTimeLogs.length === 0 ? (
@@ -1262,7 +1263,7 @@ const AnalyticsView: React.FC<{
   const periodExpenseTotal = financialTrend.reduce((sum, point) => sum + (point.secondary ?? 0), 0);
   const periodDifferenceTotal = financialTrend.reduce((sum, point) => sum + (point.tertiary ?? 0), 0);
 
-  if (snapshot.loading) return <DashboardUnavailable title="Loading analytics" description="Invoice, expense, and portfolio records are being loaded from AMS." compact />;
+  if (snapshot.loading) return <DashboardUnavailable loading title="Loading analytics" description="Invoice, expense, and portfolio records are being loaded from AMS." compact />;
 
   return (
     <div className="ams-dashboard-analytics-workspace" data-ams-feature-slug="dashboard-analytics-workspace">
@@ -2805,12 +2806,12 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                         <p className="ams-finance-primary-metric__context ams-finance-receivables__context mt-1.5 text-[11px] leading-4 text-muted" role="status">
                           {canOpenInvoiceRegister
                             ? operationalSnapshot.invoices === null
-                              ? 'Invoice source unavailable.'
+                              ? operationalSnapshot.loading ? 'Loading invoice records…' : 'Invoice source unavailable.'
                               : outstandingValueAvailable
                                 ? 'Open issued invoices'
                                 : 'No issued invoice records'
                             : operationalSnapshot.expenses === null
-                              ? 'Expense source unavailable.'
+                              ? operationalSnapshot.loading ? 'Loading expense records…' : 'Expense source unavailable.'
                               : expensesValueAvailable
                                 ? 'Eligible expenses · selected period'
                                 : 'No eligible expense records are available to confirm a selected-period total.'}
@@ -2841,7 +2842,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                       </div>
                       {operationalSnapshot.invoices === null || operationalSnapshot.expenses === null ? (
                         <div className="ams-finance-chart-stage is-empty is-unavailable">
-                          <DashboardUnavailable title="Financial movement unavailable" description="Invoice and expense sources are not both available to this role or service." compact />
+                          <DashboardUnavailable loading={operationalSnapshot.loading} title={operationalSnapshot.loading ? 'Loading financial movement' : 'Financial movement unavailable'} description={operationalSnapshot.loading ? 'Retrieving current records from AMS.' : 'Invoice and expense sources are not both available to this role or service.'} compact />
                         </div>
                       ) : (
                         <div className={['ams-finance-chart-stage', overviewFinanceTrendHasRecords ? '' : 'is-empty'].filter(Boolean).join(' ')}>
@@ -2901,7 +2902,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                                 </>
                               ) : (
                                 <div className="ams-finance-movement-card__empty">
-                                  {operationalSnapshot.invoices === null ? <DashboardUnavailable title="Invoice source unavailable." description="The invoice source did not return records." compact /> : <DashboardEmptyState eyebrow="CASH RECEIVED" icon={<CircleDollarSign size={17} aria-hidden="true" />} title={cashValueAvailable ? 'Period trend unavailable.' : 'No issued invoice records'} description={cashValueAvailable ? 'No eligible dated values are available for this trend.' : 'No issued invoice records are available for this currency.'} compact />}
+                                  {operationalSnapshot.invoices === null ? <DashboardUnavailable loading={operationalSnapshot.loading} title={operationalSnapshot.loading ? 'Loading invoice records' : 'Invoice source unavailable.'} description={operationalSnapshot.loading ? 'Retrieving invoice records from AMS.' : 'The invoice source did not return records.'} compact /> : <DashboardEmptyState eyebrow="CASH RECEIVED" icon={<CircleDollarSign size={17} aria-hidden="true" />} title={cashValueAvailable ? 'Period trend unavailable.' : 'No issued invoice records'} description={cashValueAvailable ? 'No eligible dated values are available for this trend.' : 'No issued invoice records are available for this currency.'} compact />}
                                 </div>
                               )}
                             </div>
@@ -2931,7 +2932,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                                 </>
                               ) : (
                                 <div className="ams-finance-movement-card__empty">
-                                  {operationalSnapshot.expenses === null ? <DashboardUnavailable title="Expense source unavailable." description="The expense source did not return records." compact /> : <DashboardEmptyState eyebrow="RECORDED EXPENSES" icon={<ReceiptText size={17} aria-hidden="true" />} title={expensesValueAvailable ? 'Period trend unavailable.' : 'No eligible expense records'} description={expensesValueAvailable ? 'No eligible dated values are available for this trend.' : 'No eligible expense records are available for this currency.'} compact />}
+                                  {operationalSnapshot.expenses === null ? <DashboardUnavailable loading={operationalSnapshot.loading} title={operationalSnapshot.loading ? 'Loading expense records' : 'Expense source unavailable.'} description={operationalSnapshot.loading ? 'Retrieving expense records from AMS.' : 'The expense source did not return records.'} compact /> : <DashboardEmptyState eyebrow="RECORDED EXPENSES" icon={<ReceiptText size={17} aria-hidden="true" />} title={expensesValueAvailable ? 'Period trend unavailable.' : 'No eligible expense records'} description={expensesValueAvailable ? 'No eligible dated values are available for this trend.' : 'No eligible expense records are available for this currency.'} compact />}
                                 </div>
                               )}
                             </div>
@@ -2960,13 +2961,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                       </div>
 
                       {operationalSnapshot.quotations === null ? (
-                        <div className="mt-3 ams-dashboard-state ams-dashboard-state--compact" role="status">
-                          <span className="ams-dashboard-state__icon" aria-hidden="true"><AlertTriangle size={15} /></span>
-                          <div className="min-w-0">
-                            <p className="text-xs font-semibold text-fg">{operationalSnapshot.loading ? 'Loading quotation records' : 'Quotation data unavailable'}</p>
-                            <p className="mt-1 text-[11px] leading-4 text-muted">The follow-up queue cannot be confirmed from the current quotation source.</p>
-                          </div>
-                        </div>
+                        <div className="mt-3"><DashboardUnavailable loading={operationalSnapshot.loading} title={operationalSnapshot.loading ? 'Loading quotation records' : 'Quotation data unavailable'} description="The follow-up queue cannot be confirmed from the current quotation source." compact /></div>
                       ) : dashboardQuotationRows.length === 0 ? (
                         <div className="mt-3"><DashboardEmptyState eyebrow="QUOTATION REGISTER" icon={<FileText size={17} aria-hidden="true" />} title={'No quotation records in ' + financeCurrency} description="The quotation source returned no records in this currency." compact action={<DashboardControl to="/admin/finance?tab=quotations" variant="action" size="compact" icon={<FileText size={14}/>} className="ams-dashboard-card-action">Open quotation ledger</DashboardControl>} /></div>
                       ) : activeDashboardQuotations.length === 0 ? (
@@ -3065,7 +3060,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                   )}
                 >
                   {operationalSnapshot.projects === null ? (
-                    <DashboardUnavailable title="Project portfolio unavailable" description="The canonical Projects source did not return current records." compact />
+                    <DashboardUnavailable loading={operationalSnapshot.loading} title={operationalSnapshot.loading ? 'Loading project portfolio' : 'Project portfolio unavailable'} description={operationalSnapshot.loading ? 'Retrieving current records from AMS.' : 'The canonical Projects source did not return current records.'} compact />
                   ) : rawProjectRows.length === 0 ? (
                     <DashboardEmptyState eyebrow="PROJECT PORTFOLIO" icon={<FolderKanban size={17} aria-hidden="true" />} title="No project records yet" description="Portfolio and service-line metrics appear when projects are recorded." compact />
                   ) : (
@@ -3174,13 +3169,13 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                 >
                   <div className="ams-project-progress-header-actions" data-ams-card-filter-strip="true" data-ams-feature-slug="dashboard-project-filters" aria-label="Project delivery filters">
                     <DashboardFilterGroup ariaLabel="Filter projects by service line" value={overviewProjectFilter} onChange={(value)=>setOverviewProjectFilter(value as DashboardProjectFilter)} density="compact" className="ams-dashboard-project-service-filter ams-dashboard-segmented-filter" options={[
-                        {value:'all',label:'All',count:activeDashboardProjectFilterCounts.all},
-                        {value:'creative',label:'Creative',count:activeDashboardProjectFilterCounts.creative},
-                        {value:'technology',label:'IT',count:activeDashboardProjectFilterCounts.technology}
+                        {value:'all',label:'All',count:operationalSnapshot.projects === null ? '—' : activeDashboardProjectFilterCounts.all},
+                        {value:'creative',label:'Creative',count:operationalSnapshot.projects === null ? '—' : activeDashboardProjectFilterCounts.creative},
+                        {value:'technology',label:'IT',count:operationalSnapshot.projects === null ? '—' : activeDashboardProjectFilterCounts.technology}
                       ]} />
                   </div>
                   {operationalSnapshot.projects === null ? (
-                    <div className="p-4"><DashboardUnavailable title="Project progress unavailable" description="The Projects source did not return current records." compact /></div>
+                    <div className="p-4"><DashboardUnavailable loading={operationalSnapshot.loading} title={operationalSnapshot.loading ? 'Loading project progress' : 'Project progress unavailable'} description={operationalSnapshot.loading ? 'Retrieving current records from AMS.' : 'The Projects source did not return current records.'} compact /></div>
                   ) : featuredDashboardProjects.length === 0 ? (
                     <div className="px-4 py-4"><DashboardEmptyState eyebrow="PROJECT DELIVERY" icon={<FolderKanban size={17} aria-hidden="true" />} title={activeProjectRows.length === 0 ? 'No active projects yet' : 'No projects match this filter'} description={activeProjectRows.length === 0 ? 'Projects in progress appear here.' : 'Try All or choose the other service line to see matching projects.'} /></div>
                   ) : (
@@ -3258,13 +3253,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                 <div className="ams-dashboard-attention-list" data-ams-feature-slug="dashboard-priority-exceptions" aria-label="Priority exceptions">
                   {!dashboardOverview.attentionItemsDataAvailable ? (
                     <div className="p-3 sm:p-4" role="status">
-                      <div className="ams-dashboard-state ams-dashboard-state--compact">
-                        <span className="ams-dashboard-state__icon" aria-hidden="true"><AlertTriangle size={15} /></span>
-                        <div className="min-w-0">
-                          <p className="text-xs font-semibold text-fg">{dashboardOverview.loading ? 'Loading cross-module exceptions' : 'Exception data unavailable'}</p>
-                          <p className="mt-1 text-[11px] leading-4 text-muted">Unconfirmed sources are kept separate from a clean-state result.</p>
-                        </div>
-                      </div>
+                      <DashboardUnavailable loading={dashboardOverview.loading} title={dashboardOverview.loading ? 'Loading cross-module exceptions' : 'Exception data unavailable'} description="Unconfirmed sources are kept separate from a clean-state result." compact />
                     </div>
                   ) : overviewAttentionItems.length === 0 ? (
                     <div className="p-3 sm:p-4">
@@ -3390,7 +3379,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                   ]} />
                 </div>
                 {!canOpenTasks || operationalSnapshot.tasks === null ? (
-                  <div className="p-4"><DashboardUnavailable title="Task queue unavailable" description="The canonical Tasks source is not available to this role or did not return records." compact /></div>
+                  <div className="p-4"><DashboardUnavailable loading={canOpenTasks && operationalSnapshot.loading} title={canOpenTasks && operationalSnapshot.loading ? 'Loading task queue' : 'Task queue unavailable'} description={canOpenTasks && operationalSnapshot.loading ? 'Retrieving current task records from AMS.' : 'The canonical Tasks source is not available to this role or did not return records.'} compact /></div>
                 ) : dashboardWorkTasks.length === 0 ? (
                   <div className="px-4 py-4" role="status">
                     <DashboardEmptyState eyebrow="TASK QUEUE" icon={<CheckCircle2 size={17} aria-hidden="true" />} title="No task records yet" description="Tasks created in the Tasks workspace appear here." />
@@ -3457,7 +3446,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                 ) : undefined}
               >
                 {operationalSnapshot.projects === null ? (
-                  <div className="p-4"><DashboardUnavailable title="Delivery schedule unavailable" description="Project and milestone records were not returned. Deadlines are not inferred." compact /></div>
+                  <div className="p-4"><DashboardUnavailable loading={operationalSnapshot.loading} title={operationalSnapshot.loading ? 'Loading delivery schedule' : 'Delivery schedule unavailable'} description={operationalSnapshot.loading ? 'Retrieving current records from AMS.' : 'Project and milestone records were not returned. Deadlines are not inferred.'} compact /></div>
                 ) : rawProjectRows.length === 0 ? (
                   <div className="px-4 py-4"><DashboardEmptyState eyebrow="DELIVERY TIMELINE" icon={<CalendarDays size={17} aria-hidden="true" />} title="No delivery dates to display" description="No project records. Delivery dates cannot be determined." action={canOpenProjects ? <DashboardControl to="/admin/projects?projects=all" variant="action" size="compact" icon={<FolderKanban size={14}/>} className="ams-dashboard-card-action">Open Projects</DashboardControl> : undefined} /></div>
                 ) : (
@@ -3587,13 +3576,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                     {canOpenTasks ? <DashboardControl to="/admin/tasks" variant="action" size="compact" icon={<CheckCircle2 size={14}/>} className="ams-dashboard-card-action" ariaLabel="Open Tasks" title="Open the Tasks workspace">View tasks</DashboardControl> : null}
                   </div>
                   {!canOpenTasks || operationalSnapshot.tasks === null ? (
-                    <div className="ams-dashboard-state ams-dashboard-state--compact" role="status">
-                    <span className="ams-dashboard-state__icon" aria-hidden="true"><AlertTriangle size={15} /></span>
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-medium text-fg">Task assignment data unavailable</p>
-                      <p className="mt-1 text-[11px] leading-4 text-muted">Owner workload cannot be shown until the task source returns.</p>
-                    </div>
-                  </div>
+                    <DashboardUnavailable loading={canOpenTasks && operationalSnapshot.loading} title={canOpenTasks && operationalSnapshot.loading ? 'Loading task assignments' : 'Task assignment data unavailable'} description={canOpenTasks && operationalSnapshot.loading ? 'Retrieving current assignments from AMS.' : 'Owner workload cannot be shown until the task source returns.'} compact />
                   ) : taskLoadByAssignee.length === 0 ? (
                     <DashboardEmptyState eyebrow="TEAM WORKLOAD" icon={<Users size={17} aria-hidden="true" />} title="No open assignments" description="Assigned open tasks appear here by owner." compact />
                   ) : (
@@ -3634,13 +3617,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                     ) : null}
                   </div>
                   {!canOpenTimeLogs || operationalSnapshot.timeLogs === null ? (
-                    <div className="ams-dashboard-state ams-dashboard-state--compact" role="status">
-                    <span className="ams-dashboard-state__icon" aria-hidden="true"><AlertTriangle size={15} /></span>
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-medium text-fg">Time-log source unavailable.</p>
-                      <p className="mt-1 text-[11px] leading-4 text-muted">Recorded hours are not estimated from task assignments.</p>
-                    </div>
-                  </div>
+                    <DashboardUnavailable loading={canOpenTimeLogs && operationalSnapshot.loading} title={canOpenTimeLogs && operationalSnapshot.loading ? 'Loading time records' : 'Time-log source unavailable.'} description={canOpenTimeLogs && operationalSnapshot.loading ? 'Retrieving saved time entries from AMS.' : 'Recorded hours are not estimated from task assignments.'} compact />
                   ) : periodTimeRows.length === 0 ? (
                     <DashboardEmptyState
                       eyebrow="RECORDED TIME"
@@ -3681,7 +3658,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                   )}
                 >
                   {operationalSnapshot.projects === null ? (
-                    <div className="p-4"><DashboardUnavailable title="Client delivery data unavailable" description="The Projects source did not return records. Client delivery counts are not inferred." compact /></div>
+                    <div className="p-4"><DashboardUnavailable loading={operationalSnapshot.loading} title={operationalSnapshot.loading ? 'Loading client delivery' : 'Client delivery data unavailable'} description={operationalSnapshot.loading ? 'Retrieving current records from AMS.' : 'The Projects source did not return records. Client delivery counts are not inferred.'} compact /></div>
                   ) : clientDeliveryFocus.length === 0 ? (
                     <div className="px-4 py-4"><DashboardEmptyState eyebrow="CLIENT DELIVERY" icon={<Users size={17} aria-hidden="true" />} title="No client delivery items" description="Link active projects to clients to see delivery summaries." action={canOpenClientDirectory ? <DashboardControl to="/admin/clients/all-clients" variant="action" size="compact" icon={<Users size={14}/>} className="ams-dashboard-card-action">Open Clients</DashboardControl> : undefined} /></div>
                   ) : (
@@ -3811,7 +3788,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                 >
                   {!dashboardOverview.recentActivityDataAvailable ? (
                     <div className="p-4" role="status">
-                      <DashboardUnavailable title={dashboardOverview.loading ? 'Loading recent activity' : 'Recent activity unavailable'} description="The audit feed cannot be confirmed from the current source." compact />
+                      <DashboardUnavailable loading={dashboardOverview.loading} title={dashboardOverview.loading ? 'Loading recent activity' : 'Recent activity unavailable'} description="The audit feed cannot be confirmed from the current source." compact />
                     </div>
                   ) : (
                     <>

@@ -18,7 +18,7 @@ import {
 import { api } from '../../lib/apiClient';
 import { useLanguage } from '../../lib/LanguageContext';
 import {
-  AdminDataTableShell, AdminModuleNotice,
+  AdminDataTableShell, AdminRegisterLoading, AdminModuleNotice,
   AdminModuleHeader,
   AdminPageShell,
   AdminStatusBadge,
@@ -833,7 +833,7 @@ export const AdminCmsInsights: React.FC = () => {
       </div>
 
       {loading ? (
-        <div className="rounded-card border border-line bg-panel p-6 text-xs text-muted">Loading Insights…</div>
+        <AdminRegisterLoading label="Loading Insights" columns={["Title", "Language", "Category", "Status", "Author", "Published", "Updated", "Actions"]} rows={4} />
       ) : loadError ? (
         <div className="rounded-card border border-danger/20 bg-danger/10 p-5">
           <p className="text-sm font-semibold text-fg">Unable to load Insights</p>

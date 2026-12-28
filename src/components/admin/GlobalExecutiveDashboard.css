@@ -13433,3 +13433,9 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
 .ams-shell .ams-dashboard .ams-dashboard-analytics-workspace .ams-dashboard-inquiry-metrics > div + div {
   border-radius:0; box-shadow:none;
 }
+
+/* Pending requests are not source errors. Retain the reserved surface and
+   use a neutral loading affordance; true unavailability remains warning. */
+.ams-shell .ams-dashboard .ams-dashboard-state.ams-dashboard-state--loading .ams-dashboard-state__icon {
+  border-color:var(--line); background:var(--panel); color:var(--muted);
+}

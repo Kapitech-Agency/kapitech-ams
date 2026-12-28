@@ -9,6 +9,7 @@ import { getAdminSession, hasAdminPermission } from '../../lib/adminAuth';
 import { canAccessAmsRoute, getAmsRole } from '../../lib/amsNavigationAccess';
 import { fitWorkspaceTabs } from '../../lib/workspaceTabLayout';
 
+import { Skeleton } from '../ui/Skeleton';
 export { Skeleton } from '../ui/Skeleton';
 
 
@@ -601,6 +602,32 @@ export const AdminDataTableShell: React.FC<AdminDataTableShellProps> = ({
   >
     {children}
   </section>
+);
+
+/** Loading representation for a responsive register. Desktop uses the same
+ * table surface as the settled register; narrow viewports use a list. All
+ * placeholders are decorative, never sample records or interactive rows. */
+export const AdminRegisterLoading: React.FC<{label: string; columns: string[]; rows?: number}> = ({label, columns, rows = 4}) => (
+  <AdminDataTableShell>
+    <div role="status" aria-label={label} aria-busy="true">
+      <span className="sr-only">{label}</span>
+      <div className="hidden min-[1280px]:block" aria-hidden="true">
+        <table className="ams-data-table w-full table-fixed text-left">
+          <thead><tr className="border-b border-line text-muted">
+            {columns.map((column,index)=><th key={index} className="px-4 py-3 text-xs font-medium">{column}</th>)}
+          </tr></thead>
+          <tbody className="divide-y divide-line">
+            {Array.from({length:rows},(_,row)=><tr key={row} className="h-16">
+              {columns.map((_,column)=><td key={column} className="px-4 py-3"><Skeleton className={column===0?'h-4 w-4/5':'h-3 w-3/5'}/>{column===0&&<Skeleton className="mt-2 h-3 w-3/5"/>}</td>)}
+            </tr>)}
+          </tbody>
+        </table>
+      </div>
+      <div className="grid gap-3 p-3 min-[1280px]:hidden sm:p-4" aria-hidden="true">
+        {Array.from({length:rows},(_,row)=><div key={row} className="min-w-0 rounded-control border border-line p-4"><Skeleton className="h-4 w-3/5"/><Skeleton className="mt-3 h-3 w-full"/><Skeleton className="mt-2 h-3 w-2/3"/></div>)}
+      </div>
+    </div>
+  </AdminDataTableShell>
 );
 
 export interface AdminTablePaginationProps {

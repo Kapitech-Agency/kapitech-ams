@@ -24,3 +24,13 @@
 - No new mock/dummy records, dependencies, financial calculations, DB, API, auth, RBAC or persistence changes.
 - One clear primary action, semantic status colors, readable labels, visible neutral keyboard focus, shared empty-state geometry and compact genuine empty reports.
 - Verify exact-SHA tests, UI inventory, build, deploy, and manually inspect entry points with actual records; report remaining gaps rather than marking unverified views final.
+
+
+## Second pass: primary worksheets, pending states and register evidence
+
+Audit visited Dashboard (both tabs), Inbox Messages/Follow-ups/Routing/Response Templates; all seven Projects parent areas including Tasks & Execution; four Clients parent areas; six Finance parent areas; Team Directory/Vendors/Time Tracking; Documents; the five CMS directories; and four Settings parent areas. Nested worksheet permutations, narrow viewport, role permutations and destructive/save flows still need their own acceptance. People Operations is not routed for this observed workspace.
+
+- Dashboard briefly showed source-unavailable warnings during initial loading and presented project filter counts as zero before records arrived. Projects' delivery context similarly reported an unavailable source while its own loader was visible. Time Tracking displayed an initial zero. Use existing loading flags for neutral pending copy and unavailable/zero distinctions; keep actual source logic unchanged.
+- CMS Services/Case Studies/Testimonials/Careers initially used card skeletons, then showed tables. All six register-loading branches now share a responsive table/list skeleton, with accessible loading status and no simulated records or actions. Loaded register action icons were measured at 36 × 36 px across Services, Insights, Testimonials and Careers.
+- Service capability previews now wrap readable actual text. Client onboarding evidence is an unboxed review sequence, not a set of pseudo completion badges. Preserve guidance and source-boundary warnings.
+- Data-source gaps observed: inbox scheduled follow-ups/automatic routing, client SLA telemetry, People Operations, production readiness source. These are not visual mistakes and cannot be implemented by frontend-only styling. Keep visible boundaries and real alternative workflow links.

@@ -15,7 +15,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { CustomSelect } from '../../components/ui/CustomSelect';
-import { AdminDataTableShell, AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminTablePagination, Skeleton } from '../../components/admin/AdminModulePrimitives';
+import { AdminDataTableShell, AdminRegisterLoading, AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 
 type CareerPosition = {
   id: string;
@@ -586,10 +586,8 @@ export const AdminCmsCareers: React.FC = () => {
           </p>
 
           {jobsLoading ? (
-            <div className="grid gap-3 lg:grid-cols-2" role="status" aria-label="Loading job openings">
-              {[1, 2].map(item => <div key={item} className="rounded-card border border-line bg-panel p-4"><Skeleton className="h-4 w-28" /><Skeleton className="mt-4 h-5 w-3/4" /><Skeleton className="mt-3 h-3 w-full" /><Skeleton className="mt-2 h-3 w-4/5" /></div>)}
-            </div>
-          ) : jobsError ? (
+        <AdminRegisterLoading label={isId ? 'Memuat lowongan' : 'Loading job openings'} columns={isId ? ['Lowongan','Detail','Kecocokan teks posisi','Status','Aksi'] : ['Position','Details','Position text matches','Status','Actions']} rows={2} />
+      ) : jobsError ? (
             <div className="rounded-card border border-danger/30 bg-danger/10 p-4">
               <p className="text-sm font-semibold text-fg">{isId ? 'Lowongan gagal dimuat' : 'Unable to load job openings'}</p>
               <p className="mt-1 text-xs leading-5 text-muted">{jobsError}</p>
@@ -726,9 +724,7 @@ export const AdminCmsCareers: React.FC = () => {
           </AdminFilterToolbar>
 
           {applicantsLoading && !applicantsLoaded ? (
-            <div className="space-y-2" role="status" aria-label="Loading job applicants">
-              {[1, 2, 3].map(item => <div key={item} className="flex items-center gap-3 rounded-card border border-line bg-panel p-4"><Skeleton className="h-9 w-9 rounded-full" /><div className="flex-1"><Skeleton className="h-4 w-40" /><Skeleton className="mt-2 h-3 w-60" /></div></div>)}
-            </div>
+            <AdminRegisterLoading label={isId ? 'Memuat pelamar' : 'Loading job applicants'} columns={isId ? ['Pelamar','Posisi','Tanggal','Status','Dokumen','Aksi'] : ['Applicant','Position','Received','Status','Documents','Actions']} rows={3} />
           ) : applicantsError && !applicantsLoaded ? (
             <div className="rounded-card border border-warning/30 bg-warning/5 p-5">
               <div className="flex items-start gap-3">

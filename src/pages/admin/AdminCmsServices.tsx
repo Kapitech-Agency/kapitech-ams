@@ -34,8 +34,7 @@ import { api } from '../../lib/apiClient';
 import { Drawer } from '../../components/ui/Drawer';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Button from '../../components/ui/Button';
-import { Skeleton } from '../../components/ui/Skeleton';
-import { AdminDataTableShell, AdminModuleHeader, AdminModuleNotice, AdminStatusBadge, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminDataTableShell, AdminRegisterLoading, AdminModuleHeader, AdminModuleNotice, AdminStatusBadge, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 
 
 type CmsServiceRecord = ServiceItemData & {
@@ -428,17 +427,7 @@ export const AdminCmsServices: React.FC = () => {
 
       {/* Services List Grid */}
       {isLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 w-full" role="status" aria-label="Loading services">
-          {[1, 2, 3, 4, 5, 6].map((item) => (
-            <div key={item} className="rounded-card border border-line bg-panel p-4">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="mt-4 h-5 w-40" />
-              <Skeleton className="mt-2 h-3 w-full" />
-              <Skeleton className="mt-1 h-3 w-4/5" />
-              <div className="mt-4 flex gap-1.5"><Skeleton className="h-5 w-16" /><Skeleton className="h-5 w-20" /></div>
-            </div>
-          ))}
-        </div>
+        <AdminRegisterLoading label="Loading services" columns={["Service", "Category", "Publication", "Capabilities", "Slug", "Actions"]} rows={4} />
       ) : loadError ? (
         <div className="rounded-card border border-danger/30 bg-danger/10 p-4">
           <p className="text-sm font-semibold text-fg">Unable to load services</p>
@@ -551,7 +540,7 @@ export const AdminCmsServices: React.FC = () => {
                   </td>
                   <td className="max-w-[250px] px-4 py-2.5">
                     <div className="flex flex-wrap gap-1">
-                      {item.capabilities.slice(0, 2).map((cap, index) => <span key={index} title={cap.title || cap.titleId} className="max-w-[130px] truncate rounded-badge border border-line bg-bg px-1.5 py-0.5 text-[10px] text-muted">{cap.title || cap.titleId}</span>)}
+                      {item.capabilities.slice(0, 2).map((cap, index) => <span key={index} title={cap.title || cap.titleId} className="block min-w-0 break-words text-xs leading-4 text-muted">{cap.title || cap.titleId}</span>)}
                       {item.capabilities.length > 2 && <span className="rounded-badge border border-line bg-bg px-1.5 py-0.5 text-[10px] text-muted">+{item.capabilities.length - 2}</span>}
                     </div>
                   </td>

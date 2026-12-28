@@ -10,7 +10,7 @@
     "reachableFiles": 119,
     "componentFiles": 44,
     "sharedComponentFiles": 18,
-    "cssBytes": 582496
+    "cssBytes": 582829
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -64,6 +64,7 @@
         "AdminModuleNotice",
         "AdminPageShell",
         "AdminPanel",
+        "AdminRegisterLoading",
         "AdminSectionTabs",
         "AdminStatusBadge",
         "AdminTablePagination",
@@ -784,8 +785,6 @@
         "src/components/admin/AdminNotificationCenter.tsx",
         "src/components/admin/RequireAdminAuth.tsx",
         "src/components/admin/inbox/MessageWorkspace.tsx",
-        "src/pages/admin/AdminCmsProjects.tsx",
-        "src/pages/admin/AdminCmsServices.tsx",
         "src/pages/admin/AdminDocuments.tsx",
         "src/pages/admin/AdminTeams.tsx",
         "src/pages/admin/AdminTimeLogs.tsx",
@@ -825,8 +824,8 @@
     {
       "file": "src/components/admin/GlobalExecutiveDashboard.css",
       "reachable": true,
-      "bytes": 425199,
-      "rules": 1954,
+      "bytes": 425532,
+      "rules": 1955,
       "exactDuplicateRules": 0
     },
     {
@@ -910,7 +909,7 @@
         "AdminPanel": 17,
         "AdminStatusBadge": 5,
         "AdminTablePagination": 1,
-        "AlertTriangle": 7,
+        "AlertTriangle": 3,
         "AnalyticsView": 1,
         "ArrowUpRight": 10,
         "CalendarDays": 11,
@@ -926,7 +925,7 @@
         "DashboardControl": 47,
         "DashboardEmptyState": 37,
         "DashboardFilterGroup": 6,
-        "DashboardUnavailable": 20,
+        "DashboardUnavailable": 24,
         "DonutChart": 2,
         "Download": 1,
         "DropdownPortal": 2,
@@ -937,7 +936,7 @@
         "Link": 9,
         "Palette": 1,
         "ReceiptText": 8,
-        "RefreshCw": 5,
+        "RefreshCw": 6,
         "Search": 2,
         "TrendChart": 4,
         "Users": 8
@@ -1074,6 +1073,7 @@
         "AdminModuleHeader": 1,
         "AdminModuleNotice": 1,
         "AdminPageShell": 1,
+        "AdminRegisterLoading": 2,
         "AdminTablePagination": 2,
         "Briefcase": 3,
         "Button": 8,
@@ -1092,7 +1092,6 @@
         "RefreshCw": 6,
         "Send": 2,
         "ShieldAlert": 2,
-        "Skeleton": 7,
         "Trash2": 4,
         "Users": 1
       }
@@ -1107,6 +1106,7 @@
         "AdminModuleHeader": 1,
         "AdminModuleNotice": 1,
         "AdminPageShell": 1,
+        "AdminRegisterLoading": 1,
         "AdminStatusBadge": 4,
         "AdminTablePagination": 1,
         "ArrowDown": 1,
@@ -1142,6 +1142,7 @@
         "AdminModuleHeader": 1,
         "AdminModuleNotice": 1,
         "AdminPageShell": 1,
+        "AdminRegisterLoading": 1,
         "AdminStatusBadge": 1,
         "AdminTablePagination": 1,
         "Button": 9,
@@ -1156,7 +1157,6 @@
         "FileText": 1,
         "ImageIcon": 2,
         "Plus": 1,
-        "Skeleton": 6,
         "Star": 3,
         "Trash2": 2,
         "UploadCloud": 1,
@@ -1173,6 +1173,7 @@
         "AdminModuleHeader": 1,
         "AdminModuleNotice": 1,
         "AdminPageShell": 1,
+        "AdminRegisterLoading": 1,
         "AdminStatusBadge": 1,
         "AdminTablePagination": 1,
         "Button": 8,
@@ -1190,7 +1191,6 @@
         "Layers": 1,
         "Palette": 1,
         "Plus": 1,
-        "Skeleton": 6,
         "Sparkles": 1,
         "Trash2": 1,
         "X": 1
@@ -1206,6 +1206,7 @@
         "AdminModuleHeader": 1,
         "AdminModuleNotice": 1,
         "AdminPageShell": 1,
+        "AdminRegisterLoading": 1,
         "AdminStatusBadge": 1,
         "AdminTablePagination": 1,
         "Button": 5,
