@@ -2,6 +2,13 @@
 
 > **RESUME CONTEXT, not unverified production acceptance (5 November 2026).** This append-heavy log preserves many dated checkpoints. For a new task, use `AMS-RESUME-AFTER-INTERRUPTION.md`, inspect latest `main` and CI, and choose the newest relevant verified entry, not simply the longest or oldest section. Historical notes do not prove runtime functionality or Stage 5 user approval.
 
+## Blueprint V1 Stage 2 — commercial and delivery journey — 29 December 2026
+
+- Baseline main `20b76ba2901d4a25204127a0f6659762edee2973`: all three workflows succeeded; five compiled assets identical, health OK. Authenticated desktop browser verifies one header-level Projects navigation (1080px client/scroll width), Add Client field widths 256.5px each without overlap and drawer client/scroll width both 565px. No production form submission.
+- Inbox: Vendor Intake uses only canonical vendor submissions; no vendor conversion or separate store. Add selectable newest/oldest/priority ordering; action-needed defaults priority. Source-backed owner suggestions from existing labels, current session and authorized assignee directory. Commercial handoff above notes; permission-gated vendor directory link; true-empty remains compact and desktop panes align while populated.
+- Clients/Projects: linked-client project creation preselects only exact ID returned by authorized existing client source, preserving manual input and existing save. Full record context links retained. Project editor groups identity, client, brief, ownership/schedule, recorded baseline and references; Client advanced relationship/ad-spend fields are optional disclosure with original field values. Selected project guidance distinguishes recognized creative and IT categories, unknown stays unclassified, no invented review/UAT/publication states. No-project views avoid duplicate context/message and CTA. Dashboard empty chart/portfolio spacing tightened without revising populated metrics or formulas.
+- Validation: 1008 tests / 988 pass / 0 fail / 20 conditional PostgreSQL skips; UI inventory, lint, docs and production build successful. Existing secure API/auth/RBAC/DB/business/Finance code unmodified. Publish exact tree then check workflows, deployment and visible QA; continue Stage 3 (Finance + Team) without waiting for user approval.
+
 ## Blueprint V1 Stage 1 — shared UI and navigation — 29 December 2026
 
 - User approved Operational UI Blueprint V1, asked for autonomous stages with a report after each, and does not require waiting for approval between stages. Baseline main `bd523a705aee08db954bbb1b7ce08e7b4ddb9b20`; preceding audit inspected 35 authenticated screens. Keep existing Dashboard Overview visual baseline, semantic tokens, routes/permissions, sources and business logic.

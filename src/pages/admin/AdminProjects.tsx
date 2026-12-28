@@ -505,6 +505,7 @@ export const AdminProjects: React.FC = () => {
   const [pendingReviewTask, setPendingReviewTask] = useState<{ projectId: string; taskId: string } | null>(null);
   const [projectDrawerOpen, setProjectDrawerOpen] = useState(false);
   const createProjectRequestHandled = React.useRef(false);
+  const [requestedCreateClientId,setRequestedCreateClientId]=useState('');
   const [taskDrawerOpen, setTaskDrawerOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<ProjectRecord | null>(null);
   const [editingTask, setEditingTask] = useState<ProjectTask | null>(null);
@@ -1067,6 +1068,7 @@ export const AdminProjects: React.FC = () => {
   const openNewProject = (status: ProjectStatus = 'planning') => {
     if (!canManageProjects || saving) return;
     setEditingProject(null);
+    setRequestedCreateClientId('');
     setProjectForm({
       name: '',
       clientId: '',
@@ -1102,11 +1104,24 @@ export const AdminProjects: React.FC = () => {
 
     createProjectRequestHandled.current = true;
     const next = new URLSearchParams(searchParams);
+    const clientId = searchParams.get('clientId') || '';
     next.delete('create');
+    next.delete('clientId');
     setSearchParams(next, { replace: true });
 
-    if (canManageProjects) openNewProject();
+    if (canManageProjects) { openNewProject(); if(canReadClients && clientId) setRequestedCreateClientId(clientId); }
   }, [searchParams, setSearchParams, canManageProjects]);
+
+  // Prefill only a canonical client returned from the existing authorized source.
+  // A URL never creates a client, changes a record or overrides manual edits.
+  React.useEffect(()=>{
+    if (!requestedCreateClientId || !projectDrawerOpen || editingProject) return;
+    if (clientOptionsLoading || !clientOptionsLoaded) return;
+    const selected = !clientOptionsError ? clientOptions.find(client=>client.id===requestedCreateClientId) : undefined;
+    if(selected) setProjectForm(current=>current.clientId || current.clientCompany || current.clientName || current.clientEmail ? current : {...current,clientId:selected.id,clientName:selected.name,clientCompany:selected.company,clientEmail:selected.email});
+    else showToast('Linked client could not be verified. Choose an available account or enter contact details manually.');
+    setRequestedCreateClientId('');
+  },[requestedCreateClientId,projectDrawerOpen,editingProject,clientOptionsLoading,clientOptionsLoaded,clientOptionsError,clientOptions]);
 
   const openEditProject = (project: ProjectRecord) => {
     if (!canManageProjects || saving) return;
@@ -2169,7 +2184,7 @@ export const AdminProjects: React.FC = () => {
       {view === 'overview' && (
         <div className="space-y-4" data-ams-feature-slug="projects-overview-workspace" data-ams-slug="projects-overview-workspace">
           {serverMode && !loading && projects.length === 0 ? <AdminPanel className="ams-operational-panel ams-overview-panel" title="Project delivery" headerDivider={false}>
-            <DashboardEmptyState inset eyebrow="Project portfolio" title="No projects recorded yet" description="Create the first project to define its client, service, owner and delivery schedule. Delivery exceptions, milestones and review queues will appear when recorded." icon={<FolderKanban size={17}/>} action={<>{canManageProjects && <DashboardControl variant="primary" size="compact" className="ams-dashboard-card-action" icon={<Plus size={14}/>} onClick={()=>openNewProject()}>New project</DashboardControl>}<DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" onClick={()=>openView('all')}>Project Registry</DashboardControl></>} />
+            <DashboardEmptyState inset eyebrow="Project portfolio" title="No projects recorded yet" description="Create the first project to define its client, service, owner and delivery schedule. Delivery exceptions, milestones and review queues will appear when recorded." icon={<FolderKanban size={17}/>} />
           </AdminPanel> : <>
           <section className="ams-projects-overview-grid grid min-w-0 gap-4 min-[1100px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]" data-ams-feature-slug="projects-overview-primary" aria-label="Project delivery and attention">
             <AdminPanel headerDivider={false} className="ams-projects-overview-panel ams-operational-panel ams-overview-panel" title="Delivery exceptions" bodyClassName="ams-projects-overview-body"
@@ -3256,8 +3271,16 @@ export const AdminProjects: React.FC = () => {
         )}
       >
         <form id="projects-form" data-ams-feature-slug="projects-editor-form" data-ams-slug="projects-editor-form" onSubmit={saveProject} className="space-y-5">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <section className="ams-drawer-form-section" data-ams-drawer-layout="sections">
+            <div><h3>Project identity</h3><p className="mt-1 text-muted">Choose the delivery service, then use the existing project record.</p></div>
+            <div className="ams-drawer-field-grid">
             <label className="text-xs text-muted">Project name<input required value={projectForm.name} onChange={event => setProjectForm({ ...projectForm, name: event.target.value })} className={fieldClass} /></label>
+            <label className="text-xs text-muted">Service category<input value={projectForm.serviceCategory} onChange={event => setProjectForm({ ...projectForm, serviceCategory: event.target.value })} className={fieldClass} list="project-service-categories" placeholder="Creative / IT Development" /><datalist id="project-service-categories">{Array.from(new Set(['Creative','IT Development',...projectFilterOptions.services])).map(service=><option key={service} value={service}/>)}</datalist></label>
+            </div>
+          </section>
+          <section className="ams-drawer-form-section border-t border-line pt-5" data-ams-drawer-layout="sections">
+            <div><h3>Client context</h3><p className="mt-1 text-muted">Link a saved account or enter the required company and contact details.</p></div>
+            <div className="ams-drawer-field-grid">
             {canReadClients && (
               <div className="min-w-0">
                 <label className="text-xs text-muted">{language === 'id' ? 'Klien terdaftar' : 'Link existing client'}</label>
@@ -3289,21 +3312,41 @@ export const AdminProjects: React.FC = () => {
             <label className="text-xs text-muted">Client company<input required value={projectForm.clientCompany} onChange={event => setProjectForm({ ...projectForm, clientId: projectForm.clientId && event.target.value !== (clientOptions.find((client) => client.id === projectForm.clientId)?.company || '') ? '' : projectForm.clientId, clientCompany: event.target.value })} className={fieldClass} /></label>
             <label className="text-xs text-muted">Client contact<input value={projectForm.clientName} onChange={event => setProjectForm({ ...projectForm, clientId: projectForm.clientId && event.target.value !== (clientOptions.find((client) => client.id === projectForm.clientId)?.name || '') ? '' : projectForm.clientId, clientName: event.target.value })} className={fieldClass} /></label>
             <label className="text-xs text-muted">Client email<input type="email" value={projectForm.clientEmail} onChange={event => setProjectForm({ ...projectForm, clientId: projectForm.clientId && event.target.value !== (clientOptions.find((client) => client.id === projectForm.clientId)?.email || '') ? '' : projectForm.clientId, clientEmail: event.target.value })} className={fieldClass} /></label>
-            <label className="text-xs text-muted">Service category<input value={projectForm.serviceCategory} onChange={event => setProjectForm({ ...projectForm, serviceCategory: event.target.value })} className={fieldClass} /></label>
-            <label className="text-xs text-muted">Owner<input value={projectForm.teamLead} onChange={event => setProjectForm({ ...projectForm, teamLead: event.target.value })} className={fieldClass} /></label>
+            </div>
+          </section>
+          <section className="ams-drawer-form-section border-t border-line pt-5" data-ams-drawer-layout="sections">
+            <div><h3>Delivery brief</h3><p className="mt-1 text-muted">Record scope, expected outcomes, creative or technical constraints and delivery notes.</p></div>
+            <div className="grid min-w-0 gap-3">
+            <label className="text-xs text-muted">Notes<textarea value={projectForm.notes} onChange={event => setProjectForm({ ...projectForm, notes: event.target.value })} className={fieldClass + ' min-h-24 py-2'} /></label>
+            </div>
+          </section>
+          <section className="ams-drawer-form-section border-t border-line pt-5" data-ams-drawer-layout="sections">
+            <div><h3>Ownership and schedule</h3><p className="mt-1 text-muted">Record project owner, contributors and known delivery dates.</p></div>
+            <div className="ams-drawer-field-grid">
+            <label className="text-xs text-muted">Owner<input value={projectForm.teamLead} onChange={event => setProjectForm({ ...projectForm, teamLead: event.target.value })} className={fieldClass} list="project-owner-candidates" placeholder="Select or enter owner" /><datalist id="project-owner-candidates">{Array.from(new Set([...projectFilterOptions.owners,...taskAssignees.map(item=>item.name)])).map(owner=><option key={owner} value={owner}/>)}</datalist></label>
+            <label className="text-xs text-muted ">Team members (separate names with commas)<input value={projectForm.teamMembers} onChange={event => setProjectForm({ ...projectForm, teamMembers: event.target.value })} className={fieldClass} /></label>
+            <label className="text-xs text-muted">Start date<input type="date" value={projectForm.startDate} onChange={event => setProjectForm({ ...projectForm, startDate: event.target.value })} className={fieldClass} /></label>
+            <label className="text-xs text-muted">Deadline<input type="date" value={projectForm.targetEndDate} onChange={event => setProjectForm({ ...projectForm, targetEndDate: event.target.value })} className={fieldClass} /></label>
+            </div>
+          </section>
+          <section className="ams-drawer-form-section border-t border-line pt-5" data-ams-drawer-layout="sections">
+            <div><h3>Operational baseline</h3><p className="mt-1 text-muted">Existing project status, health, budget and progress values.</p></div>
+            <div className="ams-drawer-field-grid">
             <div><label className="text-xs text-muted">Status</label><CustomSelect value={projectForm.status} onChange={value => setProjectForm({ ...projectForm, status: value as ProjectStatus })} options={PROJECT_STATUSES} className="mt-1 w-full" /></div>
             <div><label className="text-xs text-muted">Health</label><CustomSelect value={projectForm.health} onChange={value => setProjectForm({ ...projectForm, health: value as ProjectHealth })} options={['Good', 'At Risk', 'Delayed', 'Blocked'].map(value => ({ value, label: value }))} className="mt-1 w-full" /></div>
             <label className="text-xs text-muted">Budget<input type="number" min="0" value={projectForm.budget} onChange={event => setProjectForm({ ...projectForm, budget: event.target.value })} className={fieldClass} /></label>
             <label className="text-xs text-muted">Progress %<input type="number" min="0" max="100" value={projectForm.progressPercent} onChange={event => setProjectForm({ ...projectForm, progressPercent: event.target.value })} className={fieldClass} /></label>
-            <label className="text-xs text-muted">Start date<input type="date" value={projectForm.startDate} onChange={event => setProjectForm({ ...projectForm, startDate: event.target.value })} className={fieldClass} /></label>
-            <label className="text-xs text-muted">Deadline<input type="date" value={projectForm.targetEndDate} onChange={event => setProjectForm({ ...projectForm, targetEndDate: event.target.value })} className={fieldClass} /></label>
-            <label className="text-xs text-muted sm:col-span-2">Team members, comma separated<input value={projectForm.teamMembers} onChange={event => setProjectForm({ ...projectForm, teamMembers: event.target.value })} className={fieldClass} /></label>
-            <label className="text-xs text-muted sm:col-span-2">Technology stack, comma separated<input value={projectForm.techStack} onChange={event => setProjectForm({ ...projectForm, techStack: event.target.value })} className={fieldClass} /></label>
+            </div>
+          </section>
+          <section className="ams-drawer-form-section border-t border-line pt-5" data-ams-drawer-layout="sections">
+            <div><h3>Design & technical references</h3><p className="mt-1 text-muted">Optional recorded Figma, repository, technology and staging links. Store references, not credentials.</p></div>
+            <div className="ams-drawer-field-grid">
+            <label className="text-xs text-muted">Technology stack, comma separated<input value={projectForm.techStack} onChange={event => setProjectForm({ ...projectForm, techStack: event.target.value })} className={fieldClass} /></label>
             <label className="text-xs text-muted">Repository URL<input type="url" value={projectForm.repositoryUrl} onChange={event => setProjectForm({ ...projectForm, repositoryUrl: event.target.value })} className={fieldClass} /></label>
             <label className="text-xs text-muted">Figma URL<input type="url" value={projectForm.figmaUrl} onChange={event => setProjectForm({ ...projectForm, figmaUrl: event.target.value })} className={fieldClass} /></label>
-            <label className="text-xs text-muted sm:col-span-2">Staging URL<input type="url" value={projectForm.liveStagingUrl} onChange={event => setProjectForm({ ...projectForm, liveStagingUrl: event.target.value })} className={fieldClass} /></label>
-            <label className="text-xs text-muted sm:col-span-2">Notes<textarea value={projectForm.notes} onChange={event => setProjectForm({ ...projectForm, notes: event.target.value })} className={fieldClass + ' min-h-24 py-2'} /></label>
-          </div>
+            <label className="text-xs text-muted">Staging URL<input type="url" value={projectForm.liveStagingUrl} onChange={event => setProjectForm({ ...projectForm, liveStagingUrl: event.target.value })} className={fieldClass} /></label>
+            </div>
+          </section>
         </form>
       </Drawer>
 

@@ -48,3 +48,9 @@
 .ams-delivery-detail ul { margin:0; padding-left:16px; font-size:12px; line-height:20px; }
 @media(max-width:1099px) { .ams-delivery-grid { grid-template-columns:minmax(0,1fr); } .ams-delivery-table-scroll { display:none; } .ams-delivery-register-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:0 16px 16px; } }
 @media(max-width:599px) { .ams-delivery-scope { padding:12px; align-items:stretch; } .ams-delivery-scope > div:first-child,.ams-delivery-project-picker { flex-basis:100%; width:100%; } .ams-delivery-pad { padding:12px; } .ams-delivery-register-cards { grid-template-columns:minmax(0,1fr); padding-inline:12px; } }
+
+/* Delivery workflow guidance uses neutral step labels, never fake stage status. */
+.ams-delivery-guidance { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(148px,100%),1fr)); gap:8px; list-style:none; margin:0 0 12px; padding:0; }
+.ams-delivery-guidance li { display:grid; align-content:start; gap:6px; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:12px; min-width:0; }
+.ams-delivery-guidance li span { font-size:11px; color:var(--muted); }
+.ams-delivery-guidance li strong { font-size:13px; line-height:18px; color:var(--text); overflow-wrap:anywhere; }

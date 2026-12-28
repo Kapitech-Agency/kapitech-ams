@@ -52,3 +52,13 @@ export const projectDeliverySignals = (project:AgencyProject,today:string):Deliv
   for(const item of project.milestones)if(!item.completed && validDeliveryDate(item.dueDate) && item.dueDate<today)rows.push({id:'milestone-'+item.id,title:item.title,kind:'Overdue milestone',owner:'Not recorded per milestone',date:item.dueDate,state:'Open'});
   return rows;
 };
+
+/** UI guidance only; no persisted service class, stage, approval or status is invented. */
+export const projectServiceGuidance = (category: string | undefined) => {
+  const normalized = String(category || '').trim().toLowerCase().replace(/\s+/g,' ');
+  const creative = new Set(['creative','creative design','branding','graphic design','ui/ux','ui/ux design','motion graphics','2d animation','3d animation','photo & video','photography','videography','video production','video ads','content production','visual experience','campaign','design']);
+  const it = new Set(['it','it development','technology','innovation development','development','web development','website development','custom website','corporate website','landing page','e-commerce','ecommerce','web application','web app','erp','crm','erp/crm','pos','inventory','it support','it support & infrastructure','mvp development','software development']);
+  if (creative.has(normalized)) return {kind:'creative' as const,label:'Creative delivery',flow:['Brief','Production','Internal review','Client review / revisions','Delivery / publishing'],note:'Only saved tasks and reference links are connected. Version-specific feedback, client approval and confirmed publication require their own records.'};
+  if (it.has(normalized)) return {kind:'it' as const,label:'IT development delivery',flow:['Discovery / scope','Backlog','Development','QA / UAT','Release / handover'],note:'Only saved tasks, milestones and technical references are connected. QA/UAT outcomes, release approval and deployments require their own recorded evidence.'};
+  return {kind:'unclassified' as const,label:'Delivery context',flow:['Brief / scope','Assigned tasks','Recorded milestones','Review / handover'],note:'The recorded service category is not mapped to a single discipline here. Use the canonical project brief and tasks; do not infer a service or approval.'};
+};

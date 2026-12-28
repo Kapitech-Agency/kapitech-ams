@@ -122,7 +122,7 @@ test('Inbox has no Overview subnavigation and unsupported views resolve to Messa
   const inboxSource = readInboxPresentation();
   assert.match(inboxSource, /type InboxTab = 'messages' \| 'client' \| 'unread' \| 'starred' \| 'client-requests' \| 'project-support'/);
   assert.match(inboxSource, /const \[searchParams, setSearchParams\] = useSearchParams\(\)/);
-  assert.match(inboxSource, /const supportedInboxViews: readonly string\[\] = \['messages', 'client', 'unread', 'starred', 'client-requests', 'project-support'\]/);
+  assert.match(inboxSource, /const supportedInboxViews: readonly string\[\] = \['messages', 'client', 'unread', 'starred', 'client-requests', 'project-support', 'vendor-intake'\]/);
   assert.match(inboxSource, /if \(!hasViewParameter \|\| isSupportedInboxView\) return;/);
   assert.match(inboxSource, /new URLSearchParams\(searchParams\)/);
   assert.match(inboxSource, /canonicalParams\.delete\('view'\)/);
@@ -132,7 +132,7 @@ test('Inbox has no Overview subnavigation and unsupported views resolve to Messa
   assert.match(inboxSource, /ariaLabel="Message saved views"/);
   assert.match(inboxSource, /<button type="button" disabled[^>]*>Resolved · Not connected/);
   assert.match(inboxSource, /<button type="button" disabled[^>]*>Archived · Not connected/);
-  assert.match(inboxSource, /supportedInboxViews: readonly string\[\] = \['messages', 'client', 'unread', 'starred', 'client-requests', 'project-support'\]/);
+  assert.match(inboxSource, /supportedInboxViews: readonly string\[\] = \['messages', 'client', 'unread', 'starred', 'client-requests', 'project-support', 'vendor-intake'\]/);
   assert.match(inboxSource, /key: 'project-support', label: 'Project & Support', to: href\('project-support'\)/);
   const messageCategoriesStart = inboxSource.indexOf('ariaLabel="Message categories"');
   const messageSavedViewsStart = inboxSource.indexOf('ariaLabel="Message saved views"');
@@ -148,7 +148,7 @@ test('Inbox has no Overview subnavigation and unsupported views resolve to Messa
     'Unread remains a saved view on canonical New-status records.');
   assert.match(inboxSource, /case 'unread': return submissions\.filter\(\(item\) => item\.status === 'new'\)/);
   assert.ok(inboxSource.includes("unread: 'unread_messages'"));
-  assert.match(inboxSource, /supportedInboxViews: readonly string\[\] = \['messages', 'client', 'unread', 'starred', 'client-requests', 'project-support'\]/);
+  assert.match(inboxSource, /supportedInboxViews: readonly string\[\] = \['messages', 'client', 'unread', 'starred', 'client-requests', 'project-support', 'vendor-intake'\]/);
   assert.match(inboxSource, /case 'messages': return submissions/);
   assert.match(inboxSource, /\.filter\(\(item\) => item\.type !== 'career'\)/);
   const app = await read('src/App.tsx');

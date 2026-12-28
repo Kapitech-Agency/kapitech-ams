@@ -1,11 +1,12 @@
 import type { ContactSubmission } from '../../../lib/submissions';
 
-export type InboxCategory = 'messages' | 'client' | 'client-requests' | 'project-support';
+export type InboxCategory = 'messages' | 'client' | 'client-requests' | 'project-support' | 'vendor-intake';
 
 export const INBOX_CATEGORY_CONTENT: Record<InboxCategory, { title: string; description: string; empty: string; icon: 'inbox' | 'sales' | 'client' | 'support' }> = {
   messages: { title: 'All Messages', description: 'One place for incoming conversations, creative briefs and technical requests.', empty: 'Incoming messages will appear here. Open a message to review its brief and coordinate the next step.', icon: 'inbox' },
   client: { title: 'Sales Inquiries', description: 'Understand the brief, qualify the scope and prepare the next conversation.', empty: 'New business inquiries will appear here with requested services, stated budget and ownership.', icon: 'sales' },
   'client-requests': { title: 'Client Requests', description: 'Review client feedback, creative revisions and requests for existing engagements.', empty: 'The current Inbox source has no linked client-request record type. Review existing inbound conversations in All Messages; no client request count can be confirmed.', icon: 'client' },
+  'vendor-intake': { title: 'Vendor Intake', description: 'Review freelancer and partner applications separately from sales inquiries.', empty: 'Vendor applications will appear here when received. Review the existing directory before creating a vendor record.', icon: 'inbox' },
   'project-support': { title: 'Project & Support', description: 'Keep delivery questions, technical issues and handover conversations in context.', empty: 'The current Inbox source has no linked project or support-message record type. Review existing inbound conversations in All Messages; no support queue count can be confirmed.', icon: 'support' },
 };
 
@@ -31,4 +32,18 @@ export function formatInboxBudget(value?: string): string {
   const amount = /^(?:Rp\.?|IDR)\s*(\d+)(?:\s*)$/i.exec(text);
   if (!amount || !Number.isSafeInteger(Number(amount[1]))) return text;
   return 'IDR ' + new Intl.NumberFormat('id-ID').format(Number(amount[1]));
+}
+
+export type InboxSort = 'newest' | 'oldest' | 'priority';
+export function sortInboxMessages(items: readonly ContactSubmission[], sort: InboxSort): ContactSubmission[] {
+  const rank: Record<string, number> = {urgent:0,high:1,normal:2,low:3};
+  return [...items].sort((a,b) => {
+    if (sort === 'priority') {
+      const difference = (rank[a.priority || 'normal'] ?? 2) - (rank[b.priority || 'normal'] ?? 2);
+      if (difference) return difference;
+    }
+    const ad = Date.parse(a.createdAt), bd = Date.parse(b.createdAt);
+    if (!Number.isFinite(ad) || !Number.isFinite(bd)) return Number.isFinite(ad) ? -1 : Number.isFinite(bd) ? 1 : 0;
+    return sort === 'oldest' ? ad-bd : bd-ad;
+  });
 }

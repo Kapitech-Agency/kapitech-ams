@@ -46,12 +46,12 @@ test('same-path query tabs expose exactly one current link in worksheet and work
   }
 });
 
-test('all four Inbox categories remain navigable without a design mode or sample records', () => {
-  const cases: Array<[InboxCategory, string]> = [['messages', 'All Messages'], ['client', 'Sales Inquiries'], ['client-requests', 'Client Requests'], ['project-support', 'Project &amp; Support']];
+test('all five Inbox categories remain navigable without a design mode or sample records', () => {
+  const cases: Array<[InboxCategory, string]> = [['messages', 'All Messages'], ['client', 'Sales Inquiries'], ['client-requests', 'Client Requests'], ['project-support', 'Project &amp; Support'], ['vendor-intake','Vendor Intake']];
   for (const [view, label] of cases) {
     const html = renderPage('/admin/inbox?view=' + view);
     const tabs = navigation(html, 'Message categories');
-    assert.equal((tabs.match(/<a\b/g) || []).length, 4);
+    assert.equal((tabs.match(/<a\b/g) || []).length, 5);
     assert.equal((tabs.match(/aria-current="page"/g) || []).length, 1);
     assert.ok(tabs.includes(label));
     assert.doesNotMatch(html, /Design preview|Exit preview|Sample messages|ams-ui-preview-|preview=1/);
@@ -94,7 +94,7 @@ test('existing source records retain real reply actions and permission-gated edi
 });
 
 test('retired preview query parameters cannot activate examples or disable real actions', () => {
-  for (const view of ['messages', 'client', 'client-requests', 'project-support']) {
+  for (const view of ['messages', 'client', 'client-requests', 'project-support','vendor-intake']) {
     const html = renderPage('/admin/inbox?view=' + view + '&preview=1');
     assert.doesNotMatch(html, /Design preview|Sample messages|ams-ui-preview-|Preview this workspace/);
     assert.doesNotMatch(navigation(html, 'Message categories'), /preview=/);

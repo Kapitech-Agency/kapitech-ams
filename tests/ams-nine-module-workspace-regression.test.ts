@@ -844,7 +844,7 @@ test('Vendor & Freelancers keeps the canonical directory primary and independent
 test('Inbox defaults directly to Messages and uses a compact master-detail hierarchy', async () => {
   const inbox = readInboxPresentation();
   assert.doesNotMatch(inbox, /Inbox Overview|activeInboxTab === 'overview'|viewMode === 'overview'|inbox-overview-workspace|inbox-overview-controls/);
-  assert.match(inbox, /supportedInboxViews: readonly string\[\] = \['messages', 'client', 'unread', 'starred', 'client-requests', 'project-support'\]/);
+  assert.match(inbox, /supportedInboxViews: readonly string\[\] = \['messages', 'client', 'unread', 'starred', 'client-requests', 'project-support', 'vendor-intake'\]/);
   assert.ok(inbox.includes(": 'messages';"));
   assert.ok(inbox.includes("canonicalParams.delete('view')"));
   assert.ok(inbox.includes('data-ams-feature-slug="inbox-message-list"'));
@@ -955,7 +955,8 @@ test('Client 360 exposes only canonically linked records behind existing permiss
   assert.ok(contractLinkPolicy >= 0 && contractLinkPolicy < linked,
     'The legacy exact-name contract matching policy remains separately disclosed before the ID-linked panels.');
   assert.match(section, /The Projects, Inbox, Finance and Documents panels below use only explicit client ID relationships/);
-  assert.match(section, /\/admin\/projects\?project=/);
+  assert.match(section, /\/admin\/projects\?projects=all&project=/);
+  assert.match(section,/projectContext=/);
   assert.match(section, /\/admin\/inbox\?view=client/);
   assert.match(section, /\/admin\/finance\?tab=accounts-receivable/);
   assert.match(section, /\/admin\/documents\?documents=project-client/);

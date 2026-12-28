@@ -56,7 +56,7 @@ Current local views are Overview and Analytics. Performance is retired and must 
 
 Inbox has three current direct workspace entries. The previous Overview entry was retired and must not be recreated:
 
-1. **Messages** — one canonical message/thread workspace with worksheets for All Messages, Sales Inquiries, Client Requests, and Project & Support. Unread, Starred, Resolved, and Archived are filters or saved views within Messages, not separate sidebar entries.
+1. **Messages** — one canonical message/thread workspace with worksheets for All Messages, Sales Inquiries, Client Requests, Project & Support, and Vendor Intake (existing vendor-type submissions). Unread, Starred, Resolved, and Archived are filters or saved views within Messages, not separate sidebar entries.
 2. **Follow-ups** — views for Due Today, Upcoming, Overdue, and Completed over the existing follow-up records. Do not create a duplicate task system.
 3. **Routing & Templates** — internal sections or tabs for Routing Rules and Response Templates. Do not expose each as a separate direct submenu.
 

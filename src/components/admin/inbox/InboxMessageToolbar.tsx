@@ -6,7 +6,7 @@ import { DashboardControl, DashboardFilterGroup } from '../DashboardControls';
 import { CustomSelect, type SelectOption } from '../../ui/CustomSelect';
 import { Link } from 'react-router-dom';
 import { DropdownPortal } from '../../ui/DropdownPortal';
-import type { InboxCategory } from './inboxPresentation';
+import type { InboxCategory, InboxSort } from './inboxPresentation';
 
 export function InboxMessageNavigation({ category, saved, table = false, sourceUnavailable = false }: { category: InboxCategory; saved: string; table?: boolean; sourceUnavailable?: boolean }) {
   const href = (view: InboxCategory, state = 'all') => {
@@ -21,6 +21,7 @@ export function InboxMessageNavigation({ category, saved, table = false, sourceU
       { key: 'client', label: 'Sales Inquiries', to: href('client') },
       { key: 'client-requests', label: 'Client Requests', to: href('client-requests') },
       { key: 'project-support', label: 'Project & Support', to: href('project-support') },
+      { key: 'vendor-intake', label: 'Vendor Intake', to: href('vendor-intake') },
     ]} />
     {!sourceUnavailable && <AdminSectionTabs ariaLabel="Message saved views" activeKey={saved} variant="secondary" className="ams-inbox2-saved" items={[
       { key: 'all', label: 'All', to: href(category) },
@@ -39,6 +40,7 @@ type Props = {
   owner: string; onOwner: (value: string) => void; owners: SelectOption[];
   channel: string; onChannel: (value: string) => void; channels: SelectOption[];
   table: boolean; onView: (table: boolean) => void;
+  sort: InboxSort; onSort: (value: InboxSort) => void;
   loading: boolean; canManage: boolean; busy: boolean;
   newCount: number; canExport: boolean;
   onRefresh: () => void; onReset: () => void; onExport: () => void; onProcess: () => void;
@@ -51,6 +53,7 @@ export const InboxMessageToolbar: React.FC<Props> = (p) => {
   return <AdminFilterToolbar slug="inbox-message-controls" actionsSlug="inbox-message-actions" ariaLabel="Message controls" columns={4}
     searchValue={p.search} onSearchChange={p.onSearch} searchLabel="Search inbound messages" searchPlaceholder="Search messages, people or briefs…"
     activeFilterCount={activeFilters} onReset={p.onReset} actions={<>
+        <CustomSelect aria-label="Sort messages" value={p.sort} onChange={value=>p.onSort(value as InboxSort)} options={[{value:'newest',label:'Newest first'},{value:'oldest',label:'Oldest first'},{value:'priority',label:'Priority first'}]} size="sm" className="min-w-0" />
         <DashboardFilterGroup ariaLabel="Message register view" className="ams-inbox2-view-switch" value={p.table ? 'table' : 'split'} options={[
           { value: 'split', label: <><LayoutGrid size={14} /><span>Review</span></> },
           { value: 'table', label: <><TableIcon size={14} /><span>Table</span></> },

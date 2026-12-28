@@ -1186,14 +1186,14 @@ export const AdminClients: React.FC = () => {
                 <section aria-label="Client projects" data-ams-slug="client-360-projects" className="min-w-0 border-b border-line min-[900px]:border-r">
                   <div className="flex items-start justify-between gap-2 border-b border-line px-3 py-3">
                     <div><h4 className="text-xs font-semibold text-fg">Projects &amp; delivery</h4><p className="mt-1 text-[10px] text-muted">Projects linked by client ID.</p></div>
-                    <Link to="/admin/projects" className="shrink-0 text-[10px] font-medium text-accent-text hover:underline">Register</Link>
+                    <div className="flex flex-wrap justify-end gap-2"><Link to="/admin/projects" className="shrink-0 text-[10px] font-medium text-accent-text hover:underline">Register</Link>{hasAdminPermission('canManageProjects') && <Link to={'/admin/projects?create=1&clientId='+encodeURIComponent(selectedClient.id)} className="shrink-0 text-[10px] font-medium text-accent-text hover:underline">New linked project</Link>}</div>
                   </div>
                   {renderClientLinkedRecords<ClientProjectReference>(clientRelatedProjects, 'No projects are explicitly linked to this client.', (records) => (
                     <div className="divide-y divide-line">
                       {records.slice(0, 5).map((project) => (
                         <article key={project.id} className="flex min-w-0 items-start justify-between gap-2 px-3 py-3">
                           <div className="min-w-0">
-                            <Link to={'/admin/projects?project=' + encodeURIComponent(project.slug || project.id)} className="break-words text-xs font-medium text-fg hover:text-accent-text">{project.name || 'Untitled project'}</Link>
+                            <Link to={'/admin/projects?projects=all&project=' + encodeURIComponent(project.slug || project.id) + '&projectContext=' + encodeURIComponent(project.id)} className="break-words text-xs font-medium text-fg hover:text-accent-text">{project.name || 'Untitled project'}</Link>
                             <p className="mt-1 text-[10px] text-muted">{formatClientStatusLabel(project.status)} · {project.targetEndDate ? formatDate(project.targetEndDate, language) : 'Deadline not recorded'}</p>
                           </div>
                           {typeof project.progressPercent === 'number' && Number.isFinite(project.progressPercent) && <span className="shrink-0 text-[10px] tabular-nums text-muted">{project.progressPercent}%</span>}
@@ -1404,6 +1404,17 @@ export const AdminClients: React.FC = () => {
             </div>
           </section>
 
+          <section aria-labelledby="client-notes-section" data-ams-drawer-layout="sections" className="ams-drawer-form-section border-t border-line pt-4">
+            <div>
+              <h3 id="client-notes-section" className="text-sm font-semibold text-fg">Notes & requirements</h3>
+              <p className="mt-1 text-xs leading-4 text-muted">Preferences, requirements, billing context, or operational notes.</p>
+            </div>
+            <textarea id="client-notes" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Client preferences, requirements, billing notes..." className="w-full min-w-0 resize-y" />
+          </section>
+                  <details className="rounded-card border border-line bg-bg p-4" data-ams-slug="client-advanced-recorded-values">
+            <summary className="cursor-pointer text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Optional recorded values & service terms</summary>
+            <p className="mt-2 text-muted">Relationship and ad-spend fields are optional context; they are not a universal creative or IT service commitment.</p>
+            <div className="mt-4 space-y-5">
           <section aria-labelledby="client-relationship-section" data-ams-drawer-layout="sections" className="ams-drawer-form-section border-t border-line pt-5">
             <div>
               <h3 id="client-relationship-section" className="text-sm font-semibold text-fg">Client relationship</h3>
@@ -1426,14 +1437,9 @@ export const AdminClients: React.FC = () => {
             </div>
           </section>
 
-          <section aria-labelledby="client-notes-section" data-ams-drawer-layout="sections" className="ams-drawer-form-section border-t border-line pt-4">
-            <div>
-              <h3 id="client-notes-section" className="text-sm font-semibold text-fg">Notes & requirements</h3>
-              <p className="mt-1 text-xs leading-4 text-muted">Preferences, requirements, billing context, or operational notes.</p>
             </div>
-            <textarea id="client-notes" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Client preferences, requirements, billing notes..." className="w-full min-w-0 resize-y" />
-          </section>
-        </form>
+          </details>
+</form>
       </Drawer>
       <Drawer
         slug="client-interaction-create-drawer"

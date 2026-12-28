@@ -10,7 +10,7 @@
     "reachableFiles": 119,
     "componentFiles": 44,
     "sharedComponentFiles": 18,
-    "cssBytes": 522588
+    "cssBytes": 524798
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -811,8 +811,8 @@
     {
       "file": "src/components/admin/GlobalExecutiveDashboard.css",
       "reachable": true,
-      "bytes": 372871,
-      "rules": 1719,
+      "bytes": 373884,
+      "rules": 1724,
       "exactDuplicateRules": 0
     },
     {
@@ -839,8 +839,8 @@
     {
       "file": "src/components/admin/inbox/MessageWorkspace.css",
       "reachable": true,
-      "bytes": 16832,
-      "rules": 150,
+      "bytes": 17424,
+      "rules": 156,
       "exactDuplicateRules": 0
     },
     {
@@ -853,8 +853,8 @@
     {
       "file": "src/components/admin/projects/ProjectDeliveryWorkspaces.css",
       "reachable": true,
-      "bytes": 4842,
-      "rules": 54,
+      "bytes": 5447,
+      "rules": 58,
       "exactDuplicateRules": 0
     },
     {
@@ -1028,7 +1028,7 @@
         "ExternalLink": 1,
         "FileText": 3,
         "Globe": 1,
-        "Link": 5,
+        "Link": 6,
         "MailIcon": 1,
         "MessageSquare": 2,
         "Modal": 1,
@@ -1464,7 +1464,7 @@
         "Clock": 1,
         "Code2": 1,
         "CustomSelect": 18,
-        "DashboardControl": 12,
+        "DashboardControl": 10,
         "DashboardEmptyState": 10,
         "DashboardFilterGroup": 1,
         "Download": 2,
@@ -1475,7 +1475,7 @@
         "Link": 2,
         "Modal": 2,
         "MoreHorizontal": 1,
-        "Plus": 7,
+        "Plus": 6,
         "ProfileIdentity": 3,
         "ProjectDeliveryWorkspaces": 1,
         "ProjectRegistryCard": 1,

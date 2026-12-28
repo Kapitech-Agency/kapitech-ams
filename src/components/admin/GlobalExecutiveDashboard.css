@@ -12784,3 +12784,26 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   border-top: 1px solid var(--line);
 }
 .ams-shell .ams-dashboard .ams-finance-chart-stage.is-unavailable { align-content:center; padding:12px; }
+
+/* Blueprint V1: retain the paired Finance/Projects composition, but remove
+   redundant vertical reserve from an empty Finance trend/empty portfolio. */
+.ams-shell .ams-dashboard .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-primary-metric {
+  gap:10px;
+  padding:12px;
+  min-height:0;
+}
+.ams-shell .ams-dashboard .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-control-links {
+  margin-top:0;
+  padding-top:8px;
+  gap:4px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-chart-stage.is-empty {
+  min-height:100px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-chart-empty-state {
+  min-height:100px;
+}
+.ams-shell .ams-dashboard .ams-overview-card-row[aria-label="Finance and project overview"] .ams-dashboard-projects-panel:has(> .ams-dashboard-projects-body > .ams-dashboard-empty) {
+  min-height:0;
+  height:auto;
+}

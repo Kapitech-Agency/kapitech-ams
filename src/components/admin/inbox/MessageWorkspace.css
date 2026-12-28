@@ -136,7 +136,11 @@
 /* Overview empty states are compact content, not full-height blank workspaces. */
 .ams-message-workspace.has-empty-state > .ams-message-register { grid-column: 1 / -1; height: auto; }
 .ams-message-workspace.has-empty-state > .ams-message-reader { display: none; }
-.ams-message-workspace:not(.has-selection) > .ams-message-reader { height: auto; }
+@media(min-width:1100px) { .ams-message-workspace:not(.has-selection):not(.has-empty-state):not(.is-table) > .ams-message-reader { height: var(--inbox-pane-height, auto); } .ams-message-reader-placeholder { display:flex; align-items:center; justify-content:center; flex:1; } .ams-message-reader-placeholder > * { width:100%; } }
+.ams-message-handoff{border:1px solid var(--line);border-radius:var(--radius-card);padding:14px;display:grid;gap:8px;background:var(--bg)}
+.ams-message-reader-content .ams-message-handoff h3{margin:0}
+.ams-message-handoff p{font-size:12px;line-height:18px;color:var(--muted)}
+.ams-message-handoff :is(a,button){justify-self:start;max-width:100%}
 
 /* Batch 2: scan-first triage register. Full message/service details remain in the reader. */
 .ams-shell .ams-inbox-message-redesign .ams-message-type-badge {

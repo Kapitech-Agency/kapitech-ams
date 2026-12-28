@@ -1128,7 +1128,7 @@ test('Dashboard project creation action opens the existing create drawer only fo
   assert.match(projects, /const createProjectRequestHandled = React\.useRef\(false\)/);
   assert.match(projects, /searchParams\.get\('create'\) === '1'/);
   assert.match(projects, /next\.delete\('create'\)/);
-  assert.match(projects, /if \(canManageProjects\) openNewProject\(\)/);
+  assert.match(projects, /if \(canManageProjects\) \{ openNewProject\(\);/);
 });
 
 

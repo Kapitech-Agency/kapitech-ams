@@ -20,13 +20,14 @@ import { CustomSelect } from '../../components/ui/CustomSelect';
 import { Modal } from '../../components/ui/Modal';
 import { useLanguage } from '../../lib/LanguageContext';
 import { api } from '../../lib/apiClient';
-import { hasAdminPermission } from '../../lib/adminAuth';
+import { getAdminSession, hasAdminPermission } from '../../lib/adminAuth';
+import { canAccessAmsRoute, getAmsRole } from '../../lib/amsNavigationAccess';
 
 import { AdminFilterBar, AdminModuleHeader, AdminSectionTabs, AdminPageShell } from '../../components/admin/AdminModulePrimitives';
 import { InboxMessageNavigation, InboxMessageToolbar } from '../../components/admin/inbox/InboxMessageToolbar';
 import { DashboardControl } from '../../components/admin/DashboardControls';
 import { isInboxUnassigned, isInboxActionable } from '../../lib/inboxTriage';
-import type { InboxCategory } from '../../components/admin/inbox/inboxPresentation';
+import { sortInboxMessages, type InboxCategory, type InboxSort } from '../../components/admin/inbox/inboxPresentation';
 import { MessageWorkspace } from '../../components/admin/inbox/MessageWorkspace';
 import { InboxFollowUps } from '../../components/admin/inbox/InboxFollowUps';
 import { InboxRoutingTemplates } from '../../components/admin/inbox/InboxRoutingTemplates';
@@ -44,10 +45,10 @@ const AdminInboxMessages: React.FC = () => {
   const { language } = useLanguage();
   const canManageCrm = hasAdminPermission('canManageCrm');
   const canManageClients = hasAdminPermission('canManageClients');
-  type InboxTab = 'messages' | 'client' | 'unread' | 'starred' | 'client-requests' | 'project-support';
+  type InboxTab = 'messages' | 'client' | 'unread' | 'starred' | 'client-requests' | 'project-support' | 'vendor-intake';
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('view') as InboxTab | null;
-  const supportedInboxViews: readonly string[] = ['messages', 'client', 'unread', 'starred', 'client-requests', 'project-support'];
+  const supportedInboxViews: readonly string[] = ['messages', 'client', 'unread', 'starred', 'client-requests', 'project-support', 'vendor-intake'];
   const hasViewParameter = searchParams.has('view');
   const isSupportedInboxView = requestedTab === null || supportedInboxViews.includes(requestedTab);
   const activeInboxTab: InboxTab = requestedTab && supportedInboxViews.includes(requestedTab)
@@ -86,6 +87,16 @@ const AdminInboxMessages: React.FC = () => {
   const [filterOwner, setFilterOwner] = useState<string>('all');
   const [filterChannel, setFilterChannel] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [sort, setSort] = useState<InboxSort>(savedView === 'action-needed' ? 'priority' : 'newest');
+  const canOpenVendors = canAccessAmsRoute(getAmsRole(getAdminSession()?.user), '/admin/vendors');
+  const [directoryOwners,setDirectoryOwners] = useState<string[]>([]);
+  const canReadAssignees = hasAdminPermission('canManageProjects') || hasAdminPermission('canManageKanbanTasks');
+  useEffect(() => {
+    if (!canManageCrm || !canReadAssignees) return;
+    let active = true;
+    void api.auth.getTaskAssignees().then(result => { if(active && result.success && Array.isArray(result.data?.assignees)) setDirectoryOwners(result.data.assignees.map(item=>item.name).filter(Boolean)); }).catch(()=>{});
+    return ()=>{active=false;};
+  }, [canManageCrm,canReadAssignees]);
   const layoutFromUrl = searchParams.get('layout') === 'table' ? 'table' : 'split';
   const [viewMode, setViewMode] = useState<'split' | 'table'>(layoutFromUrl);
 
@@ -147,6 +158,7 @@ const AdminInboxMessages: React.FC = () => {
         // Keep Sales Inquiries scoped to actual inquiry records.
         // Legacy records without a type retain their historical inquiry behavior.
         return submissions.filter((item) => !item.type || item.type === 'inquiry');
+      case 'vendor-intake': return submissions.filter(item => item.type === 'vendor');
       case 'client-requests':
       case 'project-support': return []; // Dedicated categories have no canonical record contract yet.
       default: return submissions;
@@ -187,6 +199,7 @@ const AdminInboxMessages: React.FC = () => {
     setFilterChannel('all');
     setSearchQuery('');
     setViewMode(layoutFromUrl);
+    setSort(savedView === 'action-needed' ? 'priority' : 'newest');
   }, [activeInboxTab, savedView]);
 
   useEffect(() => { setViewMode(layoutFromUrl); }, [layoutFromUrl]);
@@ -516,8 +529,8 @@ const AdminInboxMessages: React.FC = () => {
   }, [activeTabItems, filterStatus, filterPriority, filterOwner, filterChannel, searchQuery, matchesDate, savedView]);
 
   const inboxListItems = useMemo(
-    () => filteredItems.slice().sort((left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime()),
-    [filteredItems]
+    () => sortInboxMessages(filteredItems, sort),
+    [filteredItems, sort]
   );
 
   useEffect(() => {
@@ -527,7 +540,7 @@ const AdminInboxMessages: React.FC = () => {
     const pageCount = Math.max(1, Math.ceil(filteredItems.length / pageSize));
   const pagedItems = filteredItems.slice((page - 1) * pageSize, page * pageSize);
   useEffect(() => { setPage((current) => Math.min(current, pageCount)); }, [pageCount]);
-  useEffect(() => { setPage(1); }, [activeInboxTab, savedView, filterStatus, filterPriority, filterOwner, filterChannel, searchQuery, reportPeriodValue, reportPeriodEnabled]);
+  useEffect(() => { setPage(1); }, [activeInboxTab, savedView, filterStatus, filterPriority, filterOwner, filterChannel, searchQuery, reportPeriodValue, reportPeriodEnabled, sort]);
 
   // Export CSV
   const handleExportCSV = () => {
@@ -605,7 +618,8 @@ const AdminInboxMessages: React.FC = () => {
       )}
 
       {!isUnavailableCategory && <InboxMessageToolbar
-        search={searchQuery} onSearch={setSearchQuery}
+        sort={sort} onSort={setSort}
+          search={searchQuery} onSearch={setSearchQuery}
         status={filterStatus} onStatus={setFilterStatus} statuses={inboxStatusOptions}
         priority={filterPriority} onPriority={setFilterPriority}
         owner={filterOwner} onOwner={setFilterOwner} owners={inboxOwnerOptions}
@@ -634,6 +648,8 @@ const AdminInboxMessages: React.FC = () => {
           sourceEmpty={activeTabItems.length === 0}
           language={language}
           category={categoryView}
+          sort={sort}
+          canOpenVendors={canOpenVendors}
           sourceUnavailable={isUnavailableCategory}
           whatsAppHref={selectedSubmission?.phone ? `https://wa.me/${cleanPhoneForWhatsApp(selectedSubmission.phone)}` : undefined}
           table={viewMode === 'table'}
@@ -652,9 +668,9 @@ const AdminInboxMessages: React.FC = () => {
           onTemplates={() => setIsCannedModalOpen(true)}
           note={internalNoteDraft} onNote={setInternalNoteDraft}
           savingNote={isSavingNote} onSaveNote={handleSaveInternalNote}
-          statusControl={selectedSubmission && <CustomSelect aria-label="Message status" disabled={isUpdating || !canManageCrm || isUnavailableCategory} value={selectedSubmission.status} onChange={(value) => handleStatusChange(selectedSubmission.id, value as ContactSubmission['status'])} options={inboxStatusOptions.filter((option) => option.value !== 'all').map((option) => ({ ...option, label: option.label.replace(/^Status: /, '') }))} />}
+          statusControl={selectedSubmission && <CustomSelect aria-label="Message status" disabled={isUpdating || !canManageCrm || isUnavailableCategory} value={selectedSubmission.status} onChange={(value) => handleStatusChange(selectedSubmission.id, value as ContactSubmission['status'])} options={inboxStatusOptions.filter((option) => option.value !== 'all').map((option) => ({ ...option, label: option.value==='closed' && selectedSubmission.type && selectedSubmission.type!=='inquiry' ? 'Closed' : option.label.replace(/^Status: /, '') }))} />}
           priorityControl={selectedSubmission && <CustomSelect aria-label="Message priority" disabled={!canManageCrm || isUnavailableCategory} value={selectedSubmission.priority || 'normal'} onChange={(value) => handlePriorityChange(selectedSubmission.id, value as ContactSubmission['priority'])} options={[{ value: 'urgent', label: 'Urgent' }, { value: 'high', label: 'High' }, { value: 'normal', label: 'Normal' }, { value: 'low', label: 'Low' }]} />}
-          ownerControl={selectedSubmission && <CustomSelect aria-label="Message owner" disabled={!canManageCrm || isUnavailableCategory} value={selectedSubmission.assignedTo || ''} onChange={(value) => handleAssigneeChange(selectedSubmission.id, value)} options={[{ value: '', label: 'Unassigned' }, ...inboxOwnerOptions.filter((option) => !['all', '__no_owner__'].includes(option.value)), ...['Lead Full-Stack Tech', 'Senior UI/UX Designer', 'Technical Project Manager', 'Business Director'].filter((owner) => !inboxOwnerOptions.some((option) => option.value === owner)).map((owner) => ({ value: owner, label: owner }))]} />}
+          ownerControl={selectedSubmission && <CustomSelect aria-label="Message owner" disabled={!canManageCrm || isUnavailableCategory} value={selectedSubmission.assignedTo || ''} onChange={(value) => handleAssigneeChange(selectedSubmission.id, value)} options={[{ value: '', label: 'Unassigned' }, ...inboxOwnerOptions.filter((option) => !['all', '__no_owner__'].includes(option.value)), ...Array.from(new Set([...directoryOwners, getAdminSession()?.user?.profileDisplayName || getAdminSession()?.user?.username || ''].filter(Boolean))).filter(owner=>!inboxOwnerOptions.some(option=>option.value===owner)).map(owner=>({value:owner,label:owner}))]} />}
         />
       {/* ------------------------------------------------------------- */}
       {/* 5. MODALS & DIALOGS */}

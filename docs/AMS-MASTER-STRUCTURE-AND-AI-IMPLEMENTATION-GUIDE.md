@@ -182,7 +182,7 @@ Inbox uses three direct workspace entries. The default `/admin/inbox` route open
 
 1. **Messages (default landing)**
    - Canonical All Messages register with a compact, selectable row list and a selected-record reader.
-   - Worksheets: All Messages, Sales Inquiries, Client Requests, Project & Support.
+   - Worksheets: All Messages, Sales Inquiries, Client Requests, Project & Support, Vendor Intake (canonical vendor submissions, not a vendor record).
    - Filters / saved views: Unread, Starred, Resolved, Archived.
    - Shared filters include supported search, priority, status, owner/PIC, channel and date range.
    - At the 1100px breakpoint the source-backed list and record reader use a 5:7 composition; on narrower screens they use one column and a clear back-to-list path.

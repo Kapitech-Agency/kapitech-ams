@@ -1,3 +1,5 @@
+> **29 December 2026 Blueprint Stage 2:** Client editor prioritizes identity, account state and notes; the existing recorded relationship/ad-spend fields are grouped under an optional disclosure, without changing persisted values. Client 360 links exact project IDs/context and exposes New linked project only to the existing project-management permission. Project form validates the requested client ID against its canonical source rather than inferring from company text.
+
 > **28 December 2026 Batch 3 clarification:** The company/primary-contact directory opens the existing Client 360 detail content as an expanded workspace, with the existing review drawer retained for onboarding and an explicit full-view action. Lead qualification, agreement and kickoff are evidence-review guidance only; no new state machine or completion claim. Retainer commitment usage is not client health, agreement owner is shown as not recorded separately, and unavailable SLA/issue/history sources retain direct owning-workspace links in one compact panel.
 
 # Clients workspaces — frontend composition contract
