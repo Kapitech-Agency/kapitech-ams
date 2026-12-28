@@ -606,8 +606,8 @@ export const AdminDataTableShell: React.FC<AdminDataTableShellProps> = ({
 /** Loading representation for a responsive register. Desktop uses the same
  * table surface as the settled register; narrow viewports use a list. All
  * placeholders are decorative, never sample records or interactive rows. */
-export const AdminRegisterLoading: React.FC<{label: string; columns: string[]; rows?: number}> = ({label, columns, rows = 4}) => (
-  <AdminDataTableShell>
+export const AdminRegisterLoading: React.FC<{label: string; columns: string[]; rows?: number; embedded?: boolean}> = ({label, columns, rows = 4, embedded = false}) => (
+  <AdminDataTableShell embedded={embedded}>
     <div role="status" aria-label={label} aria-busy="true">
       <span className="sr-only">{label}</span>
       <div className="hidden min-[1280px]:block" aria-hidden="true">

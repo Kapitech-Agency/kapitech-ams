@@ -64,9 +64,9 @@
 .ams-shell .ams-cms-module .ams-register-action-group > :is(button,a) { display:inline-flex; align-items:center; justify-content:center; flex:0 0 36px; width:36px; height:36px; min-height:36px; padding:0; border:1px solid var(--line); border-radius:var(--radius-control); background:var(--bg); color:var(--text); text-decoration:none; transition:background-color .15s,border-color .15s,color .15s; }
 .ams-shell .ams-cms-module .ams-register-action-group > :is(button,a):hover:not(:disabled) { border-color:var(--muted); background:var(--panel-hover); }
 .ams-shell .ams-cms-module .ams-register-action-group > [data-action-tone="danger"]:hover:not(:disabled) { border-color:var(--danger); background:color-mix(in srgb,var(--danger) 10%,var(--bg)); color:var(--danger); }
-.ams-shell .ams-cms-module .ams-register-action-group > :is(button,a):focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.ams-shell .ams-cms-module .ams-register-action-group > :is(button,a):focus-visible { outline:2px solid var(--muted); outline-offset:2px; }
 .ams-shell .ams-cms-module .ams-register-action-group > button:disabled { opacity:.45; cursor:not-allowed; }
-.ams-shell .ams-cms-module .ams-register-action-group svg { width:15px; height:15px; flex:none; }
+.ams-shell .ams-cms-module .ams-register-action-group svg { width:16px; height:16px; flex:none; }
 .ams-shell .ams-cms-module .ams-data-table thead th { font-size:12px; line-height:16px; white-space:normal; }
 .ams-shell .ams-cms-module .ams-data-table tbody td { font-size:13px; line-height:18px; }
 .ams-shell .ams-cms-module .ams-data-table tbody td :is(p,span)[class~="text-[10px]"],.ams-shell .ams-cms-module .ams-data-table tbody td :is(p,span)[class~="text-[11px]"] { font-size:11.5px; line-height:16px; }
@@ -158,3 +158,10 @@
 .ams-shell .ams-finance-checklist-progress::-webkit-progress-bar { background:var(--line); border-radius:999px; }
 .ams-shell .ams-finance-checklist-progress::-webkit-progress-value { background:var(--success); border-radius:999px; }
 .ams-shell .ams-finance-checklist-progress::-moz-progress-bar { background:var(--success); border-radius:999px; }
+
+
+/* Same register surface and row-action geometry throughout CMS. */
+.ams-shell .ams-cms-register .ams-module-notice { margin-inline:16px; }
+.ams-shell .ams-cms-register .ams-data-table-shell--embedded { border-radius:0 0 var(--radius-card) var(--radius-card); }
+
+.ams-shell .ams-cms-register [role="list"] button[title] svg, .ams-shell .ams-cms-register [role="list"] a[title] svg { width:15px; height:15px; flex-shrink:0; }

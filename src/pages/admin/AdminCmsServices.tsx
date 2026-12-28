@@ -34,7 +34,7 @@ import { api } from '../../lib/apiClient';
 import { Drawer } from '../../components/ui/Drawer';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Button from '../../components/ui/Button';
-import { AdminDataTableShell, AdminRegisterLoading, AdminModuleHeader, AdminModuleNotice, AdminStatusBadge, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminPanel, AdminDataTableShell, AdminRegisterLoading, AdminModuleHeader, AdminModuleNotice, AdminStatusBadge, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 
 
 type CmsServiceRecord = ServiceItemData & {
@@ -382,6 +382,7 @@ export const AdminCmsServices: React.FC = () => {
           </Button>
         }
       />
+      <AdminPanel title="Service directory" className="ams-operational-panel ams-overview-panel ams-cms-register" actions={<span role="status" className="text-xs text-muted tabular-nums">{isLoading ? 'Loading services…' : loadError ? 'Register unavailable' : <>{filtered.length} of {servicesList.length} services</>}</span>}>
       <AdminFilterToolbar
         slug="cms-services-filters"
         searchValue={searchQuery}
@@ -420,14 +421,11 @@ export const AdminCmsServices: React.FC = () => {
 
 
 
-      <div className="flex items-center justify-between gap-3 text-[11px] text-muted">
-        <span role="status">{isLoading ? 'Loading services…' : loadError ? 'Register unavailable' : <>{filtered.length} of {servicesList.length} services</>}</span>
-        <span>Service directory</span>
-      </div>
+
 
       {/* Services List Grid */}
       {isLoading ? (
-        <AdminRegisterLoading label="Loading services" columns={["Service", "Category", "Publication", "Capabilities", "Slug", "Actions"]} rows={4} />
+        <AdminRegisterLoading embedded label="Loading services" columns={["Service", "Category", "Publication", "Capabilities", "Slug", "Actions"]} rows={4} />
       ) : loadError ? (
         <div className="rounded-card border border-danger/30 bg-danger/10 p-4">
           <p className="text-sm font-semibold text-fg">Unable to load services</p>
@@ -450,14 +448,14 @@ export const AdminCmsServices: React.FC = () => {
    })()} className="mt-4 min-h-10 rounded-control border border-line bg-panel px-3 text-xs font-medium text-fg hover:bg-panel-hover">Retry</button>
         </div>
       ) : filtered.length === 0 ? (
-        <AdminDataTableShell>
+        <AdminDataTableShell embedded>
           <DashboardEmptyState inset eyebrow="Service directory" icon={<Layers size={17} />}
             title={servicesList.length === 0 ? 'No services yet' : 'No matching services'}
             description={servicesList.length === 0 ? 'Services appear here after they are added to CMS.' : 'Adjust the search, category, or publication filter.'}
             action={!(servicesList.length === 0) ? <Button type="button" variant="secondary" onClick={() => { setSearchQuery(''); setSelectedCategory('All'); setPublicationFilter('all'); setPage(1); }}>Reset filters</Button> : undefined} />
         </AdminDataTableShell>
       ) : (
-        <AdminDataTableShell slug="cms-services-directory">
+        <AdminDataTableShell embedded slug="cms-services-directory">
           <div className="grid gap-3 p-3 min-[1280px]:hidden sm:p-4" data-ams-feature-slug="cms-services-mobile-register" role="list" aria-label="Service cards">
             {pagedServices.map((item) => (
               <article key={item.slug} role="listitem" data-ams-slug={'cms-service-card-' + item.slug} className="min-w-0 rounded-card border border-line bg-bg p-3.5">
@@ -496,14 +494,14 @@ export const AdminCmsServices: React.FC = () => {
                     disabled={!item.id || publishingServiceId === item.id}
                     onClick={() => void handleTogglePublished(item)}
                     aria-pressed={item.isPublished === true}
-                    className={'inline-flex min-h-9 items-center gap-1.5 rounded-control border px-3 text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-50 ' + (item.isPublished === true ? 'border-success/20 bg-success/10 text-success' : 'border-line bg-panel text-muted')}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] font-semibold text-fg hover:bg-panel-hover disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {publishingServiceId === item.id ? 'Saving…' : item.isPublished === true ? <><EyeOff size={12} /> Unpublish</> : <><Eye size={12} /> Publish</>}
                   </button>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <button type="button" onClick={() => setSelectedServiceForDetail(item)} className="inline-flex h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] font-medium text-fg hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"><Eye size={12} /> Inspect</button>
                     <button type="button" disabled={!item.id} onClick={() => openServiceEditor(item)} className="inline-flex h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] font-medium text-fg hover:bg-panel-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"><Edit3 size={12} /> Edit</button>
-                    <a href={'https://kapitech.id/services/' + item.slug} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-control border border-accent/25 bg-accent/10 px-3 text-[11px] font-medium text-accent-text hover:bg-accent/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"><ExternalLink size={11} /> Live</a>
+                    <a href={'https://kapitech.id/services/' + item.slug} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] font-medium text-fg hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"><ExternalLink size={11} /> Live</a>
                   </div>
                 </div>
               </article>
@@ -561,6 +559,8 @@ export const AdminCmsServices: React.FC = () => {
         <AdminTablePagination total={filtered.length} page={page} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} itemLabel="services" slug="cms-services-pagination" />
         </AdminDataTableShell>
       )}
+
+      </AdminPanel>
       {/* Service Detail / Inspection Modal */}
       <Drawer
         slug="cms-service-detail-drawer"

@@ -1,3 +1,9 @@
+## Taskly redesign — Website CMS — 29 December 2026
+
+- Documents [8b4f73f](https://github.com/Kapitech-Agency/kapitech-ams/commit/8b4f73f3f607a51d8d86daa04df49e86ef963dbe) deployed and all CI passed. Seven category selections changed real URL/pressed state, filter disclosure expanded, upload drawer full-width selects, incomplete Store document disabled, close restored focus; no actual document records, upload, download or deletion.
+- CMS Case Studies, Services, Insights, Testimonials and Careers (job and applicant registers) now place their existing filters, count/state, loading and register inside one shared titled panel; table/loading shells are embedded rather than nested. Existing publish/draft/status and edit actions are kept; mobile publication controls describe the action, not the state, with consistent quiet styling. Case study title column is wider, featured is an editorial state rather than a warning, testimonial ratings use compact numeric/star presentation, duplicate identical job title text removed. Shared desktop actions use consistent icon geometry and accessible neutral focus; destructive actions remain guarded and red on hover.
+- Verify all five populated CMS registers, applicant worksheet without opening unnecessary personal details, filtering and existing drawer open/close (no publishing, sending or deleting); then Settings and final application-wide audit.
+
 ## Taskly redesign — Documents — 29 December 2026
 
 - Team & Resources [3bf1d6f](https://github.com/Kapitech-Agency/kapitech-ams/commit/3bf1d6fd9b88def85cc46298bd85ab05997872ac) deployed and all CI passed. Real roster 1 member, Table/Grid both checked, actual member profile opened and close restored focus. Roles, planned allocations, historic time, standalone vendor directory, Skill Matrix and all three active Time Tracking worksheets reached. Vendor denominator correctly unmeasured. Zero vendor/time sources, no project plans. No fake records or changes to data.

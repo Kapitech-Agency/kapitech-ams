@@ -1167,7 +1167,7 @@ test('Supporting modules use explicit media, vault and backup source states', ()
 test('Editorial registers distinguish filter-empty, true-empty and loading/unavailable before showing counts', () => {
   for(const module of ['Projects','Services','Testimonials','Insights']) {
     const source = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminCms'+module+'.tsx'), 'utf8');
-    assert.match(source, /role="status"\>\{(?:isLoading|loading) \? 'Loading .*?…' : loadError \? 'Register unavailable'/);
+    assert.match(source, /role="status"[^>]*>\{(?:isLoading|loading) \? 'Loading .*?…' : loadError \? 'Register unavailable'/);
     assert.match(source, /<DashboardEmptyState inset/);
     assert.match(source, /No matching/);
     assert.match(source, />Reset filters<\/Button>/);

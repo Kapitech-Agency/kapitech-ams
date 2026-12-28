@@ -10,7 +10,7 @@
     "reachableFiles": 120,
     "componentFiles": 44,
     "sharedComponentFiles": 18,
-    "cssBytes": 610793
+    "cssBytes": 611219
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -868,8 +868,8 @@
     {
       "file": "src/components/admin/OperationalWorkspace.css",
       "reachable": true,
-      "bytes": 13278,
-      "rules": 86,
+      "bytes": 13704,
+      "rules": 89,
       "exactDuplicateRules": 0
     },
     {
@@ -1083,6 +1083,7 @@
         "AdminModuleHeader": 1,
         "AdminModuleNotice": 1,
         "AdminPageShell": 1,
+        "AdminPanel": 2,
         "AdminRegisterLoading": 2,
         "AdminTablePagination": 2,
         "Briefcase": 3,
@@ -1116,6 +1117,7 @@
         "AdminModuleHeader": 1,
         "AdminModuleNotice": 1,
         "AdminPageShell": 1,
+        "AdminPanel": 1,
         "AdminRegisterLoading": 1,
         "AdminStatusBadge": 4,
         "AdminTablePagination": 1,
@@ -1152,6 +1154,7 @@
         "AdminModuleHeader": 1,
         "AdminModuleNotice": 1,
         "AdminPageShell": 1,
+        "AdminPanel": 1,
         "AdminRegisterLoading": 1,
         "AdminStatusBadge": 1,
         "AdminTablePagination": 1,
@@ -1163,7 +1166,7 @@
         "Drawer": 1,
         "Edit3": 2,
         "Eye": 3,
-        "EyeOff": 1,
+        "EyeOff": 2,
         "FileText": 1,
         "ImageIcon": 2,
         "Plus": 1,
@@ -1183,6 +1186,7 @@
         "AdminModuleHeader": 1,
         "AdminModuleNotice": 1,
         "AdminPageShell": 1,
+        "AdminPanel": 1,
         "AdminRegisterLoading": 1,
         "AdminStatusBadge": 1,
         "AdminTablePagination": 1,
@@ -1216,6 +1220,7 @@
         "AdminModuleHeader": 1,
         "AdminModuleNotice": 1,
         "AdminPageShell": 1,
+        "AdminPanel": 1,
         "AdminRegisterLoading": 1,
         "AdminStatusBadge": 1,
         "AdminTablePagination": 1,

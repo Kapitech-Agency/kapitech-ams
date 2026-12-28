@@ -18,7 +18,7 @@ import {
 import { api } from '../../lib/apiClient';
 import { useLanguage } from '../../lib/LanguageContext';
 import {
-  AdminDataTableShell, AdminRegisterLoading, AdminModuleNotice,
+  AdminPanel, AdminDataTableShell, AdminRegisterLoading, AdminModuleNotice,
   AdminModuleHeader,
   AdminPageShell,
   AdminStatusBadge,
@@ -777,6 +777,7 @@ export const AdminCmsInsights: React.FC = () => {
           : 'Manage editorial articles, SEO, language variants, taxonomy, and the Kapitech Insight publishing workflow.'}
         actions={<Button type="button" variant="primary" icon={<Plus size={14} />} onClick={handleOpenAdd}>Create Insight</Button>}
       />
+      <AdminPanel title="Editorial directory" className="ams-operational-panel ams-overview-panel ams-cms-register" actions={<span role="status" className="text-xs text-muted tabular-nums">{loading ? 'Loading Insights…' : loadError ? 'Register unavailable' : <>{total} {total === 1 ? 'Insight' : 'Insights'}</>}</span>}>
       <AdminFilterToolbar
         slug="cms-insights-filters"
         searchValue={search}
@@ -827,13 +828,10 @@ export const AdminCmsInsights: React.FC = () => {
 
 
 
-      <div className="flex items-center justify-between gap-3 text-[11px] text-muted">
-        <span role="status">{loading ? 'Loading Insights…' : loadError ? 'Register unavailable' : <>{total} {total === 1 ? 'Insight' : 'Insights'}</>}</span>
-        <span>CMS editorial directory</span>
-      </div>
+
 
       {loading ? (
-        <AdminRegisterLoading label="Loading Insights" columns={["Title", "Language", "Category", "Status", "Author", "Published", "Updated", "Actions"]} rows={4} />
+        <AdminRegisterLoading embedded label="Loading Insights" columns={["Title", "Language", "Category", "Status", "Author", "Published", "Updated", "Actions"]} rows={4} />
       ) : loadError ? (
         <div className="rounded-card border border-danger/20 bg-danger/10 p-5">
           <p className="text-sm font-semibold text-fg">Unable to load Insights</p>
@@ -841,14 +839,14 @@ export const AdminCmsInsights: React.FC = () => {
           <Button className="mt-4" variant="secondary" onClick={() => void load()}>Retry</Button>
         </div>
       ) : items.length === 0 ? (
-        <AdminDataTableShell>
+        <AdminDataTableShell embedded>
           <DashboardEmptyState inset eyebrow="Editorial directory" icon={<FileText size={17} />}
             title={!search && !languageFilter && !statusFilter && !categoryFilter && !authorFilter && !featuredFilter ? 'No Insights yet' : 'No matching Insights'}
             description={!search && !languageFilter && !statusFilter && !categoryFilter && !authorFilter && !featuredFilter ? 'Editorial drafts and published articles appear here.' : 'Adjust the search, language, publication status, category, author, or featured filter.'}
             action={!(!search && !languageFilter && !statusFilter && !categoryFilter && !authorFilter && !featuredFilter) ? <Button type="button" variant="secondary" onClick={() => { setSearch(''); setLanguageFilter(''); setStatusFilter(''); setCategoryFilter(''); setAuthorFilter(''); setFeaturedFilter(''); setPage(1); }}>Reset filters</Button> : undefined} />
         </AdminDataTableShell>
       ) : (
-        <AdminDataTableShell slug="cms-insights-directory">
+        <AdminDataTableShell embedded slug="cms-insights-directory">
           <div className="grid gap-3 p-3 min-[1280px]:hidden sm:p-4" data-ams-feature-slug="cms-insights-mobile-register" role="list" aria-label="Insight cards">
               {items.map(item => (
                 <article key={item.id} role="listitem" data-ams-slug={'cms-insight-card-' + item.id} className="min-w-0 rounded-card border border-line bg-bg p-3.5">
@@ -929,6 +927,8 @@ export const AdminCmsInsights: React.FC = () => {
         </AdminDataTableShell>
       )}
 
+
+      </AdminPanel>
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         title="Delete Insight?"

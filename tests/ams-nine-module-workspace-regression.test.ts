@@ -522,7 +522,7 @@ test('Website CMS editorial controls use accessible actions and the canonical Ca
   assert.match(testimonials, /<ConfirmDialog/);
   assert.doesNotMatch(testimonials, /<Modal slug="cms-testimonial-delete-modal"/);
   assert.doesNotMatch(services, /\{servicesList\.length\} offerings/);
-  assert.ok(services.indexOf('slug="cms-services-filters"') < services.indexOf('{filtered.length} of {servicesList.length} services'), 'Service count stays with the filtered register instead of duplicating the header action.');
+  assert.ok(services.indexOf('<AdminPanel title="Service directory"') < services.indexOf('{filtered.length} of {servicesList.length} services') && services.indexOf('{filtered.length} of {servicesList.length} services') < services.indexOf('slug="cms-services-filters"'), 'Service count stays with the filtered register instead of duplicating the header action.');
   assert.match(careers, /cms-careers-applicants/);
   assert.match(careers, /Check applicant-management access/);
   assert.doesNotMatch(careers, /CRM \/ Inbox|Applicant inbox is not available/);
@@ -1105,4 +1105,19 @@ test('Document category scope is visible and upload readiness preserves the cano
   assert.match(docs, /relatedRecords.some\(record=>record.id===uploadRelatedId\)/);
   assert.match(docs, /<Drawer slug="documents-detail-drawer"/);
   assert.match(docs, /handleDownload\(selectedDocument\)/);
+});
+
+
+test('CMS uses shared titled register panels with embedded actual record controls', async () => {
+  for(const [file,title,filter] of [
+    ['Projects','Case study directory','cms-projects-filters'],['Services','Service directory','cms-services-filters'],
+    ['Insights','Editorial directory','cms-insights-filters'],['Testimonials','Testimonial directory','cms-testimonials-filters'],
+    ['Careers','Job opening register','cms-careers-job-filters'],['Careers','Applicant register','cms-careers-applicant-filters']
+  ]) {
+    const page = await read('src/pages/admin/AdminCms'+file+'.tsx');
+    const panel=page.indexOf('<AdminPanel title="'+title+'"');
+    const toolbar=page.indexOf('slug="'+filter+'"',panel);
+    const records=page.indexOf('<AdminDataTableShell embedded',toolbar);
+    assert.ok(panel>=0 && toolbar>panel && records>toolbar, file+title);
+  }
 });

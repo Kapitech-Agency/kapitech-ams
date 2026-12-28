@@ -15,7 +15,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { CustomSelect } from '../../components/ui/CustomSelect';
-import { AdminDataTableShell, AdminRegisterLoading, AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminPanel, AdminDataTableShell, AdminRegisterLoading, AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 
 type CareerPosition = {
   id: string;
@@ -562,6 +562,7 @@ export const AdminCmsCareers: React.FC = () => {
 
       {activeTab === 'jobs' ? (
         <section className="space-y-3" data-ams-feature-slug="cms-careers-list" role="tabpanel" id="careers-jobs-panel" aria-labelledby="careers-jobs-tab" tabIndex={0}>
+          <AdminPanel title="Job opening register" description="Manage current public openings." className="ams-operational-panel ams-overview-panel ams-cms-register">
           <AdminFilterToolbar slug="cms-careers-job-filters" searchValue={jobSearch} onSearchChange={setJobSearch} searchLabel="Search job openings" searchPlaceholder={isId ? 'Cari judul, departemen, atau slug...' : 'Search title, department, or slug...'}
             activeFilterCount={Number(jobStatusFilter !== 'all')} onReset={() => { setJobSearch(''); setJobStatusFilter('all'); }}>
             <AdminFilterField label="Status"><CustomSelect
@@ -586,7 +587,7 @@ export const AdminCmsCareers: React.FC = () => {
           </p>
 
           {jobsLoading ? (
-        <AdminRegisterLoading label={isId ? 'Memuat lowongan' : 'Loading job openings'} columns={isId ? ['Lowongan','Detail','Kecocokan teks posisi','Status','Aksi'] : ['Position','Details','Position text matches','Status','Actions']} rows={2} />
+        <AdminRegisterLoading embedded label={isId ? 'Memuat lowongan' : 'Loading job openings'} columns={isId ? ['Lowongan','Detail','Kecocokan teks posisi','Status','Aksi'] : ['Position','Details','Position text matches','Status','Actions']} rows={2} />
       ) : jobsError ? (
             <div className="rounded-card border border-danger/30 bg-danger/10 p-4">
               <p className="text-sm font-semibold text-fg">{isId ? 'Lowongan gagal dimuat' : 'Unable to load job openings'}</p>
@@ -594,14 +595,14 @@ export const AdminCmsCareers: React.FC = () => {
               <button type="button" onClick={() => void loadJobs()} className="mt-3 inline-flex h-9 items-center gap-2 rounded-control border border-line bg-panel px-3 text-xs text-fg"><RefreshCw size={13} />Retry</button>
             </div>
           ) : filteredPositions.length === 0 ? (
-            <AdminDataTableShell>
+            <AdminDataTableShell embedded>
               <DashboardEmptyState inset eyebrow="Job openings" icon={<Briefcase size={17} />}
                 title={positions.length === 0 ? (isId ? 'Belum ada lowongan' : 'No job openings yet') : (isId ? 'Tidak ada lowongan yang cocok' : 'No matching openings')}
                 description={positions.length === 0 ? (isId ? 'Lowongan akan tampil di sini setelah ditambahkan ke CMS.' : 'Job openings appear here after they are added to CMS.') : (isId ? 'Ubah kata kunci atau filter status.' : 'Adjust your search or status filter.')}
                 action={positions.length > 0 ? <Button type="button" variant="secondary" onClick={() => {setJobSearch('');setJobStatusFilter('all');}}>{isId ? 'Reset filter' : 'Reset filters'}</Button> : undefined} />
             </AdminDataTableShell>
           ) : (
-            <AdminDataTableShell slug="cms-careers-jobs-table">
+            <AdminDataTableShell embedded slug="cms-careers-jobs-table">
               <div className="grid gap-3 p-3 min-[1280px]:hidden sm:p-4" data-ams-feature-slug="cms-careers-jobs-cards" role="list" aria-label={isId ? 'Kartu lowongan kerja' : 'Job opening cards'}>
                 {pagedPositions.map(position => {
                   const applicantCount = applicantsLoaded
@@ -633,7 +634,7 @@ export const AdminCmsCareers: React.FC = () => {
                         </button>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <button type="button" onClick={() => openEditEditor(position)} className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] font-medium text-fg hover:bg-panel-hover"><Pencil size={12} />{isId ? 'Edit' : 'Edit'}</button>
-                          <button type="button" onClick={() => setDeleteJobTarget(position)} className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-danger/20 bg-danger/5 text-danger hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={(isId ? 'Hapus ' : 'Delete ') + position.title} title="Delete opening"><Trash2 size={13} /></button>
+                          <button type="button" onClick={() => setDeleteJobTarget(position)} className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-line bg-panel text-muted hover:border-danger/30 hover:bg-danger/10 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={(isId ? 'Hapus ' : 'Delete ') + position.title} title="Delete opening"><Trash2 size={13} /></button>
                         </div>
                       </div>
                     </article>
@@ -661,7 +662,7 @@ export const AdminCmsCareers: React.FC = () => {
                               <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-control border border-line bg-bg text-muted"><Briefcase size={14} /></span>
                               <div className="min-w-0">
                                 <p className="font-semibold text-fg">{position.title}</p>
-                                <p className="mt-1 text-[10px] text-muted">{position.titleId}</p>
+                                {position.titleId && position.titleId !== position.title && <p className="mt-1 text-[10px] text-muted">{position.titleId}</p>}
                                 <p className="mt-1 font-mono text-[10px] text-muted/70">/{position.slug}</p>
                               </div>
                             </div>
@@ -705,9 +706,11 @@ export const AdminCmsCareers: React.FC = () => {
               />
             </AdminDataTableShell>
           )}
+          </AdminPanel>
         </section>
       ) : (
         <section className="space-y-3" data-ams-feature-slug="cms-careers-applicants" role="tabpanel" id="careers-applicants-panel" aria-labelledby="careers-applicants-tab" tabIndex={0}>
+          <AdminPanel title="Applicant register" description="Review submitted applicants and recorded application status." className="ams-operational-panel ams-overview-panel ams-cms-register">
           <AdminFilterToolbar slug="cms-careers-applicant-filters" searchValue={applicantSearch} onSearchChange={setApplicantSearch} searchLabel="Search applicants" searchPlaceholder={isId ? 'Cari nama, email, atau posisi...' : 'Search applicant, email, or position...'}
             activeFilterCount={Number(applicantStatusFilter !== 'all')} onReset={() => { setApplicantSearch(''); setApplicantStatusFilter('all'); }}
             actions={<button type="button" onClick={() => void loadApplicants(true)} disabled={applicantsLoading} className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-control border border-line bg-bg px-3 text-xs text-muted hover:text-fg disabled:opacity-50"><RefreshCw size={13} className={applicantsLoading ? 'animate-spin' : ''} />{isId ? 'Refresh' : 'Refresh'}</button>}>
@@ -724,7 +727,7 @@ export const AdminCmsCareers: React.FC = () => {
           </AdminFilterToolbar>
 
           {applicantsLoading && !applicantsLoaded ? (
-            <AdminRegisterLoading label={isId ? 'Memuat pelamar' : 'Loading job applicants'} columns={isId ? ['Pelamar','Posisi','Tanggal','Status','Dokumen','Aksi'] : ['Applicant','Position','Received','Status','Documents','Actions']} rows={3} />
+            <AdminRegisterLoading embedded label={isId ? 'Memuat pelamar' : 'Loading job applicants'} columns={isId ? ['Pelamar','Posisi','Tanggal','Status','Dokumen','Aksi'] : ['Applicant','Position','Received','Status','Documents','Actions']} rows={3} />
           ) : applicantsError && !applicantsLoaded ? (
             <div className="rounded-card border border-warning/30 bg-warning/5 p-5">
               <div className="flex items-start gap-3">
@@ -762,14 +765,14 @@ export const AdminCmsCareers: React.FC = () => {
                 </div>
               )}
               {filteredApplicants.length === 0 ? (
-            <AdminDataTableShell>
+            <AdminDataTableShell embedded>
               <DashboardEmptyState inset eyebrow="Applicants" icon={<Users size={17} />}
                 title={applicantsError && applicantsLoaded && applicants.length === 0 ? (isId ? 'Daftar terakhir kosong, kondisi terkini belum terkonfirmasi' : 'Last successful applicant list was empty') : applicants.length === 0 ? (isId ? 'Belum ada pelamar' : 'No applicants yet') : (isId ? 'Tidak ada pelamar yang cocok' : 'No matching applicants')}
                 description={applicantsError && applicantsLoaded && applicants.length === 0 ? (isId ? 'Pembaruan gagal sehingga jumlah lamaran terkini tidak dapat dipastikan. Muat ulang untuk memeriksa kembali.' : 'The refresh failed, so the current applicant count cannot be confirmed. Refresh to check again.') : applicants.length === 0 ? (isId ? 'Lamaran dari halaman Career public site akan muncul di sini secara otomatis.' : 'Applications submitted through the public Careers page will appear here automatically.') : (isId ? 'Ubah kata kunci atau filter status.' : 'Adjust your search or status filter.')}
                 action={applicants.length > 0 ? <Button type="button" variant="secondary" onClick={() => {setApplicantSearch('');setApplicantStatusFilter('all');}}>{isId ? 'Reset filter' : 'Reset filters'}</Button> : undefined} />
             </AdminDataTableShell>
           ) : (
-            <AdminDataTableShell slug="cms-careers-applicants-table">
+            <AdminDataTableShell embedded slug="cms-careers-applicants-table">
               <div className="grid gap-3 p-3 min-[1280px]:hidden sm:p-4" data-ams-feature-slug="cms-careers-applicants-cards" role="list" aria-label={isId ? 'Kartu pelamar' : 'Applicant cards'}>
                 {pagedApplicants.map(applicant => {
                   const resume = safeExternalUrl(applicant.resumeUrl);
@@ -813,7 +816,7 @@ export const AdminCmsCareers: React.FC = () => {
                       <div className="mt-3 flex flex-wrap justify-end gap-1.5 border-t border-line pt-3">
                         <button type="button" onClick={() => openApplicantDetails(applicant)} className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] text-fg hover:border-accent/30 hover:bg-panel-hover"><Eye size={12} />{isId ? 'Detail' : 'Details'}</button>
                         <a href={'mailto:' + applicant.email} className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] text-fg hover:bg-panel-hover"><Send size={12} />Email</a>
-                        <button type="button" onClick={() => setDeleteApplicantTarget(applicant)} className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-danger/20 bg-danger/5 text-danger hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={(isId ? 'Hapus pelamar ' : 'Delete applicant ') + applicant.fullName} title="Delete applicant"><Trash2 size={13} /></button>
+                        <button type="button" onClick={() => setDeleteApplicantTarget(applicant)} className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-line bg-panel text-muted hover:border-danger/30 hover:bg-danger/10 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={(isId ? 'Hapus pelamar ' : 'Delete applicant ') + applicant.fullName} title="Delete applicant"><Trash2 size={13} /></button>
                       </div>
                     </article>
                   );
@@ -896,6 +899,7 @@ export const AdminCmsCareers: React.FC = () => {
               )}
             </>
           )}
+          </AdminPanel>
         </section>
       )}
 

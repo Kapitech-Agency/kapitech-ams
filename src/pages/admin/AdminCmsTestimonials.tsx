@@ -9,7 +9,7 @@ import { CustomSelect } from '../../components/ui/CustomSelect';
 import { Drawer } from '../../components/ui/Drawer';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { Button } from '../../components/ui/Button';
-import { AdminDataTableShell, AdminRegisterLoading, AdminModuleHeader, AdminModuleNotice, AdminStatusBadge, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminPanel, AdminDataTableShell, AdminRegisterLoading, AdminModuleHeader, AdminModuleNotice, AdminStatusBadge, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 import { ProfileIdentity } from '../../components/admin/ProfileIdentity';
 
 const normalizeCmsTestimonial = (item: TestimonialItem): TestimonialItem => ({
@@ -189,6 +189,7 @@ export const AdminCmsTestimonials: React.FC = () => {
           </Button>
         }
       />
+      <AdminPanel title="Testimonial directory" className="ams-operational-panel ams-overview-panel ams-cms-register" actions={<span role="status" className="text-xs text-muted tabular-nums">{isLoading ? 'Loading testimonials…' : loadError ? 'Register unavailable' : <>{filteredTestimonials.length} of {testimonials.length} testimonials</>}</span>}>
       <AdminFilterToolbar
         slug="cms-testimonials-filters"
         searchValue={searchQuery}
@@ -229,13 +230,10 @@ export const AdminCmsTestimonials: React.FC = () => {
 
 
 
-      <div className="flex items-center justify-between gap-3 text-[11px] text-muted">
-        <span role="status">{isLoading ? 'Loading testimonials…' : loadError ? 'Register unavailable' : <>{filteredTestimonials.length} of {testimonials.length} testimonials</>}</span>
-        <span>Testimonial directory</span>
-      </div>
+
 
       {isLoading ? (
-        <AdminRegisterLoading label="Loading testimonials" columns={["Client", "Company / role", "Rating", "Quote", "Location", "Status", "Actions"]} rows={4} />
+        <AdminRegisterLoading embedded label="Loading testimonials" columns={["Client", "Company / role", "Rating", "Quote", "Location", "Status", "Actions"]} rows={4} />
       ) : loadError ? (
         <div className="rounded-card border border-danger/20 bg-danger/10 p-4">
           <p className="text-sm font-semibold text-fg">Unable to load testimonials</p>
@@ -243,14 +241,14 @@ export const AdminCmsTestimonials: React.FC = () => {
           <Button className="mt-4" variant="secondary" onClick={() => void loadData()}>Retry</Button>
         </div>
       ) : filteredTestimonials.length === 0 ? (
-        <AdminDataTableShell>
+        <AdminDataTableShell embedded>
           <DashboardEmptyState inset eyebrow="Testimonials" icon={<MessageSquare size={17} />}
             title={testimonials.length === 0 ? 'No testimonials yet' : 'No matching testimonials'}
             description={testimonials.length === 0 ? 'Testimonials appear here after they are added to CMS.' : 'Adjust the search or publication filter.'}
             action={!(testimonials.length === 0) ? <Button type="button" variant="secondary" onClick={() => { setSearchQuery(''); setPublicationFilter('all'); setPage(1); }}>Reset filters</Button> : undefined} />
         </AdminDataTableShell>
       ) : (
-        <AdminDataTableShell slug="cms-testimonials-directory">
+        <AdminDataTableShell embedded slug="cms-testimonials-directory">
           <div className="grid gap-3 p-3 min-[1280px]:hidden sm:p-4" data-ams-feature-slug="cms-testimonials-mobile-register" role="list" aria-label="Testimonial cards">
               {pagedTestimonials.map((item) => (
                 <article key={item.id} role="listitem" data-ams-slug={'cms-testimonial-card-' + item.id} className="min-w-0 rounded-card border border-line bg-bg p-3.5">
@@ -261,15 +259,14 @@ export const AdminCmsTestimonials: React.FC = () => {
                     </div>
                     <span className={'inline-flex shrink-0 rounded-badge border px-2 py-1 text-[10px] font-semibold ' + (item.isPublished === true ? 'border-success/20 bg-success/10 text-success' : 'border-line bg-panel text-muted')}>{item.isPublished === true ? 'Published' : 'Draft'}</span>
                   </div>
-                  <div className="mt-3 flex items-center gap-1 text-warning" aria-label={String(item.rating || 5) + ' out of 5 stars'}>
-                    {[...Array(item.rating || 5)].map((_, i) => <Star key={i} size={12} fill="currentColor" />)}
-                    <span className="ml-1 text-[10px] text-muted">{item.rating || 5}/5</span>
+                  <div className="mt-3 flex items-center gap-2 text-warning" aria-label={String(item.rating) + ' out of 5 stars'}>
+                    <Star size={14} fill="currentColor" aria-hidden="true" /><span className="text-xs tabular-nums text-fg">{item.rating}/5</span>
                   </div>
                   <blockquote className="mt-3 border-l-2 border-line pl-3 text-xs leading-5 text-fg">“{item.quoteId || item.quote || 'No quote provided.'}”</blockquote>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
                     <span className="inline-flex min-w-0 items-center gap-1.5 break-words text-[10px] text-muted"><MapPin size={11} className="shrink-0" />{item.location || 'Location not set'}</span>
                     <div className="flex flex-wrap justify-end gap-1.5">
-                      <button type="button" onClick={() => void handleTogglePublished(item)} className={["inline-flex min-h-9 items-center justify-center gap-1.5 rounded-control border px-3 text-[10px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent", item.isPublished === true ? "border-success/20 bg-success/10 text-success" : "border-line bg-panel text-muted hover:text-fg"].join(" ")} aria-pressed={item.isPublished === true} aria-label={(item.isPublished === true ? "Unpublish " : "Publish ") + item.author} title={item.isPublished === true ? "Move to draft" : "Publish testimonial"}>{item.isPublished === true ? <Eye size={12} /> : <EyeOff size={12} />}{item.isPublished === true ? "Published" : "Publish"}</button>
+                      <button type="button" onClick={() => void handleTogglePublished(item)} className={["inline-flex min-h-9 items-center justify-center gap-1.5 rounded-control border px-3 text-[10px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent", "border-line bg-panel text-fg hover:bg-panel-hover"].join(" ")} aria-pressed={item.isPublished === true} aria-label={(item.isPublished === true ? "Unpublish " : "Publish ") + item.author} title={item.isPublished === true ? "Move to draft" : "Publish testimonial"}>{item.isPublished === true ? <EyeOff size={12} /> : <Eye size={12} />}{item.isPublished === true ? "Unpublish" : "Publish"}</button>
                       <button type="button" onClick={() => handleOpenEdit(item)} className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-line bg-panel text-muted hover:bg-panel-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={'Edit ' + item.author} title="Edit testimonial"><Edit3 size={13} /></button>
                       <button type="button" onClick={() => setDeleteTarget({ id: item.id, author: item.author })} className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-line bg-panel text-muted hover:border-danger/30 hover:bg-danger/10 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={'Delete ' + item.author} title="Delete testimonial"><Trash2 size={13} /></button>
                     </div>
@@ -303,8 +300,8 @@ export const AdminCmsTestimonials: React.FC = () => {
                       </div>
                     </td>
                     <td className="px-3 py-2">
-                      <div className="flex items-center gap-1 text-warning" aria-label={String(item.rating || 5) + ' out of 5 stars'}>
-                        {[...Array(item.rating || 5)].map((_, i) => <Star key={i} size={12} fill="currentColor" />)}
+                      <div className="flex items-center gap-2 text-warning" aria-label={String(item.rating) + ' out of 5 stars'}>
+                        <Star size={14} fill="currentColor" aria-hidden="true" /><span className="text-xs tabular-nums text-fg">{item.rating}/5</span>
                       </div>
                     </td>
                     <td className="max-w-[360px] px-4 py-2.5">
@@ -330,6 +327,8 @@ export const AdminCmsTestimonials: React.FC = () => {
         </AdminDataTableShell>
       )}
 
+
+      </AdminPanel>
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         title={language === 'id' ? 'Hapus testimoni?' : 'Delete testimonial?'}

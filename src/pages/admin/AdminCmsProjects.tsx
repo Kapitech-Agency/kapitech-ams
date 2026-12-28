@@ -29,7 +29,7 @@ import { useLanguage } from '../../lib/LanguageContext';
 import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { CustomSelect } from '../../components/ui/CustomSelect';
-import { AdminDataTableShell, AdminRegisterLoading, AdminModuleHeader, AdminModuleNotice, AdminStatusBadge, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminPanel, AdminDataTableShell, AdminRegisterLoading, AdminModuleHeader, AdminModuleNotice, AdminStatusBadge, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 
 
 /** Keep missing and failed source media explicit without replacing CMS data. */
@@ -434,6 +434,7 @@ export const AdminCmsProjects: React.FC = () => {
           </Button>
         }
       />
+      <AdminPanel title="Case study directory" className="ams-operational-panel ams-overview-panel ams-cms-register" actions={<span role="status" className="text-xs text-muted tabular-nums">{isLoading ? 'Loading case studies…' : loadError ? 'Register unavailable' : <>{filteredProjects.length} of {projects.length} case studies</>}</span>}>
       <AdminFilterToolbar
         slug="cms-projects-filters"
         searchValue={searchQuery}
@@ -472,15 +473,12 @@ export const AdminCmsProjects: React.FC = () => {
 
 
 
-      <div className="flex items-center justify-between gap-3 text-[11px] text-muted">
-        <span role="status">{isLoading ? 'Loading case studies…' : loadError ? 'Register unavailable' : <>{filteredProjects.length} of {projects.length} case studies</>}</span>
-        <span>Case study directory</span>
-      </div>
+
 
       {/* Projects Grid with Drag-to-scroll support */}
       <div data-ams-feature-slug="cms-projects-directory" data-ams-slug="cms-projects-directory">
       {isLoading ? (
-        <AdminRegisterLoading label="Loading case studies" columns={["Project", "Pillar", "Service", "Year", "Status", "Featured", "Actions"]} rows={4} />
+        <AdminRegisterLoading embedded label="Loading case studies" columns={["Project", "Pillar", "Service", "Year", "Status", "Featured", "Actions"]} rows={4} />
       ) : loadError ? (
         <div className="rounded-card border border-danger/30 bg-danger/10 p-4">
           <p className="text-sm font-semibold text-fg">Unable to load case studies</p>
@@ -488,14 +486,14 @@ export const AdminCmsProjects: React.FC = () => {
           <button type="button" onClick={() => void loadProjects()} className="mt-4 min-h-10 rounded-control border border-line bg-panel px-3 text-xs font-medium text-fg hover:bg-panel-hover">Retry</button>
         </div>
       ) : filteredProjects.length === 0 ? (
-        <AdminDataTableShell>
+        <AdminDataTableShell embedded>
           <DashboardEmptyState inset eyebrow="Case studies" icon={<FileText size={17} />}
             title={projects.length === 0 ? 'No case studies yet' : 'No matching case studies'}
             description={projects.length === 0 ? 'Case studies appear here after they are added to CMS.' : 'Adjust the search, pillar, or publication filter.'}
             action={!(projects.length === 0) ? <Button type="button" variant="secondary" onClick={() => { setSearchQuery(''); setFilterPillar('All'); setPublicationFilter('all'); setPage(1); }}>Reset filters</Button> : undefined} />
         </AdminDataTableShell>
       ) : (
-        <AdminDataTableShell slug="cms-projects-directory-table">
+        <AdminDataTableShell embedded slug="cms-projects-directory-table">
           <div className="grid gap-3 p-3 min-[1280px]:hidden sm:p-4" data-ams-feature-slug="cms-projects-mobile-register" role="list" aria-label="Case study cards">
           {pagedProjects.map((project) => (
             <article key={project.id} role="listitem" data-ams-slug={'cms-project-card-' + project.id} className="min-w-0 rounded-card border border-line bg-bg p-3.5">
@@ -522,7 +520,7 @@ export const AdminCmsProjects: React.FC = () => {
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button type="button" onClick={() => handleTogglePublished(project)} aria-pressed={project.isPublished !== false} className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] font-medium text-fg hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-                    <Eye size={12} /> {project.isPublished === false ? 'Publish' : 'Unpublish'}
+                    {project.isPublished === false ? <Eye size={12} /> : <EyeOff size={12} />} {project.isPublished === false ? 'Publish' : 'Unpublish'}
                   </button>
                   <button type="button" onClick={() => handleToggleFeatured(project)} aria-pressed={Boolean(project.featured)} className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] font-medium text-fg hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
                     <Star size={12} fill={project.featured ? 'currentColor' : 'none'} /> {project.featured ? 'Featured' : 'Feature'}
@@ -540,11 +538,11 @@ export const AdminCmsProjects: React.FC = () => {
           <table className="ams-data-table w-full min-w-[960px] table-fixed text-left">
             <thead>
               <tr className="border-b border-line bg-bg text-[10px] font-medium text-muted">
-                <th className="w-[23%] px-3 py-3">Project</th>
-                <th className="w-[15%] px-3 py-3">Pillar</th>
-                <th className="w-[15%] px-3 py-3">Service</th>
-                <th className="w-[8%] px-3 py-3">Year</th>
-                <th className="w-[11%] px-3 py-3">Status</th>
+                <th className="w-[30%] px-3 py-3">Project</th>
+                <th className="w-[12%] px-3 py-3">Pillar</th>
+                <th className="w-[13%] px-3 py-3">Service</th>
+                <th className="w-[7%] px-3 py-3">Year</th>
+                <th className="w-[10%] px-3 py-3">Status</th>
                 <th className="w-[12%] px-3 py-3">Featured</th>
                 <th className="w-[16%] px-2 py-3 text-right ams-register-actions-cell">Actions</th>
               </tr>
@@ -559,7 +557,7 @@ export const AdminCmsProjects: React.FC = () => {
                       </div>
                       <div className="min-w-0">
                         <p className="break-words text-xs font-semibold text-fg">{project.title || 'Untitled case study'}</p>
-                        <p className="mt-0.5 truncate text-[10px] text-muted">{project.client || 'Client not set'} · /{project.slug || project.id}</p>
+                        <p className="mt-1 truncate text-[11px] text-muted" title={(project.client || 'Client not set') + ' · /' + (project.slug || project.id)}>{project.client || 'Client not set'} · /{project.slug || project.id}</p>
                       </div>
                     </div>
                   </td>
@@ -570,7 +568,7 @@ export const AdminCmsProjects: React.FC = () => {
                     <AdminStatusBadge tone={project.isPublished === false ? 'neutral' : 'success'}>{project.isPublished === false ? 'Draft' : 'Published'}</AdminStatusBadge>
                   </td>
                   <td className="px-3 py-2">
-                    <button type="button" onClick={() => handleToggleFeatured(project)} className={`inline-flex h-8 items-center gap-1 rounded-control border px-2.5 text-[10px] font-semibold ${project.featured ? 'border-warning/20 bg-warning/10 text-warning' : 'border-line bg-bg text-muted hover:text-fg'}`} aria-pressed={project.featured}>
+                    <button type="button" onClick={() => handleToggleFeatured(project)} className={`inline-flex h-8 items-center gap-1 rounded-control border px-2.5 text-[10px] font-semibold ${project.featured ? 'border-line bg-panel-hover text-fg' : 'border-line bg-bg text-muted hover:text-fg'}`} aria-pressed={project.featured}>
                       <Star size={11} fill={project.featured ? 'currentColor' : 'none'} />
                       {project.featured ? 'Featured' : 'Standard'}
                     </button>
@@ -592,6 +590,8 @@ export const AdminCmsProjects: React.FC = () => {
       )}
       {/* MODAL: ADD / EDIT PROJECT WITH LIVE PREVIEW & DRAG & DROP */}
       </div>
+      </AdminPanel>
+
 
       {editingProject && (
       <Drawer slug="cms-project-editor-drawer"
