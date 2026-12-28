@@ -10,7 +10,7 @@
     "reachableFiles": 119,
     "componentFiles": 44,
     "sharedComponentFiles": 18,
-    "cssBytes": 552588
+    "cssBytes": 566702
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -825,8 +825,8 @@
     {
       "file": "src/components/admin/GlobalExecutiveDashboard.css",
       "reachable": true,
-      "bytes": 396267,
-      "rules": 1838,
+      "bytes": 410381,
+      "rules": 1886,
       "exactDuplicateRules": 0
     },
     {
@@ -918,15 +918,15 @@
         "ChevronDown": 3,
         "ChevronLeft": 1,
         "ChevronRight": 1,
-        "CircleDollarSign": 5,
+        "CircleDollarSign": 6,
         "Clock3": 4,
         "Code2": 1,
         "CustomSelect": 4,
         "DashboardCalendarPeriodFilter": 4,
         "DashboardControl": 47,
-        "DashboardEmptyState": 35,
+        "DashboardEmptyState": 37,
         "DashboardFilterGroup": 6,
-        "DashboardUnavailable": 18,
+        "DashboardUnavailable": 20,
         "DonutChart": 2,
         "Download": 1,
         "DropdownPortal": 2,
@@ -936,7 +936,7 @@
         "FolderKanban": 16,
         "Link": 9,
         "Palette": 1,
-        "ReceiptText": 7,
+        "ReceiptText": 8,
         "RefreshCw": 5,
         "Search": 2,
         "TrendChart": 4,

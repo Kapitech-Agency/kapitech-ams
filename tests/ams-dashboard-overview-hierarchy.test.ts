@@ -2198,7 +2198,7 @@ test('Dashboard Overview action and filter controls use the shared symmetric-pad
   assert.ok(shared.includes("compact: '4px'"));
   assert.ok(shared.includes("standard: '6px'"));
   assert.ok(shared.includes("roomy: '5px'"));
-  assert.ok(shared.includes('const controlPaddingStyle: React.CSSProperties = { padding: DASHBOARD_CONTROL_PADDING_BY_SIZE[size] };'));
+  assert.ok(shared.includes('const controlPaddingStyle: React.CSSProperties = { padding: `var(--ams-dashboard-instance-padding, ${DASHBOARD_CONTROL_PADDING_BY_SIZE[size]})` };'));
   assert.equal((shared.match(/style={controlPaddingStyle}/g) || []).length, 2,
     'The same symmetric padding style must apply to both Link actions and native buttons.');
   assert.ok(shared.includes('export const DashboardFilterGroup'));
@@ -2497,4 +2497,18 @@ test('Dashboard rendered card header actions use the same height as reporting pe
   const detail=css.slice(css.lastIndexOf('/* Match the actual rendered header actions'));
   assert.match(detail,/--dashboard-control-compact-height:36px;[\s\S]*?height:36px; min-height:36px; max-height:36px/);
   assert.match(detail,/ams-dashboard-inquiry-period-actions \{\s*flex:0 0 192px; width:192px/);
+});
+
+test('Dashboard micro-design keeps active labels transparent and utility controls neutral', async () => {
+  const css=await read('src/components/admin/GlobalExecutiveDashboard.css');
+  const dashboard=await read('src/components/admin/GlobalExecutiveDashboard.tsx');
+  assert.doesNotMatch(css,/ams-dashboard-segmented-filter button\[aria-pressed="true"\] > span,/);
+  const contract=css.slice(css.lastIndexOf('/* Dashboard micro-design standard:'));
+  assert.match(contract,/ams-dashboard-control__label[\s\S]*?background:transparent/);
+  assert.match(contract,/ams-dashboard-dropdown-menu \.ams-dropdown-item:is\(\[data-selected="true"\],\[aria-selected="true"\]\)[\s\S]*?background:color-mix\(in srgb,var\(--text\) 9%,var\(--panel\)\)/);
+  assert.match(contract,/outline:2px solid var\(--muted\); outline-offset:2px/);
+  assert.match(contract,/ams-dashboard-empty--compact \{[\s\S]*?min-height:102px/);
+  assert.match(contract,/@container ams-dashboard-empty \(min-width:450px\)/);
+  assert.match(dashboard,/DashboardEmptyState eyebrow="CASH RECEIVED"/);
+  assert.match(dashboard,/DashboardEmptyState eyebrow="RECORDED EXPENSES"/);
 });

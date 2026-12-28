@@ -1,3 +1,9 @@
+## Dashboard micro-design refinement — 29 December 2026
+
+- Correct the legacy selector applying crimson directly to every child span of an active segment. Only the primary action and selected view tab use Kapitech crimson; utility filter/open/hover/keyboard-focus states are neutral, and semantic success, warning and error remain distinct.
+- Standardize Dashboard action control dimensions, text and flat icon geometry including the header and Recent Activity; align segmented labels/counts, calendar and select options. Preserve accessible visible keyboard focus.
+- Apply one shared empty-state geometry, responsive trailing actions when space allows, and use the shared state for cash/expense trend absence; retain unavailable-source messaging and no invented data. Scope all styles to Dashboard and its own popovers; shared-control padding uses the original fallback elsewhere.
+
 ## Dashboard Overview & Analytics — detail consistency (29 December 2026)
 
 - Focus exclusively on Dashboard Overview and Analytics. Correct title-only Team workload alignment, equal comparison panels, 36px actions and 192px financial/recorded-time/inquiry period controls, and shared left-aligned financial empty states (one surface, no fabricated chart data).

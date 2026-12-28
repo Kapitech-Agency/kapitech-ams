@@ -2421,11 +2421,16 @@
   align-self: center;
 }
 
-.ams-shell .ams-dashboard .ams-dashboard-segmented-filter button[aria-pressed="true"] > span,
+/* A selected segment is a neutral surface on the button, never on its text. */
+.ams-shell .ams-dashboard .ams-dashboard-segmented-filter button[aria-pressed="true"] > .ams-dashboard-control__label {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text);
+}
 .ams-shell .ams-dashboard .ams-retired-dashboard-filter-pill[aria-pressed="true"] .ams-retired-dashboard-filter-pill__count {
-  border-color: color-mix(in srgb, #fff 30%, var(--accent));
-  background: color-mix(in srgb, #fff 13%, var(--accent));
-  color: #fff;
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--text);
 }
 
 /* Dropdown open is a focus state; selected values remain the solid crimson state. */
@@ -13052,4 +13057,160 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
 }
 @media(max-width:639px) {
   .ams-shell .ams-dashboard .ams-dashboard-inquiry-volume .ams-dashboard-inquiry-period-actions { flex:0 1 auto; }
+}
+
+/* Dashboard micro-design standard: a deliberate crimson primary action and
+   active view tab; neutral utility controls and selections. The preserved
+   focus ring is visible for keyboard navigation, rather than an error color. */
+.ams-shell .ams-dashboard {
+  --dashboard-ui-control-fill:var(--panel);
+  --dashboard-ui-control-edge:var(--line);
+  --dashboard-ui-control-selected:color-mix(in srgb,var(--text) 9%,var(--panel));
+  --dashboard-ui-control-hover:color-mix(in srgb,var(--text) 5%,var(--panel));
+  --dashboard-ui-focus:var(--muted);
+}
+.ams-shell .ams-dashboard .ams-dashboard-page-header .ams-dashboard-header-actions,
+.ams-shell .ams-dashboard .ams-dashboard-page-header .ams-dashboard-header-actions > :is(.ams-dashboard-header-primary-actions,.ams-dashboard-header-shortcuts,.ams-dashboard-header-utility-actions) {
+  gap:8px; border:0; padding:0; margin:0; flex-wrap:wrap; align-items:center;
+}
+.ams-shell .ams-dashboard .ams-dashboard-page-header .ams-dashboard-header-actions {
+  justify-content:flex-end;
+}
+@media(max-width:1359px) {
+  .ams-shell .ams-dashboard .ams-dashboard-page-header .ams-dashboard-header-actions {justify-content:flex-start;}
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-page-header,.ams-overview-panel) .ams-dashboard-control:is(.ams-dashboard-control--action,.ams-dashboard-control--shortcut,.ams-dashboard-control--primary):not(.ams-dashboard-view-tab),
+.ams-shell .ams-dashboard .ams-calendar-period-filter__trigger.ams-dashboard-control,
+.ams-shell .ams-dashboard .ams-dashboard-activity-calendar-trigger.ams-dashboard-control {
+  --ams-dashboard-instance-padding:0 10px;
+  box-sizing:border-box; display:inline-flex; align-items:center; gap:8px; height:36px; min-height:36px; max-height:36px;
+  border-radius:8px; font-size:12px; line-height:16px; font-weight:550;
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-page-header,.ams-overview-panel) .ams-dashboard-control:is(.ams-dashboard-control--action,.ams-dashboard-control--shortcut):not(.ams-dashboard-view-tab),
+.ams-shell .ams-dashboard .ams-dashboard-activity-calendar-trigger.ams-dashboard-control,
+.ams-shell .ams-dashboard .ams-calendar-period-filter__trigger.ams-dashboard-control {
+  border:1px solid var(--dashboard-ui-control-edge); background:var(--dashboard-ui-control-fill); color:var(--text);
+  box-shadow:none;
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-page-header,.ams-overview-panel) .ams-dashboard-control:is(.ams-dashboard-control--action,.ams-dashboard-control--shortcut,.ams-dashboard-control--primary):not(.ams-dashboard-view-tab) .ams-dashboard-control__label,
+.ams-shell .ams-dashboard .ams-dashboard-activity-calendar-trigger.ams-dashboard-control .ams-dashboard-control__label {
+  font-size:12px; line-height:16px; font-weight:550; color:inherit; background:transparent;
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-page-header,.ams-overview-panel) .ams-dashboard-control:is(.ams-dashboard-control--action,.ams-dashboard-control--shortcut,.ams-dashboard-control--primary):not(.ams-dashboard-view-tab) .ams-dashboard-control__icon,
+.ams-shell .ams-dashboard :is(.ams-calendar-period-filter__trigger,.ams-dashboard-activity-calendar-trigger).ams-dashboard-control .ams-dashboard-control__icon {
+  display:grid; place-items:center; flex:0 0 16px; width:16px; min-width:16px; height:16px; min-height:16px;
+  padding:0; margin:0; border:0; border-radius:0; background:transparent; box-shadow:none; color:var(--muted);
+}
+.ams-shell .ams-dashboard .ams-dashboard-page-header .ams-dashboard-control--primary .ams-dashboard-control__icon {color:#fff;}
+.ams-shell .ams-dashboard :is(.ams-dashboard-page-header,.ams-overview-panel) .ams-dashboard-control__icon svg,
+.ams-shell .ams-dashboard :is(.ams-calendar-period-filter__trigger,.ams-dashboard-activity-calendar-trigger) .ams-dashboard-control__icon svg {width:16px;height:16px;}
+.ams-shell .ams-dashboard :is(.ams-dashboard-page-header,.ams-overview-panel) .ams-dashboard-control__trailing-icon {flex:0 0 12px; width:12px; min-width:12px; height:12px;}
+.ams-shell .ams-dashboard :is(.ams-dashboard-page-header,.ams-overview-panel) .ams-dashboard-control__trailing-icon svg {width:12px;height:12px;}
+.ams-shell .ams-dashboard :is(.ams-dashboard-page-header,.ams-overview-panel) .ams-dashboard-control:is(.ams-dashboard-control--action,.ams-dashboard-control--shortcut):hover:not(:disabled),
+.ams-shell .ams-dashboard :is(.ams-dashboard-select-trigger,.ams-calendar-period-filter__trigger,.ams-dashboard-activity-calendar-trigger):hover:not(:disabled) {
+  border-color:color-mix(in srgb,var(--text) 20%,var(--line)); background:var(--dashboard-ui-control-hover); color:var(--text);
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-select-trigger,.ams-calendar-period-filter__trigger,.ams-dashboard-activity-calendar-trigger)[aria-expanded="true"],
+.ams-shell .ams-dashboard :is(.ams-dashboard-select-trigger,.ams-calendar-period-filter__trigger,.ams-dashboard-activity-calendar-trigger)[aria-expanded="true"]:hover {
+  border-color:color-mix(in srgb,var(--text) 24%,var(--line)); background:var(--dashboard-ui-control-selected); color:var(--text); box-shadow:none;
+}
+.ams-shell .ams-dashboard :is(button,a,input,select,textarea,[role="button"],summary):focus-visible,
+.ams-shell .ams-dashboard :is(.ams-dashboard-select-trigger,.ams-calendar-period-filter__trigger,.ams-dashboard-activity-calendar-trigger,.ams-dashboard-control):focus-visible,
+.ams-portal-root :is(.ams-calendar-period-filter__panel,.ams-dashboard-activity-calendar-panel,.ams-dashboard-dropdown-menu) :is(button,input,[role="option"]):focus-visible {
+  outline:2px solid var(--muted); outline-offset:2px; box-shadow:none;
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-select-trigger,.ams-calendar-period-filter__trigger,.ams-dashboard-activity-calendar-trigger) {
+  border-radius:8px; font-size:12px; line-height:16px; color:var(--text);
+}
+.ams-shell .ams-dashboard .ams-overview-panel .ams-dashboard-attention-filter .ams-dashboard-select-trigger,
+.ams-shell .ams-dashboard .ams-overview-panel .ams-dashboard-activity-filter .ams-dashboard-select-trigger {
+  height:36px; min-height:36px; max-height:36px;
+}
+.ams-portal-root .ams-dashboard-dropdown-menu .ams-dropdown-item {
+  display:flex; align-items:center; min-height:36px; padding:8px 10px; font-size:12px; line-height:16px; color:var(--text);
+}
+.ams-portal-root .ams-dashboard-dropdown-menu .ams-dropdown-item:is([data-selected="true"],[aria-selected="true"]) {
+  border-color:var(--line); background:color-mix(in srgb,var(--text) 9%,var(--panel)); color:var(--text);
+}
+.ams-portal-root .ams-dashboard-dropdown-menu .ams-dropdown-item:is([data-selected="true"],[aria-selected="true"]) :is(svg,span) {color:var(--text);}
+.ams-portal-root .ams-dashboard-dropdown-menu .ams-dropdown-item:is(:hover,[data-active="true"]):not([data-selected="true"]) {
+  background:color-mix(in srgb,var(--text) 5%,var(--panel)); color:var(--text);
+}
+.ams-portal-root :is(.ams-calendar-period-filter__panel,.ams-dashboard-activity-calendar-panel) button:hover:not(:disabled),
+.ams-portal-root :is(.ams-calendar-period-filter__panel,.ams-dashboard-activity-calendar-panel) button[aria-pressed="true"] {
+  border-color:var(--line); background:color-mix(in srgb,var(--text) 9%,var(--panel)); color:var(--text);
+}
+.ams-shell .ams-dashboard :is(.ams-project-progress-header-actions,.ams-dashboard-task-filter-toolbar) .ams-dashboard-filter-group {
+  display:flex; flex-wrap:wrap; gap:4px; padding:3px; align-items:center; border-radius:9px;
+}
+.ams-shell .ams-dashboard :is(.ams-project-progress-header-actions,.ams-dashboard-task-filter-toolbar) .ams-dashboard-filter-group .ams-dashboard-control--filter {
+  --ams-dashboard-instance-padding:0 8px;
+  display:inline-flex; gap:6px; align-items:center; justify-content:center; height:32px; min-height:32px; max-height:32px;
+  font-size:12px; line-height:16px; border-radius:6px; flex:0 0 auto;
+}
+.ams-shell .ams-dashboard :is(.ams-project-progress-header-actions,.ams-dashboard-task-filter-toolbar) .ams-dashboard-filter-group .ams-dashboard-control--filter .ams-dashboard-control__label {
+  font-size:12px; line-height:16px; font-weight:550; background:transparent; border:0; padding:0; color:inherit;
+}
+.ams-shell .ams-dashboard :is(.ams-project-progress-header-actions,.ams-dashboard-task-filter-toolbar) .ams-dashboard-filter-group .ams-dashboard-control--filter .ams-dashboard-control__count {
+  display:inline-grid; place-items:center; border:1px solid var(--line); border-radius:5px; font-size:11px; line-height:14px;
+  min-width:18px; height:18px; min-height:18px; padding:0 4px; color:var(--muted); background:var(--panel);
+}
+.ams-shell .ams-dashboard :is(.ams-project-progress-header-actions,.ams-dashboard-task-filter-toolbar) .ams-dashboard-filter-group .ams-dashboard-control--filter:is([aria-pressed="true"],.is-active) {
+  color:var(--text); background:var(--dashboard-ui-control-selected); border-color:color-mix(in srgb,var(--text) 18%,var(--line)); box-shadow:none;
+}
+
+/* One empty-state component geometry in Overview and Analytics. Keep
+   semantic success separate and let content wrap, rather than hard clipping. */
+.ams-shell .ams-dashboard .ams-dashboard-empty,
+.ams-shell .ams-dashboard .ams-dashboard-empty.ams-dashboard-empty--compact {
+  box-sizing:border-box; container:ams-dashboard-empty / inline-size; display:flex; align-items:flex-start;
+  padding:14px; gap:12px; width:100%; min-height:102px; min-width:0; border:1px dashed var(--line);
+  border-radius:12px; background:color-mix(in srgb,var(--bg) 54%,var(--panel)); text-align:left;
+}
+.ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__icon {
+  box-sizing:border-box; display:grid; place-items:center; flex:0 0 36px; width:36px; height:36px;
+  border:1px solid var(--line); border-radius:9px; background:var(--panel); color:var(--muted);
+}
+.ams-shell .ams-dashboard .ams-dashboard-empty.ams-dashboard-empty--success .ams-dashboard-empty__icon {
+  border-color:color-mix(in srgb,var(--success) 22%,var(--line)); background:color-mix(in srgb,var(--success) 7%,var(--panel)); color:var(--success);
+}
+.ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__content {display:flex; flex-direction:column; flex:1 1 auto; min-width:0; gap:3px;}
+.ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__eyebrow {font-size:10px;line-height:14px;letter-spacing:.04em;font-weight:600;margin:0;color:var(--muted);}
+.ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__title {font-size:13px;line-height:18px;font-weight:650;margin:0;color:var(--text);overflow-wrap:anywhere;}
+.ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__description {font-size:12px;line-height:17px;font-weight:400;margin:1px 0 0;max-width:none;color:var(--muted);overflow-wrap:anywhere;}
+.ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__action {display:flex;gap:8px;margin:7px 0 0;align-items:center;flex-wrap:wrap;}
+@container ams-dashboard-empty (min-width:450px) {
+  .ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__content:has(.ams-dashboard-empty__action) {
+    display:grid; grid-template-columns:minmax(0,1fr) max-content; grid-template-areas:"eyebrow action" "title action" "description action"; gap:3px 12px;
+  }
+  .ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__content:has(.ams-dashboard-empty__action) > .ams-dashboard-empty__eyebrow {grid-area:eyebrow;}
+  .ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__content:has(.ams-dashboard-empty__action) > .ams-dashboard-empty__title {grid-area:title;}
+  .ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__content:has(.ams-dashboard-empty__action) > .ams-dashboard-empty__description {grid-area:description;}
+  .ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__content:has(.ams-dashboard-empty__action) > .ams-dashboard-empty__action {grid-area:action;align-self:center;margin:0;}
+}
+.ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__action .ams-dashboard-control.ams-dashboard-card-action {
+  --dashboard-control-compact-height:36px; --ams-dashboard-instance-padding:0 10px;
+  height:36px; min-height:36px; max-height:36px; align-self:center;
+}
+@media(max-width:599px) {
+  .ams-shell .ams-dashboard .ams-dashboard-empty,.ams-shell .ams-dashboard .ams-dashboard-empty.ams-dashboard-empty--compact {padding:12px;gap:10px;}
+}
+
+/* Apply the same control metrics to the severity dropdown and activity date
+   popover. Keep semantic status chips (success/urgent) independent. */
+.ams-shell .ams-dashboard .ams-dashboard-attention-header-actions .ams-dashboard-select-trigger,
+.ams-shell .ams-dashboard .ams-dashboard-attention-header-actions .ams-dashboard-attention-empty-indicator {
+  box-sizing:border-box; height:36px; min-height:36px; max-height:36px; border-radius:8px;
+  padding:0 10px; font-size:12px; line-height:16px; align-items:center;
+}
+.ams-shell .ams-dashboard .ams-overview-panel :is(.ams-dashboard-select-trigger,.ams-calendar-period-filter__trigger,.ams-dashboard-activity-calendar-trigger,.ams-dashboard-control):focus-visible,
+.ams-portal-root .ams-popover-surface:is(.ams-calendar-period-filter__panel,.ams-dashboard-activity-calendar-panel,.ams-dashboard-dropdown-menu) :is(button,input,[role="option"]):focus-visible {
+  outline:2px solid var(--muted); outline-offset:2px; box-shadow:none;
+}
+.ams-shell .ams-dashboard .ams-finance-movement-card .ams-finance-movement-card__empty {min-width:0;width:100%;display:block;}
+.ams-shell .ams-dashboard .ams-dashboard-state.ams-dashboard-state--compact {
+  box-sizing:border-box; display:flex; min-height:102px; align-items:flex-start; gap:12px; padding:14px; border-radius:12px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-state.ams-dashboard-state--compact .ams-dashboard-state__icon {
+  display:grid; place-items:center; width:36px; height:36px; flex:0 0 36px; border-radius:9px;
 }

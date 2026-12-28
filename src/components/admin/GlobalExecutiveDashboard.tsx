@@ -2900,7 +2900,9 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                                   <div className="ams-finance-movement-card__axis-labels mt-2 flex items-center justify-between gap-2 text-[10px] text-muted"><span>{overviewMoneyMovementRows[0].label}</span><span>{overviewMoneyMovementRows[overviewMoneyMovementRows.length - 1].label}</span></div>
                                 </>
                               ) : (
-                                <p className="ams-finance-movement-card__empty flex min-h-[48px] items-center text-[11px] leading-4 text-muted" role="status">{operationalSnapshot.invoices === null ? 'Invoice source unavailable.' : cashValueAvailable ? 'Period trend unavailable.' : 'No issued invoice records are available for this currency.'}</p>
+                                <div className="ams-finance-movement-card__empty">
+                                  {operationalSnapshot.invoices === null ? <DashboardUnavailable title="Invoice source unavailable." description="The invoice source did not return records." compact /> : <DashboardEmptyState eyebrow="CASH RECEIVED" icon={<CircleDollarSign size={17} aria-hidden="true" />} title={cashValueAvailable ? 'Period trend unavailable.' : 'No issued invoice records'} description={cashValueAvailable ? 'No eligible dated values are available for this trend.' : 'No issued invoice records are available for this currency.'} compact />}
+                                </div>
                               )}
                             </div>
                           </div>
@@ -2928,7 +2930,9 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                                   <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-muted"><span>{overviewMoneyMovementRows[0].label}</span><span>{overviewMoneyMovementRows[overviewMoneyMovementRows.length - 1].label}</span></div>
                                 </>
                               ) : (
-                                <p className="ams-finance-movement-card__empty flex min-h-[48px] items-center text-[11px] leading-4 text-muted" role="status">{operationalSnapshot.expenses === null ? 'Expense source unavailable.' : expensesValueAvailable ? 'Period trend unavailable.' : 'No eligible expense records are available for this currency.'}</p>
+                                <div className="ams-finance-movement-card__empty">
+                                  {operationalSnapshot.expenses === null ? <DashboardUnavailable title="Expense source unavailable." description="The expense source did not return records." compact /> : <DashboardEmptyState eyebrow="RECORDED EXPENSES" icon={<ReceiptText size={17} aria-hidden="true" />} title={expensesValueAvailable ? 'Period trend unavailable.' : 'No eligible expense records'} description={expensesValueAvailable ? 'No eligible dated values are available for this trend.' : 'No eligible expense records are available for this currency.'} compact />}
+                                </div>
                               )}
                             </div>
                           </div>
