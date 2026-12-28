@@ -24,7 +24,8 @@ export interface AdminFilterToolbarProps {
 /** Inbox disclosure pattern: search stays visible; filtering state belongs to the caller. */
 export const AdminFilterToolbar: React.FC<AdminFilterToolbarProps> = (p) => {
   const [open, setOpen] = useState(false);
-  const hasFilters = React.Children.toArray(p.children).length > 0;
+  const filterCount = React.Children.toArray(p.children).filter(child => typeof child !== 'boolean').length;
+  const hasFilters = filterCount > 0;
   const panelId = 'ams-filters-' + useId();
   return <section className={cn('ams-filter-toolbar', p.className)} aria-label={p.ariaLabel || 'Search and filters'} data-ams-feature-slug={p.slug} data-ams-slug={p.slug}>
     <div className="ams-filter-toolbar-row">
@@ -39,7 +40,7 @@ export const AdminFilterToolbar: React.FC<AdminFilterToolbarProps> = (p) => {
       </div>
     </div>
     {hasFilters && open && <div id={panelId} className="ams-filter-toolbar-panel" role="region" aria-label="Filter options">
-      <div className={cn('ams-filter-toolbar-fields', p.columns === 4 && 'ams-filter-toolbar-fields--four')}>{p.children}</div>
+      <div className={cn('ams-filter-toolbar-fields', filterCount === 1 && 'ams-filter-toolbar-fields--one', filterCount === 2 && 'ams-filter-toolbar-fields--two', filterCount >= 4 && p.columns === 4 && 'ams-filter-toolbar-fields--four')}>{p.children}</div>
       <div className="ams-filter-toolbar-footer"><DashboardControl variant="quiet" icon={<X size={14} />} onClick={p.onReset} disabled={p.resetDisabled ?? (!p.activeFilterCount && !p.searchValue)}>Reset filters</DashboardControl></div>
     </div>}
     {hasFilters && p.activeFilterCount > 0 && !open && <div className="ams-filter-toolbar-applied"><Filter size={12} aria-hidden="true" /><span>{p.activeFilterCount} {p.activeFilterCount === 1 ? 'filter' : 'filters'} applied</span><button type="button" onClick={p.onReset}>Clear filters</button></div>}

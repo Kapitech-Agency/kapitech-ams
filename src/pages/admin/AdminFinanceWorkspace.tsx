@@ -2033,11 +2033,10 @@ const FinanceWorkbookWorkspace: React.FC = () => {
                 />
               </div>}
             </AdminPanel>
-            <AdminPanel title="Receivables attention" description="Current balances, independent of reporting period." className="ams-operational-panel ams-overview-panel">
+            <AdminPanel title="Receivables attention" description="Current balances, independent of reporting period." className="ams-operational-panel ams-overview-panel" actions={<DashboardControl to="/admin/finance?tab=accounts-receivable" variant="quiet" size="compact">Review receivables</DashboardControl>}>
               {invoiceSourceError ? <DashboardEmptyState inset eyebrow="Source unavailable" title="Overdue status unavailable" description="Refresh invoice records before following up." icon={<ShieldAlert size={17} />} /> :
                 overdueInvoiceRows.length > 0 ? <div className="px-4 pb-4"><div className="flex items-center gap-2"><ShieldAlert size={17} className="text-danger" aria-hidden="true"/><p className="text-2xl font-semibold tabular-nums text-fg">{overdueInvoiceRows.length}</p><p className="text-xs text-muted">Overdue invoices</p></div><p className="mt-2 text-xs leading-5 text-muted">Review the full overdue queue below before contacting clients.</p></div> :
                 <DashboardEmptyState inset eyebrow="Receivables" title={idrInvoices.length === 0 ? 'No invoices recorded' : 'No overdue balances'} description="No overdue invoice balances in the current invoice source." icon={<WalletCards size={17} />} />}
-              <div className="border-t border-line px-4 py-3"><DashboardControl to="/admin/finance?tab=accounts-receivable" variant="quiet" size="compact">Review receivables</DashboardControl></div>
             </AdminPanel>
             </div>
             {overdueInvoiceRows.length>0 || invoiceSourceError ? (

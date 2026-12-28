@@ -880,14 +880,14 @@ export const AdminCmsInsights: React.FC = () => {
             <table className="ams-data-table w-full min-w-[960px] table-fixed text-left">
               <thead>
                 <tr className="border-b border-line bg-bg text-[10px] font-medium text-muted">
-                  <th className="w-[21%] px-3 py-3">Title</th>
-                  <th className="w-[9%] px-2 py-3">Language</th>
+                  <th className="w-[25%] px-3 py-3">Title</th>
+                  <th className="w-[7%] px-2 py-3">Language</th>
                   <th className="w-[10%] px-2 py-3">Category</th>
                   <th className="w-[10%] px-2 py-3">Status</th>
                   <th className="w-[10%] px-2 py-3">Author</th>
                   <th className="w-[10%] px-2 py-3">Published</th>
                   <th className="w-[10%] px-2 py-3">Updated</th>
-                  <th className="w-[20%] px-2 py-3 text-right ams-register-actions-cell">Actions</th>
+                  <th className="w-[18%] px-2 py-3 text-right ams-register-actions-cell">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">

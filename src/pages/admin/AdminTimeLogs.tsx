@@ -614,7 +614,7 @@ export const AdminTimeLogs: React.FC = () => {
             <p className="mt-1 text-xs leading-5 text-muted">Grouping uses canonical entries in the selected reporting period and team-member scope. Select a project card to update the register scope above.</p>
           </div>
           {projectTimeSummary.length === 0 ? (
-            <div className="rounded-control border border-line bg-bg p-4 text-xs leading-5 text-muted" role="status">{statusTone==='error' && canRetryLoad ? 'Source needs review before confirming project time.' : 'No time entries exist in the selected reporting period and team-member scope.'}</div>
+            <DashboardEmptyState eyebrow="Project time" icon={<Timer size={17}/>} title={statusTone==='error' && canRetryLoad ? 'Project time unavailable' : 'No recorded project time'} description={statusTone==='error' && canRetryLoad ? 'Source needs review before confirming project time.' : 'No time entries exist in the selected reporting period and team-member scope.'} />
           ) : (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {projectTimeSummary.map((item) => {

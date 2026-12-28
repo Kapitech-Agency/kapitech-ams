@@ -1033,7 +1033,7 @@ export const AdminSettings: React.FC = () => {
 
       {activeTab === 'overview' && canAccessServer && (
         <section data-ams-feature-slug="settings-overview" data-ams-slug="settings-overview" aria-label="System Status Summary" className="space-y-6">
-          <div data-ams-feature-slug="settings-overview-status-summary" data-ams-slug="settings-overview-status-summary" className="grid grid-cols-1 gap-3 sm:grid-cols-2 min-[1180px]:grid-cols-4">
+          <div data-ams-feature-slug="settings-overview-status-summary" data-ams-slug="settings-overview-status-summary" className="ams-settings-glance-grid grid gap-3">
             <SummaryCard
               label="Backup & Recovery" icon={<Database size={15}/>}
               value={overviewLoading ? 'Checking…' : backupValue}

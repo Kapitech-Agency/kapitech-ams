@@ -28,8 +28,9 @@ test('shared module header renders one query-aware workspace nav directly after 
   const storage = Object.getOwnPropertyDescriptor(globalThis,'localStorage');
   Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>null}});
   try {
-    const html=renderToStaticMarkup(h(MemoryRouter,{initialEntries:['/admin/inbox?view=follow-ups']},h(AdminWorkspaceNavigationContext.Provider,{value:{items,activeKey:'two'}},h(AdminPageShell,null,h('section',null,h(AdminModuleHeader,{title:'Nested detail'}),h(AdminSectionTabs,{items:items.slice(0,2),activeKey:'one',ariaLabel:'Worksheets'}))))));
+    const html=renderToStaticMarkup(h(MemoryRouter,{initialEntries:['/admin/inbox?view=follow-ups']},h(AdminWorkspaceNavigationContext.Provider,{value:{items,activeKey:'two',moduleLabel:'Inbox'}},h(AdminPageShell,null,h('section',null,h(AdminModuleHeader,{title:'Nested detail'}),h(AdminSectionTabs,{items:items.slice(0,2),activeKey:'one',ariaLabel:'Worksheets'}))))));
     assert.equal((html.match(/aria-label="Module navigation"/g)||[]).length,1);
+    assert.match(html,/Inbox <span aria-hidden="true">›<\/span> Nested detail/);
     assert.ok(html.indexOf('Nested detail')<html.indexOf('aria-label="Module navigation"'));
     assert.ok(html.indexOf('aria-label="Module navigation"')<html.indexOf('aria-label="Worksheets"'));
     const nav=html.match(/<nav[^>]*aria-label="Module navigation"[\s\S]*?<\/nav>/)?.[0]||'';
@@ -96,4 +97,19 @@ test('Single-page register keeps count without inert pagination controls',()=>{
   const large=renderToStaticMarkup(h(AdminTablePagination,{...props,total:25}));
   assert.match(large,/Previous page/);
   assert.match(large,/Next page/);
+});
+
+test('final visual audit keeps filter field counts, action alignment and Settings glance responsive', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const toolbar = await readFile('src/components/admin/AdminFilterToolbar.tsx','utf8');
+  const filters = await readFile('src/components/admin/AdminFilterToolbar.css','utf8');
+  const workspace = await readFile('src/components/admin/OperationalWorkspace.css','utf8');
+  assert.match(toolbar,/filterCount === 1 && 'ams-filter-toolbar-fields--one'/);
+  assert.match(toolbar,/filterCount === 2 && 'ams-filter-toolbar-fields--two'/);
+  assert.match(filters,/\.ams-filter-toolbar-fields--one \{ grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(filters,/\.ams-filter-toolbar-fields--two \{ grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(filters,/@media\(max-width:599px\).*grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(workspace,/\.ams-admin-panel-header > div:first-child \{ flex:1 1 220px; min-width:0;/);
+  assert.match(workspace,/@media \(min-width:1180px\).*ams-settings-glance-grid \{ grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+  assert.match(workspace,/ams-finance-taskly-lanes \{ grid-template-columns:minmax\(0,1\.8fr\) minmax\(0,1fr\); align-items:stretch;/);
 });

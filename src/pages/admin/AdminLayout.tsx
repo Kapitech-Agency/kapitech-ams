@@ -164,6 +164,8 @@ export const AdminLayout: React.FC = () => {
   const profileTitle = session?.user?.role || DEFAULT_PROFILE_TITLE;
   const workspaceNavigationModule = getAmsWorkspaceNavigationModule(location.pathname, location.search, amsRole);
 
+  const workspaceModuleLabel = workspaceNavigationModule ? { dashboard: 'Dashboard', inbox: 'Inbox', projects: 'Projects', clients: 'Clients', finance: 'Finance', team: 'Team & Resources', documents: 'Documents', cms: 'Website CMS', settings: 'Settings', crm: 'Clients', tasks: 'Projects' }[workspaceNavigationModule] : undefined;
+
   const mfaSetupRequired = Boolean(
     session?.user
     && (new URLSearchParams(location.search).get('mfaRequired') === '1' || session.user.mfaEnabled !== true)
@@ -449,7 +451,7 @@ export const AdminLayout: React.FC = () => {
           </div>
         </header>
         <div className="ams-content flex-1 min-h-0 w-full max-w-[1560px] mx-auto">
-          <AdminWorkspaceNavigationContext.Provider value={workspaceTabItems.length > 1 ? {items: workspaceTabItems, activeKey: activeWorkspaceTab?.key || ''} : null}>
+          <AdminWorkspaceNavigationContext.Provider value={workspaceTabItems.length > 1 ? {items: workspaceTabItems, activeKey: activeWorkspaceTab?.key || '', moduleLabel: workspaceModuleLabel} : null}>
             <Outlet />
           </AdminWorkspaceNavigationContext.Provider>
         </div>

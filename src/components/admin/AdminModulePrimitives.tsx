@@ -48,6 +48,7 @@ export interface AdminSectionTabItem {
 export interface AdminWorkspaceNavigationValue {
   items: AdminSectionTabItem[];
   activeKey: string;
+  moduleLabel?: string;
 }
 
 /** Supplies the current module's contextual navigation to its page shell. */
@@ -302,7 +303,7 @@ export const AdminModuleHeader: React.FC<AdminModuleHeaderProps> = ({
     className, navigation && navigation.items.length > 1 && 'mb-0'
   )}>
     <div className="min-w-0">
-      {(eyebrow || (navigation && typeof title === 'string')) && <div className="ams-module-breadcrumb mb-1 flex items-center gap-2 text-xs font-medium text-muted">{eyebrow || <span>Workspace <span aria-hidden="true">›</span> {title}</span>}</div>}
+      {(eyebrow || (navigation && typeof title === 'string')) && <div className="ams-module-breadcrumb mb-1 flex items-center gap-2 text-xs font-medium text-muted">{eyebrow || <span>{navigation?.moduleLabel || 'Workspace'} <span aria-hidden="true">›</span> {title}</span>}</div>}
       <h1 className={cn(
         'min-w-0 text-xl font-semibold leading-7 tracking-[-0.01em] text-fg',
         icon ? 'flex items-center gap-2.5' : 'block'
@@ -567,7 +568,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 }) => (
   <section data-ams-feature-slug={featureSlug} aria-label={ariaLabel} data-ams-slug={slug} className={cn('rounded-card border border-line bg-panel', className)}>
     {(title || description || actions) && (
-      <div className={cn('flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:px-5', headerDivider ? 'border-b border-line' : '')}>
+      <div className={cn('ams-admin-panel-header flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:px-5', headerDivider ? 'border-b border-line' : '')}>
         <div className="min-w-0">
           {title && <h2 className="text-sm font-semibold text-fg">{title}</h2>}
           {description && <p className="mt-1 text-xs leading-5 text-muted">{description}</p>}

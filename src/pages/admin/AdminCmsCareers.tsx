@@ -580,7 +580,7 @@ export const AdminCmsCareers: React.FC = () => {
               slug="careers-job-status-filter"
             /></AdminFilterField>
           </AdminFilterToolbar>
-          <p className="text-[10px] leading-5 text-muted" data-ams-slug="careers-applicant-count-basis">
+          <p className="px-4 pb-2 text-xs leading-5 text-muted" data-ams-slug="careers-applicant-count-basis">
             {isId
               ? 'Jumlah ini membandingkan teks posisi pada lamaran dengan judul atau judul ID lowongan. Record pelamar saat ini tidak menyediakan ID lowongan yang stabil.'
               : 'This count compares submitted position text with the job title or title ID. Current applicant records do not expose a stable job ID.'}

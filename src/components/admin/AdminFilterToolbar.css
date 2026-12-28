@@ -12,6 +12,8 @@
 .ams-shell .ams-filter-toolbar-controls > .ams-dashboard-control--filter { border:1px solid var(--line); border-radius:var(--radius-control); }
 .ams-filter-toolbar-panel { display:grid; gap:12px; padding-top:12px; border-top:1px solid var(--line); }
 .ams-filter-toolbar-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; align-items:end; }
+.ams-filter-toolbar-fields--one { grid-template-columns:minmax(0,1fr); }
+.ams-filter-toolbar-fields--two { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .ams-filter-toolbar-fields--four { grid-template-columns:repeat(4,minmax(0,1fr)); }
 .ams-filter-toolbar-footer { display:flex; justify-content:flex-end; }
 .ams-filter-toolbar-field { min-width:0; }
@@ -21,6 +23,6 @@
 .ams-filter-toolbar-applied button { min-height:36px; color:var(--text); text-decoration:underline; text-underline-offset:4px; }
 .ams-filter-toolbar :is(button,a):focus-visible { outline:2px solid var(--muted); outline-offset:2px; }
 .ams-shell .ams-operational-panel .ams-filter-toolbar { margin:4px 16px 12px; }
-@media(max-width:1099px) { .ams-filter-toolbar-fields { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:1099px) { .ams-filter-toolbar-fields:not(.ams-filter-toolbar-fields--one) { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:899px) { .ams-filter-toolbar-search input, .ams-shell .ams-filter-toolbar-controls > .ams-dashboard-control { min-height:40px; height:auto; } }
-@media(max-width:599px) { .ams-filter-toolbar-search { flex-basis:auto; } .ams-filter-toolbar-row { flex-direction:column; align-items:stretch; } .ams-filter-toolbar-controls { justify-content:space-between; } .ams-filter-toolbar-fields { grid-template-columns:minmax(0,1fr); } .ams-shell .ams-operational-panel .ams-filter-toolbar { margin-inline:12px; } }
+@media(max-width:599px) { .ams-filter-toolbar-search { flex-basis:auto; } .ams-filter-toolbar-row { flex-direction:column; align-items:stretch; } .ams-filter-toolbar-controls { justify-content:space-between; } .ams-filter-toolbar-fields, .ams-filter-toolbar-fields:not(.ams-filter-toolbar-fields--one) { grid-template-columns:minmax(0,1fr); } .ams-shell .ams-operational-panel .ams-filter-toolbar { margin-inline:12px; } }

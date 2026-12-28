@@ -619,7 +619,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
               {language === 'id' ? 'Hapus filter' : 'Clear filters'}
             </Button>
           ) : canManageVendors ? (
-            <Button type="button" variant="primary" icon={<Plus size={14}/>} onClick={handleOpenAdd}>
+            <Button type="button" variant="secondary" icon={<Plus size={14}/>} onClick={handleOpenAdd}>
               {language === 'id' ? 'Tambah vendor' : 'Add vendor'}
             </Button>
           ) : undefined}
