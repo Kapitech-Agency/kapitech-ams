@@ -23,7 +23,7 @@ const read = (file: string) => fs.readFile(path.join(root, file), 'utf8');
 
 test('each module root tab follows the approved Master Structure Guide', () => {
   assert.deepEqual(getAmsModuleSubnavigation('dashboard', 'Admin').map((item) => item.label), [
-    'Overview', 'Performance', 'Analytics',
+    'Overview', 'Analytics',
   ]);
   assert.deepEqual(getAmsModuleSubnavigation('inbox', 'Admin').map((item) => item.label), [
     'Messages', 'Follow-ups', 'Routing & Templates',
@@ -396,14 +396,13 @@ test('Settings worksheets have canonical route ownership and normalize unknown q
 test('Dashboard invalid view parameters fall back to the sole Overview workspace', () => {
   const views = getAmsModuleSubnavigation('dashboard', 'Admin');
   const overview = views.find((item) => item.key === 'overview')!;
-  const performance = views.find((item) => item.key === 'performance')!;
+  assert.equal(views.some((item) => item.key === 'performance'), false);
   const analytics = views.find((item) => item.key === 'analytics')!;
   assert.equal(isAmsModuleSubnavigationItemActive(overview, '/admin/dashboard', '?view=unknown'), true);
-  assert.equal(isAmsModuleSubnavigationItemActive(performance, '/admin/dashboard', '?view=unknown'), false);
   assert.equal(isAmsModuleSubnavigationItemActive(analytics, '/admin/dashboard', '?view=unknown'), false);
   assert.equal(isAmsModuleSubnavigationItemActive(overview, '/admin/dashboard', '?view='), true);
   assert.equal(isAmsModuleSubnavigationItemActive(overview, '/admin/dashboard', '?view=performance'), false);
-  assert.equal(isAmsModuleSubnavigationItemActive(performance, '/admin/dashboard', '?view=performance'), true);
+  assert.equal(isAmsModuleSubnavigationItemActive(analytics, '/admin/dashboard', '?view=performance'), true);
 });
 
 test('primary navigation modules and nested views preserve their owning workspace', () => {
@@ -458,4 +457,12 @@ test('Time Tracking activates billing and project worksheets backed by canonical
   assert.ok(source.includes('time-billing-classification-summary'));
   assert.ok(source.includes("key: 'my-timesheet', label: 'My Timesheet', to: '/admin/time-logs', available: false"));
   assert.ok(source.includes("key: 'timesheet-control', label: 'Timesheet Control', to: '/admin/time-logs', available: false"));
+});
+
+test('Dashboard owns its approved two-tab page navigation without a duplicate shell copy', async () => {
+  const layout = await read('src/pages/admin/AdminLayout.tsx');
+  const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
+  assert.match(layout, /workspaceNavigationModule && workspaceNavigationModule !== 'dashboard'/);
+  assert.match(dashboard, /aria-label="Dashboard views"/);
+  assert.deepEqual(getAmsModuleSubnavigation('dashboard', 'Admin').map(item => item.key), ['overview', 'analytics']);
 });

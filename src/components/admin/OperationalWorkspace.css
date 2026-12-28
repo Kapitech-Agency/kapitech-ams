@@ -13,3 +13,36 @@
 @media(max-width:639px) {
 .ams-shell .ams-operational-panel > div:first-child { padding:12px; }
 }
+
+/* Adaptive desktop module navigation: keep the 52px shell and measure actual
+   available space. The clipped rail is measurement-only while compact. */
+.ams-shell .ams-topbar-navigation { position:relative; min-width:0; }
+.ams-shell nav.ams-topbar-tabs.ams-topnav-scroll[data-compact] { padding:2px; flex-wrap:nowrap; overflow:hidden; white-space:nowrap; }
+.ams-shell .ams-topbar-tabs[data-compact="true"] { position:absolute; inset:0; visibility:hidden; pointer-events:none; }
+.ams-shell .ams-topbar-compact-nav { width:min(100%, 280px); }
+.ams-shell .ams-topbar-compact-nav button { min-height:36px; }
+.ams-shell .ams-topbar-compact-nav button[aria-expanded="true"] { border-color:var(--accent); }
+/* Worksheets are full-width contextual navigation, not a second clipped rail. */
+.ams-shell nav.ams-section-tabs { flex-wrap:wrap; overflow:visible; padding:2px; }
+.ams-shell nav.ams-section-tabs > :is(a,span) { max-width:100%; min-height:36px; white-space:normal; overflow-wrap:anywhere; }
+.ams-shell nav.ams-section-tabs > [aria-disabled="true"],
+.ams-shell nav.ams-topbar-tabs > [aria-disabled="true"] { color:var(--muted); border-style:dashed; border-color:var(--line); }
+.ams-shell .ams-legacy-filter-fields > .ams-legacy-filter-search { flex:1 1 240px; min-width:min(240px,100%); }
+@media(max-width:899px) {
+  .ams-shell nav.ams-section-tabs > :is(a,span) { min-height:40px; }
+}
+
+/* On compact desktop preserve module selector width; full identity remains in
+   the labelled profile menu and its existing details drawer. */
+@media(min-width:900px) and (max-width:1099px) {
+  .ams-shell > main > header button[data-ams-slug="topbar-profile-mobile"] > span.min-w-0 { display:none; }
+}
+
+/* Never shrink the mobile drawer trigger below the touch target. Keep the
+   labelled brand icon and the utility scroll region, not a truncating logo. */
+.ams-shell .ams-mobile-topbar > div:first-child { flex:0 0 auto; }
+.ams-shell .ams-mobile-topbar button[aria-label="Open navigation menu"] { flex:0 0 40px; min-width:40px; min-height:40px; }
+@media(max-width:599px) {
+  .ams-shell .ams-mobile-topbar div[aria-label="Kapitech AMS"] > span.truncate { display:none; }
+  .ams-shell .ams-mobile-topbar .ams-mobile-topbar-actions { max-width:calc(100vw - 100px); }
+}

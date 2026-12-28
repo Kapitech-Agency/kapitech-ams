@@ -2,7 +2,7 @@ import './OperationalWorkspace.css';
 import './AdminModuleHeader.css';
 import React, { useId } from 'react';
 import { Search, ChevronLeft, ChevronRight, CheckCircle2, AlertCircle, AlertTriangle, HelpCircle, X } from '../../lib/untitled-ui-icon-bridge';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { CustomSelect } from '../ui/CustomSelect';
 import { cn } from '../../lib/cn';
 import { getAdminSession, hasAdminPermission } from '../../lib/adminAuth';
@@ -90,29 +90,6 @@ export interface AdminTopbarTabsProps extends Omit<AdminSectionTabsProps, 'varia
  * tabs so the application shell can own topbar geometry without page-specific
  * tab styles. Access filtering and active-route semantics match AdminSectionTabs.
  */
-const useActiveTabVisibility = (navRef: React.RefObject<HTMLElement | null>, activeTabRef: React.RefObject<HTMLAnchorElement | null>, activeKey: string) => {
-  React.useEffect(() => {
-    const nav = navRef.current;
-    const activeTab = activeTabRef.current;
-    if (!nav || !activeTab) return;
-    const revealActive = () => {
-      const navBounds = nav.getBoundingClientRect();
-      const tabBounds = activeTab.getBoundingClientRect();
-      const inset = 12;
-      if (tabBounds.left < navBounds.left + inset) {
-        nav.scrollLeft -= navBounds.left + inset - tabBounds.left;
-      } else if (tabBounds.right > navBounds.right - inset) {
-        nav.scrollLeft += tabBounds.right - (navBounds.right - inset);
-      }
-    };
-    revealActive();
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(revealActive);
-    observer?.observe(nav);
-    observer?.observe(activeTab);
-    return () => observer?.disconnect();
-  }, [activeKey, navRef, activeTabRef]);
-};
-
 export const AdminTopbarTabs: React.FC<AdminTopbarTabsProps> = ({
   items,
   activeKey,
@@ -120,16 +97,45 @@ export const AdminTopbarTabs: React.FC<AdminTopbarTabsProps> = ({
   className
 }) => {
   const navRef = React.useRef<HTMLElement | null>(null);
-  const activeTabRef = React.useRef<HTMLAnchorElement | null>(null);
+  const containerRef = React.useRef<HTMLDivElement | null>(null);
+  const [compact, setCompact] = React.useState(false);
+  const navigate = useNavigate();
+  const visibleItems = items.filter(canRenderNavigationTab);
 
-  useActiveTabVisibility(navRef, activeTabRef, activeKey);
+  React.useLayoutEffect(() => {
+    const nav = navRef.current;
+    const container = containerRef.current;
+    if (!nav || !container) return;
+    const update = () => {
+      if (container.clientWidth > 0) {
+        setCompact(nav.scrollWidth > container.clientWidth);
+      }
+    };
+    update();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    observer?.observe(container);
+    observer?.observe(nav);
+    for (let index = 0; index < nav.children.length; index += 1) {
+      const child = nav.children.item(index);
+      if (child) observer?.observe(child);
+    }
+    window.addEventListener('resize', update);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, [items, activeKey]);
 
   return (
-    <nav
-      ref={navRef}
-      aria-label={ariaLabel}
-      className={cn('ams-topbar-tabs ams-topnav-scroll flex min-h-8 max-w-full min-w-0 items-center gap-1 overflow-x-auto overscroll-x-contain pr-3', className)}
-    >
+    <div ref={containerRef} className="ams-topbar-navigation min-w-0 flex-1">
+      <nav
+        ref={navRef}
+        aria-label={ariaLabel}
+        aria-hidden={compact || undefined}
+        inert={compact || undefined}
+        data-compact={compact ? 'true' : 'false'}
+        className={cn('ams-topbar-tabs ams-topnav-scroll flex min-h-8 w-full min-w-0 items-center gap-1', className)}
+      >
       {items.filter(canRenderNavigationTab).map((item) => {
         const active = item.available !== false && activeKey === item.key;
         if (item.available === false) {
@@ -137,6 +143,7 @@ export const AdminTopbarTabs: React.FC<AdminTopbarTabsProps> = ({
             <span
               key={item.key}
               aria-disabled="true"
+              aria-label={item.label + " (not available yet)"}
               title="This workspace is documented but not available yet."
               data-ams-slug={item.slug ?? item.key}
               data-ams-navigation-status="target-only"
@@ -150,7 +157,6 @@ export const AdminTopbarTabs: React.FC<AdminTopbarTabsProps> = ({
           <Link
             key={item.key}
             to={item.to}
-            ref={active ? activeTabRef : null}
             aria-current={active ? 'page' : undefined}
             data-ams-slug={item.slug ?? item.key}
             className={cn(
@@ -164,7 +170,30 @@ export const AdminTopbarTabs: React.FC<AdminTopbarTabsProps> = ({
           </Link>
         );
       })}
-    </nav>
+      </nav>
+      {compact && (
+        <nav className="ams-topbar-compact-nav min-w-0" aria-label={ariaLabel}>
+          <CustomSelect
+            key={visibleItems.map((item) => item.key).join(':')}
+            size="sm"
+            value={activeKey}
+            options={visibleItems.map((item) => ({
+              value: item.key,
+              label: item.available === false ? item.label + ' (not available)' : item.label,
+              disabled: item.available === false
+            }))}
+            onChange={(key) => {
+              const destination = visibleItems.find((item) => item.key === key && item.available !== false);
+              if (destination) navigate(destination.to);
+            }}
+            aria-label={ariaLabel + ' — current: ' + (visibleItems.find((item) => item.key === activeKey)?.label || 'Select workspace')}
+            placeholder="Choose workspace"
+            className="w-full"
+            slug="compact-workspace-navigation"
+          />
+        </nav>
+      )}
+    </div>
   );
 };
 
@@ -175,17 +204,11 @@ export const AdminSectionTabs: React.FC<AdminSectionTabsProps> = ({
   className,
   variant = 'primary'
 }) => {
-  const navRef = React.useRef<HTMLElement | null>(null);
-  const activeTabRef = React.useRef<HTMLAnchorElement | null>(null);
-
-  useActiveTabVisibility(navRef, activeTabRef, activeKey);
-
   return (
   <nav
-    ref={navRef}
     aria-label={ariaLabel}
     className={cn(
-      'flex max-w-full min-w-0 items-center gap-1 overflow-x-auto ams-topnav-scroll pr-3',
+      'ams-section-tabs flex max-w-full min-w-0 flex-wrap items-center gap-1 ams-topnav-scroll',
       className
     )}
   >
@@ -196,6 +219,7 @@ export const AdminSectionTabs: React.FC<AdminSectionTabsProps> = ({
           <span
             key={item.key}
             aria-disabled="true"
+            aria-label={item.label + " (not available yet)"}
             title="This workspace is documented but not available yet."
             data-ams-slug={item.slug ?? item.key}
             data-ams-navigation-status="target-only"
@@ -213,7 +237,6 @@ export const AdminSectionTabs: React.FC<AdminSectionTabsProps> = ({
         <Link
           key={item.key}
           to={item.to}
-          ref={active ? activeTabRef : null}
           aria-current={active ? 'page' : undefined}
           data-ams-slug={item.slug ?? item.key}
           className={cn(
@@ -551,9 +574,9 @@ export const AdminFilterBar: React.FC<AdminFilterBarProps> = ({
     className
   )}>
     <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-      <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="ams-legacy-filter-fields flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         {onSearchChange && (
-          <label className={cn('relative min-w-0 flex-1', searchClassName)}>
+          <label className={cn('ams-legacy-filter-search relative min-w-0 flex-1', searchClassName)}>
             <span className="sr-only">{searchLabel}</span>
             <Search
               size={14}

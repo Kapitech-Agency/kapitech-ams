@@ -588,7 +588,7 @@ export const AdminCmsProjects: React.FC = () => {
                 <th className="px-4 py-3">Year</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Featured</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-4 py-3 text-right ams-register-actions-cell">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -627,7 +627,7 @@ export const AdminCmsProjects: React.FC = () => {
                       {project.featured ? 'Featured' : 'Standard'}
                     </button>
                   </td>
-                  <td className="px-3 py-2">
+                  <td className="ams-register-actions-cell px-3 py-2">
                     <div className="flex items-center justify-end gap-1.5">
                       <button type="button" onClick={() => handleOpenEdit(project)} data-ams-slug={'cms-project-edit-' + project.id} className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-bg text-muted hover:bg-panel hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={'Edit ' + project.title} title="Edit case study"><Edit3 size={13} /></button>
                       <button type="button" onClick={() => handleDelete(project.id, project.title)} data-ams-slug={'cms-project-delete-' + project.id} className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-bg text-muted hover:border-danger/30 hover:bg-danger/10 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={'Delete ' + project.title} title="Delete case study"><Trash2 size={13} /></button>

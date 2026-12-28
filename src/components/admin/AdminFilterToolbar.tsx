@@ -26,7 +26,7 @@ export const AdminFilterToolbar: React.FC<AdminFilterToolbarProps> = (p) => {
   const [open, setOpen] = useState(false);
   const hasFilters = React.Children.toArray(p.children).length > 0;
   const panelId = 'ams-filters-' + useId();
-  return <section className={cn('ams-filter-toolbar', p.className)} aria-label={p.ariaLabel || 'Search and filters'} data-ams-slug={p.slug}>
+  return <section className={cn('ams-filter-toolbar', p.className)} aria-label={p.ariaLabel || 'Search and filters'} data-ams-feature-slug={p.slug} data-ams-slug={p.slug}>
     <div className="ams-filter-toolbar-row">
       <label className="ams-filter-toolbar-search">
         <Search size={16} aria-hidden="true" /><span className="sr-only">{p.searchLabel}</span>

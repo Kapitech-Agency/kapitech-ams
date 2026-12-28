@@ -562,7 +562,7 @@ export const AdminCmsServices: React.FC = () => {
                 <th className="px-4 py-3">Publication</th>
                 <th className="px-4 py-3">Capabilities</th>
                 <th className="px-4 py-3">Slug</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-4 py-3 text-right ams-register-actions-cell">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -598,7 +598,7 @@ export const AdminCmsServices: React.FC = () => {
                     </div>
                   </td>
                   <td className="px-4 py-2.5"><span className="font-mono text-[10px] text-muted">/{item.slug}</span></td>
-                  <td className="px-4 py-2.5">
+                  <td className="ams-register-actions-cell px-4 py-2.5">
                     <div className="flex items-center justify-end gap-1.5">
                       <button type="button" onClick={() => setSelectedServiceForDetail(item)} className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line bg-bg px-2.5 text-[10px] font-medium text-fg hover:bg-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"><Eye size={12} />Inspect</button>
                       <button type="button" disabled={!item.id} onClick={() => openServiceEditor(item)} className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line bg-bg px-2.5 text-[10px] font-medium text-fg hover:bg-panel disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"><Edit3 size={12} />Edit</button>

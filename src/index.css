@@ -801,7 +801,7 @@
   -webkit-overflow-scrolling: touch;
 }
 .ams-shell .ams-workspace-topbar-nav .ams-topnav-scroll > a {
-  min-height: 34px;
+  min-height: 40px;
   white-space: nowrap;
 }
 .ams-shell .ams-workspace-topbar-nav .ams-topnav-scroll > a[aria-current="page"] {
@@ -1106,4 +1106,14 @@
     min-height: 280px;
     padding: 20px;
   }
+}
+
+/* Keep row actions reachable during bounded register scrolling. Only explicit
+   action cells opt in; data columns and financial report columns are unchanged. */
+.ams-shell :is(.ams-data-table,.ams-teams-table) :is(th,td).ams-register-actions-cell {
+  position:sticky; right:0; z-index:1; background:var(--panel);
+  border-left:1px solid var(--line);
+}
+.ams-shell :is(.ams-data-table,.ams-teams-table) tbody tr:hover > td.ams-register-actions-cell {
+  background:color-mix(in srgb,var(--text) 4%,var(--panel));
 }

@@ -36,7 +36,6 @@ export function getAmsWorkspaceNavigationModule(pathname: string, search = '', r
 const MODULE_SUBNAVIGATION: Record<AmsSidebarModuleKey, AmsSidebarSubnavigationItem[]> = {
   dashboard: [
     { key: 'overview', label: 'Overview', to: '/admin/dashboard' },
-    { key: 'performance', label: 'Performance', to: '/admin/dashboard?view=performance' },
     { key: 'analytics', label: 'Analytics', to: '/admin/dashboard?view=analytics' },
   ],
   inbox: [
@@ -148,9 +147,8 @@ export function isAmsModuleSubnavigationItemActive(
   }
   if (path === '/admin/dashboard') {
     const requestedView = params.get('view');
-    const selectedView = requestedView === 'performance' || requestedView === 'analytics' || requestedView === 'overview'
-      ? requestedView
-      : 'overview';
+    // Preserve compatibility with old bookmarks; Performance resolves to Analytics.
+    const selectedView = requestedView === 'performance' || requestedView === 'analytics' ? 'analytics' : 'overview';
     return itemKey === selectedView;
   }
   if (path === '/admin/projects') {

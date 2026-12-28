@@ -654,7 +654,7 @@ test('Inbox opens with contextual controls and its triage workspace, without a r
 test('Document vault prioritizes search and the register while preserving the upload dropzone', () => {
   const documents = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminDocuments.tsx'), 'utf8');
   assert.doesNotMatch(documents, /<AdminMetricStrip\\b/);
-  assert.ok(documents.indexOf('<AdminFilterBar') < documents.indexOf('data-ams-slug="documents-directory"'));
+  assert.ok(documents.indexOf('<AdminFilterToolbar') < documents.indexOf('data-ams-slug="documents-directory"'));
   assert.ok(documents.indexOf('data-ams-slug="documents-directory"') < documents.indexOf('<AdminPanel slug="documents-upload-dropzone"'));
   assert.ok(documents.includes('onDrop={(event) => {'));
   assert.ok(documents.includes('data-ams-slug="documents-upload-browse"'));
@@ -713,7 +713,7 @@ test('Client, team, vendor and time-log registers lead their supporting summarie
 
   const teamHeader = teams.indexOf('<AdminModuleHeader');
   const teamView = teams.indexOf('data-ams-feature-slug="team-directory"');
-  const teamFilters = teams.indexOf('data-ams-feature-slug="team-directory-filters"');
+  const teamFilters = teams.indexOf('slug="team-directory-filters"');
   const teamPagination = teams.indexOf('slug="team-directory-pagination"');
   const vendorViewStart = teams.indexOf(") : currentView === 'vendor-directory' ?");
   assert.ok(teamHeader >= 0 && teamView > teamHeader && teamFilters > teamView);
@@ -733,7 +733,7 @@ test('Client, team, vendor and time-log registers lead their supporting summarie
   assert.ok(vendorPagination > vendorFilters && vendorMetrics > vendorPagination && vendorMetrics < capacityViewStart);
   const vendors = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminVendors.tsx'), 'utf8');
   const vendorHeader = vendors.indexOf('<AdminModuleHeader');
-  const vendorPrimaryFilters = vendors.indexOf('data-ams-feature-slug="vendor-directory-filters"');
+  const vendorPrimaryFilters = vendors.indexOf('slug={embedded ? "finance-vendor-directory-filters" : "vendor-directory-filters"}');
   const vendorRegisterHeader = vendors.indexOf('data-ams-feature-slug="vendor-directory-register-header"');
   const vendorDirectory = vendors.indexOf('data-ams-feature-slug="vendor-directory-list"');
   assert.ok(vendorHeader >= 0 && vendorPrimaryFilters > vendorHeader && vendorRegisterHeader > vendorPrimaryFilters && vendorDirectory > vendorRegisterHeader);
@@ -879,7 +879,7 @@ test('Time Tracking uses shared CustomSelect for linked tasks while preserving e
 
 test('Vendor directory uses filters, a labelled primary register, and the shared detail drawer', () => {
   const vendors = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminVendors.tsx'), 'utf8');
-  const filters = vendors.indexOf('aria-label="Vendor directory controls"');
+  const filters = vendors.indexOf('ariaLabel="Vendor directory controls"');
   const registerHeader = vendors.indexOf('data-ams-feature-slug="vendor-directory-register-header"');
   const directory = vendors.indexOf('data-ams-feature-slug="vendor-directory-list"');
   const emptyState = vendors.indexOf('filteredVendors.length === 0 && (');
@@ -919,13 +919,13 @@ test('Team loading skeleton follows the selected directory/report hierarchy', ()
 test('Team and vendor directory filters have one search/category control in their owning workspace', () => {
   const teams = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminTeams.tsx'), 'utf8');
   assert.doesNotMatch(teams, /teamHeaderSearch|vendorHeaderSearch|vendorHeaderCategory/);
-  assert.ok(teams.includes('aria-label="Search by name, role, email"'));
+  assert.ok(teams.includes('searchLabel="Search by name, role, email"'));
   assert.ok(teams.includes('aria-label="Search by company or freelancer name"'));
   assert.equal((teams.match(/aria-label="Search team"/g) || []).length, 0);
   assert.equal((teams.match(/aria-label="Filter vendors"/g) || []).length, 0);
-  const teamFilterStart = teams.indexOf('data-ams-feature-slug="team-directory-filters"');
+  const teamFilterStart = teams.indexOf('slug="team-directory-filters"');
   const departmentFilter = teams.indexOf('value={teamDepartment}', teamFilterStart);
-  const teamSearch = teams.indexOf('value={teamSearch}', teamFilterStart);
+  const teamSearch = teams.indexOf('searchValue={teamSearch}', teamFilterStart);
   assert.ok(teamFilterStart >= 0 && departmentFilter > teamFilterStart && teamSearch > teamFilterStart);
   const vendorFilterStart = teams.indexOf('data-ams-feature-slug="vendor-directory-filters"');
   const vendorSearch = teams.indexOf('value={vendorSearch}', vendorFilterStart);

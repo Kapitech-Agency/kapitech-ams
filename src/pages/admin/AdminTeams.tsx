@@ -33,6 +33,8 @@ import {
   WalletCards,
   X
 } from 'lucide-react';
+import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState';
+import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { AdminFilterBar, AdminMetricStrip, AdminModuleHeader, AdminPanel, AdminPageShell, AdminSectionTabs, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 import { ProfileIdentity } from '../../components/admin/ProfileIdentity';
 import { CustomSelect } from '../../components/ui/CustomSelect';
@@ -1319,38 +1321,15 @@ export const AdminTeams: React.FC = () => {
         </div>
       ) : currentView === 'team-directory' ? (
         <div className="space-y-4" data-ams-feature-slug="team-directory" data-ams-slug="team-directory">
-          <section className="rounded-card border border-line bg-panel p-4" data-ams-feature-slug="team-directory-filters" data-ams-slug="team-directory-filters">
-            
-            <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-              <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
-                <label className="relative min-w-0 flex-1 sm:max-w-sm">
-                  <span className="sr-only">Search by name, role, email</span>
-                  <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-                  <input value={teamSearch} onChange={(event) => setTeamSearch(event.target.value)} placeholder="Search by name, role, email..." aria-label="Search by name, role, email" className="h-9 w-full rounded-control border border-line bg-bg pl-9 pr-3 text-xs text-fg outline-none placeholder:text-muted focus:border-accent" />
-                </label>
-                <CustomSelect
-                  value={teamDepartment}
-                  onChange={setTeamDepartment}
-                  options={teamDivisions.map((value) => ({ value, label: value === 'all' ? 'Department: All' : value }))}
-                  triggerClassName="h-9 min-h-9 w-full sm:w-[165px]"
-                />
-                <CustomSelect value={teamPod} onChange={setTeamPod} options={[{ value: 'all', label: 'Project: All' }, ...teamPods.slice(1).map((value) => ({ value, label: 'Project: ' + value }))]} triggerClassName="h-9 min-h-9 w-full sm:w-[205px]" />
-                <CustomSelect
-                  value={teamStatus}
-                  onChange={setTeamStatus}
-                  options={[
-                    { value: 'all', label: 'Time: All' },
-                    { value: 'allocated', label: 'Time logged' },
-                    { value: 'bench', label: 'No time logged' },
-                    { value: 'leave', label: 'Record status: On leave' },
-                    { value: 'unavailable', label: 'Time source unavailable' }
-                  ]}
-                  triggerClassName="h-9 min-h-9 w-full sm:w-[165px]"
-                />
-                <Button type="button" variant="ghost" icon={<RotateCcw size={14} />} onClick={() => { setTeamSearch(''); setTeamDepartment('all'); setTeamPod('all'); setTeamStatus('all'); }}>
-                  Clear
-                </Button>
-              </div>
+          <AdminFilterToolbar
+            slug="team-directory-filters"
+            searchValue={teamSearch}
+            onSearchChange={setTeamSearch}
+            searchLabel="Search by name, role, email"
+            searchPlaceholder="Search by name, role, email..."
+            activeFilterCount={[teamDepartment, teamPod, teamStatus].filter(value => value !== 'all').length}
+            onReset={() => { setTeamSearch(''); setTeamDepartment('all'); setTeamPod('all'); setTeamStatus('all'); }}
+            actions={(
               <div className="hidden min-[1280px]:flex items-center gap-2">
                 <span className="text-[11px] text-muted">Display:</span>
                 <div className="inline-flex items-center gap-0.5 rounded-control border border-line bg-bg p-0.5">
@@ -1361,21 +1340,46 @@ export const AdminTeams: React.FC = () => {
                     <LayoutGrid size={14} /> Grid
                   </button>
                 </div>
-                <Button type="button" variant="secondary" icon={<Download size={14} />} onClick={exportCurrentView}>Export</Button>
               </div>
-            </div>
-          </section>
+            )}
+          >
+            <AdminFilterField label="Department">
+              <CustomSelect aria-label="Filter team by department" value={teamDepartment} onChange={setTeamDepartment}
+                options={teamDivisions.map((value) => ({ value, label: value === 'all' ? 'Department: All' : value }))} />
+            </AdminFilterField>
+            <AdminFilterField label="Project">
+              <CustomSelect aria-label="Filter team by project" value={teamPod} onChange={setTeamPod}
+                options={[{ value: 'all', label: 'Project: All' }, ...teamPods.slice(1).map((value) => ({ value, label: 'Project: ' + value }))]} />
+            </AdminFilterField>
+            <AdminFilterField label="Recorded time">
+              <CustomSelect aria-label="Filter team by recorded time" value={teamStatus} onChange={setTeamStatus}
+                options={[
+                  { value: 'all', label: 'Time: All' },
+                  { value: 'allocated', label: 'Time logged' },
+                  { value: 'bench', label: 'No time logged' },
+                  { value: 'leave', label: 'Record status: On leave' },
+                  { value: 'unavailable', label: 'Time source unavailable' }
+                ]} />
+            </AdminFilterField>
+          </AdminFilterToolbar>
 
           <AdminPanel className="overflow-hidden">
-            {teamDisplay === 'table' && !isCompactViewport ? (
+            {pagedTeamRows.length === 0 ? (
+              <DashboardEmptyState inset eyebrow="Team directory" icon={<UsersRound size={17} />}
+                title={currentViewDataUnavailable ? 'Team data unavailable' : 'No team members found'}
+                description={currentViewDataUnavailable
+                  ? 'The live data source did not return all records needed for this view. Use Refresh to retry.'
+                  : (teamSearch || teamDepartment !== 'all' || teamPod !== 'all' || teamStatus !== 'all')
+                    ? 'No team members match the selected filters.'
+                    : 'No team members are recorded in the current directory.'}
+                action={currentViewDataUnavailable
+                  ? <Button type="button" variant="secondary" onClick={() => void loadData(true)}>Refresh</Button>
+                  : (teamSearch || teamDepartment !== 'all' || teamPod !== 'all' || teamStatus !== 'all')
+                    ? <Button type="button" variant="secondary" onClick={() => { setTeamSearch(''); setTeamDepartment('all'); setTeamPod('all'); setTeamStatus('all'); }}>Clear filters</Button>
+                    : undefined}
+              />
+            ) : teamDisplay === 'table' && !isCompactViewport ? (
               <div className="overflow-x-auto custom-scrollbar" tabIndex={0} role="region" aria-label="Scrollable team directory table">
-                {pagedTeamRows.length === 0 ? (
-                  <div className="min-h-[180px] px-5 py-10 text-center">
-                    <UsersRound size={22} className="mx-auto text-muted" />
-                    <p className="mt-3 text-sm font-medium text-fg">{currentViewDataUnavailable ? 'Team data unavailable' : 'No team members found'}</p>
-                    <p className="mt-1 text-xs text-muted">{currentViewDataUnavailable ? 'The live data source did not return all records needed for this view. Use Refresh to retry.' : 'Adjust your search, project, or recorded-time filters.'}</p>
-                  </div>
-                ) : (
                   <table className="ams-teams-table min-w-[1240px] table-fixed">
                     <thead><tr>
                       <th className="w-[22%]">Team member</th>
@@ -1383,7 +1387,7 @@ export const AdminTeams: React.FC = () => {
                       <th className="w-[10%]">Active projects</th>
                       <th className="w-[16%]">Time logged this week</th>
                       <th className="w-[22%]">Role focus / project technologies</th>
-                      <th className="w-[12%] text-right">Actions</th>
+                      <th className="w-[12%] text-right ams-register-actions-cell">Actions</th>
                     </tr></thead>
                     <tbody>
                       {pagedTeamRows.map((member) => {
@@ -1425,7 +1429,7 @@ export const AdminTeams: React.FC = () => {
                                 {skills.map((skill) => <span key={skill} className="rounded-badge border border-line bg-bg px-2 py-0.5 text-[10px] font-medium text-fg">{skill}</span>)}
                               </div>
                             </td>
-                            <td>
+                            <td className="ams-register-actions-cell">
                               <div className="ams-table-actions">
                                 <Button type="button" variant="secondary" className="ams-table-action h-8 w-8 px-0" icon={<Eye size={14} />} title="View Profile" aria-label={'View profile for ' + member.name} onClick={() => setMemberDetail(member)} />
                                 <Button type="button" variant="primary" className="ams-table-action h-8 w-8 px-0" icon={<UserPlus size={14} />} title="Allocate" aria-label={'Allocate ' + member.name} onClick={() => setAllocationTarget(member)} />
@@ -1436,7 +1440,6 @@ export const AdminTeams: React.FC = () => {
                       })}
                     </tbody>
                   </table>
-                )}
               </div>
           ) : (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">

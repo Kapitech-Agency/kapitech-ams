@@ -904,7 +904,7 @@ export const AdminCmsInsights: React.FC = () => {
                   <th className="px-3 py-3">Author</th>
                   <th className="px-3 py-3">Published</th>
                   <th className="px-3 py-3">Updated</th>
-                  <th className="px-3 py-3 text-right">Actions</th>
+                  <th className="px-3 py-3 text-right ams-register-actions-cell">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -927,7 +927,7 @@ export const AdminCmsInsights: React.FC = () => {
                     <td className="px-3 py-2.5 text-muted">{item.author?.name || '—'}</td>
                     <td className="px-3 py-2.5 text-muted">{formatDate(item.publishedAt)}</td>
                     <td className="px-3 py-2.5 text-muted">{formatDate(item.updatedAt)}</td>
-                    <td className="px-3 py-2.5">
+                    <td className="ams-register-actions-cell px-3 py-2.5">
                       <div className="flex justify-end gap-1">
                         <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-bg text-muted hover:text-fg" onClick={() => void handleOpenEdit(item)} aria-label="Edit Insight"><Pencil size={13} /></button>
                         <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-bg text-muted hover:text-fg" onClick={() => handleOpenVariant(item)} aria-label="Create language variant"><Globe size={13} /></button>

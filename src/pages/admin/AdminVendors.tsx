@@ -434,7 +434,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
       )}
 
       {/* Filter & Search Bar */}
-      {embedded ? <AdminFilterToolbar slug="finance-vendor-directory-filters" searchValue={effectiveSearchQuery} onSearchChange={onSearchChange || setSearchQuery} searchLabel="Search vendors" searchPlaceholder="Search name, skill or email" activeFilterCount={[selectedCategory,selectedType,statusFilter,vettedFilter].filter(value => value !== 'All').length} onReset={() => {setSelectedCategory('All');setSelectedType('All');setStatusFilter('All');setVettedFilter('All');}} columns={4}><AdminFilterField label="Service category"><CustomSelect
+      <AdminFilterToolbar ariaLabel="Vendor directory controls" slug={embedded ? "finance-vendor-directory-filters" : "vendor-directory-filters"} searchValue={effectiveSearchQuery} onSearchChange={onSearchChange || setSearchQuery} searchLabel={language === "id" ? "Cari vendor" : "Search vendors"} searchPlaceholder={language === "id" ? "Cari nama, keahlian, atau email..." : "Search name, skills, or email..."} activeFilterCount={[selectedCategory,selectedType,statusFilter,vettedFilter].filter(value => value !== 'All').length} onReset={() => {(onSearchChange || setSearchQuery)('');setSelectedCategory('All');setSelectedType('All');setStatusFilter('All');setVettedFilter('All');}} columns={4}><AdminFilterField label="Service category"><CustomSelect
               value={selectedCategory}
               onChange={val => setSelectedCategory(val)}
               options={[
@@ -475,74 +475,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
                 { value: 'vetted', label: language === 'id' ? 'Hanya Vetted' : 'Vetted Only' },
                 { value: 'unvetted', label: language === 'id' ? 'Belum Vetted' : 'Unvetted' }
               ]}
-             aria-label="Vendor verification"/></AdminFilterField></AdminFilterToolbar> : (<section data-ams-feature-slug="vendor-directory-filters" data-ams-slug="vendor-directory-filters" className="w-full rounded-card bg-panel border border-line p-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between" aria-label="Vendor directory controls">
-        <div className={searchTerm !== undefined ? 'hidden' : 'relative w-full lg:w-96'}>
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            placeholder={language === 'id' ? 'Cari nama, keahlian, atau email...' : 'Search name, skills, or email...'}
-            className="w-full h-9 min-h-9 pl-9 pr-3 rounded-control bg-bg border border-line text-xs font-sans text-fg placeholder:text-muted focus:outline-none focus:border-accent"
-          />
-        </div>
-
-        <div className="flex flex-nowrap items-center gap-2 w-full lg:w-auto overflow-x-auto pb-1 lg:flex-wrap lg:overflow-visible lg:pb-0 custom-scrollbar">
-          <div className="w-[160px] shrink-0 lg:w-40">
-            <CustomSelect
-              value={selectedCategory}
-              onChange={val => setSelectedCategory(val)}
-              options={[
-                { value: 'All', label: language === 'id' ? 'Semua Bidang' : 'All Categories' },
-                { value: 'Frontend Dev', label: 'Frontend Dev' },
-                { value: 'Backend Dev', label: 'Backend Dev' },
-                { value: 'UI/UX Design', label: 'UI/UX Design' },
-                { value: 'DevOps & Cloud', label: 'DevOps & Cloud' },
-                { value: '3D & Motion', label: '3D & Motion' },
-                { value: 'SEO & Copy', label: 'SEO & Copy' }
-              ]}
-            />
-          </div>
-
-          <div className="w-[144px] shrink-0 lg:w-36">
-            <CustomSelect
-              value={selectedType}
-              onChange={val => setSelectedType(val)}
-              options={[
-                { value: 'All', label: language === 'id' ? 'Semua Tipe' : 'All Types' },
-                { value: 'freelancer', label: 'Freelancer' },
-                { value: 'contractor', label: 'Contractor' },
-                { value: 'agency_partner', label: 'Agency Partner' }
-              ]}
-            />
-          </div>
-
-          <div className="w-[128px] shrink-0 lg:w-32">
-            <CustomSelect
-              value={statusFilter}
-              onChange={val => setStatusFilter(val)}
-              options={[
-                { value: 'All', label: language === 'id' ? 'Semua Status' : 'All Status' },
-                { value: 'active', label: 'Active' },
-                { value: 'under_review', label: 'Review' },
-                { value: 'inactive', label: 'Inactive' }
-              ]}
-            />
-          </div>
-
-          <div className="w-36">
-            <CustomSelect
-              value={vettedFilter}
-              onChange={val => setVettedFilter(val)}
-              options={[
-                { value: 'All', label: language === 'id' ? 'Semua Verifikasi' : 'All Verification' },
-                { value: 'vetted', label: language === 'id' ? 'Hanya Vetted' : 'Vetted Only' },
-                { value: 'unvetted', label: language === 'id' ? 'Belum Vetted' : 'Unvetted' }
-              ]}
-            />
-          </div>
-        </div>
-      </section>)}
+             aria-label="Vendor verification"/></AdminFilterField></AdminFilterToolbar>
 
       {/* Vendors Grid */}
       {!embedded && (<div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between" data-ams-feature-slug="vendor-directory-register-header" data-ams-slug="vendor-directory-register-header">
@@ -685,48 +618,29 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
       </div></section>
 
 {filteredVendors.length === 0 && (
-        embedded ? <DashboardEmptyState inset eyebrow="Vendors & freelancers" icon={<Users size={17}/>} title={loadError
-              ? (language === 'id' ? 'Vendor tidak dapat dimuat' : 'Unable to load vendors')
-              : (language === 'id' ? (vendors.length ? 'Tidak ada vendor yang cocok' : 'Belum ada vendor') : (vendors.length ? 'No matching vendors found' : 'No vendors yet'))} description={loadError
-              ? (language === 'id' ? 'Data vendor belum tersedia karena layanan gagal dimuat. Coba muat ulang.' : 'Vendor data is unavailable because the service could not be reached. Try loading again.')
-              : (language === 'id'
-                ? 'Ubah filter pencarian atau tambahkan profil vendor saat siap.'
-                : 'Adjust the search filters or add a vendor profile when you are ready.')} action={<>
-          {loadError && (
-            <Button type="button" variant="secondary" icon={<RefreshCw size={14} />} loading={isLoading} onClick={() => void loadVendors()} className="mt-4">
+        <DashboardEmptyState inset={embedded} eyebrow="Vendors & freelancers" icon={loadError ? <AlertCircle size={17}/> : <Users size={17}/>}
+          title={loadError
+            ? (language === 'id' ? 'Vendor tidak dapat dimuat' : 'Unable to load vendors')
+            : (language === 'id' ? (vendors.length ? 'Tidak ada vendor yang cocok' : 'Belum ada vendor') : (vendors.length ? 'No matching vendors found' : 'No vendors yet'))}
+          description={loadError
+            ? (language === 'id' ? 'Data vendor belum tersedia karena layanan gagal dimuat. Coba muat ulang.' : 'Vendor data is unavailable because the service could not be reached. Try loading again.')
+            : vendors.length
+              ? (language === 'id' ? 'Tidak ada vendor yang cocok dengan filter saat ini.' : 'No vendors match the current search or filters.')
+              : (language === 'id' ? 'Belum ada profil vendor dalam direktori.' : 'No vendor profiles are recorded in the directory.')}
+          action={loadError ? (
+            <Button type="button" variant="secondary" icon={<RefreshCw size={14} />} loading={isLoading} onClick={() => void loadVendors()}>
               {language === 'id' ? 'Coba lagi' : 'Retry loading'}
             </Button>
-          )}
-          {!loadError && vendors.length === 0 && canManageVendors && (
-            <Button type="button" variant="primary" icon={<Plus size={14} />} onClick={handleOpenAdd} className="mt-4">
+          ) : vendors.length ? (
+            <Button type="button" variant="secondary" onClick={() => { (onSearchChange || setSearchQuery)(''); setSelectedCategory('All'); setSelectedType('All'); setStatusFilter('All'); setVettedFilter('All'); }}>
+              {language === 'id' ? 'Hapus filter' : 'Clear filters'}
+            </Button>
+          ) : canManageVendors ? (
+            <Button type="button" variant="primary" icon={<Plus size={14}/>} onClick={handleOpenAdd}>
               {language === 'id' ? 'Tambah vendor' : 'Add vendor'}
             </Button>
-          )}
-        </>} /> : (<div className="flex w-full flex-col items-center justify-center rounded-card border border-line bg-panel px-5 py-12 text-center">
-          {loadError ? <AlertCircle size={28} className="mb-3 text-danger" aria-hidden="true" /> : <Users size={28} className="mb-3 text-muted" aria-hidden="true" />}
-          <h3 className="text-sm font-semibold text-fg">
-            {loadError
-              ? (language === 'id' ? 'Vendor tidak dapat dimuat' : 'Unable to load vendors')
-              : (language === 'id' ? (vendors.length ? 'Tidak ada vendor yang cocok' : 'Belum ada vendor') : (vendors.length ? 'No matching vendors found' : 'No vendors yet'))}
-          </h3>
-          <p className="mt-1 max-w-sm text-xs leading-5 text-muted">
-            {loadError
-              ? (language === 'id' ? 'Data vendor belum tersedia karena layanan gagal dimuat. Coba muat ulang.' : 'Vendor data is unavailable because the service could not be reached. Try loading again.')
-              : (language === 'id'
-                ? 'Ubah filter pencarian atau tambahkan profil vendor saat siap.'
-                : 'Adjust the search filters or add a vendor profile when you are ready.')}
-          </p>
-          {loadError && (
-            <Button type="button" variant="secondary" icon={<RefreshCw size={14} />} loading={isLoading} onClick={() => void loadVendors()} className="mt-4">
-              {language === 'id' ? 'Coba lagi' : 'Retry loading'}
-            </Button>
-          )}
-          {!loadError && vendors.length === 0 && canManageVendors && (
-            <Button type="button" variant="primary" icon={<Plus size={14} />} onClick={handleOpenAdd} className="mt-4">
-              {language === 'id' ? 'Tambah vendor' : 'Add vendor'}
-            </Button>
-          )}
-        </div>)
+          ) : undefined}
+        />
       )}
 
       {filteredVendors.length > 0 && (

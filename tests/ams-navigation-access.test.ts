@@ -150,7 +150,7 @@ test('contextual navigation preserves the default view of each module', () => {
 
 
 test('module workspace navigation respects ownership and role-specific scope', () => {
-  assert.deepEqual(subnav('dashboard', 'Admin').map((item) => item.key), ['overview', 'performance', 'analytics']);
+  assert.deepEqual(subnav('dashboard', 'Admin').map((item) => item.key), ['overview', 'analytics']);
   assert.deepEqual(subnav('crm', 'Admin'), []);
   assert.deepEqual(subnav('inbox', 'Admin').map((item) => item.key), ['messages', 'follow-ups', 'routing-templates']);
   assert.equal(subnav('inbox', 'Admin').find((item) => item.key === 'follow-ups')?.to, '/admin/inbox?view=follow-ups');
@@ -175,8 +175,8 @@ test('module workspace navigation respects ownership and role-specific scope', (
 
 test('contextual active states follow URL query state and Inbox fallbacks mirror page support', () => {
   const dashboard = subnav('dashboard', 'Admin');
-  assert.equal(isAmsModuleSubnavigationItemActive(dashboard.find((item) => item.key === 'performance')!, '/admin/dashboard', '?view=performance'), true);
-  assert.equal(isAmsModuleSubnavigationItemActive(dashboard.find((item) => item.key === 'performance')!, '/admin/dashboard', '?view=analytics'), false);
+  assert.equal(dashboard.some((item) => item.key === 'performance'), false);
+  assert.equal(isAmsModuleSubnavigationItemActive(dashboard.find((item) => item.key === 'analytics')!, '/admin/dashboard', '?view=performance'), true);
   assert.equal(isAmsModuleSubnavigationItemActive(dashboard.find((item) => item.key === 'analytics')!, '/admin/dashboard', '?view=analytics'), true);
 
   const inbox = subnav('inbox', 'Admin');

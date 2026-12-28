@@ -123,15 +123,16 @@ test('shared workspace tabs use compact consistent geometry and a visible select
   assert.doesNotMatch(primitives, /items-center gap-1 overflow-x-auto border-b border-line ams-topnav-scroll/);
 });
 
-test('contextual navigation reveals a selected tab that is outside the visible strip', async () => {
+test('contextual navigation switches to an accessible compact workspace selector instead of clipping tabs', async () => {
   const primitives = await read('src/components/admin/AdminModulePrimitives.tsx');
-
-  assert.match(primitives, /const navRef = React\.useRef/);
-  assert.match(primitives, /const activeTabRef = React\.useRef/);
-  assert.match(primitives, /ref=\{active \? activeTabRef : null\}/);
-  assert.match(primitives, /tabBounds\.left < navBounds\.left \+ inset/);
-  assert.match(primitives, /tabBounds\.right > navBounds\.right - inset/);
-  assert.match(primitives, /nav\.scrollLeft \+= tabBounds\.right - \(navBounds\.right - inset\)/);
+  const styles = await read('src/components/admin/OperationalWorkspace.css');
+  assert.match(primitives, /nav.scrollWidth > container.clientWidth/);
+  assert.match(primitives, /ResizeObserver/);
+  assert.match(primitives, /inert=\{compact \|\| undefined\}/);
+  assert.match(primitives, /visibleItems.find\(\(item\) => item.key === key && item.available !== false\)/);
+  assert.match(primitives, /navigate\(destination.to\)/);
+  assert.match(primitives, /slug="compact-workspace-navigation"/);
+  assert.match(styles, /nav\.ams-section-tabs \{[^}]*flex-wrap:wrap; overflow:visible/);
 });
 
 test('Documents mobile row actions use usable touch targets and visible focus', async () => {

@@ -653,7 +653,7 @@ export const AdminCmsCareers: React.FC = () => {
                     <th className="px-4 py-3">{isId ? 'Detail' : 'Details'}</th>
                     <th className="px-4 py-3">{isId ? 'Kecocokan teks posisi' : 'Position text matches'}</th>
                     <th className="px-4 py-3">{isId ? 'Status' : 'Status'}</th>
-                    <th className="px-4 py-3 text-right">{isId ? 'Aksi' : 'Actions'}</th>
+                    <th className="px-4 py-3 text-right ams-register-actions-cell">{isId ? 'Aksi' : 'Actions'}</th>
                   </tr></thead>
                   <tbody className="divide-y divide-line">
                     {pagedPositions.map(position => {
@@ -684,7 +684,7 @@ export const AdminCmsCareers: React.FC = () => {
                               {position.isPublished ? (isId ? 'Live' : 'Published') : 'Draft'}
                             </span>
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="ams-register-actions-cell px-4 py-3">
                             <div className="flex items-center justify-end gap-1.5">
                               <button type="button" onClick={() => void togglePublished(position)} className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line bg-bg px-2.5 text-[10px] font-medium text-muted hover:text-fg" title={position.isPublished ? 'Unpublish' : 'Publish'}>
                                 {position.isPublished ? <EyeOff size={12} /> : <Eye size={12} />}{position.isPublished ? (isId ? 'Sembunyikan' : 'Unpublish') : (isId ? 'Publish' : 'Publish')}
@@ -838,7 +838,7 @@ export const AdminCmsCareers: React.FC = () => {
                     <th className="px-4 py-3">{isId ? 'Tanggal' : 'Received'}</th>
                     <th className="px-4 py-3">{isId ? 'Status' : 'Status'}</th>
                     <th className="px-4 py-3">{isId ? 'Dokumen' : 'Documents'}</th>
-                    <th className="px-4 py-3 text-right">{isId ? 'Aksi' : 'Actions'}</th>
+                    <th className="px-4 py-3 text-right ams-register-actions-cell">{isId ? 'Aksi' : 'Actions'}</th>
                   </tr></thead>
                   <tbody className="divide-y divide-line">
                     {pagedApplicants.map(applicant => {
@@ -881,7 +881,7 @@ export const AdminCmsCareers: React.FC = () => {
                               {!resume && !portfolio && <span className="text-[10px] text-muted">—</span>}
                             </div>
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="ams-register-actions-cell px-4 py-3">
                             <div className="flex items-center justify-end gap-1.5">
                               <button type="button" onClick={() => openApplicantDetails(applicant)} className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line bg-bg px-2.5 text-[10px] text-fg hover:border-accent/30 hover:bg-panel"><Eye size={11} />{isId ? 'Detail' : 'Details'}</button>
                               <a href={'mailto:' + applicant.email} className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line bg-bg px-2.5 text-[10px] text-fg hover:bg-panel"><Send size={11} />Email</a>

@@ -22,9 +22,10 @@ import { Modal } from '../../components/ui/Modal';
 import { Drawer } from '../../components/ui/Drawer';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Button from '../../components/ui/Button';
+import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
+import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState';
 import { ProfileIdentity } from '../../components/admin/ProfileIdentity';
 import {
-  AdminFilterBar,
   AdminModuleHeader,
   AdminPageShell,
   AdminPanel,
@@ -664,63 +665,16 @@ export const AdminDocuments: React.FC = () => {
 
 
       <div data-ams-feature-slug="documents-workspace" className="space-y-4">
-        <AdminFilterBar
+        <AdminFilterToolbar
           slug="documents-filters"
           searchValue={searchQuery}
           onSearchChange={setSearchQuery}
           searchPlaceholder="Search documents, entities, tags..."
           searchLabel="Search documents"
-          actions={activeFilterCount ? (
-            <Button type="button" variant="secondary" icon={<RefreshCw size={13} />} onClick={resetFilters} data-ams-slug="documents-filter-reset">
-              Reset filters
-            </Button>
-          ) : undefined}
-        >
-          <div className="w-full shrink-0 sm:w-[220px]">
-            <CustomSelect
-              value={activeTab}
-              onChange={(value) => {
-                const next = new URLSearchParams(searchParams);
-                if (value === 'all') next.delete('documents');
-                else next.set('documents', value);
-                setSearchParams(next);
-                setPage(1);
-              }}
-              size="sm"
-              aria-label="Document category"
-              options={DOCUMENT_TABS.map((tab) => ({ value: tab.key, label: tab.label }))}
-            />
-          </div>
-          <div className="w-full shrink-0 sm:w-[160px]">
-            <CustomSelect
-              value={statusFilter}
-              onChange={(value) => setStatusFilter(value as DocumentStatusFilter)}
-              size="sm"
-              aria-label="Filter document status"
-              slug="documents-status-filter"
-              options={[
-                { value: 'all', label: 'All statuses' },
-                { value: 'ready', label: 'Ready' },
-                { value: 'pending', label: 'Pending / not ready' },
-              ]}
-            />
-          </div>
-          <div className="w-full shrink-0 sm:w-[175px]">
-            <CustomSelect
-              value={relatedContext ? 'linked' : relatedRecordFilter}
-              onChange={(value) => setRelatedRecordFilter(value as RelatedRecordFilter)}
-              disabled={Boolean(relatedContext)}
-              size="sm"
-              aria-label="Filter linked records"
-              slug="documents-related-filter"
-              options={[
-                { value: 'all', label: 'All relationships' },
-                { value: 'linked', label: 'Linked record' },
-                { value: 'unlinked', label: 'No linked record' },
-              ]}
-            />
-          </div>
-          <div className="w-full shrink-0 sm:w-[180px]">
+          activeFilterCount={Math.max(0, activeFilterCount - (searchQuery ? 1 : 0))}
+          onReset={resetFilters}
+          actions={(
+          <div className="min-w-0 w-full sm:w-[180px]">
             <CustomSelect
               value={sortKey + ':' + sortDirection}
               onChange={(value) => {
@@ -742,7 +696,54 @@ export const AdminDocuments: React.FC = () => {
               ]}
             />
           </div>
-        </AdminFilterBar>
+          )}
+        >
+          <AdminFilterField label="Category">
+            <CustomSelect
+              value={activeTab}
+              onChange={(value) => {
+                const next = new URLSearchParams(searchParams);
+                if (value === 'all') next.delete('documents');
+                else next.set('documents', value);
+                setSearchParams(next);
+                setPage(1);
+              }}
+              size="sm"
+              aria-label="Document category"
+              options={DOCUMENT_TABS.map((tab) => ({ value: tab.key, label: tab.label }))}
+            />
+          </AdminFilterField>
+          <AdminFilterField label="Status">
+            <CustomSelect
+              value={statusFilter}
+              onChange={(value) => setStatusFilter(value as DocumentStatusFilter)}
+              size="sm"
+              aria-label="Filter document status"
+              slug="documents-status-filter"
+              options={[
+                { value: 'all', label: 'All statuses' },
+                { value: 'ready', label: 'Ready' },
+                { value: 'pending', label: 'Pending / not ready' },
+              ]}
+            />
+          </AdminFilterField>
+          <AdminFilterField label="Relationship">
+            <CustomSelect
+              value={relatedContext ? 'linked' : relatedRecordFilter}
+              onChange={(value) => setRelatedRecordFilter(value as RelatedRecordFilter)}
+              disabled={Boolean(relatedContext)}
+              size="sm"
+              aria-label="Filter linked records"
+              slug="documents-related-filter"
+              options={[
+                { value: 'all', label: 'All relationships' },
+                { value: 'linked', label: 'Linked record' },
+                { value: 'unlinked', label: 'No linked record' },
+              ]}
+            />
+          </AdminFilterField>
+
+        </AdminFilterToolbar>
 
         {relatedContextCaption && (
           <div
@@ -787,9 +788,9 @@ export const AdminDocuments: React.FC = () => {
           {isLoading && documents.length === 0 ? (
             <div className="space-y-2 p-4 sm:p-5" role="status" aria-label="Loading documents" data-ams-slug="documents-loading">
               {[1, 2, 3, 4, 5].map((item) => (
-                <div key={item} className="grid grid-cols-[minmax(220px,1fr)_130px_90px_140px_120px] gap-3 border-b border-line px-2 py-3 last:border-b-0">
+                <div key={item} className="grid min-w-0 grid-cols-1 gap-3 border-b border-line px-2 py-3 last:border-b-0 min-[1280px]:grid-cols-[minmax(180px,1fr)_minmax(80px,130px)_90px_minmax(80px,140px)_100px]">
                   <div className="flex items-center gap-3"><Skeleton className="h-8 w-8 shrink-0" /><div className="min-w-0 flex-1 space-y-2"><Skeleton className="h-3.5 w-48 max-w-full" /><Skeleton className="h-3 w-28" /></div></div>
-                  <Skeleton className="h-3 w-20" /><Skeleton className="h-3 w-14" /><Skeleton className="h-3 w-24" /><Skeleton className="h-8 w-20" />
+                  <Skeleton className="hidden h-3 w-20 min-[1280px]:block" /><Skeleton className="hidden h-3 w-14 min-[1280px]:block" /><Skeleton className="hidden h-3 w-24 min-[1280px]:block" /><Skeleton className="hidden h-8 w-20 min-[1280px]:block" />
                 </div>
               ))}
             </div>
@@ -801,15 +802,16 @@ export const AdminDocuments: React.FC = () => {
               <Button type="button" variant="secondary" onClick={() => void loadDocuments()} className="mt-4" data-ams-slug="documents-unavailable-retry">Retry</Button>
             </div>
           ) : filteredDocuments.length === 0 ? (
-            <div className="flex min-h-[260px] flex-col items-center justify-center px-5 py-12 text-center" data-ams-slug="documents-empty">
-              <div className="flex h-10 w-10 items-center justify-center rounded-control border border-line bg-bg text-muted"><FileText size={17} /></div>
-              <h3 className="mt-3 text-sm font-semibold text-fg">{documents.length ? 'No documents match the current filters' : 'No documents in the vault yet'}</h3>
-              <p className="mt-1 max-w-md text-xs leading-5 text-muted">{documents.length ? 'Change the search or filters to widen the current document list.' : 'Upload the first internal document to populate this vault.'}</p>
-              {documents.length && activeFilterCount ? (
-                <Button type="button" variant="secondary" onClick={resetFilters} className="mt-4" data-ams-slug="documents-empty-reset">Reset filters</Button>
-              ) : canManageDocuments ? (
-                <Button type="button" variant="primary" icon={<Plus size={14} />} onClick={() => setUploadOpen(true)} className="mt-4" data-ams-slug="documents-empty-upload">Upload document</Button>
-              ) : null}
+            <div data-ams-slug="documents-empty">
+              <DashboardEmptyState inset eyebrow="Document library" icon={<FileText size={17} />}
+                title={documents.length ? 'No documents match the current filters' : 'No documents in the vault yet'}
+                description={documents.length ? 'Change the search or filters to widen the current document list.' : canManageDocuments ? 'Upload the first internal document to populate this vault.' : 'No documents are visible to your account in the current vault.'}
+                action={documents.length && activeFilterCount ? (
+                  <Button type="button" variant="secondary" onClick={resetFilters} data-ams-slug="documents-empty-reset">Reset filters</Button>
+                ) : canManageDocuments ? (
+                  <Button type="button" variant="primary" icon={<Plus size={14} />} onClick={() => setUploadOpen(true)} data-ams-slug="documents-empty-upload">Upload document</Button>
+                ) : undefined}
+              />
             </div>
           ) : (
             <>
@@ -862,7 +864,7 @@ export const AdminDocuments: React.FC = () => {
                           </button>
                         </th>
                       ))}
-                      <th className="w-32 text-right" data-ams-slug="documents-column-actions">Actions</th>
+                      <th className="w-32 text-right ams-register-actions-cell" data-ams-slug="documents-column-actions">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -883,7 +885,7 @@ export const AdminDocuments: React.FC = () => {
                           <td className="font-mono tabular-nums text-xs text-muted">{formatBytes(sizeBytesOf(doc))}</td>
                           <td><div className="text-xs tabular-nums text-fg">{dateOf(doc)}</div><div className="mt-1"><ProfileIdentity profile={{ name: ownerOf(doc), contextLabel: 'Document owner' }} size="sm" showRole={false} /></div></td>
                           <td><div className="flex flex-wrap items-center gap-1.5"><span className={'inline-flex items-center gap-1.5 rounded-badge border px-2 py-1 text-[10px] font-semibold ' + statusTone(doc)}><CheckCircle2 size={11} />{statusLabel(doc)}</span>{doc.accessLevel && <span className="rounded-badge border border-line bg-bg px-2 py-1 text-[10px] text-muted">{doc.accessLevel}</span>}</div></td>
-                          <td className="text-right">
+                          <td className="text-right ams-register-actions-cell">
                             <div className="ams-table-actions">
                               <button type="button" title="Preview" aria-label={'Preview ' + titleOf(doc)} onClick={() => setSelectedDocument(doc)} data-ams-slug={'document-' + doc.id + '-preview'} className="ams-table-action"><Eye size={14} /></button>
                               <button type="button" title="Download" aria-label={'Download ' + titleOf(doc)} onClick={() => handleDownload(doc)} disabled={!canDownload} data-ams-slug={'document-' + doc.id + '-download'} className="ams-table-action disabled:opacity-40"><Download size={14} /></button>

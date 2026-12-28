@@ -309,7 +309,7 @@ export const AdminCmsTestimonials: React.FC = () => {
                   <th className="px-4 py-3">Rating</th>
                   <th className="px-4 py-3">Quote</th>
                   <th className="px-4 py-3">Location</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3 text-right ams-register-actions-cell">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -335,7 +335,7 @@ export const AdminCmsTestimonials: React.FC = () => {
                     <td className="px-3 py-2">
                       <span className="inline-flex items-center gap-1 text-[10px] text-muted"><MapPin size={11} />{item.location || 'Not set'}</span>
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="ams-register-actions-cell px-3 py-2">
                       <div className="flex items-center justify-end gap-1.5">
                         <button type="button" onClick={() => void handleTogglePublished(item)} className={["inline-flex h-8 items-center justify-center gap-1.5 rounded-control border px-2.5 text-[10px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent", item.isPublished === true ? "border-success/20 bg-success/10 text-success" : "border-line bg-bg text-muted hover:text-fg"].join(" ")} aria-pressed={item.isPublished === true} aria-label={(item.isPublished === true ? "Unpublish " : "Publish ") + item.author} title={item.isPublished === true ? "Move to draft" : "Publish testimonial"}>{item.isPublished === true ? <Eye size={12} /> : <EyeOff size={12} />}{item.isPublished === true ? "Published" : "Draft"}</button>
                         <button type="button" onClick={() => handleOpenEdit(item)} className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-bg text-muted hover:bg-panel hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={'Edit ' + item.author} title="Edit testimonial"><Edit3 size={13} /></button>

@@ -318,7 +318,7 @@ test('Team and Resources distinguish unavailable source data from a true zero', 
   const teams = await read('src/pages/admin/AdminTeams.tsx');
   const vendors = await read('src/pages/admin/AdminVendors.tsx');
   const timeLogs = await read('src/pages/admin/AdminTimeLogs.tsx');
-  assert.match(teams, /data-ams-feature-slug="team-directory-filters"/);
+  assert.match(teams, /slug="team-directory-filters"/);
   assert.match(teams, /Team data unavailable/);
   assert.match(teams, /Vendor data unavailable/);
   assert.match(teams, /Vendor source unavailable\. Previously loaded records remain visible/);
@@ -604,7 +604,7 @@ test('Team Directory prioritizes the roster and separates department, project, a
   const directoryEnd = team.indexOf(") : currentView === 'roles-departments' ?", directoryStart);
   assert.ok(directoryStart >= 0 && directoryEnd > directoryStart, 'Team Directory should have a bounded primary workspace');
   const directory = team.slice(directoryStart, directoryEnd);
-  const filters = directory.indexOf('data-ams-feature-slug="team-directory-filters"');
+  const filters = directory.indexOf('slug="team-directory-filters"');
   const register = directory.indexOf('Scrollable team directory table');
   assert.ok(filters >= 0 && register > filters, 'Directory filters should precede the primary roster');
   assert.match(directory, /Department \/ role/);
@@ -825,7 +825,7 @@ test('Shared metric strips use canonical breakpoints and match their metric coun
 
 test('Vendor & Freelancers keeps the canonical directory primary and independent of the global reporting period', async () => {
   const vendors = await read('src/pages/admin/AdminVendors.tsx');
-  const filters = vendors.indexOf('data-ams-feature-slug="vendor-directory-filters"');
+  const filters = vendors.indexOf('slug={embedded ? "finance-vendor-directory-filters" : "vendor-directory-filters"}');
   const registerHeader = vendors.indexOf('data-ams-feature-slug="vendor-directory-register-header"');
   const register = vendors.indexOf('data-ams-feature-slug="vendor-directory-list"');
   const pagination = vendors.indexOf('slug="vendor-directory-pagination"');

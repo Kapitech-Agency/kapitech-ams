@@ -167,7 +167,9 @@ export const AdminLayout: React.FC = () => {
     session?.user
     && (new URLSearchParams(location.search).get('mfaRequired') === '1' || session.user.mfaEnabled !== true)
   );
-  const workspaceTabItems = workspaceNavigationModule
+  // Dashboard already owns its approved Overview / Analytics navigation in the page.
+  // A second shell-level copy offers the same destinations and creates duplicate current links.
+  const workspaceTabItems = workspaceNavigationModule && workspaceNavigationModule !== 'dashboard'
     ? getAmsModuleSubnavigation(workspaceNavigationModule, amsRole, mfaSetupRequired)
     : [];
   const activeWorkspaceTab = workspaceTabItems.find((item) =>
@@ -394,7 +396,7 @@ export const AdminLayout: React.FC = () => {
                   ariaLabel="Module navigation"
                   activeKey={activeWorkspaceTab?.key || ''}
                   items={workspaceTabItems}
-                  className={workspaceNavigationModule === 'inbox' ? 'min-w-0 flex-1 ams-inbox-module-tabs' : workspaceNavigationModule === 'projects' ? 'min-w-0 flex-1 ams-projects-module-tabs' : (workspaceNavigationModule === 'clients' || workspaceNavigationModule === 'finance') ? 'min-w-0 flex-1 ams-operational-tabs' : 'min-w-0 flex-1'}
+                  className={workspaceNavigationModule === 'inbox' ? 'min-w-0 flex-1 ams-inbox-module-tabs' : workspaceNavigationModule === 'projects' ? 'min-w-0 flex-1 ams-projects-module-tabs' : 'min-w-0 flex-1 ams-operational-tabs'}
                 />
               )}
               <Button
@@ -461,7 +463,7 @@ export const AdminLayout: React.FC = () => {
                 ariaLabel="Module navigation"
                 activeKey={activeWorkspaceTab?.key || ''}
                 items={workspaceTabItems}
-                className={workspaceNavigationModule === 'inbox' ? 'w-full py-2 ams-inbox-module-tabs' : workspaceNavigationModule === 'projects' ? 'w-full py-2 ams-projects-module-tabs' : (workspaceNavigationModule === 'clients' || workspaceNavigationModule === 'finance') ? 'w-full py-2 ams-operational-tabs' : 'w-full py-2'}
+                className={workspaceNavigationModule === 'inbox' ? 'w-full py-2 ams-inbox-module-tabs' : workspaceNavigationModule === 'projects' ? 'w-full py-2 ams-projects-module-tabs' : 'w-full py-2 ams-operational-tabs'}
               />
             </div>
           </div>

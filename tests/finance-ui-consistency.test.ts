@@ -94,7 +94,8 @@ test('The Finance worksheet search controls the embedded vendor directory withou
   assert.match(vendors, /embedded\?: boolean; searchTerm\?: string/);
   assert.match(vendors, /const effectiveSearchQuery = searchTerm \?\? searchQuery/);
   assert.match(vendors, /v\.name\.toLowerCase\(\)\.includes\(effectiveSearchQuery\.toLowerCase\(\)\)/);
-  assert.match(vendors, /className=\{searchTerm !== undefined \? 'hidden' : 'relative w-full lg:w-96'\}/);
+  assert.match(workspace, /activeTab.key !== 'vendors' && <AdminFilterToolbar/);
+  assert.match(vendors, /searchValue=\{effectiveSearchQuery\} onSearchChange=\{onSearchChange \|\| setSearchQuery\}/);
 });
 
 test('Cash Flow and Annual Summary separate actual cash accounts and exclude internal transfers', async () => {
@@ -580,7 +581,7 @@ test('Embedded invoice, expense, and receivable workflows do not leak UI state a
   assert.match(workspace, /case 'accounts-receivable':[\s\S]{0,120}key=\{tab\.key\} embeddedView="receivables"/);
   assert.match(vendors, /\{!embedded && \([\s\S]{0,180}<AdminModuleHeader/);
   assert.match(vendors, /\{embedded && <button type="button" onClick=\{handleOpenAdd\}/);
-  const filters = vendors.indexOf('aria-label="Vendor directory controls"');
+  const filters = vendors.indexOf('ariaLabel="Vendor directory controls"');
   const registerHeader = vendors.indexOf('data-ams-feature-slug="vendor-directory-register-header"');
   const directory = vendors.indexOf('data-ams-feature-slug="vendor-directory-list"');
   assert.ok(filters >= 0 && registerHeader > filters && directory > registerHeader);

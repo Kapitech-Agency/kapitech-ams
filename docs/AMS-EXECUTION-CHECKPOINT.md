@@ -2,6 +2,14 @@
 
 > **RESUME CONTEXT, not unverified production acceptance (5 November 2026).** This append-heavy log preserves many dated checkpoints. For a new task, use `AMS-RESUME-AFTER-INTERRUPTION.md`, inspect latest `main` and CI, and choose the newest relevant verified entry, not simply the longest or oldest section. Historical notes do not prove runtime functionality or Stage 5 user approval.
 
+## Batch 1 — Global UI & Navigation — 28 December 2026
+
+- User approved Batch 1 from the December AMS UI/UX audit. Baseline remote main verified at `8ec05cd23bc42d80bf3e2fba4e70486405c2d57c`. Scope: shared frontend navigation, header/toolbar/empty presentation and worksheet/register overflow; no backend, API, database, auth/MFA/RBAC, finance logic, dependencies or production data changes.
+- Shared desktop module navigation measures available width and changes to the existing accessible selector if tabs cannot fit. Mobile and worksheet navigation wrap; the mobile drawer trigger retains its touch target. Dashboard has only its approved in-page Overview/Analytics links; the legacy Performance deep link redirects to Analytics. Existing target-only and access-filtering contracts remain.
+- Consistent header wrapping, shared disclosure toolbar for Team Directory, Vendors and Documents, and shared empty states for Team/Vendors/Documents. Existing search/filter/sort and edit/export functions retained. Team/Documents/CMS register action cells remain reachable in bounded horizontal scroll; no finance numeric-column pinning.
+- Validation: TypeScript and inventory freshness, docs check (64 Markdown files, 238 links, no issues), build and full test suite (994 tests, 974 passing, 20 conditional PostgreSQL skips, zero failures) pass using an isolated writable test data directory. Isolated browser screenshots checked at 1363px and 390px during development; no fixture or QA route is shipped. Fresh browser recheck after maintenance could not launch local Chromium; authenticated production verification remains outstanding.
+- Next action: publish the verified frontend-only changes to main, check exact-SHA CI/Quality Gate, then await user review before Batch 2. Backup/readiness and live data verification remain separate; no claim of production readiness or user sign-off.
+
 ## Finance module frontend rebuild — active 2 November 2026
 
 - User requests continuing into Finance under the established structural UI/UX/shared-component scope. Baseline main `3a968fd9aaabe27566cfb5060d10bf00223ee103`; prior exact-SHA AMS CI and Quality Gate passed. Repository is clean at audit start and live main fetched. Preserve all 20 workbook destinations, Quotations, PM aggregate-only Project Finance, routes, source ownership and permissions.
