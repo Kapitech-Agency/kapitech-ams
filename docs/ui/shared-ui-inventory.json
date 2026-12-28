@@ -10,7 +10,7 @@
     "reachableFiles": 119,
     "componentFiles": 44,
     "sharedComponentFiles": 18,
-    "cssBytes": 586774
+    "cssBytes": 587652
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -824,8 +824,8 @@
     {
       "file": "src/components/admin/GlobalExecutiveDashboard.css",
       "reachable": true,
-      "bytes": 429477,
-      "rules": 1969,
+      "bytes": 430355,
+      "rules": 1971,
       "exactDuplicateRules": 0
     },
     {

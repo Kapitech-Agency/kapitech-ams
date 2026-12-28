@@ -1,3 +1,8 @@
+## Taskly adaptation, visual QA — 29 December 2026
+
+- First slice [0e1dd77](https://github.com/Kapitech-Agency/kapitech-ams/commit/0e1dd77b81b582e949d60f0f7aecb60b4d8f9bbc) is live; three CI workflows successful; verified Dashboard Overview and Analytics desktop with the exact production bundle, no horizontal overflow, all principal regions, and working financial period popover.
+- Further emphasize the primary decision canvas and supporting right rail rather than equal-value panels, retain original information order, keep existing role/read/error rules, and let compact genuine no-record summaries take their content height. Verify both views after deployment.
+
 ## Taskly design-reference adaptation — 29 December 2026
 
 - User-provided full Taskly case-study screenshot was reviewed, including live-product layout examples. Apply its calm workspace principles without copying its branding, marketing graphics or unsupported functionality.

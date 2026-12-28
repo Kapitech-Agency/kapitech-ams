@@ -281,6 +281,8 @@ test('Taskly-inspired Dashboard decision and report surfaces retain separate ope
   assert.match(workspace, /:is\(\.ams-dashboard-decision-grid,\.ams-dashboard-analytics-workspace\) \{[^}]*background:var\(--panel\);[^}]*border:1px solid var\(--line\);[^}]*gap:0;/);
   assert.match(workspace, /section > \.ams-overview-panel \{[^}]*background:transparent;[^}]*border:0;[^}]*box-shadow:none;/);
   assert.match(workspace, /border-inline-end:1px solid var\(--line\)/);
+  assert.match(workspace, /::before \{[^}]*grid-area:1 \/ 2 \/ 5 \/ 3;[^}]*background:var\(--panel\);[^}]*pointer-events:none;[^}]*z-index:-1;/);
+  assert.match(workspace, /column-gap:24px;[^}]*isolation:isolate;/);
   assert.match(workspace, /border-block-end:1px solid var\(--line\)/);
   const financeLinks = dashboard.slice(dashboard.indexOf('data-ams-feature-slug="dashboard-finance-control"'), dashboard.indexOf('ams-finance-trend-region', dashboard.indexOf('data-ams-feature-slug="dashboard-finance-control"')));
   for (const label of ['Receivables','Expenses']) {

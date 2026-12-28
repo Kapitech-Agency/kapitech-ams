@@ -13281,10 +13281,25 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   box-shadow:none;
 }
 @media(min-width:1100px) {
-  /* Finance and task/deadline work remain on the left. Related portfolio
-     context sits to the right. Other role variants retain their DOM order. */
-  .ams-shell .ams-dashboard .ams-dashboard-decision-grid:has([data-ams-feature-slug="dashboard-finance-overview"]):has([data-ams-feature-slug="dashboard-project-portfolio"]) > .ams-overview-card-row > section:is([data-ams-feature-slug="dashboard-finance-overview"],[data-ams-feature-slug="dashboard-delivery-desk"],[aria-label="Upcoming delivery deadlines"]) {
-    border-inline-end:1px solid var(--line);
+  /* The primary decision canvas is not a matrix of equal cards. Keep Finance,
+     tasks and deadlines on the open page; the narrower portfolio/progress/
+     exception rail shares a single panel. The decor is non-interactive and
+     painted behind its content, so no tab stops, popovers or data are lost.
+     Role variants without both primary sources retain the grouped treatment. */
+  .ams-shell .ams-dashboard .ams-dashboard-decision-grid:has([data-ams-feature-slug="dashboard-finance-overview"]):has([data-ams-feature-slug="dashboard-project-portfolio"]) {
+    background:transparent;
+    border:0;
+    column-gap:24px;
+    isolation:isolate;
+  }
+  .ams-shell .ams-dashboard .ams-dashboard-decision-grid:has([data-ams-feature-slug="dashboard-finance-overview"]):has([data-ams-feature-slug="dashboard-project-portfolio"])::before {
+    content:"";
+    grid-area:1 / 2 / 5 / 3;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius-card);
+    pointer-events:none;
+    z-index:-1;
   }
   .ams-shell .ams-dashboard .ams-dashboard-decision-grid:has([data-ams-feature-slug="dashboard-finance-overview"]):has([data-ams-feature-slug="dashboard-project-portfolio"]) > .ams-overview-card-row > section:is([data-ams-feature-slug="dashboard-attention-center"],[aria-label="Upcoming delivery deadlines"]) {
     border-block-end:0;
@@ -13347,6 +13362,14 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
 .ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__content {
   gap:5px; justify-content:center; min-height:36px;
 }
+/* Genuine no-record summaries should use their content height, not reserve
+   the space of a filled register. Keep comfortable text/target sizes and
+   avoid shortening loading/error states or populated lists. */
+.ams-shell .ams-dashboard .ams-dashboard-decision-grid .ams-dashboard-empty.ams-dashboard-empty--compact {
+  min-height:76px;
+  padding-block:12px;
+}
+
 .ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__title {
   font-size:14px; line-height:20px; font-weight:650;
 }
@@ -13382,10 +13405,10 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
 }
 /* Finance register shortcuts are subordinate to the header CTA. Keep the
    existing destinations and hit targets, but use quiet inline links. */
-.ams-shell .ams-dashboard .ams-dashboard-finance-panel .ams-finance-control-links .ams-dashboard-card-action {
+.ams-shell .ams-dashboard .ams-dashboard-finance-panel .ams-finance-control-links a.ams-dashboard-control.ams-dashboard-card-action {
   border-color:transparent; background:transparent; color:var(--text);
 }
-.ams-shell .ams-dashboard .ams-dashboard-finance-panel .ams-finance-control-links .ams-dashboard-card-action:hover:not(:disabled) {
+.ams-shell .ams-dashboard .ams-dashboard-finance-panel .ams-finance-control-links a.ams-dashboard-control.ams-dashboard-card-action:hover:not(:disabled) {
   background:var(--dashboard-ui-control-hover); border-color:var(--line);
 }
 

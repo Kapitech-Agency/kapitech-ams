@@ -2683,7 +2683,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
       <AdminModuleHeader slug="dashboard-header" variant="workspace"
         className="mb-0 ams-dashboard-page-header"
         title="Dashboard"
-        description={view === 'analytics' ? "Financial movement, delivery status and sales demand from recorded AMS data." : "Delivery priorities, client commitments and agency operations."}
+        description={view === 'analytics' ? "Financial activity, delivery status and sales demand." : "Delivery priorities, client commitments and agency operations."}
         actions={(
           <div
             className="ams-dashboard-header-actions flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end"
@@ -3177,7 +3177,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                   {operationalSnapshot.projects === null ? (
                     <div className="p-4"><DashboardUnavailable loading={operationalSnapshot.loading} title={operationalSnapshot.loading ? 'Loading project progress' : 'Project progress unavailable'} description={operationalSnapshot.loading ? 'Retrieving current records from AMS.' : 'The Projects source did not return current records.'} compact /></div>
                   ) : featuredDashboardProjects.length === 0 ? (
-                    <div className="px-4 py-4"><DashboardEmptyState eyebrow="PROJECT DELIVERY" icon={<FolderKanban size={17} aria-hidden="true" />} title={activeProjectRows.length === 0 ? 'No active projects yet' : 'No projects match this filter'} description={activeProjectRows.length === 0 ? 'Projects in progress appear here.' : 'Try All or choose the other service line to see matching projects.'} /></div>
+                    <div className="px-4 py-4"><DashboardEmptyState eyebrow="PROJECT DELIVERY" icon={<FolderKanban size={17} aria-hidden="true" />} title={activeProjectRows.length === 0 ? 'No active projects yet' : 'No projects match this filter'} description={activeProjectRows.length === 0 ? 'Projects in progress appear here.' : 'Try All or choose the other service line to see matching projects.'} compact /></div>
                   ) : (
                     <div className="ams-dashboard-project-delivery-list">
                       {featuredDashboardProjects.map((project) => {

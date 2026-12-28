@@ -1296,7 +1296,7 @@ test('Dashboard Performance header and reporting period follow the shared Overvi
   assert.ok(headerStart >= 0 && headerEnd > headerStart);
   const header = dashboard.slice(headerStart, headerEnd);
   assert.ok(header.includes('title="Dashboard"'));
-  assert.ok(header.includes('Delivery priorities, client commitments and agency operations.') && header.includes('Financial movement, delivery status and sales demand from recorded AMS data.'));
+  assert.ok(header.includes('Delivery priorities, client commitments and agency operations.') && header.includes('Financial activity, delivery status and sales demand.'));
   assert.ok(header.includes('data-ams-feature-slug="dashboard-workspace-shortcuts"'));
   assert.equal(header.includes("view === 'overview' ?"), false, 'Quick shortcuts and header layout must not change between Dashboard tabs.');
   assert.ok(dashboard.includes('reportPeriodMode={reportPeriodMode}'));
