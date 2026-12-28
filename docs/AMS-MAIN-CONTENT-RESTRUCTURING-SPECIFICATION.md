@@ -1,5 +1,7 @@
 # AMS Main-Content Restructuring Specification
 
+> **Visual and hierarchy direction, 29 December 2026:** [AMS Taskly Visual and Workspace Standard](AMS-TASKLY-VISUAL-AND-WORKSPACE-STANDARD.md) is the latest user-directed authority for presentation, visual density, hierarchy, card composition and responsive workspaces; its explicit Dashboard hierarchy supersedes the earlier illustrative Maven and Finance-first card order. Existing domain content, source meanings, security, roles, routes, and brand/theme tokens remain authoritative. Historical evidence remains historical.
+
 > **UX scope correction — 5 November 2026:** Prior Dashboard “Performance” references are superseded for current presentation: Dashboard uses Overview + Analytics only. Inbox has no separate Overview view. This document's five Finance groups describe the canonical baseline taxonomy; the later `AMS-FINANCE-WORKSPACES.md` six-area layout is the current Finance presentation contract for existing worksheets and permitted routes. Section 4.10 still owns the intended task-based relative content order where applicable, but do not resurrect removed tabs or remap Finance records to satisfy an outdated label. See `AMS-END-TO-END-UX-AUDIT-AND-QUALITY-STANDARDS.md` for evidence and verification.
 
 

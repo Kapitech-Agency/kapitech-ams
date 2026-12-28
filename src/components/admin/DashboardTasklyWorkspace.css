@@ -1,0 +1,251 @@
+/**
+ * Taskly-reference Dashboard layout. The new composition owns its geometry;
+ * legacy Dashboard CSS continues to own the existing controls and charts.
+ * Every slot renders existing, permission-scoped operational data.
+ */
+.ams-shell .ams-dashboard .ams-dashboard-breadcrumb {
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  font-size:11px;
+  line-height:16px;
+  color:var(--muted);
+}
+.ams-shell .ams-page-shell.ams-dashboard:has(.ams-dashboard-work-layout) {
+  gap:16px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-toolbar[aria-label="Dashboard view and reporting controls"] {
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  gap:8px 16px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-toolbar .ams-dashboard-header-shortcuts {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:4px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-toolbar .ams-dashboard-header-shortcuts .ams-dashboard-control {
+  background:transparent;
+  border-color:transparent;
+  color:var(--muted);
+}
+.ams-shell .ams-dashboard .ams-dashboard-toolbar .ams-dashboard-header-shortcuts .ams-dashboard-control:hover {
+  color:var(--text);
+  background:var(--dashboard-ui-control-hover);
+}
+.ams-shell .ams-dashboard .ams-dashboard-glance-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));
+  gap:12px;
+  min-width:0;
+}
+.ams-shell .ams-dashboard .ams-dashboard-glance-grid:not(:has(.ams-dashboard-glance-card)) {display:none;}
+.ams-shell .ams-dashboard .ams-dashboard-glance-card {
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  min-width:0;
+  min-height:124px;
+  padding:16px;
+  border:1px solid var(--line);
+  border-radius:var(--radius-card);
+  background:var(--panel);
+  color:var(--text);
+  text-decoration:none;
+  box-shadow:none;
+}
+.ams-shell .ams-dashboard .ams-dashboard-glance-card:hover {
+  border-color:var(--muted);
+  background:var(--dashboard-ui-control-hover);
+}
+.ams-shell .ams-dashboard .ams-dashboard-glance-card:focus-visible {outline:2px solid var(--muted);outline-offset:3px;}
+.ams-shell .ams-dashboard .ams-dashboard-glance-card__heading {
+  display:flex;
+  gap:8px;
+  align-items:center;
+  min-width:0;
+  color:var(--muted);
+  font-size:12px;
+  font-weight:500;
+  line-height:18px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-glance-card__icon {
+  flex:0 0 28px;
+  width:28px;
+  height:28px;
+  display:grid;
+  place-items:center;
+  border-radius:8px;
+  color:var(--info);
+  background:color-mix(in srgb,var(--info) 12%,var(--panel));
+}
+.ams-shell .ams-dashboard .ams-dashboard-glance-card--delivery .ams-dashboard-glance-card__icon {
+  color:var(--success); background:color-mix(in srgb,var(--success) 12%,var(--panel));
+}
+.ams-shell .ams-dashboard .ams-dashboard-glance-card--projects .ams-dashboard-glance-card__icon {
+  color:var(--warning); background:color-mix(in srgb,var(--warning) 12%,var(--panel));
+}
+.ams-shell .ams-dashboard .ams-dashboard-glance-card--inbox .ams-dashboard-glance-card__icon {
+  color:var(--muted);background:color-mix(in srgb,var(--muted) 10%,var(--panel));
+}
+.ams-shell .ams-dashboard .ams-dashboard-glance-card__arrow {margin-inline-start:auto;flex:none;color:var(--muted);}
+.ams-shell .ams-dashboard .ams-dashboard-glance-card__value {
+  font-size:clamp(24px,2vw,32px);
+  line-height:1.125;
+  font-weight:650;
+  letter-spacing:-.04em;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+.ams-shell .ams-dashboard .ams-dashboard-glance-card__detail {
+  margin:0;
+  font-size:12px;
+  line-height:18px;
+  color:var(--muted);
+}
+.ams-shell .ams-dashboard .ams-dashboard-glance-card.is-emphasized {
+  color:white;
+  background:var(--accent);
+  border-color:var(--accent);
+}
+.ams-shell .ams-dashboard .ams-dashboard-glance-card.is-emphasized:hover {background:var(--accent-hover);}
+.ams-shell .ams-dashboard .ams-dashboard-glance-card.is-emphasized :is(.ams-dashboard-glance-card__heading,.ams-dashboard-glance-card__arrow,.ams-dashboard-glance-card__detail) {color:white;}
+.ams-shell .ams-dashboard .ams-dashboard-glance-card.is-emphasized .ams-dashboard-glance-card__icon {color:white;background:color-mix(in srgb,white 16%,var(--accent));}
+
+.ams-shell .ams-dashboard .ams-dashboard-work-layout {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-items:start;
+  gap:16px;
+  min-width:0;
+}
+.ams-shell .ams-dashboard .ams-dashboard-work-lane {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-content:start;
+  gap:16px;
+  min-width:0;
+}
+@media(min-width:1100px) {
+  .ams-shell .ams-dashboard .ams-dashboard-work-layout:has(.ams-dashboard-work-context) {
+    grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);
+  }
+}
+.ams-shell .ams-dashboard .ams-dashboard-work-lane > section {
+  min-width:0;
+  min-height:0;
+  width:100%;
+}
+.ams-shell .ams-dashboard .ams-dashboard-work-lane > section > .ams-overview-panel {
+  width:100%;
+  min-height:0;
+  height:auto;
+  border:1px solid var(--line);
+  border-radius:var(--radius-card);
+  background:var(--panel);
+  box-shadow:none;
+}
+.ams-shell .ams-dashboard .ams-dashboard-work-lane > section > .ams-overview-panel > div:first-child {
+  padding:16px 16px 12px;
+  gap:8px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-work-lane > section > .ams-overview-panel > div:first-child h2 {
+  font-size:15px;
+  line-height:20px;
+  font-weight:650;
+}
+.ams-shell .ams-dashboard .ams-dashboard-work-lane .ams-dashboard-task-queue-list {
+  display:grid;
+  gap:8px;
+  padding:4px 16px 16px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-work-lane .ams-dashboard-task-queue-list > article {
+  align-items:center;
+  min-height:56px;
+  border:1px solid var(--line);
+  border-radius:var(--radius-control);
+  background:var(--panel);
+  padding:12px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-work-lane .ams-dashboard-task-queue-list > article:hover {
+  background:var(--dashboard-ui-control-hover);
+}
+.ams-shell .ams-dashboard .ams-dashboard-work-lane .ams-dashboard-task-queue-list > article p {line-height:18px;}
+.ams-shell .ams-dashboard .ams-dashboard-work-lane .ams-dashboard-task-queue-list > article p:first-child {font-size:13px;}
+.ams-shell .ams-dashboard .ams-dashboard-work-lane .ams-dashboard-empty,
+.ams-shell .ams-dashboard .ams-dashboard-work-lane .ams-dashboard-empty.ams-dashboard-empty--compact {
+  min-height:64px;
+  padding-block:8px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-work-lane :is(.ams-dashboard-project-progress-panel,.ams-dashboard-task-queue-panel) [data-ams-card-filter-strip="true"] {
+  padding-inline:16px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-work-context .ams-dashboard-finance-panel .ams-finance-primary-grid {
+  grid-template-columns:minmax(0,1fr);
+  gap:12px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-work-context .ams-dashboard-finance-panel .ams-finance-primary-grid > :is(.ams-finance-primary-metric,.ams-finance-trend-region) {
+  padding:4px 0;
+  margin:0;
+  border:0;
+  background:transparent;
+}
+.ams-shell .ams-dashboard .ams-dashboard-work-context .ams-dashboard-finance-panel .ams-finance-primary-grid > .ams-finance-trend-region {
+  border-top:1px solid var(--line);
+  padding-top:12px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-work-context .ams-dashboard-finance-panel .ams-dashboard-finance-body {
+  padding:4px 16px 16px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-work-context .ams-dashboard-finance-panel .ams-finance-primary-metric__value {font-size:24px;line-height:30px;}
+.ams-shell .ams-dashboard .ams-dashboard-work-context .ams-dashboard-finance-panel .ams-dashboard-finance-header-actions {
+  justify-content:flex-start;
+  flex-wrap:wrap;
+}
+@media(max-width:599px) {
+  .ams-shell .ams-dashboard .ams-dashboard-glance-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+  .ams-shell .ams-dashboard .ams-dashboard-glance-card {padding:12px;min-height:116px;}
+  .ams-shell .ams-dashboard .ams-dashboard-glance-card__heading {gap:6px;font-size:11px;}
+  .ams-shell .ams-dashboard .ams-dashboard-glance-card__icon {width:24px;height:24px;flex-basis:24px;}
+  .ams-shell .ams-dashboard .ams-dashboard-glance-card__arrow {display:none;}
+  .ams-shell .ams-dashboard .ams-dashboard-glance-card__value {font-size:24px;}
+  .ams-shell .ams-dashboard .ams-dashboard-toolbar .ams-dashboard-header-shortcuts {gap:0;}
+}
+
+/* The reference's companion chart uses a real AMS workload measure rather
+   than invented weekly completion history. Labels/counts are authoritative;
+   bars are independent counts scaled to the largest displayed count. */
+.ams-shell .ams-dashboard .ams-dashboard-inbox-panel .ams-dashboard-inbox-metrics {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  padding:4px 16px 16px;
+  gap:12px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-inbox-panel .ams-dashboard-inbox-metric {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) max-content;
+  gap:4px 8px;
+  align-items:center;
+  min-width:0;
+}
+.ams-shell .ams-dashboard .ams-dashboard-inbox-panel .ams-dashboard-inbox-metric > p:first-child {font-size:12px;line-height:18px;}
+.ams-shell .ams-dashboard .ams-dashboard-inbox-panel .ams-dashboard-inbox-metric :is(a,p:last-child) {margin:0;font-size:14px;}
+.ams-shell .ams-dashboard .ams-dashboard-inbox-panel .ams-dashboard-inbox-bar {
+  grid-column:1/-1;
+  height:6px;
+  border-radius:999px;
+  background:var(--line);
+  overflow:hidden;
+}
+.ams-shell .ams-dashboard .ams-dashboard-inbox-panel .ams-dashboard-inbox-bar > span {
+  display:block;height:100%;background:var(--info);border-radius:999px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-inbox-panel .ams-dashboard-inbox-metric:nth-child(2) .ams-dashboard-inbox-bar > span {background:var(--accent);}
+.ams-shell .ams-dashboard .ams-dashboard-inbox-panel .ams-dashboard-inbox-metric:nth-child(3) .ams-dashboard-inbox-bar > span {background:var(--warning);}
+.ams-shell .ams-dashboard .ams-dashboard-inbox-panel .ams-dashboard-inbox-list {border-top:1px solid var(--line);}
+.ams-shell .ams-dashboard .ams-dashboard-inbox-panel .ams-dashboard-inbox-item {padding:12px 16px;}
+.ams-shell .ams-dashboard .ams-dashboard-inbox-panel .ams-dashboard-inbox-item + .ams-dashboard-inbox-item {border-top:1px solid var(--line);}

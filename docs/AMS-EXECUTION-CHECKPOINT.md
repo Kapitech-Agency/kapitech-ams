@@ -1,3 +1,9 @@
+## Actual Taskly reference composition — 29 December 2026
+
+- The user rejected the earlier flattening-only treatment and supplied a clear desktop reference. The new [Taskly visual and workspace standard](AMS-TASKLY-VISUAL-AND-WORKSPACE-STANDARD.md) supersedes conflicting earlier visual/hierarchy guidance; preserve source and domain contracts.
+- Overview now starts with source-bound glance cards, then an independent task/deadline/exception work lane with an Inbox/Finance/Projects supporting lane. The existing workflow destinations, source flags, data, task filters, Finance calculation and authorization remain intact. Header shortcuts move beside view tabs to reduce action competition. Actual Inbox counts receive a visual comparison without synthetic data.
+- Verify real rendered desktop and narrower/role fallbacks separately. Use the actual reference composition for user visual acceptance; continue Analytics and remaining module calibration under the new standard.
+
 ## Taskly adaptation, visual QA — 29 December 2026
 
 - First slice [0e1dd77](https://github.com/Kapitech-Agency/kapitech-ams/commit/0e1dd77b81b582e949d60f0f7aecb60b4d8f9bbc) is live; three CI workflows successful; verified Dashboard Overview and Analytics desktop with the exact production bundle, no horizontal overflow, all principal regions, and working financial period popover.

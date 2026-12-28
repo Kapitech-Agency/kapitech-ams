@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import './GlobalExecutiveDashboard.css';
+import './DashboardTasklyWorkspace.css';
 import { DashboardEmptyState } from './DashboardEmptyState';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -1785,6 +1786,20 @@ const DashboardCalendarPeriodFilter: React.FC<DashboardCalendarPeriodFilterProps
 };
 
 
+/** Compact, source-bound overview metric. The entire card is a single real
+ * drill-down, never an inert shortcut or simulated KPI. */
+const DashboardGlanceMetric: React.FC<{label:string; value:string|number; detail:string; href:string; icon:React.ReactNode; tone:'finance'|'delivery'|'projects'|'inbox'; emphasized?:boolean}> = ({label,value,detail,href,icon,tone,emphasized=false}) => (
+  <Link to={href} className={['ams-dashboard-glance-card','ams-dashboard-glance-card--'+tone,emphasized?'is-emphasized':''].filter(Boolean).join(' ')} aria-label={label+': '+value+'. '+detail+'. Open workspace'}>
+    <div className="ams-dashboard-glance-card__heading">
+      <span className="ams-dashboard-glance-card__icon" aria-hidden="true">{icon}</span>
+      <span>{label}</span>
+      <ArrowUpRight size={14} className="ams-dashboard-glance-card__arrow" aria-hidden="true"/>
+    </div>
+    <div className="ams-dashboard-glance-card__value">{value}</div>
+    <p className="ams-dashboard-glance-card__detail">{detail}</p>
+  </Link>
+);
+
 export const GlobalExecutiveDashboard: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -2683,6 +2698,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
       <AdminModuleHeader slug="dashboard-header" variant="workspace"
         className="mb-0 ams-dashboard-page-header"
         title="Dashboard"
+        eyebrow={<span className="ams-dashboard-breadcrumb">Workspace <ChevronRight size={12} aria-hidden="true"/> Dashboard</span>}
         description={view === 'analytics' ? "Financial activity, delivery status and sales demand." : "Delivery priorities, client commitments and agency operations."}
         actions={(
           <div
@@ -2698,15 +2714,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
               <DashboardControl to={canCreateProject?'/admin/projects?create=1':'/admin/projects'} variant="action" size="standard" icon={<FolderKanban size={14}/>} className="ams-dashboard-header-action ams-dashboard-header-action--project" ariaLabel={canCreateProject?'Create project':'Open projects'} title={canCreateProject?'Create a new project':'Open the Projects workspace'}>{canCreateProject?'New project':'Projects'}</DashboardControl>
             ) : null}
             </div>
-              <nav className="ams-dashboard-header-shortcuts flex min-w-0 flex-wrap items-center gap-1.5" data-ams-feature-slug="dashboard-workspace-shortcuts" aria-label="Dashboard workspace shortcuts">
-                {[
-                  { label: 'Tasks', icon: <CheckCircle2 size={13} aria-hidden="true" />, href: '/admin/tasks' },
-                  { label: 'Clients', icon: <Users size={13} aria-hidden="true" />, href: '/admin/clients/all-clients' },
-                  { label: 'Documents', icon: <FileText size={13} aria-hidden="true" />, href: '/admin/documents' }
-                ].filter((action) => canOpenDashboardRoute(action.href)).map((action) => (
-                  <DashboardControl to={action.href} variant="shortcut" size="standard" icon={action.icon} showArrow={false} className="ams-dashboard-header-shortcut" ariaLabel={'Open '+action.label} title={'Open '+action.label}>{action.label}</DashboardControl>
-                ))}
-              </nav>
+
             <div className="ams-dashboard-header-utility-actions" role="group" aria-label="Dashboard utility actions">
               <DashboardControl type="button" onClick={() => setRefreshRequest((current)=>current+1)} disabled={isRefreshing} variant="action" size="standard" icon={<RefreshCw size={14} className={isRefreshing?'animate-spin':''}/>} className="ams-dashboard-header-action ams-dashboard-header-action--refresh" ariaLabel="Refresh dashboard data" title="Refresh dashboard data" showArrow={false}>{isRefreshing?'Refreshing…':'Refresh'}</DashboardControl>
             </div>
@@ -2737,6 +2745,15 @@ export const GlobalExecutiveDashboard: React.FC = () => {
             </DashboardControl>
           ))}
         </nav>
+              <nav className="ams-dashboard-header-shortcuts flex min-w-0 flex-wrap items-center gap-1.5" data-ams-feature-slug="dashboard-workspace-shortcuts" aria-label="Dashboard workspace shortcuts">
+                {[
+                  { label: 'Tasks', icon: <CheckCircle2 size={13} aria-hidden="true" />, href: '/admin/tasks' },
+                  { label: 'Clients', icon: <Users size={13} aria-hidden="true" />, href: '/admin/clients/all-clients' },
+                  { label: 'Documents', icon: <FileText size={13} aria-hidden="true" />, href: '/admin/documents' }
+                ].filter((action) => canOpenDashboardRoute(action.href)).map((action) => (
+                  <DashboardControl to={action.href} variant="shortcut" size="standard" icon={action.icon} showArrow={false} className="ams-dashboard-header-shortcut" ariaLabel={'Open '+action.label} title={'Open '+action.label}>{action.label}</DashboardControl>
+                ))}
+              </nav>
       </section>
 
       {isRefreshing && !dashboardOverview.loading && !operationalSnapshot.loading ? (
@@ -2770,11 +2787,354 @@ export const GlobalExecutiveDashboard: React.FC = () => {
 
       {view === 'overview' ? (
         <>
-          <div className="ams-dashboard-decision-grid">
-          <section className="ams-overview-card-row grid min-w-0 gap-4 min-[1100px]:grid-cols-12" aria-label="Finance and project overview">
-            {canOpenFinanceOverview ? (
+          <section className="ams-dashboard-glance-grid" data-ams-feature-slug="dashboard-operational-glance" aria-label="Agency at a glance">
+            {canOpenFinanceOverview ? <DashboardGlanceMetric
+              label={canOpenInvoiceRegister ? 'Outstanding receivables' : 'Expenses recorded'}
+              value={canOpenInvoiceRegister ? (outstandingValueAvailable && liveOutstanding !== null ? formatLiveMoney(liveOutstanding,financeCurrency) : '—') : (expensesValueAvailable && livePeriodExpenses !== null ? formatLiveMoney(livePeriodExpenses,financeCurrency) : '—')}
+              detail={canOpenInvoiceRegister ? (operationalSnapshot.invoices === null ? (operationalSnapshot.loading ? 'Loading invoices' : 'Invoice source unavailable') : outstandingValueAvailable ? 'Open issued invoices' : 'No issued invoice records') : (operationalSnapshot.expenses === null ? (operationalSnapshot.loading ? 'Loading expenses' : 'Expense source unavailable') : expensesValueAvailable ? overviewFinancePeriodLabel : 'No eligible expense records')}
+              href={canOpenInvoiceRegister ? '/admin/finance?tab=accounts-receivable' : '/admin/finance?tab=expenses'} icon={<CircleDollarSign size={16}/>} tone="finance" /> : null}
+            {canOpenTasks ? <DashboardGlanceMetric label="Action needed"
+              value={operationalSnapshot.tasks === null ? '—' : taskQueueCounts.action}
+              detail={operationalSnapshot.tasks === null ? (operationalSnapshot.loading ? 'Loading tasks' : 'Task source unavailable') : taskQueueCounts.overdue > 0 ? taskQueueCounts.overdue+' overdue' : 'Open tasks needing action'}
+              href="/admin/tasks" icon={<CheckCircle2 size={16}/>} tone="delivery" /> : null}
+            {canOpenProjects ? <DashboardGlanceMetric label="Active projects"
+              value={openProjectCount ?? '—'}
+              detail={projectSourceAvailable ? 'Creative & IT delivery' : operationalSnapshot.loading ? 'Loading projects' : 'Project source unavailable'}
+              href="/admin/projects?projects=all" icon={<FolderKanban size={16}/>} tone="projects" /> : null}
+            {canOpenInbox ? <DashboardGlanceMetric label="Unassigned inquiries"
+              value={inboxTriageSummary.unassignedCount ?? '—'}
+              detail={inboxTriageSummary.state === 'ready' ? inboxTriageSummary.newCount+' new inquiries' : inboxTriageSummary.state === 'loading' ? 'Loading inquiries' : 'Inbox source unavailable'}
+              href="/admin/inbox?view=messages&saved=unassigned" icon={<Users size={16}/>} tone="inbox" emphasized={inboxTriageSummary.state==='ready' && (inboxTriageSummary.unassignedCount ?? 0)>0} /> : null}
+          </section>
+          <div className="ams-dashboard-work-layout" data-ams-feature-slug="dashboard-taskly-workspace">
+            <section className="ams-dashboard-work-lane ams-dashboard-work-main" aria-label="Daily delivery and actions">
+<section className="min-w-0" data-ams-feature-slug="dashboard-delivery-desk" aria-label="Task delivery queue">
+              <AdminPanel headerDivider={false}
+                title="Task queue"
+                className="h-full ams-overview-panel ams-overview-panel--list ams-dashboard-task-queue-panel"
+                bodyClassName="ams-dashboard-task-queue-body p-0"
+                actions={canOpenTasks ? <DashboardControl to={overviewTaskQueueHref} variant="action" size="compact" icon={<CheckCircle2 size={14}/>} className="ams-dashboard-card-action">Open Tasks</DashboardControl> : null}
+              >
+                <div className="ams-dashboard-card-header-actions ams-dashboard-task-filter-toolbar" data-ams-card-filter-strip="true">
+                  <DashboardFilterGroup ariaLabel="Task queue filters" value={overviewTaskFilter} onChange={(value)=>setOverviewTaskFilter(value as DashboardTaskFilter)} density="compact" disabled={!canOpenTasks} className="ams-dashboard-task-queue-filter" options={[
+                    {value:'action',label:'Action needed',count:canOpenTasks&&operationalSnapshot.tasks!==null?taskQueueCounts.action:'—'},
+                    {value:'review',label:'Review',count:canOpenTasks&&operationalSnapshot.tasks!==null?taskQueueCounts.review:'—'},
+                    {value:'overdue',label:'Overdue',count:canOpenTasks&&operationalSnapshot.tasks!==null?taskQueueCounts.overdue:'—'},
+                    {value:'blocked',label:'Blocked',count:canOpenTasks&&operationalSnapshot.tasks!==null?taskQueueCounts.blocked:'—'},
+                    {value:'unassigned',label:'Unassigned',count:canOpenTasks&&operationalSnapshot.tasks!==null?taskQueueCounts.unassigned:'—'}
+                  ]} />
+                </div>
+                {!canOpenTasks || operationalSnapshot.tasks === null ? (
+                  <div className="p-4"><DashboardUnavailable loading={canOpenTasks && operationalSnapshot.loading} title={canOpenTasks && operationalSnapshot.loading ? 'Loading task queue' : 'Task queue unavailable'} description={canOpenTasks && operationalSnapshot.loading ? 'Retrieving current task records from AMS.' : 'The canonical Tasks source is not available to this role or did not return records.'} compact /></div>
+                ) : dashboardWorkTasks.length === 0 ? (
+                  <div className="px-4 py-4" role="status">
+                    <DashboardEmptyState eyebrow="TASK QUEUE" icon={<CheckCircle2 size={17} aria-hidden="true" />} title="No task records yet" description="Tasks created in the Tasks workspace appear here." />
+                  </div>
+                ) : activeDashboardTasks.length === 0 ? (
+                  <div className="px-4 py-4"><DashboardEmptyState eyebrow="TASK QUEUE" tone="success" icon={<CheckCircle2 size={17} aria-hidden="true" />} title="Queue cleared" description="Every task in the current scope is complete. Switch to another queue to review other work." /></div>
+                ) : visibleOverviewTasks.length === 0 ? (
+                  <div className="px-4 py-4"><DashboardEmptyState eyebrow="QUEUE FILTER" icon={<CheckCircle2 size={17} aria-hidden="true" />} title="No tasks in this queue" description="There are no matching tasks for this filter. Choose another queue to inspect different work." /></div>
+                ) : (
+                  <div className="ams-dashboard-task-queue-list">
+                    {visibleOverviewTasks.slice(0, 5).map((task) => {
+                      const overdue = dashboardTaskIsOverdue(task, currentDayKey);
+                      const dueSoon = dashboardTaskIsDueSoon(task, currentDayKey, nextSevenDaysKey);
+                      const taskDestination = task.blocked
+                        ? '/admin/tasks?taskscope=blocked'
+                        : task.status === 'review' || task.status === 'in_review'
+                          ? '/admin/tasks?taskscope=review'
+                          : overdue || dueSoon
+                            ? '/admin/tasks?taskscope=due'
+                            : '/admin/tasks';
+                      const dueLabel = !task.dueDate
+                        ? 'No due date'
+                        : overdue
+                          ? 'Overdue · ' + formatDashboardDate(task.dueDate)
+                          : task.dueDate === currentDayKey
+                            ? 'Due today'
+                            : dueSoon
+                              ? 'Due · ' + formatDashboardDate(task.dueDate)
+                              : formatDashboardDate(task.dueDate);
+                      return (
+                        <article key={task.id} className="flex min-w-0 items-start gap-3 px-4 py-3">
+                          <span className={['mt-0.5 h-2.5 w-2.5 shrink-0 rounded-full', toneClasses[overdue ? 'danger' : task.blocked ? 'warning' : dashboardTaskPriorityTone(task.priority)]].join(' ')} aria-hidden="true" />
+                          <div className="min-w-0 flex-1">
+                            <p className="break-words text-xs font-semibold text-fg">{task.title}</p>
+                            <p className="mt-1 break-words text-[11px] text-muted">{task.projectName}{task.clientName ? ' · ' + task.clientName : ''}</p>
+                            <div className="mt-1.5 flex flex-wrap gap-1.5">
+                              <span className={['rounded-badge border px-2 py-0.5 text-[10px] font-medium', toneClasses[dashboardTaskPriorityTone(task.priority)]].join(' ')}>{task.priority.toUpperCase()}</span>
+                              <span className="rounded-badge border border-line bg-bg px-2 py-0.5 text-[10px] text-muted">{dashboardTaskStatusLabel(task.status)}</span>
+                              {task.blocked ? <span className="rounded-badge border border-danger/25 bg-danger/10 px-2 py-0.5 text-[10px] text-danger">Blocked</span> : null}
+                              {!task.assigned ? <span className="rounded-badge border border-warning/25 bg-warning/10 px-2 py-0.5 text-[10px] text-warning">Unassigned</span> : null}
+                            </div>
+                          </div>
+                          <div className="shrink-0 text-right">
+                            <p className="text-[10px] font-medium text-fg">{task.assigneeLabel}</p>
+                            <p className={['mt-1 text-[10px] tabular-nums', overdue ? 'font-semibold text-danger' : dueSoon ? 'font-medium text-warning' : 'text-muted'].join(' ')}>{dueLabel}</p>
+                            {canOpenDashboardRoute(taskDestination) ? <Link to={taskDestination} className="mt-1 inline-flex min-h-7 items-center gap-1 text-[10px] font-medium text-muted hover:text-accent-text">Open queue <ArrowUpRight size={10} aria-hidden="true" /></Link> : null}
+                          </div>
+                        </article>
+                      );
+                    })}
+                    {activeDashboardTasks.length > 5 ? <p className="ams-dashboard-list-footnote px-4 py-2 text-[10px] text-muted">Showing 5 of {activeDashboardTasks.length} open tasks.</p> : null}
+                  </div>
+                )}
+              </AdminPanel>
+            </section>
+<section className="min-w-0" data-ams-feature-slug="dashboard-delivery-commitments" aria-label="Upcoming delivery deadlines">
+              <AdminPanel headerDivider={false}
+                title="Upcoming deadlines"
+                className="h-full ams-overview-panel ams-overview-panel--list ams-dashboard-deadlines-panel"
+                bodyClassName="ams-dashboard-deadlines-body p-0"
+                actions={canOpenProjects ? (
+                  <DashboardControl to="/admin/projects?projects=planning-delivery&planningView=milestones" variant="action" size="compact" icon={<CalendarDays size={14}/>} className="ams-dashboard-card-action">Open planning</DashboardControl>
+                ) : undefined}
+              >
+                {operationalSnapshot.projects === null ? (
+                  <div className="p-4"><DashboardUnavailable loading={operationalSnapshot.loading} title={operationalSnapshot.loading ? 'Loading delivery schedule' : 'Delivery schedule unavailable'} description={operationalSnapshot.loading ? 'Retrieving current records from AMS.' : 'Project and milestone records were not returned. Deadlines are not inferred.'} compact /></div>
+                ) : rawProjectRows.length === 0 ? (
+                  <div className="px-4 py-4"><DashboardEmptyState eyebrow="DELIVERY TIMELINE" icon={<CalendarDays size={17} aria-hidden="true" />} title="No delivery dates to display" description="No project records. Delivery dates cannot be determined." action={canOpenProjects ? <DashboardControl to="/admin/projects?projects=all" variant="action" size="compact" icon={<FolderKanban size={14}/>} className="ams-dashboard-card-action">Open Projects</DashboardControl> : undefined} /></div>
+                ) : (
+                  <>
+                    <div className="ams-dashboard-deadline-summary" data-ams-feature-slug="dashboard-delivery-horizon-visualization">
+                      <div className="ams-dashboard-deadline-summary__header">
+                        <div className="min-w-0">
+                          <p className="text-[11px] text-muted">Overdue and due within 30 days</p>
+                          <p className="mt-1 text-xl font-semibold tabular-nums text-fg">{commitmentHorizonTotal}</p>
+                        </div>
+                        <DashboardControl
+                          type="button"
+                          variant="action"
+                          size="compact"
+                          icon={<CalendarDays size={13}/>}
+                          showArrow={false}
+                          className="ams-dashboard-deadline-custom-trigger"
+                          ariaLabel="Filter deadlines by custom date range"
+                          ariaExpanded={overviewDeadlineFilter === 'custom'}
+                          ariaControls="ams-dashboard-deadline-custom-range"
+                          active={overviewDeadlineFilter === 'custom'}
+                          onClick={() => setOverviewDeadlineFilter((current) => current === 'custom' ? 'all' : 'custom')}
+                        >
+                          {overviewDeadlineFilter === 'custom' ? 'Custom dates selected' : 'Custom dates'}
+                        </DashboardControl>
+                      </div>
+                      {commitmentHorizonTotal > 0 ? (
+                        <>
+                          <div className="ams-dashboard-deadline-horizon-bar" role="img" aria-label={'Delivery deadlines within 30 days: ' + overdueHorizonCount + ' overdue, ' + nextSevenDayCommitmentCount + ' due in 7 days, ' + daysEightToThirtyCommitmentCount + ' due in days 8 to 30.'}>
+                            {overdueHorizonCount > 0 ? <span className="ams-dashboard-deadline-horizon-bar__overdue" style={{ width: overdueHorizonCount / commitmentHorizonTotal * 100 + '%' }} aria-hidden="true" /> : null}
+                            {nextSevenDayCommitmentCount > 0 ? <span className="ams-dashboard-deadline-horizon-bar__next" style={{ width: nextSevenDayCommitmentCount / commitmentHorizonTotal * 100 + '%' }} aria-hidden="true" /> : null}
+                            {daysEightToThirtyCommitmentCount > 0 ? <span className="ams-dashboard-deadline-horizon-bar__later" style={{ width: daysEightToThirtyCommitmentCount / commitmentHorizonTotal * 100 + '%' }} aria-hidden="true" /> : null}
+                          </div>
+                          <DashboardFilterGroup ariaLabel="Filter deadlines" value={overviewDeadlineFilter} onChange={(value)=>setOverviewDeadlineFilter(value as DashboardDeadlineFilter)} density="metric" layout="grid" className="ams-dashboard-deadline-filter-group" options={[
+                            {value:'all',label:'All',metric:commitmentHorizonTotal},
+                            {value:'overdue',label:'Overdue',metric:overdueHorizonCount},
+                            {value:'next7',label:'Today–7 days',metric:nextSevenDayCommitmentCount},
+                            {value:'days8to30',label:'Days 8–30',metric:daysEightToThirtyCommitmentCount}
+                          ]} />
+                        </>
+                      ) : overviewDeadlineFilter !== 'custom' ? (
+                        <DashboardEmptyState eyebrow="DELIVERY HORIZON" tone="success" icon={<CalendarDays size={16} aria-hidden="true" />} title="No upcoming commitments" description="No dated open commitments fall within the next 30 days." compact />
+                      ) : null}
+                      {overviewDeadlineFilter === 'custom' ? (
+                        <div id="ams-dashboard-deadline-custom-range" className="ams-dashboard-deadline-date-range" role="group" aria-label="Custom deadline date range">
+                          <label className="ams-dashboard-deadline-date">
+                            <span>From</span>
+                            <input type="date" aria-label="Deadline start date" value={deadlineStartDate} max={deadlineEndDate || undefined} onChange={(event) => setDeadlineStartDate(event.target.value)} />
+                          </label>
+                          <label className="ams-dashboard-deadline-date">
+                            <span>To</span>
+                            <input type="date" aria-label="Deadline end date" value={deadlineEndDate} min={deadlineStartDate || undefined} onChange={(event) => setDeadlineEndDate(event.target.value)} />
+                          </label>
+                          {(deadlineStartDate || deadlineEndDate) ? (
+                            <DashboardControl type="button" variant="action" size="compact" icon={<RefreshCw size={12}/>} showArrow={false} className="ams-dashboard-deadline-date-range__clear" onClick={() => { setDeadlineStartDate(''); setDeadlineEndDate(''); }}>Clear dates</DashboardControl>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </div>
+                    {upcomingCommitments.length === 0 ? (
+                      overviewDeadlineFilter === 'custom' ? (
+                        <div className="px-4 py-3">
+                          <DashboardEmptyState
+                            eyebrow="DEADLINE RANGE"
+                            icon={<CalendarDays size={16} aria-hidden="true" />}
+                            title={isDeadlineCustomRangeUnselected ? 'Choose custom dates' : isDeadlineCustomRangeInvalid ? 'Check the selected dates' : 'No commitments in this date range'}
+                            description={isDeadlineCustomRangeUnselected ? 'Choose a start date, an end date, or both to inspect saved delivery dates outside the standard 30-day horizon.' : isDeadlineCustomRangeInvalid ? 'The start date must be on or before the end date.' : 'No saved project or milestone deadlines match the chosen date range.'}
+                            compact
+                          />
+                        </div>
+                      ) : commitmentHorizonTotal === 0 ? null : (
+                        <div className="px-4 py-3">
+                          <DashboardEmptyState
+                            eyebrow="DEADLINE FILTER"
+                            tone="success"
+                            icon={<CalendarDays size={16} aria-hidden="true" />}
+                            title={overviewDeadlineFilter === 'overdue' ? 'No overdue commitments' : overviewDeadlineFilter === 'next7' ? 'No near-term deadlines' : overviewDeadlineFilter === 'days8to30' ? 'No commitments in this window' : 'No upcoming commitments'}
+                            description={overviewDeadlineFilter === 'overdue' ? 'Nothing in the current delivery window is overdue.' : overviewDeadlineFilter === 'next7' ? 'No open commitments are due today or within the next seven days.' : overviewDeadlineFilter === 'days8to30' ? 'No open commitments fall between days 8 and 30.' : 'No dated commitments fall within the next 30 days.'}
+                            compact
+                          />
+                        </div>
+                      )
+                    ) : (
+                      <div className="ams-dashboard-deadline-list">
+                        {upcomingCommitments.slice(0, 4).map((item) => {
+                          const overdue = item.dueDate < currentDayKey;
+                          const dueTone: DashboardTone = overdue ? 'danger' : item.dueDate === currentDayKey ? 'warning' : 'info';
+                          const projectHref = item.projectHref;
+                          const projectRouteAvailable = Boolean(projectHref && canOpenProjects && canOpenDashboardRoute(projectHref));
+                          return (
+                            <article key={item.id} className="flex min-w-0 items-start gap-3 px-4 py-3">
+                              <span className={['mt-1 h-2.5 w-2.5 shrink-0 rounded-full', dueTone === 'danger' ? 'bg-danger' : dueTone === 'warning' ? 'bg-warning' : 'bg-info'].join(' ')} aria-hidden="true" />
+                              <div className="min-w-0 flex-1">
+                                <p className="break-words text-xs font-semibold text-fg">{item.projectName}</p>
+                                <p className="mt-0.5 break-words text-[10px] text-muted">{item.title} · {item.kind}</p>
+                                <p className="mt-1 text-[10px] text-muted">{item.owner}</p>
+                              </div>
+                              <div className="shrink-0 text-right">
+                                <p className={['text-[10px] tabular-nums', overdue ? 'font-semibold text-danger' : 'text-muted'].join(' ')}>{formatDashboardDate(item.dueDate)}</p>
+                                {projectRouteAvailable && projectHref ? <Link to={projectHref} className="mt-1 inline-flex min-h-7 items-center gap-1 text-[10px] font-medium text-muted hover:text-accent-text">Open <ArrowUpRight size={10} aria-hidden="true" /></Link> : null}
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
+                )}
+              </AdminPanel>
+            </section>
+<section className="ams-dashboard-attention-section min-w-0" data-ams-feature-slug="dashboard-attention-center" aria-label="Needs attention">
+              <AdminPanel headerDivider={false}
+                title="Needs attention"
+                className="h-full flex flex-col ams-overview-panel ams-overview-panel--attention ams-dashboard-attention-panel"
+                bodyClassName="p-0"
+                actions={dashboardOverview.attentionItemsDataAvailable ? (
+                  <div className="ams-dashboard-attention-header-actions">
+                    {attentionSeveritySummary.total === 0 ? (
+                      <span className="ams-dashboard-attention-empty-indicator">
+                        <CheckCircle2 size={13} aria-hidden="true" />
+                        No active exceptions
+                      </span>
+                    ) : (
+                      <div className="ams-dashboard-attention-counts">
+                        {attentionSeveritySummary.urgent > 0 ? <span className="rounded-badge border border-danger/25 bg-danger/10 px-2 py-1 text-[10px] font-medium text-danger">{attentionSeveritySummary.urgent} urgent</span> : null}
+                        {attentionSeveritySummary.attention > 0 ? <span className="rounded-badge border border-warning/25 bg-warning/10 px-2 py-1 text-[10px] font-medium text-warning">{attentionSeveritySummary.attention} attention</span> : null}
+                      </div>
+                    )}
+                    <CustomSelect aria-label="Filter attention by severity" value={attentionSeverityFilter} onChange={(value) => setAttentionSeverityFilter(value as DashboardAttentionSeverityFilter)} options={[{ value: 'all', label: 'All levels' }, { value: 'urgent', label: 'Urgent' }, { value: 'attention', label: 'Attention' }, { value: 'info', label: 'Info' }]} size="xs" className="ams-dashboard-custom-select ams-dashboard-attention-header-filter" triggerClassName="ams-dashboard-select-trigger w-[118px]" menuClassName="ams-dashboard-dropdown-menu" />
+                  </div>
+                ) : undefined}
+              >
+                <div className="ams-dashboard-attention-list" data-ams-feature-slug="dashboard-priority-exceptions" aria-label="Priority exceptions">
+                  {!dashboardOverview.attentionItemsDataAvailable ? (
+                    <div className="p-3 sm:p-4" role="status">
+                      <DashboardUnavailable loading={dashboardOverview.loading} title={dashboardOverview.loading ? 'Loading cross-module exceptions' : 'Exception data unavailable'} description="Unconfirmed sources are kept separate from a clean-state result." compact />
+                    </div>
+                  ) : overviewAttentionItems.length === 0 ? (
+                    <div className="p-3 sm:p-4">
+                      <DashboardEmptyState
+                        eyebrow="OPERATIONS CLEAR"
+                        tone="success"
+                        icon={<CheckCircle2 size={17} aria-hidden="true" />}
+                        title="No active exceptions"
+                        description="No active issues from available sources. Review inbox triage separately."
+                        compact
+                      />
+                    </div>
+                  ) : filteredOverviewAttentionItems.length === 0 ? (
+                    <div className="ams-dashboard-attention-filter-empty px-4 py-3">
+                      <DashboardEmptyState
+                        eyebrow="ATTENTION FILTER"
+                        icon={<Filter size={16} aria-hidden="true" />}
+                        title="No exceptions match this severity"
+                        description="Choose another severity or show all exception levels."
+                        compact
+                        action={<DashboardControl type="button" variant="action" size="compact" icon={<RefreshCw size={13}/>} showArrow={false} className="ams-dashboard-card-action" onClick={() => setAttentionSeverityFilter('all')}>Show all levels</DashboardControl>}
+                      />
+                    </div>
+                  ) : (
+                    <div className="ams-dashboard-attention-list__rows">
+                      {filteredOverviewAttentionItems.slice(0, 4).map((item, index) => {
+                        const severity = String(item.severity || 'info').toLowerCase();
+                        const tone: DashboardTone = severity === 'danger' || severity === 'critical' ? 'danger' : severity === 'warning' ? 'warning' : 'info';
+                        const category = String(item.category || 'Operations');
+                        const knownDestinationCandidates: Record<string, string[]> = {
+                          att_invoices_overdue: ['/admin/finance?tab=accounts-receivable'],
+                          att_projects_risk: ['/admin/projects?projects=all', '/admin/projects?projects=planning-delivery', '/admin/projects?projects=sprint'],
+                          att_tasks_overdue: ['/admin/tasks?taskscope=due', '/admin/projects?projects=planning-delivery', '/admin/projects?projects=sprint'],
+                          att_leads_new: ['/admin/inbox?view=messages']
+                        };
+                        const candidates = knownDestinationCandidates[String(item.id || '')] || [String(item.linkUrl || '')];
+                        const safeDestination = candidates.find((candidate) => candidate.startsWith('/admin/') && canOpenDashboardRoute(candidate)) || null;
+                        const severityLabel = tone === 'danger' ? 'Urgent' : tone === 'warning' ? 'Attention' : 'Info';
+                        return (
+                          <article key={String(item.id || category + '-' + item.title || index)} className="ams-dashboard-attention-item flex min-w-0 items-start gap-3 px-4 py-3">
+                            <span className={['ams-dashboard-attention-item__marker', tone === 'danger' ? 'is-urgent' : tone === 'warning' ? 'is-warning' : 'is-info'].join(' ')} aria-hidden="true" />
+                            <div className="ams-dashboard-attention-item__body min-w-0 flex-1">
+                              <div className="ams-dashboard-attention-item__heading flex flex-wrap items-center gap-2">
+                                <p className="break-words text-xs font-semibold text-fg">{item.title || 'Attention item'}</p>
+                                <span className={['rounded-badge border px-2 py-0.5 text-[10px] font-medium', toneClasses[tone]].join(' ')}>{severityLabel}</span>
+                              </div>
+                              {item.description ? <p className="ams-dashboard-attention-item__description mt-1 line-clamp-2 break-words text-[11px] leading-4 text-muted">{item.description}</p> : null}
+                              {safeDestination ? <Link to={safeDestination} className="ams-dashboard-attention-item__action mt-1.5 inline-flex min-h-7 items-center gap-1 text-[11px] font-medium text-muted hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{category === 'Finance' ? 'Receivables' : category === 'Delivery' ? 'Delivery' : category === 'Sales' ? 'Inbox' : 'Review'} <ArrowUpRight size={11} aria-hidden="true" /></Link> : null}
+                            </div>
+                          </article>
+                        );
+                      })}
+                      {filteredOverviewAttentionItems.length > 4 ? <p className="ams-dashboard-attention-list__footnote px-4 py-2 text-[10px] text-muted">Showing 4 of {filteredOverviewAttentionItems.length} matching exceptions.</p> : null}
+                    </div>
+                  )}
+                </div>
+
+
+              </AdminPanel>
+            </section>
+            </section>
+            {(canOpenFinanceOverview || canOpenProjects || canOpenInbox) ? <aside className="ams-dashboard-work-lane ams-dashboard-work-context" aria-label="Financial and project context">
+                {canOpenInbox ? (
+                  <section className="min-w-0" data-ams-feature-slug="dashboard-inbox-triage" aria-label="Inbound inquiry triage">
+                    <AdminPanel headerDivider={false} title="Inbox triage" description="Current inbound submissions" className="ams-overview-panel ams-dashboard-inbox-panel" bodyClassName="p-0" actions={<DashboardControl to="/admin/inbox?view=messages" variant="action" size="compact" icon={<Users size={13}/>} className="ams-dashboard-card-action">Open Inbox</DashboardControl>}>
+                    {inboxTriageSummary.state === 'loading' ? (
+                      <p className="px-4 pb-4 text-[11px] text-muted" role="status">Loading inbound records.</p>
+                    ) : inboxTriageSummary.state === 'unavailable' ? (
+                      <p className="px-4 pb-4 text-[11px] text-muted" role="status">Inbox data unavailable; triage counts are not inferred.</p>
+                    ) : (
+                      <>
+                        <div className="ams-dashboard-inbox-metrics grid grid-cols-3 gap-3 px-4 py-3">
+                          {[
+                            { label: 'New', value: inboxTriageSummary.newCount, href: '/admin/inbox?view=messages&saved=unread' },
+                            { label: 'Unassigned', value: inboxTriageSummary.unassignedCount, href: '/admin/inbox?view=messages&saved=unassigned' },
+                            { label: 'High priority', value: inboxTriageSummary.highPriorityCount }
+                          ].map((metric) => (
+                            <div key={metric.label} className="ams-dashboard-inbox-metric min-w-0">
+                              <p className="text-[10px] leading-4 text-muted">{metric.label}</p>
+                              {metric.href ? <Link to={metric.href} aria-label={metric.label + ' messages: ' + metric.value} className="mt-0.5 inline-flex text-base font-semibold tabular-nums text-fg hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{metric.value}<ArrowUpRight size={11} aria-hidden="true" /></Link> : <p className="mt-0.5 text-base font-semibold tabular-nums text-fg">{metric.value}</p>}
+                              <span className="ams-dashboard-inbox-bar" aria-hidden="true"><span style={{width:100*(metric.value ?? 0)/Math.max(1,inboxTriageSummary.newCount ?? 0,inboxTriageSummary.unassignedCount ?? 0,inboxTriageSummary.highPriorityCount ?? 0)+'%'}}/></span>
+                            </div>
+                          ))}
+                        </div>
+                        {inboxTriageSummary.actionable.length ? (
+                          <div className="ams-dashboard-inbox-list">
+                            {inboxTriageSummary.actionable.slice(0, 2).map((lead) => (
+                              <article key={lead.id} className="ams-dashboard-inbox-item flex min-w-0 items-center justify-between gap-3 px-4 py-2.5">
+                                <div className="min-w-0">
+                                  <p className="truncate text-xs font-medium text-fg">{lead.fullName || 'Inbound contact'}</p>
+                                  <p className="mt-0.5 truncate text-[10px] text-muted">{lead.company || 'Company not provided'} · {lead.status || 'Status unavailable'}</p>
+                                </div>
+                                <span className={['shrink-0 text-[10px] font-medium', isInboxUnassigned(lead) ? 'text-warning' : 'text-muted'].join(' ')}>{String(lead.assignedTo || '').trim() || 'Unassigned'}</span>
+                              </article>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="px-4 py-3"><DashboardEmptyState eyebrow="INBOX TRIAGE" tone="success" icon={<FileText size={16} aria-hidden="true" />} title="Inbox is clear" description="No inbound records currently need immediate triage." compact /></div>
+                        )}
+                      </>
+                    )}
+                    </AdminPanel>
+                  </section>
+                ) : null}
+{canOpenFinanceOverview ? (
               <section
-                className={['min-w-0', canOpenProjects ? 'min-[1100px]:col-span-7' : 'min-[1100px]:col-span-12'].join(' ')}
+                className="min-w-0"
                 data-ams-feature-slug="dashboard-finance-overview"
                 aria-label="Finance overview"
               >
@@ -3044,10 +3404,9 @@ export const GlobalExecutiveDashboard: React.FC = () => {
 </AdminPanel>
               </section>
             ) : null}
-
-            {canOpenProjects ? (
+{canOpenProjects ? (
               <section
-                className={['min-w-0', canOpenFinanceOverview ? 'min-[1100px]:col-span-5' : 'min-[1100px]:col-span-12'].join(' ')}
+                className="min-w-0"
                 data-ams-feature-slug="dashboard-project-portfolio"
                 aria-label="Project portfolio"
               >
@@ -3156,11 +3515,8 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                 </AdminPanel>
               </section>
             ) : null}
-          </section>
-
-          <section className="ams-overview-card-row ams-dashboard-delivery-row grid min-w-0 gap-4 min-[1100px]:grid-cols-12" aria-label="Project delivery and exceptions">
-            {canOpenProjects ? (
-              <section className="ams-dashboard-project-progress-section min-w-0 min-[1100px]:col-span-7" data-ams-feature-slug="dashboard-project-progress" aria-label="Projects in progress">
+{canOpenProjects ? (
+              <section className="ams-dashboard-project-progress-section min-w-0" data-ams-feature-slug="dashboard-project-progress" aria-label="Projects in progress">
                 <AdminPanel headerDivider={false}
                   title="Projects in progress"
                   className="h-full flex flex-col ams-overview-panel ams-overview-panel--list ams-dashboard-project-progress-panel"
@@ -3227,338 +3583,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                 </AdminPanel>
               </section>
             ) : null}
-
-            <section className={['ams-dashboard-attention-section', 'min-w-0', canOpenProjects ? 'min-[1100px]:col-span-5' : 'min-[1100px]:col-span-12'].join(' ')} data-ams-feature-slug="dashboard-attention-center" aria-label="Needs attention">
-              <AdminPanel headerDivider={false}
-                title="Needs attention"
-                className="h-full flex flex-col ams-overview-panel ams-overview-panel--attention ams-dashboard-attention-panel"
-                bodyClassName="p-0"
-                actions={dashboardOverview.attentionItemsDataAvailable ? (
-                  <div className="ams-dashboard-attention-header-actions">
-                    {attentionSeveritySummary.total === 0 ? (
-                      <span className="ams-dashboard-attention-empty-indicator">
-                        <CheckCircle2 size={13} aria-hidden="true" />
-                        No active exceptions
-                      </span>
-                    ) : (
-                      <div className="ams-dashboard-attention-counts">
-                        {attentionSeveritySummary.urgent > 0 ? <span className="rounded-badge border border-danger/25 bg-danger/10 px-2 py-1 text-[10px] font-medium text-danger">{attentionSeveritySummary.urgent} urgent</span> : null}
-                        {attentionSeveritySummary.attention > 0 ? <span className="rounded-badge border border-warning/25 bg-warning/10 px-2 py-1 text-[10px] font-medium text-warning">{attentionSeveritySummary.attention} attention</span> : null}
-                      </div>
-                    )}
-                    <CustomSelect aria-label="Filter attention by severity" value={attentionSeverityFilter} onChange={(value) => setAttentionSeverityFilter(value as DashboardAttentionSeverityFilter)} options={[{ value: 'all', label: 'All levels' }, { value: 'urgent', label: 'Urgent' }, { value: 'attention', label: 'Attention' }, { value: 'info', label: 'Info' }]} size="xs" className="ams-dashboard-custom-select ams-dashboard-attention-header-filter" triggerClassName="ams-dashboard-select-trigger w-[118px]" menuClassName="ams-dashboard-dropdown-menu" />
-                  </div>
-                ) : undefined}
-              >
-                <div className="ams-dashboard-attention-list" data-ams-feature-slug="dashboard-priority-exceptions" aria-label="Priority exceptions">
-                  {!dashboardOverview.attentionItemsDataAvailable ? (
-                    <div className="p-3 sm:p-4" role="status">
-                      <DashboardUnavailable loading={dashboardOverview.loading} title={dashboardOverview.loading ? 'Loading cross-module exceptions' : 'Exception data unavailable'} description="Unconfirmed sources are kept separate from a clean-state result." compact />
-                    </div>
-                  ) : overviewAttentionItems.length === 0 ? (
-                    <div className="p-3 sm:p-4">
-                      <DashboardEmptyState
-                        eyebrow="OPERATIONS CLEAR"
-                        tone="success"
-                        icon={<CheckCircle2 size={17} aria-hidden="true" />}
-                        title="No active exceptions"
-                        description="No active issues from available sources. Review inbox triage below."
-                        compact
-                      />
-                    </div>
-                  ) : filteredOverviewAttentionItems.length === 0 ? (
-                    <div className="ams-dashboard-attention-filter-empty px-4 py-3">
-                      <DashboardEmptyState
-                        eyebrow="ATTENTION FILTER"
-                        icon={<Filter size={16} aria-hidden="true" />}
-                        title="No exceptions match this severity"
-                        description="Choose another severity or show all exception levels."
-                        compact
-                        action={<DashboardControl type="button" variant="action" size="compact" icon={<RefreshCw size={13}/>} showArrow={false} className="ams-dashboard-card-action" onClick={() => setAttentionSeverityFilter('all')}>Show all levels</DashboardControl>}
-                      />
-                    </div>
-                  ) : (
-                    <div className="ams-dashboard-attention-list__rows">
-                      {filteredOverviewAttentionItems.slice(0, 4).map((item, index) => {
-                        const severity = String(item.severity || 'info').toLowerCase();
-                        const tone: DashboardTone = severity === 'danger' || severity === 'critical' ? 'danger' : severity === 'warning' ? 'warning' : 'info';
-                        const category = String(item.category || 'Operations');
-                        const knownDestinationCandidates: Record<string, string[]> = {
-                          att_invoices_overdue: ['/admin/finance?tab=accounts-receivable'],
-                          att_projects_risk: ['/admin/projects?projects=all', '/admin/projects?projects=planning-delivery', '/admin/projects?projects=sprint'],
-                          att_tasks_overdue: ['/admin/tasks?taskscope=due', '/admin/projects?projects=planning-delivery', '/admin/projects?projects=sprint'],
-                          att_leads_new: ['/admin/inbox?view=messages']
-                        };
-                        const candidates = knownDestinationCandidates[String(item.id || '')] || [String(item.linkUrl || '')];
-                        const safeDestination = candidates.find((candidate) => candidate.startsWith('/admin/') && canOpenDashboardRoute(candidate)) || null;
-                        const severityLabel = tone === 'danger' ? 'Urgent' : tone === 'warning' ? 'Attention' : 'Info';
-                        return (
-                          <article key={String(item.id || category + '-' + item.title || index)} className="ams-dashboard-attention-item flex min-w-0 items-start gap-3 px-4 py-3">
-                            <span className={['ams-dashboard-attention-item__marker', tone === 'danger' ? 'is-urgent' : tone === 'warning' ? 'is-warning' : 'is-info'].join(' ')} aria-hidden="true" />
-                            <div className="ams-dashboard-attention-item__body min-w-0 flex-1">
-                              <div className="ams-dashboard-attention-item__heading flex flex-wrap items-center gap-2">
-                                <p className="break-words text-xs font-semibold text-fg">{item.title || 'Attention item'}</p>
-                                <span className={['rounded-badge border px-2 py-0.5 text-[10px] font-medium', toneClasses[tone]].join(' ')}>{severityLabel}</span>
-                              </div>
-                              {item.description ? <p className="ams-dashboard-attention-item__description mt-1 line-clamp-2 break-words text-[11px] leading-4 text-muted">{item.description}</p> : null}
-                              {safeDestination ? <Link to={safeDestination} className="ams-dashboard-attention-item__action mt-1.5 inline-flex min-h-7 items-center gap-1 text-[11px] font-medium text-muted hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{category === 'Finance' ? 'Receivables' : category === 'Delivery' ? 'Delivery' : category === 'Sales' ? 'Inbox' : 'Review'} <ArrowUpRight size={11} aria-hidden="true" /></Link> : null}
-                            </div>
-                          </article>
-                        );
-                      })}
-                      {filteredOverviewAttentionItems.length > 4 ? <p className="ams-dashboard-attention-list__footnote px-4 py-2 text-[10px] text-muted">Showing 4 of {filteredOverviewAttentionItems.length} matching exceptions.</p> : null}
-                    </div>
-                  )}
-                </div>
-
-                {canOpenInbox ? (
-                  <div className="ams-dashboard-inbox-triage" data-ams-feature-slug="dashboard-inbox-triage" aria-label="Inbound inquiry triage">
-                    <div className="ams-dashboard-inbox-triage__header flex items-center justify-between gap-3 px-4 py-3">
-                      <div>
-                        <h3 className="text-xs font-semibold text-fg">Inbox triage</h3><p className="mt-1 text-[10px] text-muted">All loaded inbound submissions · current state</p>
-
-                      </div>
-                      <DashboardControl to="/admin/inbox?view=messages" variant="action" size="compact" icon={<Users size={13}/>} className="ams-dashboard-card-action">Open Inbox</DashboardControl>
-                    </div>
-                    {inboxTriageSummary.state === 'loading' ? (
-                      <p className="px-4 pb-4 text-[11px] text-muted" role="status">Loading inbound records.</p>
-                    ) : inboxTriageSummary.state === 'unavailable' ? (
-                      <p className="px-4 pb-4 text-[11px] text-muted" role="status">Inbox data unavailable; triage counts are not inferred.</p>
-                    ) : (
-                      <>
-                        <div className="ams-dashboard-inbox-metrics grid grid-cols-3 gap-3 px-4 py-3">
-                          {[
-                            { label: 'New', value: inboxTriageSummary.newCount, href: '/admin/inbox?view=messages&saved=unread' },
-                            { label: 'Unassigned', value: inboxTriageSummary.unassignedCount, href: '/admin/inbox?view=messages&saved=unassigned' },
-                            { label: 'High priority', value: inboxTriageSummary.highPriorityCount }
-                          ].map((metric) => (
-                            <div key={metric.label} className="ams-dashboard-inbox-metric min-w-0">
-                              <p className="text-[10px] leading-4 text-muted">{metric.label}</p>
-                              {metric.href ? <Link to={metric.href} aria-label={metric.label + ' messages: ' + metric.value} className="mt-0.5 inline-flex text-base font-semibold tabular-nums text-fg hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{metric.value}<ArrowUpRight size={11} aria-hidden="true" /></Link> : <p className="mt-0.5 text-base font-semibold tabular-nums text-fg">{metric.value}</p>}
-                            </div>
-                          ))}
-                        </div>
-                        {inboxTriageSummary.actionable.length ? (
-                          <div className="ams-dashboard-inbox-list">
-                            {inboxTriageSummary.actionable.slice(0, 2).map((lead) => (
-                              <article key={lead.id} className="ams-dashboard-inbox-item flex min-w-0 items-center justify-between gap-3 px-4 py-2.5">
-                                <div className="min-w-0">
-                                  <p className="truncate text-xs font-medium text-fg">{lead.fullName || 'Inbound contact'}</p>
-                                  <p className="mt-0.5 truncate text-[10px] text-muted">{lead.company || 'Company not provided'} · {lead.status || 'Status unavailable'}</p>
-                                </div>
-                                <span className={['shrink-0 text-[10px] font-medium', isInboxUnassigned(lead) ? 'text-warning' : 'text-muted'].join(' ')}>{String(lead.assignedTo || '').trim() || 'Unassigned'}</span>
-                              </article>
-                            ))}
-                          </div>
-                        ) : (
-                          <div className="px-4 py-3"><DashboardEmptyState eyebrow="INBOX TRIAGE" tone="success" icon={<FileText size={16} aria-hidden="true" />} title="Inbox is clear" description="No inbound records currently need immediate triage." compact /></div>
-                        )}
-                      </>
-                    )}
-                  </div>
-                ) : null}
-              </AdminPanel>
-            </section>
-          </section>
-
-<section className="ams-overview-card-row ams-dashboard-delivery-row grid min-w-0 gap-4 min-[1100px]:grid-cols-12" aria-label="Task queue and delivery deadlines">
-            <section className="min-w-0 min-[1100px]:col-span-7" data-ams-feature-slug="dashboard-delivery-desk" aria-label="Task delivery queue">
-              <AdminPanel headerDivider={false}
-                title="Task queue"
-                className="h-full ams-overview-panel ams-overview-panel--list ams-dashboard-task-queue-panel"
-                bodyClassName="ams-dashboard-task-queue-body p-0"
-                actions={canOpenTasks ? <DashboardControl to={overviewTaskQueueHref} variant="action" size="compact" icon={<CheckCircle2 size={14}/>} className="ams-dashboard-card-action">Open Tasks</DashboardControl> : null}
-              >
-                <div className="ams-dashboard-card-header-actions ams-dashboard-task-filter-toolbar" data-ams-card-filter-strip="true">
-                  <DashboardFilterGroup ariaLabel="Task queue filters" value={overviewTaskFilter} onChange={(value)=>setOverviewTaskFilter(value as DashboardTaskFilter)} density="compact" disabled={!canOpenTasks} className="ams-dashboard-task-queue-filter" options={[
-                    {value:'action',label:'Action needed',count:canOpenTasks&&operationalSnapshot.tasks!==null?taskQueueCounts.action:'—'},
-                    {value:'review',label:'Review',count:canOpenTasks&&operationalSnapshot.tasks!==null?taskQueueCounts.review:'—'},
-                    {value:'overdue',label:'Overdue',count:canOpenTasks&&operationalSnapshot.tasks!==null?taskQueueCounts.overdue:'—'},
-                    {value:'blocked',label:'Blocked',count:canOpenTasks&&operationalSnapshot.tasks!==null?taskQueueCounts.blocked:'—'},
-                    {value:'unassigned',label:'Unassigned',count:canOpenTasks&&operationalSnapshot.tasks!==null?taskQueueCounts.unassigned:'—'}
-                  ]} />
-                </div>
-                {!canOpenTasks || operationalSnapshot.tasks === null ? (
-                  <div className="p-4"><DashboardUnavailable loading={canOpenTasks && operationalSnapshot.loading} title={canOpenTasks && operationalSnapshot.loading ? 'Loading task queue' : 'Task queue unavailable'} description={canOpenTasks && operationalSnapshot.loading ? 'Retrieving current task records from AMS.' : 'The canonical Tasks source is not available to this role or did not return records.'} compact /></div>
-                ) : dashboardWorkTasks.length === 0 ? (
-                  <div className="px-4 py-4" role="status">
-                    <DashboardEmptyState eyebrow="TASK QUEUE" icon={<CheckCircle2 size={17} aria-hidden="true" />} title="No task records yet" description="Tasks created in the Tasks workspace appear here." />
-                  </div>
-                ) : activeDashboardTasks.length === 0 ? (
-                  <div className="px-4 py-4"><DashboardEmptyState eyebrow="TASK QUEUE" tone="success" icon={<CheckCircle2 size={17} aria-hidden="true" />} title="Queue cleared" description="Every task in the current scope is complete. Switch to another queue to review other work." /></div>
-                ) : visibleOverviewTasks.length === 0 ? (
-                  <div className="px-4 py-4"><DashboardEmptyState eyebrow="QUEUE FILTER" icon={<CheckCircle2 size={17} aria-hidden="true" />} title="No tasks in this queue" description="There are no matching tasks for this filter. Choose another queue to inspect different work." /></div>
-                ) : (
-                  <div className="ams-dashboard-task-queue-list">
-                    {visibleOverviewTasks.slice(0, 5).map((task) => {
-                      const overdue = dashboardTaskIsOverdue(task, currentDayKey);
-                      const dueSoon = dashboardTaskIsDueSoon(task, currentDayKey, nextSevenDaysKey);
-                      const taskDestination = task.blocked
-                        ? '/admin/tasks?taskscope=blocked'
-                        : task.status === 'review' || task.status === 'in_review'
-                          ? '/admin/tasks?taskscope=review'
-                          : overdue || dueSoon
-                            ? '/admin/tasks?taskscope=due'
-                            : '/admin/tasks';
-                      const dueLabel = !task.dueDate
-                        ? 'No due date'
-                        : overdue
-                          ? 'Overdue · ' + formatDashboardDate(task.dueDate)
-                          : task.dueDate === currentDayKey
-                            ? 'Due today'
-                            : dueSoon
-                              ? 'Due · ' + formatDashboardDate(task.dueDate)
-                              : formatDashboardDate(task.dueDate);
-                      return (
-                        <article key={task.id} className="flex min-w-0 items-start gap-3 px-4 py-3">
-                          <span className={['mt-0.5 h-2.5 w-2.5 shrink-0 rounded-full', toneClasses[overdue ? 'danger' : task.blocked ? 'warning' : dashboardTaskPriorityTone(task.priority)]].join(' ')} aria-hidden="true" />
-                          <div className="min-w-0 flex-1">
-                            <p className="break-words text-xs font-semibold text-fg">{task.title}</p>
-                            <p className="mt-1 break-words text-[11px] text-muted">{task.projectName}{task.clientName ? ' · ' + task.clientName : ''}</p>
-                            <div className="mt-1.5 flex flex-wrap gap-1.5">
-                              <span className={['rounded-badge border px-2 py-0.5 text-[10px] font-medium', toneClasses[dashboardTaskPriorityTone(task.priority)]].join(' ')}>{task.priority.toUpperCase()}</span>
-                              <span className="rounded-badge border border-line bg-bg px-2 py-0.5 text-[10px] text-muted">{dashboardTaskStatusLabel(task.status)}</span>
-                              {task.blocked ? <span className="rounded-badge border border-danger/25 bg-danger/10 px-2 py-0.5 text-[10px] text-danger">Blocked</span> : null}
-                              {!task.assigned ? <span className="rounded-badge border border-warning/25 bg-warning/10 px-2 py-0.5 text-[10px] text-warning">Unassigned</span> : null}
-                            </div>
-                          </div>
-                          <div className="shrink-0 text-right">
-                            <p className="text-[10px] font-medium text-fg">{task.assigneeLabel}</p>
-                            <p className={['mt-1 text-[10px] tabular-nums', overdue ? 'font-semibold text-danger' : dueSoon ? 'font-medium text-warning' : 'text-muted'].join(' ')}>{dueLabel}</p>
-                            {canOpenDashboardRoute(taskDestination) ? <Link to={taskDestination} className="mt-1 inline-flex min-h-7 items-center gap-1 text-[10px] font-medium text-muted hover:text-accent-text">Open queue <ArrowUpRight size={10} aria-hidden="true" /></Link> : null}
-                          </div>
-                        </article>
-                      );
-                    })}
-                    {activeDashboardTasks.length > 5 ? <p className="ams-dashboard-list-footnote px-4 py-2 text-[10px] text-muted">Showing 5 of {activeDashboardTasks.length} open tasks.</p> : null}
-                  </div>
-                )}
-              </AdminPanel>
-            </section>
-
-            <section className="min-w-0 min-[1100px]:col-span-5" data-ams-feature-slug="dashboard-delivery-commitments" aria-label="Upcoming delivery deadlines">
-              <AdminPanel headerDivider={false}
-                title="Upcoming deadlines"
-                className="h-full ams-overview-panel ams-overview-panel--list ams-dashboard-deadlines-panel"
-                bodyClassName="ams-dashboard-deadlines-body p-0"
-                actions={canOpenProjects ? (
-                  <DashboardControl to="/admin/projects?projects=planning-delivery&planningView=milestones" variant="action" size="compact" icon={<CalendarDays size={14}/>} className="ams-dashboard-card-action">Open planning</DashboardControl>
-                ) : undefined}
-              >
-                {operationalSnapshot.projects === null ? (
-                  <div className="p-4"><DashboardUnavailable loading={operationalSnapshot.loading} title={operationalSnapshot.loading ? 'Loading delivery schedule' : 'Delivery schedule unavailable'} description={operationalSnapshot.loading ? 'Retrieving current records from AMS.' : 'Project and milestone records were not returned. Deadlines are not inferred.'} compact /></div>
-                ) : rawProjectRows.length === 0 ? (
-                  <div className="px-4 py-4"><DashboardEmptyState eyebrow="DELIVERY TIMELINE" icon={<CalendarDays size={17} aria-hidden="true" />} title="No delivery dates to display" description="No project records. Delivery dates cannot be determined." action={canOpenProjects ? <DashboardControl to="/admin/projects?projects=all" variant="action" size="compact" icon={<FolderKanban size={14}/>} className="ams-dashboard-card-action">Open Projects</DashboardControl> : undefined} /></div>
-                ) : (
-                  <>
-                    <div className="ams-dashboard-deadline-summary" data-ams-feature-slug="dashboard-delivery-horizon-visualization">
-                      <div className="ams-dashboard-deadline-summary__header">
-                        <div className="min-w-0">
-                          <p className="text-[11px] text-muted">Overdue and due within 30 days</p>
-                          <p className="mt-1 text-xl font-semibold tabular-nums text-fg">{commitmentHorizonTotal}</p>
-                        </div>
-                        <DashboardControl
-                          type="button"
-                          variant="action"
-                          size="compact"
-                          icon={<CalendarDays size={13}/>}
-                          showArrow={false}
-                          className="ams-dashboard-deadline-custom-trigger"
-                          ariaLabel="Filter deadlines by custom date range"
-                          ariaExpanded={overviewDeadlineFilter === 'custom'}
-                          ariaControls="ams-dashboard-deadline-custom-range"
-                          active={overviewDeadlineFilter === 'custom'}
-                          onClick={() => setOverviewDeadlineFilter((current) => current === 'custom' ? 'all' : 'custom')}
-                        >
-                          {overviewDeadlineFilter === 'custom' ? 'Custom dates selected' : 'Custom dates'}
-                        </DashboardControl>
-                      </div>
-                      {commitmentHorizonTotal > 0 ? (
-                        <>
-                          <div className="ams-dashboard-deadline-horizon-bar" role="img" aria-label={'Delivery deadlines within 30 days: ' + overdueHorizonCount + ' overdue, ' + nextSevenDayCommitmentCount + ' due in 7 days, ' + daysEightToThirtyCommitmentCount + ' due in days 8 to 30.'}>
-                            {overdueHorizonCount > 0 ? <span className="ams-dashboard-deadline-horizon-bar__overdue" style={{ width: overdueHorizonCount / commitmentHorizonTotal * 100 + '%' }} aria-hidden="true" /> : null}
-                            {nextSevenDayCommitmentCount > 0 ? <span className="ams-dashboard-deadline-horizon-bar__next" style={{ width: nextSevenDayCommitmentCount / commitmentHorizonTotal * 100 + '%' }} aria-hidden="true" /> : null}
-                            {daysEightToThirtyCommitmentCount > 0 ? <span className="ams-dashboard-deadline-horizon-bar__later" style={{ width: daysEightToThirtyCommitmentCount / commitmentHorizonTotal * 100 + '%' }} aria-hidden="true" /> : null}
-                          </div>
-                          <DashboardFilterGroup ariaLabel="Filter deadlines" value={overviewDeadlineFilter} onChange={(value)=>setOverviewDeadlineFilter(value as DashboardDeadlineFilter)} density="metric" layout="grid" className="ams-dashboard-deadline-filter-group" options={[
-                            {value:'all',label:'All',metric:commitmentHorizonTotal},
-                            {value:'overdue',label:'Overdue',metric:overdueHorizonCount},
-                            {value:'next7',label:'Today–7 days',metric:nextSevenDayCommitmentCount},
-                            {value:'days8to30',label:'Days 8–30',metric:daysEightToThirtyCommitmentCount}
-                          ]} />
-                        </>
-                      ) : overviewDeadlineFilter !== 'custom' ? (
-                        <DashboardEmptyState eyebrow="DELIVERY HORIZON" tone="success" icon={<CalendarDays size={16} aria-hidden="true" />} title="No upcoming commitments" description="No dated open commitments fall within the next 30 days." compact />
-                      ) : null}
-                      {overviewDeadlineFilter === 'custom' ? (
-                        <div id="ams-dashboard-deadline-custom-range" className="ams-dashboard-deadline-date-range" role="group" aria-label="Custom deadline date range">
-                          <label className="ams-dashboard-deadline-date">
-                            <span>From</span>
-                            <input type="date" aria-label="Deadline start date" value={deadlineStartDate} max={deadlineEndDate || undefined} onChange={(event) => setDeadlineStartDate(event.target.value)} />
-                          </label>
-                          <label className="ams-dashboard-deadline-date">
-                            <span>To</span>
-                            <input type="date" aria-label="Deadline end date" value={deadlineEndDate} min={deadlineStartDate || undefined} onChange={(event) => setDeadlineEndDate(event.target.value)} />
-                          </label>
-                          {(deadlineStartDate || deadlineEndDate) ? (
-                            <DashboardControl type="button" variant="action" size="compact" icon={<RefreshCw size={12}/>} showArrow={false} className="ams-dashboard-deadline-date-range__clear" onClick={() => { setDeadlineStartDate(''); setDeadlineEndDate(''); }}>Clear dates</DashboardControl>
-                          ) : null}
-                        </div>
-                      ) : null}
-                    </div>
-                    {upcomingCommitments.length === 0 ? (
-                      overviewDeadlineFilter === 'custom' ? (
-                        <div className="px-4 py-3">
-                          <DashboardEmptyState
-                            eyebrow="DEADLINE RANGE"
-                            icon={<CalendarDays size={16} aria-hidden="true" />}
-                            title={isDeadlineCustomRangeUnselected ? 'Choose custom dates' : isDeadlineCustomRangeInvalid ? 'Check the selected dates' : 'No commitments in this date range'}
-                            description={isDeadlineCustomRangeUnselected ? 'Choose a start date, an end date, or both to inspect saved delivery dates outside the standard 30-day horizon.' : isDeadlineCustomRangeInvalid ? 'The start date must be on or before the end date.' : 'No saved project or milestone deadlines match the chosen date range.'}
-                            compact
-                          />
-                        </div>
-                      ) : commitmentHorizonTotal === 0 ? null : (
-                        <div className="px-4 py-3">
-                          <DashboardEmptyState
-                            eyebrow="DEADLINE FILTER"
-                            tone="success"
-                            icon={<CalendarDays size={16} aria-hidden="true" />}
-                            title={overviewDeadlineFilter === 'overdue' ? 'No overdue commitments' : overviewDeadlineFilter === 'next7' ? 'No near-term deadlines' : overviewDeadlineFilter === 'days8to30' ? 'No commitments in this window' : 'No upcoming commitments'}
-                            description={overviewDeadlineFilter === 'overdue' ? 'Nothing in the current delivery window is overdue.' : overviewDeadlineFilter === 'next7' ? 'No open commitments are due today or within the next seven days.' : overviewDeadlineFilter === 'days8to30' ? 'No open commitments fall between days 8 and 30.' : 'No dated commitments fall within the next 30 days.'}
-                            compact
-                          />
-                        </div>
-                      )
-                    ) : (
-                      <div className="ams-dashboard-deadline-list">
-                        {upcomingCommitments.slice(0, 4).map((item) => {
-                          const overdue = item.dueDate < currentDayKey;
-                          const dueTone: DashboardTone = overdue ? 'danger' : item.dueDate === currentDayKey ? 'warning' : 'info';
-                          const projectHref = item.projectHref;
-                          const projectRouteAvailable = Boolean(projectHref && canOpenProjects && canOpenDashboardRoute(projectHref));
-                          return (
-                            <article key={item.id} className="flex min-w-0 items-start gap-3 px-4 py-3">
-                              <span className={['mt-1 h-2.5 w-2.5 shrink-0 rounded-full', dueTone === 'danger' ? 'bg-danger' : dueTone === 'warning' ? 'bg-warning' : 'bg-info'].join(' ')} aria-hidden="true" />
-                              <div className="min-w-0 flex-1">
-                                <p className="break-words text-xs font-semibold text-fg">{item.projectName}</p>
-                                <p className="mt-0.5 break-words text-[10px] text-muted">{item.title} · {item.kind}</p>
-                                <p className="mt-1 text-[10px] text-muted">{item.owner}</p>
-                              </div>
-                              <div className="shrink-0 text-right">
-                                <p className={['text-[10px] tabular-nums', overdue ? 'font-semibold text-danger' : 'text-muted'].join(' ')}>{formatDashboardDate(item.dueDate)}</p>
-                                {projectRouteAvailable && projectHref ? <Link to={projectHref} className="mt-1 inline-flex min-h-7 items-center gap-1 text-[10px] font-medium text-muted hover:text-accent-text">Open <ArrowUpRight size={10} aria-hidden="true" /></Link> : null}
-                              </div>
-                            </article>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </>
-                )}
-              </AdminPanel>
-            </section>
-          </section>
-
+            </aside> : null}
           </div>
 <section className="ams-overview-card-row grid min-w-0 gap-4 min-[1100px]:grid-cols-12" aria-label="Team and client delivery" data-ams-client-focus-empty={operationalSnapshot.projects !== null && clientDeliveryFocus.length === 0 ? "true" : undefined}>
             <section className="min-w-0 min-[1100px]:col-span-7" data-ams-feature-slug="dashboard-team-workload" aria-label="Team workload">

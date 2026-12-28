@@ -6,11 +6,11 @@
     "Import reachability is conservative and does not prove each export/selector is used. Never auto-delete based on this report."
   ],
   "summary": {
-    "sourceFiles": 122,
-    "reachableFiles": 119,
+    "sourceFiles": 123,
+    "reachableFiles": 120,
     "componentFiles": 44,
     "sharedComponentFiles": 18,
-    "cssBytes": 587652
+    "cssBytes": 597820
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -822,6 +822,13 @@
       "exactDuplicateRules": 0
     },
     {
+      "file": "src/components/admin/DashboardTasklyWorkspace.css",
+      "reachable": true,
+      "bytes": 10168,
+      "rules": 61,
+      "exactDuplicateRules": 0
+    },
+    {
       "file": "src/components/admin/GlobalExecutiveDashboard.css",
       "reachable": true,
       "bytes": 430355,
@@ -906,18 +913,18 @@
       "components": {
         "AdminModuleHeader": 1,
         "AdminPageShell": 1,
-        "AdminPanel": 17,
+        "AdminPanel": 18,
         "AdminStatusBadge": 5,
         "AdminTablePagination": 1,
         "AlertTriangle": 3,
         "AnalyticsView": 1,
-        "ArrowUpRight": 10,
+        "ArrowUpRight": 11,
         "CalendarDays": 11,
-        "CheckCircle2": 16,
+        "CheckCircle2": 17,
         "ChevronDown": 3,
         "ChevronLeft": 1,
-        "ChevronRight": 1,
-        "CircleDollarSign": 6,
+        "ChevronRight": 2,
+        "CircleDollarSign": 7,
         "Clock3": 4,
         "Code2": 1,
         "CustomSelect": 4,
@@ -925,6 +932,7 @@
         "DashboardControl": 47,
         "DashboardEmptyState": 37,
         "DashboardFilterGroup": 6,
+        "DashboardGlanceMetric": 4,
         "DashboardUnavailable": 24,
         "DonutChart": 2,
         "Download": 1,
@@ -932,14 +940,14 @@
         "Eye": 1,
         "FileText": 7,
         "Filter": 2,
-        "FolderKanban": 16,
-        "Link": 9,
+        "FolderKanban": 17,
+        "Link": 10,
         "Palette": 1,
         "ReceiptText": 8,
         "RefreshCw": 6,
         "Search": 2,
         "TrendChart": 4,
-        "Users": 8
+        "Users": 9
       }
     },
     {

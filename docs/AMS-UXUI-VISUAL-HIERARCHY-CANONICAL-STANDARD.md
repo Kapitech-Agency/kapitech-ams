@@ -1,5 +1,7 @@
 # AMS UX/UI, Visual Hierarchy and Usability Canonical Standard
 
+> **Visual and hierarchy direction, 29 December 2026:** [AMS Taskly Visual and Workspace Standard](AMS-TASKLY-VISUAL-AND-WORKSPACE-STANDARD.md) is the latest user-directed authority for presentation, visual density, hierarchy, card composition and responsive workspaces; its explicit Dashboard hierarchy supersedes the earlier illustrative Maven and Finance-first card order. Existing domain content, source meanings, security, roles, routes, and brand/theme tokens remain authoritative. Historical evidence remains historical.
+
 **Status:** ACTIVE / NORMATIVE. **Updated:** 6 November 2026. **Scope:** all nine AMS modules, navigation, shared components, views, responsive states, usability acceptance. Documentation-only change; does not modify source, routing, backend, database, authorization, authentication, accounting calculations, or release status.
 
 ## 0. Authority, safety and conflict resolution

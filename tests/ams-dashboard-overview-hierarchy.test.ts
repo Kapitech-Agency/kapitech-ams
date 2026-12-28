@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file: string) => fs.readFile(path.join(root, file), 'utf8');
 
-test('Dashboard Overview prioritizes finance and project decisions, then exceptions and action queues', async () => {
+test('Dashboard Overview prioritizes real KPI cards and daily work, then supporting context', async () => {
   const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   const overviewStart = dashboard.indexOf("\n      {view === 'overview' ? (");
   const analyticsStart = dashboard.indexOf(") : (\n        <AnalyticsView", overviewStart);
@@ -25,9 +25,10 @@ test('Dashboard Overview prioritizes finance and project decisions, then excepti
   const activity = overview.indexOf('data-ams-feature-slug="dashboard-recent-activity"');
   const shortcuts = dashboard.indexOf('data-ams-feature-slug="dashboard-workspace-shortcuts"');
 
-  assert.ok(projectProgress >= 0 && attention > projectProgress, 'Urgent delivery exceptions must lead the Overview before reporting context.');
-  assert.ok(taskQueue > attention && deadlines > taskQueue, 'Action queues and deadlines must follow the delivery exception row.');
-  assert.ok(finance >= 0 && portfolio > finance && projectProgress > portfolio, 'Finance and project portfolio must lead the first decision row.');
+  assert.ok(overview.indexOf('dashboard-operational-glance') >= 0 && overview.indexOf('dashboard-operational-glance') < taskQueue);
+  assert.ok(attention > deadlines && finance > attention && projectProgress > portfolio, 'Delivery and exceptions read before supporting context.');
+  assert.ok(taskQueue >= 0 && deadlines > taskQueue && attention > deadlines, 'Taskly primary work lane orders task queue, upcoming deadlines, and exceptions.');
+  assert.ok(finance >= 0 && portfolio > finance && projectProgress > portfolio, 'Finance and project portfolio remain adjacent in the supporting lane.');
   assert.equal(overview.includes('dashboard-overview-reporting-scope'), false, 'Do not repeat the reporting period as a second content card.');
   assert.ok(shortcuts >= 0 && shortcuts < overviewStart, 'Workspace shortcuts belong in the page header, not in the lower content rows.');
   assert.equal(overview.includes('dashboard-workspace-shortcuts'), false, 'Do not repeat workspace shortcuts as a lower card.');
@@ -395,7 +396,7 @@ test('Project registry sits in the card header above independent service-line fi
   const headerStart = dashboard.indexOf('className="ams-dashboard-header-actions');
   const headerEnd = dashboard.indexOf('<section className="ams-dashboard-toolbar', headerStart);
   const projectProgress = dashboard.indexOf('data-ams-feature-slug="dashboard-project-progress"');
-  const projectProgressEnd = dashboard.indexOf('data-ams-feature-slug="dashboard-attention-center"', projectProgress);
+  const projectProgressEnd = dashboard.indexOf('data-ams-feature-slug="dashboard-team-workload"', projectProgress);
   const projectRegistry = dashboard.indexOf('className="ams-project-registry-action');
   const portfolioStart = dashboard.indexOf('data-ams-feature-slug="dashboard-project-portfolio"');
   const portfolioEnd = dashboard.indexOf('data-ams-feature-slug="dashboard-team-workload"', portfolioStart);
@@ -428,7 +429,7 @@ test('Dashboard Project and Task filters share one segmented background and inte
   const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   const styles = (await read('src/components/admin/GlobalExecutiveDashboard.css')) + '\n' + await read('src/components/admin/DashboardControls.css');
   const projectStart = dashboard.indexOf('data-ams-feature-slug="dashboard-project-progress"');
-  const attentionStart = dashboard.indexOf('data-ams-feature-slug="dashboard-attention-center"', projectStart);
+  const attentionStart = dashboard.indexOf('data-ams-feature-slug="dashboard-team-workload"', projectStart);
   const taskStart = dashboard.indexOf('data-ams-feature-slug="dashboard-delivery-desk"');
   const deadlinesStart = dashboard.indexOf('data-ams-feature-slug="dashboard-delivery-commitments"', taskStart);
   const project = dashboard.slice(projectStart, attentionStart);
@@ -840,37 +841,20 @@ test('Dashboard header controls, Projects height, Team Workload and Recent Activ
   assert.ok(styles.includes('display: flex;'));
 });
 
-test('Projects in progress and Needs attention stay aligned in the delivery row', async () => {
+test('Taskly Overview establishes an independent primary work lane and supporting context lane', async () => {
   const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
-  const styles = await read('src/components/admin/GlobalExecutiveDashboard.css');
-  const start = dashboard.indexOf('aria-label="Project delivery and exceptions"');
-  const projectStart = dashboard.indexOf('data-ams-feature-slug="dashboard-project-progress"', start);
-  const attentionStart = dashboard.indexOf('data-ams-feature-slug="dashboard-attention-center"', projectStart);
-  const nextRow = dashboard.indexOf('aria-label="Task queue and delivery deadlines"', attentionStart);
-  assert.ok(start >= 0 && projectStart > start && attentionStart > projectStart && nextRow > attentionStart);
-  const row = dashboard.slice(start, nextRow);
-  const project = row.slice(0, row.indexOf('data-ams-feature-slug="dashboard-attention-center"'));
-  const attention = row.slice(row.indexOf('data-ams-feature-slug="dashboard-attention-center"'));
-  assert.ok(project.includes('min-[1100px]:col-span-7'), 'Projects in progress must occupy the same wide 7-column span as Task Queue.');
-  assert.equal(project.includes('min-[1280px]:col-span-5'), false, 'The project delivery width must not shrink at wider desktop breakpoints.');
-  assert.ok(project.includes('ams-dashboard-project-progress-panel'));
-  assert.ok(row.includes("canOpenProjects ? 'min-[1100px]:col-span-5'"), 'Needs attention is the narrower 5-column companion.');
-  const taskQueueStart = dashboard.indexOf('data-ams-feature-slug="dashboard-delivery-desk"');
-  const taskQueueSection = dashboard.lastIndexOf('<section', taskQueueStart);
-  const deadlinesStart = dashboard.indexOf('data-ams-feature-slug="dashboard-delivery-commitments"', taskQueueStart);
-  const taskQueue = dashboard.slice(taskQueueSection, deadlinesStart);
-  assert.ok(taskQueue.includes('min-[1100px]:col-span-7'), 'Task Queue establishes the intended wide-card width.');
-  assert.ok(dashboard.includes('min-[1100px]:col-span-5'), 'Deadline and attention companion cards use the narrow 5-column span.');
-  assert.ok(project.includes('h-full flex flex-col ams-overview-panel'));
-  assert.ok(attention.includes('h-full flex flex-col ams-overview-panel'));
-  assert.ok(attention.includes('title="No active exceptions"'));
-  assert.ok(styles.includes('.ams-dashboard-delivery-row {\n  align-items: stretch;'));
-  assert.ok(styles.includes('.ams-dashboard-project-progress-panel,\n.ams-shell .ams-dashboard .ams-dashboard-attention-panel {\n  display: flex;'));
-  assert.ok(styles.includes('height: 100%;'));
-  assert.ok(styles.includes('flex: 1 1 auto;'));
-  assert.ok(styles.includes('grid-column: span 5 / span 5;'));
-  assert.ok(styles.includes('grid-column: span 7 / span 7;'));
-  assert.ok(styles.includes('Keep the delivery row identical to Task Queue: wide primary workspace (7/12),'));
+  const styles = await read('src/components/admin/DashboardTasklyWorkspace.css');
+  const start = dashboard.indexOf('data-ams-feature-slug="dashboard-taskly-workspace"');
+  const primary = dashboard.indexOf('aria-label="Daily delivery and actions"', start);
+  const context = dashboard.indexOf('aria-label="Financial and project context"', primary);
+  const end = dashboard.indexOf('aria-label="Team and client delivery"', context);
+  assert.ok(start>=0 && primary>start && context>primary && end>context);
+  const main=dashboard.slice(primary,context), rail=dashboard.slice(context,end);
+  for (const slug of ['dashboard-delivery-desk','dashboard-delivery-commitments','dashboard-attention-center']) assert.ok(main.includes(slug));
+  for (const slug of ['dashboard-inbox-triage','dashboard-finance-overview','dashboard-project-portfolio','dashboard-project-progress']) assert.ok(rail.includes(slug));
+  assert.match(styles,/grid-template-columns:minmax\(0,1.9fr\) minmax\(0,1fr\)/);
+  assert.ok(main.includes('title="No active exceptions"'));
+  assert.ok(rail.includes('ams-dashboard-project-progress-panel'));
 });
 
 test('Dashboard Team Workload aligns owner assignment signals and recorded-time rows', async () => {
@@ -1297,7 +1281,7 @@ test('Dashboard Performance header and reporting period follow the shared Overvi
   const header = dashboard.slice(headerStart, headerEnd);
   assert.ok(header.includes('title="Dashboard"'));
   assert.ok(header.includes('Delivery priorities, client commitments and agency operations.') && header.includes('Financial activity, delivery status and sales demand.'));
-  assert.ok(header.includes('data-ams-feature-slug="dashboard-workspace-shortcuts"'));
+  assert.ok(dashboard.indexOf('data-ams-feature-slug="dashboard-workspace-shortcuts"') > headerEnd, 'Secondary shortcuts move beside view tabs without crowding primary actions.');
   assert.equal(header.includes("view === 'overview' ?"), false, 'Quick shortcuts and header layout must not change between Dashboard tabs.');
   assert.ok(dashboard.includes('reportPeriodMode={reportPeriodMode}'));
   assert.ok(dashboard.includes('const canOpenTasks = canOpenDashboardRoute('));
@@ -1466,8 +1450,8 @@ test('Dashboard Overview adds a permission-gated Inbox triage card from the cano
   const triage = overview.indexOf('data-ams-feature-slug="dashboard-inbox-triage"');
   const queue = overview.indexOf('data-ams-feature-slug="dashboard-delivery-desk"');
   const deadlines = overview.indexOf('data-ams-feature-slug="dashboard-delivery-commitments"');
-  assert.ok(progress >= 0 && exceptions > progress && overview.indexOf('data-ams-feature-slug="dashboard-delivery-desk"') > exceptions && overview.indexOf('data-ams-feature-slug="dashboard-delivery-commitments"') > overview.indexOf('data-ams-feature-slug="dashboard-delivery-desk"') && finance >= 0 && projects > finance && progress > projects);
-  assert.ok(triage > exceptions && queue > triage && deadlines > queue);
+  assert.ok(queue >= 0 && deadlines > queue && exceptions > deadlines && triage > exceptions && finance > triage && projects > finance && progress > projects);
+  assert.ok(triage > exceptions && deadlines > queue);
   assert.ok(dashboard.includes("const canOpenInbox = canOpenDashboardRoute('/admin/inbox')"));
   assert.ok(dashboard.includes("canOpenInbox ? api.leads.getAll() : Promise.resolve"));
   assert.ok(dashboard.includes("inboxLeadRows.map((lead) => normalizeContactSubmission(lead as ContactSubmission)).filter((lead) => lead.type !== 'career')"));
@@ -1491,7 +1475,7 @@ test('Dashboard Overview adds a permission-gated Inbox triage card from the cano
 test('Dashboard Needs attention card shows severity and authorised Inbox triage without artificial numbering', async () => {
   const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   const start = dashboard.indexOf('data-ams-feature-slug="dashboard-attention-center"');
-  const end = dashboard.indexOf('data-ams-feature-slug="dashboard-delivery-desk"', start);
+  const end = dashboard.indexOf('aria-label="Financial and project context"', start);
   assert.ok(start >= 0 && end > start);
   const attention = dashboard.slice(start, end);
   assert.ok(attention.includes('title="Needs attention"'));
@@ -1500,10 +1484,12 @@ test('Dashboard Needs attention card shows severity and authorised Inbox triage 
   assert.ok(attention.includes('filteredOverviewAttentionItems.slice(0, 4).map((item, index) => {'));
   assert.ok(attention.includes('aria-label="Filter attention by severity"'));
   assert.ok(attention.includes('data-ams-feature-slug="dashboard-priority-exceptions"'));
-  assert.ok(attention.includes('data-ams-feature-slug="dashboard-inbox-triage"'));
-  assert.ok(attention.includes("label: 'New', value: inboxTriageSummary.newCount"));
-  assert.ok(attention.includes("label: 'Unassigned', value: inboxTriageSummary.unassignedCount"));
-  assert.ok(attention.includes("label: 'High priority', value: inboxTriageSummary.highPriorityCount"));
+  const triage = dashboard.slice(dashboard.indexOf('data-ams-feature-slug="dashboard-inbox-triage"'),dashboard.indexOf('data-ams-feature-slug="dashboard-finance-overview"'));
+  assert.ok(triage.includes('title="Inbox triage"'));
+  assert.ok(triage.includes('ams-dashboard-inbox-bar'));
+  assert.ok(triage.includes("label: 'New', value: inboxTriageSummary.newCount"));
+  assert.ok(triage.includes("label: 'Unassigned', value: inboxTriageSummary.unassignedCount"));
+  assert.ok(triage.includes("label: 'High priority', value: inboxTriageSummary.highPriorityCount"));
   assert.equal(attention.includes('Priority 01'), false);
 });
 
@@ -1513,7 +1499,7 @@ test('Dashboard Needs Attention places its clean-state pill and level filter in 
   const styles = await read('src/components/admin/GlobalExecutiveDashboard.css');
   const start = dashboard.indexOf('data-ams-feature-slug="dashboard-attention-center"');
   const bodyStart = dashboard.indexOf('<div className="ams-dashboard-attention-list"', start);
-  const end = dashboard.indexOf('data-ams-feature-slug="dashboard-delivery-desk"', bodyStart);
+  const end = dashboard.indexOf('aria-label="Financial and project context"', bodyStart);
   assert.ok(start >= 0 && bodyStart > start && end > bodyStart);
   const header = dashboard.slice(start, bodyStart);
   const body = dashboard.slice(bodyStart, end);
@@ -1534,19 +1520,21 @@ test('Dashboard Needs Attention places its clean-state pill and level filter in 
   assert.ok(body.includes("setAttentionSeverityFilter('all')"));
 });
 
-test('Dashboard Overview orders finance and portfolio before detailed delivery queues', async () => {
+test('Dashboard Overview orders operational glance, delivery queues, and context', async () => {
   const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   const start = dashboard.indexOf("\n      {view === 'overview' ? (");
   const stop = dashboard.indexOf(") : (\n        <AnalyticsView", start);
   assert.ok(start >= 0 && stop > start);
   const overview = dashboard.slice(start, stop);
   const order = [
+    'dashboard-operational-glance',
+    'dashboard-delivery-desk',
+    'dashboard-delivery-commitments',
+    'dashboard-attention-center',
+    'dashboard-inbox-triage',
     'dashboard-finance-overview',
     'dashboard-project-portfolio',
     'dashboard-project-progress',
-    'dashboard-attention-center',
-    'dashboard-delivery-desk',
-    'dashboard-delivery-commitments',
     'dashboard-team-workload',
     'dashboard-client-delivery-focus',
     'dashboard-recent-activity'
@@ -1594,7 +1582,7 @@ test('Dashboard exceptions sort by severity without artificial priority numberin
   const overviewEnd = dashboard.indexOf(") : (\n        <AnalyticsView", overviewStart);
   const overview = dashboard.slice(overviewStart, overviewEnd);
   const attentionStart = overview.indexOf('data-ams-feature-slug="dashboard-attention-center"');
-  const attentionEnd = overview.indexOf('data-ams-feature-slug="dashboard-delivery-desk"', attentionStart);
+  const attentionEnd = overview.indexOf('aria-label="Financial and project context"', attentionStart);
   const attention = overview.slice(attentionStart, attentionEnd);
   assert.ok(attentionStart >= 0 && attentionEnd > attentionStart);
   assert.ok(attention.includes('attentionSeveritySummary.urgent > 0'));
@@ -2267,9 +2255,9 @@ test('Dashboard Overview uses one spacing token for all horizontal and vertical 
   assert.match(finalLayer, /\.ams-shell \.ams-page-shell\.ams-dashboard\s*\{[^}]*gap: var\(--ams-dashboard-grid-gap\);/s);
   assert.match(finalLayer, /\.ams-overview-card-row \+ \.ams-overview-card-row\s*\{\s*margin-top: 0;\s*margin-block-start: 0;/);
   for (const row of [
-    'Project delivery and exceptions',
-    'Task queue and delivery deadlines',
-    'Finance and project overview',
+    'Agency at a glance',
+    'Daily delivery and actions',
+    'Financial and project context',
     'Team and client delivery',
     'Recent activity'
   ]) {

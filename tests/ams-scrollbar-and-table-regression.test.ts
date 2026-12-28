@@ -259,12 +259,19 @@ test('CMS desktop actions are standardized, accessible, and distinct from saved 
   }
 });
 
-test('Dashboard decision grid groups paired project summaries and task/deadline queues without empty peer cells', async () => {
+test('Taskly Dashboard has four source-bound glance metrics and independent work/context lanes', async () => {
   const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
-  const styles = await read('src/components/admin/GlobalExecutiveDashboard.css');
-  assert.match(dashboard, /className="ams-dashboard-decision-grid"/);
-  assert.match(styles, /grid-template-areas:"finance portfolio" "finance progress" "queue attention" "deadlines attention"/);
-  assert.match(styles, /decision-grid:has\(\[data-ams-feature-slug="dashboard-finance-overview"\]\):has\(\[data-ams-feature-slug="dashboard-project-portfolio"\]\)/);
+  const styles = await read('src/components/admin/DashboardTasklyWorkspace.css');
+  const glance = dashboard.slice(dashboard.indexOf('data-ams-feature-slug="dashboard-operational-glance"'), dashboard.indexOf('data-ams-feature-slug="dashboard-taskly-workspace"'));
+  assert.equal((glance.match(/<DashboardGlanceMetric/g)||[]).length,4);
+  assert.match(glance,/outstandingValueAvailable/);
+  assert.match(glance,/taskQueueCounts.action/);
+  assert.match(glance,/openProjectCount/);
+  assert.match(glance,/inboxTriageSummary.unassignedCount/);
+  assert.match(styles,/grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,200px\),1fr\)\)/);
+  assert.match(styles,/grid-template-columns:minmax\(0,1.9fr\) minmax\(0,1fr\)/);
+  assert.match(dashboard,/aria-label="Daily delivery and actions"/);
+  assert.match(dashboard,/aria-label="Financial and project context"/);
 });
 
 test('active workspace retains accent on hover and CMS action labels are visible on keyboard focus', async () => {
