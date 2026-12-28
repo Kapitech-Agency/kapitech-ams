@@ -746,3 +746,11 @@
   outline: 2px solid var(--muted);
   outline-offset: 2px;
 }
+
+/* Taskly header action silhouette is a named context of the shared control,
+   not a new widget or a per-module size override. Keep all hit targets. */
+.ams-shell header.ams-module-header--workspace .ams-dashboard-control:is([data-ams-control="primary"],[data-ams-control="action"]):not(.ams-dashboard-control--icon):not(.ams-dashboard-control--filter):not(.ams-dashboard-control--compact),
+.ams-shell .ams-dashboard .ams-dashboard-page-header .ams-dashboard-header-actions .ams-dashboard-header-primary-actions .ams-dashboard-control:not(.ams-dashboard-control--compact):not(.ams-dashboard-control--filter):not(.ams-dashboard-control--icon) {
+  --dashboard-control-radius:999px;
+  border-radius:var(--dashboard-control-radius);
+}

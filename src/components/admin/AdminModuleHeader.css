@@ -29,8 +29,3 @@
 @media(max-width:899px) {
   .ams-shell header.ams-module-header--workspace > div:last-child:not(:first-child) :is(button[data-ams-button-variant="primary"],button[data-ams-button-variant="secondary"],a.ams-dashboard-control--primary) {min-height:40px;}
 }
-
-.ams-shell header.ams-module-header--workspace .ams-dashboard-header-primary-actions > a.ams-dashboard-control,
-.ams-shell header.ams-module-header--workspace > div:last-child:not(:first-child) :is(button,a).ams-dashboard-control--primary {
-  border-radius:999px;
-}

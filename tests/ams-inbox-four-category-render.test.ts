@@ -155,7 +155,8 @@ test('Routing template sections and unknown template keys resolve without imagin
   const rules = renderPage('/admin/inbox?view=routing-templates&section=unknown');
   assert.match(rules, /Automatic routing is not available yet/);
   const library = renderPage('/admin/inbox?view=routing-templates&section=templates&template=unknown');
-  assert.match(library, /Select a response template/);
+  assert.match(library, /Existing built-in responses used in Messages/);
+  assert.doesNotMatch(library, /role="dialog"|Select a response template/);
   assert.doesNotMatch(library, /Response content|Copy response/);
 });
 

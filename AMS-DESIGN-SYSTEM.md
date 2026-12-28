@@ -332,7 +332,7 @@ Rules:
 
 ## 4. Components
 
-For every component define default, hover, focus-visible, active, and disabled states. Focus is always a 2px `--accent` outline with 2px offset. Build them in `src/components/ui` (or the existing equivalent) with typed props and `cn()`.
+For every component define default, hover, focus-visible, active, and disabled states. Ordinary navigation and form-field focus uses a visible 2px neutral outline with 2px offset in the Taskly presentation. Retain semantic danger styling for actual invalid/error states and verify contrast in both themes. Build them in `src/components/ui` (or the existing equivalent) with typed props and `cn()`.
 
 ### Sidebar
 - Background blends existing panel/page tokens, right border `--line`. Logo, actual agency/tier context, labelled search trigger (opens the Ctrl/⌘K palette), then grouped role-scoped navigation. The single workspace context is informational, not a simulated switch.

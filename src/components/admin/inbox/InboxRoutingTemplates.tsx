@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, Copy, FileText, SlidersHorizontal, MessageSquare, Search, X } from 'lucide-react';
+import { Check, Copy, FileText, SlidersHorizontal, MessageSquare, ChevronRight } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { AdminModuleHeader, AdminPageShell, AdminPanel, AdminSectionTabs } from '../AdminModulePrimitives';
 import { DashboardControl } from '../DashboardControls';
 import { AdminFilterToolbar, AdminFilterField } from '../AdminFilterToolbar';
 import { DashboardEmptyState } from '../DashboardEmptyState';
 import { CustomSelect } from '../../ui/CustomSelect';
+import { Drawer } from '../../ui/Drawer';
 import { useLanguage } from '../../../lib/LanguageContext';
 import { getInboxResponseTemplates } from './responseTemplates';
 import './InboxRoutingTemplates.css';
@@ -73,7 +74,7 @@ export const InboxRoutingTemplates: React.FC = () => {
   return <AdminPageShell featureSlug="inbox-routing-templates-workspace" className="ams-inbox-message-redesign ams-inbox-routing-templates">
     <AdminModuleHeader slug="inbox-routing-templates-header" variant="workspace" title="Inbox"
       description="Keep incoming requests organized and agency responses consistent."
-      actions={<DashboardControl to="/admin/inbox?view=messages" icon={<MessageSquare size={14} />}>Open messages</DashboardControl>}
+      actions={section === 'templates' ? <DashboardControl to="/admin/inbox?view=messages" icon={<MessageSquare size={14} />}>Open messages</DashboardControl> : undefined}
     />
     <AdminSectionTabs ariaLabel="Routing and template sections" activeKey={section} className="ams-inbox-workspace-tabs ams-routing-sections" items={[
       { key: 'rules', label: 'Routing Rules', to: '/admin/inbox?view=routing-templates&section=rules' },
@@ -102,32 +103,32 @@ export const InboxRoutingTemplates: React.FC = () => {
           {filtered.length ? <div className="ams-template-list">{filtered.map((item) => {
             const Icon = item.icon;
             return <button type="button" key={item.key} data-template-key={item.key} className="ams-template-row" aria-pressed={selected?.key === item.key}
-              aria-controls="inbox-template-detail" onClick={() => selectTemplate(item.key)}>
+              aria-haspopup="dialog" aria-controls={selected?.key === item.key ? "inbox-template-detail" : undefined} onClick={() => selectTemplate(item.key)}>
               <span className="ams-template-row-icon"><Icon size={16} aria-hidden="true" /></span>
-              <span><strong>{item.title}</strong><span className="ams-template-category">{item.category}</span><span className="ams-template-excerpt">{item.subject}</span></span>
+              <span className="ams-template-row-title"><strong>{item.title}</strong><span className="ams-template-category">{item.category}</span></span><span className="ams-template-excerpt">{item.subject}</span><ChevronRight className="ams-template-row-arrow" size={16} aria-hidden="true"/>
             </button>;
           })}</div> : <div className="ams-routing-state"><DashboardEmptyState eyebrow="RESPONSE TEMPLATES" title="No matching templates"
             description="Try a different search or reset the category filter." icon={<FileText size={17} aria-hidden="true" />}
             action={<DashboardControl onClick={resetFilters}>Reset filters</DashboardControl>} /></div>}
         </AdminPanel>
-        <section id="inbox-template-detail" className="ams-template-detail" aria-label="Response template detail">
-          {selected ? <>
+        <Drawer slug="inbox-template-detail-drawer" open={Boolean(selected)} onClose={() => { restoreListFocus.current = true; selectTemplate(); }} title="Response template" size="lg" initialFocusRef={detailTitle}
+          footer={selected ? <div className="ams-template-detail-footer"><div className="ams-template-detail-actions">
+            <DashboardControl to="/admin/inbox?view=messages" icon={<MessageSquare size={14} />}>Use from Messages</DashboardControl>
+            <DashboardControl variant="primary" icon={copiedKey === selected.key ? <Check size={14} /> : <Copy size={14} />} onClick={() => void copyResponse()}>{copiedKey === selected.key ? 'Copied' : 'Copy response'}</DashboardControl>
+          </div><p>Placeholder text is shown here. Open a message to personalize a response before sending.</p>
+          {copiedKey === selected.key && <span className="sr-only" role="status">Response copied to clipboard</span>}</div> : undefined}>
+          {selected ? <section id="inbox-template-detail" className="ams-template-detail" aria-label="Response template detail">
             <header className="ams-template-detail-header">
-              <div className="ams-template-detail-actions"><DashboardControl variant="quiet" icon={<ArrowLeft size={14} />} onClick={() => { restoreListFocus.current = true; selectTemplate(); }}>Back to templates</DashboardControl><span className="ams-routing-source-label">Built-in · Read-only</span><DashboardControl icon={copiedKey === selected.key ? <Check size={14} /> : <Copy size={14} />} onClick={() => void copyResponse()}>{copiedKey === selected.key ? 'Copied' : 'Copy response'}</DashboardControl></div>
-              <h2 ref={detailTitle} tabIndex={-1}>{selected.title}</h2><p>{selected.category}</p>{copyError && <p role="alert">Could not copy the response. Select and copy the response text instead.</p>}
+              <span className="ams-routing-source-label">Built-in · Read-only</span>
+              <h2 ref={detailTitle} tabIndex={-1}>{selected.title}</h2><p>{selected.category}</p>
+              {copyError && <p role="alert">Could not copy the response. Select and copy the response text instead.</p>}
             </header>
             <div className="ams-template-detail-body">
               <dl><div><dt>Channels in Messages</dt><dd>Email, or WhatsApp when the contact has a phone number.</dd></div><div><dt>Subject</dt><dd>{selected.subject}</dd></div><div><dt>Personalization</dt><dd>Contact name, company and requested services are filled from the selected message.</dd></div></dl>
               <section aria-labelledby="inbox-template-response-heading"><h3 id="inbox-template-response-heading">Response content</h3><p className="ams-template-body">{selected.body}</p></section>
             </div>
-            <footer className="ams-template-detail-footer"><div className="ams-template-detail-actions">
-              <DashboardControl to="/admin/inbox?view=messages" icon={<MessageSquare size={14} />}>Use from Messages</DashboardControl>
-            </div><p>Placeholder text is shown here. Open a message to personalize a response before sending.</p>
-              {copiedKey === selected.key && <span className="sr-only" role="status">Response copied to clipboard</span>}
-            </footer>
-          </> : <div className="ams-routing-state"><DashboardEmptyState eyebrow="RESPONSE CONTENT" icon={<FileText size={17} aria-hidden="true" />}
-            title="Select a response template" description="Read the existing response and its subject before using it from a message." /></div>}
-        </section>
+          </section> : null}
+        </Drawer>
       </div>
     </>}
   </AdminPageShell>;

@@ -1,3 +1,9 @@
+## Taskly redesign — Inbox worksheet completion — 29 December 2026
+
+- Messages [2aa4e33](https://github.com/Kapitech-Agency/kapitech-ams/commit/2aa4e332306d68a9324382f126cf2d757e22b656) live; CI passed. Review rendered the actual 13-message source with ten current page rows in the full 1080px register, no root overflow and no empty detail column at 1363px. Selected real message opened the drawer in Review and Table, existing row stayed in place and close restored focus. No record mutations or communications performed. Search label is single-line.
+- Extend the same list/drawer hierarchy to Response Templates with the real existing library and Copy response/Use from Messages actions; keep URL selection and focus restoration. Follow-ups and Routing Rules show the real unavailable source and one existing Review messages path. No invented scheduling, rules, or template editing.
+- Place the header-pill radius in the shared DashboardControl owner, retain hit targets. Verify live worksheet routes, template drawer, and actual copy controls without external communication; then continue Projects.
+
 ## Taskly redesign — Inbox Messages — 29 December 2026
 
 - Shared shell [7940c05](https://github.com/Kapitech-Agency/kapitech-ams/commit/7940c05b1b944f8b6f8dd38e8d4892543ae5a950) verified live at 1363px: actual agency/tier card, sidebar search opens the existing palette with focused input and Escape restores focus; primary navigation reaches all nine modules. Actual neutral active tabs observed in Dashboard, Inbox, Projects, Clients, Finance, Team, CMS and Settings. CMS edit drawer uses 16px heading/quiet close; close restores focus, no fields or records changed. Settings source warning remains factual.

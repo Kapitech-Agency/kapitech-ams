@@ -10,7 +10,7 @@
     "reachableFiles": 120,
     "componentFiles": 44,
     "sharedComponentFiles": 18,
-    "cssBytes": 606746
+    "cssBytes": 606944
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -696,6 +696,7 @@
         "src/components/admin/ProfileIdentity.tsx",
         "src/components/admin/TasksWorkspace.tsx",
         "src/components/admin/UserProfileSettingsModal.tsx",
+        "src/components/admin/inbox/InboxRoutingTemplates.tsx",
         "src/components/admin/inbox/MessageWorkspace.tsx",
         "src/components/admin/projects/ProjectDeliveryWorkspaces.tsx",
         "src/pages/admin/AdminClientRetainers.tsx",
@@ -803,15 +804,15 @@
     {
       "file": "src/components/admin/AdminModuleHeader.css",
       "reachable": true,
-      "bytes": 2607,
-      "rules": 13,
+      "bytes": 2340,
+      "rules": 12,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/DashboardControls.css",
       "reachable": true,
-      "bytes": 41490,
-      "rules": 96,
+      "bytes": 42223,
+      "rules": 97,
       "exactDuplicateRules": 0
     },
     {
@@ -824,8 +825,8 @@
     {
       "file": "src/components/admin/DashboardTasklyWorkspace.css",
       "reachable": true,
-      "bytes": 14913,
-      "rules": 84,
+      "bytes": 14768,
+      "rules": 83,
       "exactDuplicateRules": 0
     },
     {
@@ -845,8 +846,8 @@
     {
       "file": "src/components/admin/inbox/InboxRoutingTemplates.css",
       "reachable": true,
-      "bytes": 4142,
-      "rules": 40,
+      "bytes": 4019,
+      "rules": 42,
       "exactDuplicateRules": 0
     },
     {
