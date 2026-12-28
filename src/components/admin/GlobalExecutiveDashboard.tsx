@@ -2824,10 +2824,10 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                       </div>}
                       <div data-ams-feature-slug="dashboard-finance-control" className="ams-finance-control-links flex flex-wrap gap-2">
                         {canOpenInvoiceRegister ? (
-                          <DashboardControl to="/admin/finance?tab=accounts-receivable" variant="action" size="compact" icon={<ReceiptText size={13}/>} className="ams-dashboard-card-action">Receivables</DashboardControl>
+                          <DashboardControl to="/admin/finance?tab=accounts-receivable" variant="action" size="compact" icon={<ReceiptText size={13}/>} className="ams-dashboard-card-action" showArrow={false}>Receivables</DashboardControl>
                         ) : null}
                         {canOpenExpenseRegister ? (
-                          <DashboardControl to="/admin/finance?tab=expenses" variant="action" size="compact" icon={<ReceiptText size={13}/>} className="ams-dashboard-card-action">Expenses</DashboardControl>
+                          <DashboardControl to="/admin/finance?tab=expenses" variant="action" size="compact" icon={<ReceiptText size={13}/>} className="ams-dashboard-card-action" showArrow={false}>Expenses</DashboardControl>
                         ) : null}
                       </div>
                     </div>

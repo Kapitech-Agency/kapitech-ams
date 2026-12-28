@@ -13239,9 +13239,10 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   min-height:32px; font-size:12px; line-height:16px; border-radius:8px;
 }
 
-/* Dashboard spacious workspace: preserve the decision grid and action order,
-   reduce competing outlines, and distinguish main cards from their contents.
-   Only the Dashboard uses this density. No content, route or filter is removed. */
+/* Dashboard spacious workspace: preserve decision order while using the
+   Taskly-inspired quiet workspace treatment. Primary decision and analytical
+   regions share a surface instead of six competing card frames.
+   No content, route or filter is removed. */
 .ams-shell .ams-dashboard {
   --ams-dashboard-grid-gap:20px;
   --ams-dashboard-gap:var(--ams-dashboard-grid-gap);
@@ -13251,6 +13252,52 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
 .ams-shell .ams-page-shell.ams-dashboard {gap:var(--dashboard-section-gap);}
 .ams-shell .ams-dashboard :is(.ams-dashboard-decision-grid,.ams-dashboard-analytics-workspace,.ams-overview-card-row) {
   gap:var(--ams-dashboard-grid-gap); column-gap:var(--ams-dashboard-grid-gap); row-gap:var(--ams-dashboard-grid-gap);
+}
+/* One surface, independent operational regions. Separators communicate
+   relationships rather than wrapping each metric, queue or report in a card.
+   Keep overflow visible: calendar/select popovers and keyboard focus rings
+   must not be cropped by an outer wrapper. */
+.ams-shell .ams-dashboard :is(.ams-dashboard-decision-grid,.ams-dashboard-analytics-workspace) {
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:var(--radius-card);
+  gap:0;
+  min-width:0;
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-decision-grid,.ams-dashboard-analytics-workspace) > .ams-overview-card-row {
+  gap:0;
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-decision-grid,.ams-dashboard-analytics-workspace) > .ams-overview-card-row > section {
+  border-block-end:1px solid var(--line);
+  min-width:0;
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-decision-grid,.ams-dashboard-analytics-workspace) > .ams-overview-card-row:last-child > section:last-child {
+  border-block-end:0;
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-decision-grid,.ams-dashboard-analytics-workspace) > .ams-overview-card-row > section > .ams-overview-panel {
+  background:transparent;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+}
+@media(min-width:1100px) {
+  /* Finance and task/deadline work remain on the left. Related portfolio
+     context sits to the right. Other role variants retain their DOM order. */
+  .ams-shell .ams-dashboard .ams-dashboard-decision-grid:has([data-ams-feature-slug="dashboard-finance-overview"]):has([data-ams-feature-slug="dashboard-project-portfolio"]) > .ams-overview-card-row > section:is([data-ams-feature-slug="dashboard-finance-overview"],[data-ams-feature-slug="dashboard-delivery-desk"],[aria-label="Upcoming delivery deadlines"]) {
+    border-inline-end:1px solid var(--line);
+  }
+  .ams-shell .ams-dashboard .ams-dashboard-decision-grid:has([data-ams-feature-slug="dashboard-finance-overview"]):has([data-ams-feature-slug="dashboard-project-portfolio"]) > .ams-overview-card-row > section:is([data-ams-feature-slug="dashboard-attention-center"],[aria-label="Upcoming delivery deadlines"]) {
+    border-block-end:0;
+  }
+  .ams-shell .ams-dashboard .ams-dashboard-analytics-workspace > .ams-overview-card-row > section[data-ams-feature-slug="dashboard-analytics-receivables-report"] {
+    border-inline-end:1px solid var(--line);
+  }
+  .ams-shell .ams-dashboard .ams-dashboard-analytics-workspace:has([data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report"]) > .ams-overview-card-row > section[data-ams-feature-slug="dashboard-analytics-project-status-report"] {
+    border-block-end:1px solid var(--line);
+  }
+  .ams-shell .ams-dashboard .ams-dashboard-analytics-workspace:not(:has([data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report"])) > .ams-overview-card-row > section[data-ams-feature-slug="dashboard-analytics-receivables-report"] {
+    border-block-end:0;
+  }
 }
 .ams-shell .ams-dashboard .ams-dashboard-page-header.ams-page-header {
   margin:0; padding-top:4px; padding-bottom:2px; gap:16px 24px;
@@ -13333,6 +13380,15 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
 .ams-shell .ams-dashboard .ams-dashboard-finance-panel .ams-finance-primary-grid {
   gap:24px; align-items:stretch;
 }
+/* Finance register shortcuts are subordinate to the header CTA. Keep the
+   existing destinations and hit targets, but use quiet inline links. */
+.ams-shell .ams-dashboard .ams-dashboard-finance-panel .ams-finance-control-links .ams-dashboard-card-action {
+  border-color:transparent; background:transparent; color:var(--text);
+}
+.ams-shell .ams-dashboard .ams-dashboard-finance-panel .ams-finance-control-links .ams-dashboard-card-action:hover:not(:disabled) {
+  background:var(--dashboard-ui-control-hover); border-color:var(--line);
+}
+
 .ams-shell .ams-dashboard .ams-dashboard-finance-panel .ams-finance-primary-grid > :is(.ams-finance-primary-metric,.ams-dashboard-finance-trend-region),
 .ams-shell .ams-dashboard .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-primary-grid > :is(.ams-finance-primary-metric,.ams-dashboard-finance-trend-region) {
   background:transparent; border:0; box-shadow:none; padding:8px 0; border-radius:0; gap:12px;
@@ -13375,8 +13431,16 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
 .ams-shell .ams-dashboard :is(.ams-dashboard-team-tasks__header,.ams-dashboard-team-time__header) h3 {font-size:14px;line-height:20px;}
 .ams-shell .ams-dashboard .ams-dashboard-team-section-caption {font-size:12px;line-height:17px;}
 
-/* Analytics keeps the same card rhythm, with a simple KPI strip and
-   chart sections instead of more nested bordered cards. */
+/* Analytics keeps a shared report surface, with a simple KPI strip and
+   chart sections rather than more nested bordered cards. */
+.ams-shell .ams-dashboard [data-ams-feature-slug="dashboard-analytics-receivables-report"] .ams-overview-panel > div:nth-child(2) .grid > div {
+  background:transparent; border:0; border-radius:0; box-shadow:none;
+}
+@media(min-width:600px) {
+  .ams-shell .ams-dashboard [data-ams-feature-slug="dashboard-analytics-receivables-report"] .ams-overview-panel > div:nth-child(2) .grid > div + div {
+    border-inline-start:1px solid var(--line);
+  }
+}
 .ams-shell .ams-dashboard .ams-dashboard-inquiry-layout {gap:20px;}
 .ams-shell .ams-dashboard .ams-dashboard-inquiry-metrics {gap:16px;}
 .ams-shell .ams-dashboard .ams-dashboard-inquiry-metrics > div {

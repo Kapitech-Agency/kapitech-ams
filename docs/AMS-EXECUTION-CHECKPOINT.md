@@ -1,3 +1,9 @@
+## Taskly design-reference adaptation — 29 December 2026
+
+- User-provided full Taskly case-study screenshot was reviewed, including live-product layout examples. Apply its calm workspace principles without copying its branding, marketing graphics or unsupported functionality.
+- Dashboard Overview and Analytics first: group the principal decision and report areas into a single surface per view, use thin separators instead of repeated card outlines, preserve the approved layout and real actions, and keep finance shortcuts visually subordinate.
+- See the [Taste design audit](AMS-TASTE-DESIGN-AUDIT-2026-12-29.md) for adaptation scope and evidence boundary. Verify actual rendered desktop, narrow viewport and role-aware fallbacks before calling this visually accepted; then work module by module. No backend, data, source semantics or permissions change.
+
 ## Taste audit, phase 2 — source-state and register continuity
 
 - Audit primary routed sections across the nine modules. Keep unsupported workflow boundaries explicit; no backend or auth work. Distinguish initial loading from unavailable sources and from recorded zero in Dashboard, Projects context and time logs. Preserve the prior loaded records.

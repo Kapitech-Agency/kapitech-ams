@@ -273,3 +273,17 @@ test('active workspace retains accent on hover and CMS action labels are visible
   assert.match(styles, /\.ams-workspace-tab\[aria-current="page"\]:hover[^}]*background:var\(--accent-hover\); color:white/);
   assert.match(styles, /\[title\]:is\(:hover,:focus-visible\)::after\s*\{[^}]*content:attr\(title\)/);
 });
+
+test('Taskly-inspired Dashboard decision and report surfaces retain separate operational regions without duplicate frames', async () => {
+  const styles = await read('src/components/admin/GlobalExecutiveDashboard.css');
+  const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
+  const workspace = styles.slice(styles.indexOf('/* One surface, independent operational regions.'));
+  assert.match(workspace, /:is\(\.ams-dashboard-decision-grid,\.ams-dashboard-analytics-workspace\) \{[^}]*background:var\(--panel\);[^}]*border:1px solid var\(--line\);[^}]*gap:0;/);
+  assert.match(workspace, /section > \.ams-overview-panel \{[^}]*background:transparent;[^}]*border:0;[^}]*box-shadow:none;/);
+  assert.match(workspace, /border-inline-end:1px solid var\(--line\)/);
+  assert.match(workspace, /border-block-end:1px solid var\(--line\)/);
+  const financeLinks = dashboard.slice(dashboard.indexOf('data-ams-feature-slug="dashboard-finance-control"'), dashboard.indexOf('ams-finance-trend-region', dashboard.indexOf('data-ams-feature-slug="dashboard-finance-control"')));
+  for (const label of ['Receivables','Expenses']) {
+    assert.ok(financeLinks.includes('showArrow={false}>'+label+'</DashboardControl>'));
+  }
+});
