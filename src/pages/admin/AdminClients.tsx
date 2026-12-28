@@ -990,7 +990,12 @@ export const AdminClients: React.FC = () => {
 
             
 
-      {statusScope !== 'lead' && <DashboardFilterGroup ariaLabel="Client scopes" value={statusScope} onChange={value => changeStatusScope(value as StatusScope)} options={[{value:'all',label:'All accounts'},{value:'active',label:'Active'},{value:'at-risk',label:'Spend cap exceptions'}]} />}
+      <ClientDirectoryRegister records={paginatedClients} loading={isLoading} unavailable={Boolean(errorMessage)} hasAccounts={statusScope === 'lead' ? clients.some(client => client.status === 'lead') : clients.length > 0}
+        contacts={contactsView} onboarding={statusScope === 'lead'} canManage={canManageClients} sortKey={sortKey} direction={sortDirection}
+        total={filteredClients.length} loadedTotal={statusScope === 'lead' ? clients.filter(client => client.status === 'lead').length : clients.length}
+        onCreate={canManageClients ? openCreate : undefined}
+        controls={<>
+          {statusScope !== 'lead' && <DashboardFilterGroup ariaLabel="Client scopes" value={statusScope} onChange={value => changeStatusScope(value as StatusScope)} options={[{value:'all',label:'All accounts'},{value:'active',label:'Active'},{value:'at-risk',label:'Spend cap exceptions'}]} />}
       <AdminFilterToolbar slug="client-directory-filters" searchValue={searchQuery} onSearchChange={setSearchQuery}
         searchLabel={statusScope === 'lead' ? 'Search onboarding accounts' : 'Search clients'}
         searchPlaceholder="Search company, primary contact, email or industry…"
@@ -1001,8 +1006,7 @@ export const AdminClients: React.FC = () => {
         <AdminFilterField label="Location"><CustomSelect value={locationFilter} onChange={setLocationFilter} options={[{value:'all',label:'All locations'}, ...locationOptions.map(value => ({value,label:value}))]} aria-label="Filter location" /></AdminFilterField>
         {statusScope !== 'lead' && <AdminFilterField label="Advertising spend cap"><CustomSelect value={slaFilter} onChange={value => setSlaFilter(value as SlaFilter)} options={[{value:'all',label:'All spend cap states'},{value:'healthy',label:'Within cap'},{value:'near',label:'Near cap'},{value:'over',label:'Over cap'},{value:'not-configured',label:'Not configured'},{value:'spend-not-recorded',label:'Spend not recorded'}]} aria-label="Filter spend cap health" /></AdminFilterField>}
       </AdminFilterToolbar>
-      <ClientDirectoryRegister records={paginatedClients} loading={isLoading} unavailable={Boolean(errorMessage)} hasAccounts={statusScope === 'lead' ? clients.some(client => client.status === 'lead') : clients.length > 0}
-        contacts={contactsView} onboarding={statusScope === 'lead'} canManage={canManageClients} sortKey={sortKey} direction={sortDirection}
+        </>}
         onSort={toggleSort} onInspect={client=>{setSelectedClient(client);setExpandedClient360(statusScope!=='lead');}} onEdit={openEdit} onReset={resetFilters} onRetry={() => void loadData()}
         profileContext={client => {const fields = getClientProfileReadiness(client); return 'Profile fields: ' + fields.filter(field => field.complete).length + '/' + fields.length + ' recorded';}}
         formatDate={value => formatDate(value, language)} serviceContext={client => getClientServiceContext(client, language)} spendContext={spendCapContext}
@@ -1177,15 +1181,15 @@ export const AdminClients: React.FC = () => {
             )}
 
             {detailView === 'linked' && (
-            <section aria-label="Client 360 linked records" data-ams-feature-slug="client-360-linked-records" data-ams-slug="client-360-linked-records" className="overflow-hidden rounded-card border border-line bg-panel">
-              <div className="border-b border-line px-4 py-3">
+            <section aria-label="Client 360 linked records" data-ams-feature-slug="client-360-linked-records" data-ams-slug="client-360-linked-records" className="grid min-w-0 gap-4">
+              <div className="min-w-0">
                 <h3 className="text-sm font-semibold text-fg">Linked work and records</h3>
                 <p className="mt-1 text-xs leading-5 text-muted">The Projects, Inbox, Finance and Documents panels below use only explicit client ID relationships. Missing links in these panels are not inferred from company names.</p>
               </div>
-              <div className="grid min-w-0 grid-cols-1 gap-0 min-[900px]:grid-cols-2">
-                <section aria-label="Client projects" data-ams-slug="client-360-projects" className="min-w-0 border-b border-line min-[900px]:border-r">
-                  <div className="flex items-start justify-between gap-2 border-b border-line px-3 py-3">
-                    <div><h4 className="text-xs font-semibold text-fg">Projects &amp; delivery</h4><p className="mt-1 text-[10px] text-muted">Projects linked by client ID.</p></div>
+              <div className="grid min-w-0 grid-cols-1 gap-4 min-[900px]:grid-cols-2">
+                <section aria-label="Client projects" data-ams-slug="client-360-projects" className="min-w-0 rounded-card border border-line bg-panel">
+                  <div className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
+                    <div><h4 className="text-sm font-semibold text-fg">Projects &amp; delivery</h4><p className="mt-1 text-xs text-muted">Projects linked by client ID.</p></div>
                     <div className="flex flex-wrap justify-end gap-2"><Link to="/admin/projects" className="shrink-0 text-[10px] font-medium text-accent-text hover:underline">Register</Link>{hasAdminPermission('canManageProjects') && <Link to={'/admin/projects?create=1&clientId='+encodeURIComponent(selectedClient.id)} className="shrink-0 text-[10px] font-medium text-accent-text hover:underline">New linked project</Link>}</div>
                   </div>
                   {renderClientLinkedRecords<ClientProjectReference>(clientRelatedProjects, 'No projects are explicitly linked to this client.', (records) => (
@@ -1194,7 +1198,7 @@ export const AdminClients: React.FC = () => {
                         <article key={project.id} className="flex min-w-0 items-start justify-between gap-2 px-3 py-3">
                           <div className="min-w-0">
                             <Link to={'/admin/projects?projects=all&project=' + encodeURIComponent(project.slug || project.id) + '&projectContext=' + encodeURIComponent(project.id)} className="break-words text-xs font-medium text-fg hover:text-accent-text">{project.name || 'Untitled project'}</Link>
-                            <p className="mt-1 text-[10px] text-muted">{formatClientStatusLabel(project.status)} · {project.targetEndDate ? formatDate(project.targetEndDate, language) : 'Deadline not recorded'}</p>
+                            <p className="mt-1 text-xs text-muted">{formatClientStatusLabel(project.status)} · {project.targetEndDate ? formatDate(project.targetEndDate, language) : 'Deadline not recorded'}</p>
                           </div>
                           {typeof project.progressPercent === 'number' && Number.isFinite(project.progressPercent) && <span className="shrink-0 text-[10px] tabular-nums text-muted">{project.progressPercent}%</span>}
                         </article>
@@ -1204,9 +1208,9 @@ export const AdminClients: React.FC = () => {
                   ))}
                 </section>
 
-                <section aria-label="Client inbox history" data-ams-slug="client-360-inbox" className="min-w-0 border-b border-line">
-                  <div className="flex items-start justify-between gap-2 border-b border-line px-3 py-3">
-                    <div><h4 className="text-xs font-semibold text-fg">Inbox history</h4><p className="mt-1 text-[10px] text-muted">Inbox inquiries explicitly converted to this client.</p></div>
+                <section aria-label="Client inbox history" data-ams-slug="client-360-inbox" className="min-w-0 rounded-card border border-line bg-panel">
+                  <div className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
+                    <div><h4 className="text-sm font-semibold text-fg">Inbox history</h4><p className="mt-1 text-xs text-muted">Inbox inquiries explicitly converted to this client.</p></div>
                     <Link to="/admin/inbox?view=client" className="shrink-0 text-[10px] font-medium text-accent-text hover:underline">Inbox</Link>
                   </div>
                   {renderClientLinkedRecords<ClientInboxReference>(clientRelatedInbox, 'No Inbox inquiry is explicitly linked to this client.', (records) => (
@@ -1225,9 +1229,9 @@ export const AdminClients: React.FC = () => {
                   ))}
                 </section>
 
-                <section aria-label="Client finance references" data-ams-slug="client-360-finance" className="min-w-0 border-b border-line min-[900px]:border-r">
-                  <div className="flex items-start justify-between gap-2 border-b border-line px-3 py-3">
-                    <div><h4 className="text-xs font-semibold text-fg">Finance references</h4><p className="mt-1 text-[10px] text-muted">Invoice records linked by client ID.</p></div>
+                <section aria-label="Client finance references" data-ams-slug="client-360-finance" className="min-w-0 rounded-card border border-line bg-panel">
+                  <div className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
+                    <div><h4 className="text-sm font-semibold text-fg">Finance references</h4><p className="mt-1 text-xs text-muted">Invoice records linked by client ID.</p></div>
                     <Link to={'/admin/finance?tab=accounts-receivable&clientId=' + encodeURIComponent(selectedClient.id)} className="shrink-0 text-[10px] font-medium text-accent-text hover:underline">Finance</Link>
                   </div>
                   {renderClientLinkedRecords<ClientInvoiceReference>(clientRelatedInvoices, 'No invoice is explicitly linked to this client.', (records) => (
@@ -1245,9 +1249,9 @@ export const AdminClients: React.FC = () => {
                   ))}
                 </section>
 
-                <section aria-label="Client documents" data-ams-slug="client-360-documents" className="min-w-0">
-                  <div className="flex items-start justify-between gap-2 border-b border-line px-3 py-3">
-                    <div><h4 className="text-xs font-semibold text-fg">Documents</h4><p className="mt-1 text-[10px] text-muted">Files linked by client ID.</p></div>
+                <section aria-label="Client documents" data-ams-slug="client-360-documents" className="min-w-0 rounded-card border border-line bg-panel">
+                  <div className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
+                    <div><h4 className="text-sm font-semibold text-fg">Documents</h4><p className="mt-1 text-xs text-muted">Files linked by client ID.</p></div>
                     <Link to={'/admin/documents?documents=project-client&relatedEntity=Client&relatedId=' + encodeURIComponent(selectedClient.id)} className="shrink-0 text-[10px] font-medium text-accent-text hover:underline">Documents</Link>
                   </div>
                   {renderClientLinkedRecords<ClientDocumentReference>(clientRelatedDocuments, 'No document is explicitly linked to this client.', (records) => (
@@ -1270,7 +1274,10 @@ export const AdminClients: React.FC = () => {
             )}
 
             {detailView === 'profile' && <>
-            <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+            <div className={expandedClient360 ? "grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]" : "grid min-w-0 gap-4"}>
+            <div className="grid min-w-0 content-start gap-4">
+            <AdminPanel title="Account details" className="ams-operational-panel ams-overview-panel" bodyClassName="px-4 pb-4">
+              <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
               <div>
                 <p className="text-xs text-muted">Email</p>
                 {selectedClient.email ? (
@@ -1302,8 +1309,11 @@ export const AdminClients: React.FC = () => {
                 ) : <p className="mt-1 text-sm text-fg">—</p>}
               </div>
             </div>
-
-            <div className="border-y border-line py-4">
+            </AdminPanel>
+            {selectedClient.notes && <AdminPanel title="Account notes" className="ams-operational-panel ams-overview-panel" bodyClassName="px-4 pb-4"><p className="whitespace-pre-wrap break-words text-sm leading-6 text-fg">{selectedClient.notes}</p></AdminPanel>}
+            </div>
+            <div className="grid min-w-0 content-start gap-4">
+            <AdminPanel title="Delivery & commercial context" className="ams-operational-panel ams-overview-panel" bodyClassName="px-4 pb-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <p className="text-xs text-muted">Projects</p>
@@ -1314,11 +1324,10 @@ export const AdminClients: React.FC = () => {
                   <p className="mt-1 text-base font-medium tabular-nums text-fg">{typeof selectedClient.totalSpend === 'number' && Number.isFinite(selectedClient.totalSpend) ? formatAmount(selectedClient.totalSpend, currency) : (language === 'id' ? 'Belum tercatat' : 'Not recorded')}</p>
                 </div>
               </div>
-            </div>
+            </AdminPanel>
 
             {(typeof selectedClient.slaDailyAdSpendBudget === 'number' && Number.isFinite(selectedClient.slaDailyAdSpendBudget)) || (typeof selectedClient.currentDailyAdSpend === 'number' && Number.isFinite(selectedClient.currentDailyAdSpend)) ? (
-              <div>
-                <p className="text-xs font-medium text-fg">Daily ad-spend SLA</p>
+              <AdminPanel title="Daily advertising spend cap" className="ams-operational-panel ams-overview-panel" bodyClassName="px-4 pb-4">
                 <div className="mt-2 grid grid-cols-2 gap-4">
                   <div>
                     <p className="text-xs text-muted">Current spend</p>
@@ -1329,18 +1338,14 @@ export const AdminClients: React.FC = () => {
                     <p className="mt-1 text-sm tabular-nums text-fg">{typeof selectedClient.slaDailyAdSpendBudget === 'number' && Number.isFinite(selectedClient.slaDailyAdSpendBudget) ? formatAmount(selectedClient.slaDailyAdSpendBudget, currency) : (language === 'id' ? 'Belum ditetapkan' : 'Not configured')}</p>
                   </div>
                 </div>
-              </div>
+              </AdminPanel>
             ) : null}
 
-            {selectedClient.notes && (
-              <div>
-                <p className="text-xs text-muted">Notes</p>
-                <p className="mt-1 whitespace-pre-wrap text-sm leading-5 text-fg">{selectedClient.notes}</p>
-              </div>
-            )}
 
-            <div className="text-xs text-muted">
+            <div className="px-1 text-xs text-muted">
               Last updated {formatDate(selectedClient.updatedAt, language)}
+            </div>
+            </div>
             </div>
             </>}
           </div>

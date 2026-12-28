@@ -715,7 +715,7 @@ test('Client, team, vendor and time-log registers lead their supporting summarie
   const clientMetrics = clients.indexOf('data-ams-feature-slug="clients-metrics"');
   assert.ok(clientDirectory >= 0 && clientDirectoryEnd > clientDirectory);
   assert.equal(clientMetrics, -1, 'Clients Directory must not render a default KPI strip.');
-  assert.ok(clients.indexOf('slug="client-directory-filters"') > 0 && clients.indexOf('slug="client-directory-filters"') < clientDirectory);
+  assert.ok(clients.indexOf('slug="client-directory-filters"') > clientDirectory && clients.indexOf('slug="client-directory-filters"') < clientDirectoryEnd);
 
   const teamHeader = teams.indexOf('<AdminModuleHeader');
   const teamView = teams.indexOf('data-ams-feature-slug="team-directory"');
@@ -1184,8 +1184,8 @@ test('Client directory keeps the permission-gated create action in the header an
   const header=clients.indexOf('<AdminModuleHeader slug="clients-header"');
   const scope=clients.indexOf('ariaLabel="Client scopes"',header);
   const filters=clients.indexOf('<AdminFilterToolbar slug="client-directory-filters"',header);
-  const register=clients.indexOf('<ClientDirectoryRegister records=',filters);
-  assert.ok(header>=0 && scope>header && filters>scope && register>filters);
-  assert.doesNotMatch(clients.slice(register,clients.indexOf('/>', register)), /onCreate=/);
+  const register=clients.indexOf('<ClientDirectoryRegister records=',header);
+  assert.ok(header>=0 && register>header && scope>register && filters>scope);
+  assert.match(clients.slice(register,scope), /onCreate=\{canManageClients \? openCreate : undefined\}/);
   assert.match(clients.slice(header,scope), /canManageClients[\s\S]*?onClick=\{openCreate\}/);
 });

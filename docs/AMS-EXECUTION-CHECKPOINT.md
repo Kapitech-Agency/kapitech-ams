@@ -1,3 +1,10 @@
+## Taskly redesign — Clients — 29 December 2026
+
+- Projects [230727b](https://github.com/Kapitech-Agency/kapitech-ams/commit/230727b0f70e4c20c95129eab2d35bd61066ccc5) verified deployed. All three CI workflows passed. Real 0 project/task source; Overview four actual counts, Registry Table/Kanban/Timeline and Tasks four worksheets navigated, Planning, Content, Resources and Controls opened without root overflow. Populated-state manual QA remains unverified because there are no project or task records.
+- Clients directory: place scope, search, sort and filters in the owning register, show actual loaded/matching account counts and expose permission-safe first-account action. Contracts, Retainers and Renewals similarly keep search/filter inside the owning register. Onboarding becomes one clear account review surface, with a compact four-step reference guide (not tracked progress). Service/history source-bound worksheets show one real available next action and no simulated data. The existing Client 360, actual edit drawers, links, filters, statuses, source and permissions are retained.
+- Correct the Tasks risk metric color when the verified risk count is zero or the source is unavailable. No changes to calculations or data.
+- Next verify client worksheets and forms live, then Finance, Team & Resources, Documents, CMS, Settings, then application-wide visual and functional follow-up audit. No production-ready claim until audit and known source limitations are documented.
+
 ## Taskly redesign — Projects and shared metric cards — 29 December 2026
 
 - Inbox worksheet [187469a](https://github.com/Kapitech-Agency/kapitech-ams/commit/187469af245206372a2a8fd4416724213d9686ee) verified live; all CI passed. All four Follow-up scopes remain source unavailable, Routing Rules remains unavailable, four real built-in response templates render in the full register, search narrows 4 to 2 and back to 4; selected detail opens and returns focus to the template. No external send or record mutation. One transient page loading stall resolved after reload.

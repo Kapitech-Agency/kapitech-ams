@@ -68,12 +68,12 @@ test('Client Directory makes the register primary and includes recorded service 
   const filters = clients.indexOf('<AdminFilterToolbar slug="client-directory-filters"');
   const directory = clients.indexOf('<ClientDirectoryRegister records=');
   const directoryEnd = clients.indexOf('slug="client-directory-pagination"', directory);
-  assert.ok(header >= 0 && filters > header && directory > filters && directoryEnd > directory);
+  assert.ok(header >= 0 && directory > header && filters > directory && directoryEnd > filters);
   assert.equal(metrics, -1, 'Directory should not render a default KPI strip.');
   assert.match(clients, /const getClientServiceContext = \(client: AgencyClient, language: string\) =>/);
   assert.match(clients, /getClientServiceContext\(client, language\)/);
   assert.match(clients, /No retainer service context recorded/);
-  const filterBar = clients.slice(filters, directory);
+  const filterBar = clients.slice(filters, directoryEnd);
   assert.match(filterBar, /Filter client status/);
   assert.match(filterBar, /value=\{statusFilter\}/);
   assert.match(filterBar, /Filter industry/);
@@ -232,7 +232,7 @@ test('Clients surface account health after the directory and keep data gaps expl
   const filters = clients.indexOf('<AdminFilterToolbar slug="client-directory-filters"');
   const directory = clients.indexOf('<ClientDirectoryRegister records=');
   const directoryEnd = clients.indexOf('slug="client-directory-pagination"', directory);
-  assert.ok(header >= 0 && filters > header && directory > filters && directoryEnd > directory);
+  assert.ok(header >= 0 && directory > header && filters > directory && directoryEnd > filters);
   assert.equal(metrics, -1, 'Directory health context should come from canonical account rows, not a default KPI strip.');
   assert.match(clients, /Client directory unavailable/);
   assert.match(clients, /Cumulative billed value/);
@@ -254,7 +254,7 @@ test('Client Retainers keeps the source-backed register primary and distinguishe
   const directoryEnd = retainers.indexOf('</AdminPanel>', directory);
   const metrics = retainers.indexOf('data-ams-feature-slug="retainers-kpis"');
   const secondarySummary = retainers.indexOf('data-ams-feature-slug="retainers-summary"');
-  assert.ok(header >= 0 && sourceBoundary > header && filters > sourceBoundary && directory > filters && directoryEnd > directory && metrics > directoryEnd);
+  assert.ok(header >= 0 && sourceBoundary > header && directory > sourceBoundary && filters > directory && directoryEnd > filters && metrics > directoryEnd);
   assert.equal(secondarySummary, -1, 'Do not duplicate burn/health summary cards below the source-backed register.');
   assert.match(retainers, /monthlyValueRecorded: boolean/);
   assert.match(retainers, /committedHoursRecorded: boolean/);
@@ -688,7 +688,7 @@ test('Client Renewal Schedule prioritizes a searchable deadline register and rep
   const search = renewal.indexOf('searchLabel="Search renewal agreements"');
   const timingFilter = renewal.indexOf('slug="renewal-timing-filter"');
   const register = renewal.indexOf('<AdminPanel title="Renewal and end-date schedule"');
-  assert.ok(search >= 0 && timingFilter > search && register > timingFilter, 'search and timing filters must precede the primary register');
+  assert.ok(register >= 0 && search > register && timingFilter > search && timingFilter < renewal.length, 'search and timing filters belong to the primary register before its records');
   assert.doesNotMatch(renewal, /client-renewal-schedule-kpis/, 'remove KPI cards that duplicate queue timing filters');
   assert.match(renewal, /No matching renewal records/);
   assert.match(renewal, /Refresh sources/);
@@ -891,9 +891,10 @@ test('Client Onboarding keeps account scope controls separate from spend-cap fil
 test('Client Directory exposes canonical status, industry and location filters', async () => {
   const clients = await read('src/pages/admin/AdminClients.tsx');
   const filters = clients.indexOf('<AdminFilterToolbar slug="client-directory-filters"');
-  const directory = clients.indexOf('<ClientDirectoryRegister records=', filters);
-  assert.ok(filters >= 0 && directory > filters);
-  const toolbar = clients.slice(filters, directory);
+  const directory = clients.indexOf('<ClientDirectoryRegister records=');
+  const directoryEnd = clients.indexOf('slug="client-directory-pagination"', directory);
+  assert.ok(directory >= 0 && filters > directory && directoryEnd > filters);
+  const toolbar = clients.slice(filters, directoryEnd);
   for (const state of ['statusFilter','industryFilter','locationFilter','slaFilter']) assert.ok(toolbar.includes('value={' + state + '}'));
   assert.match(toolbar, /industryOptions\.map/); assert.match(toolbar, /locationOptions\.map/);
   assert.match(toolbar, /activeFilterCount=\{/);
@@ -982,7 +983,8 @@ test('Client Onboarding uses an onboarding-specific primary register', async () 
   const clients = await read('src/pages/admin/AdminClients.tsx');
   const records = await read('src/components/admin/clients/ClientDirectoryRegister.tsx');
   const workspaces = await read('src/components/admin/clients/ClientWorkspace.tsx');
-  assert.ok(clients.indexOf('<AdminFilterToolbar') < clients.indexOf('<ClientDirectoryRegister records='));
+  assert.ok(clients.indexOf('<AdminFilterToolbar') > clients.indexOf('<ClientDirectoryRegister records='));
+  assert.match(records, /ams-client-register-controls[\s\S]*?p.controls[\s\S]*?<AdminDataTableShell/);
   assert.match(clients, /onboarding=\{statusScope === 'lead'\}/);
   assert.match(records, /p.onboarding \? 'Lead accounts'/);
   assert.match(records, /Contact channels/);

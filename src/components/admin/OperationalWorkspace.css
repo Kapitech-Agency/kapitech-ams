@@ -139,3 +139,11 @@
 .ams-shell .ams-taskly-metric-card .text-2xl {font-size:clamp(24px,2vw,30px);line-height:1.15;font-weight:650;letter-spacing:-.035em;}
 .ams-shell .ams-taskly-metric-detail {gap:4px 8px;}
 .ams-shell .ams-taskly-metric-detail .ams-metric-context {font-size:12px;line-height:18px;overflow-wrap:anywhere;}
+
+
+/* Taskly Clients: the control strip and the records belong to one register. */
+.ams-shell .ams-client-register-controls > .ams-dashboard-filter-group { margin: 0 16px 8px; }
+.ams-shell .ams-client-register-identity:focus-visible { outline: 2px solid var(--muted); outline-offset: 4px; border-radius: var(--radius-control); }
+.ams-shell .ams-client-register-identity:hover > span:first-child { text-decoration: underline; text-underline-offset: 4px; }
+.ams-shell .ams-onboarding-step { width: 30px; height:30px; flex: 0 0 30px; display: inline-flex; justify-content:center; align-items:center; border-radius:var(--radius-control); border:1px solid var(--line); color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
+@media (max-width:599px) { .ams-shell .ams-client-register-controls > .ams-dashboard-filter-group { margin-inline: 12px; } }

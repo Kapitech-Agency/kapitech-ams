@@ -17,7 +17,7 @@ const {MemoryRouter}=require('react-router-dom');
 const render=(component:any,props:Record<string,unknown>,url='/admin/clients/all-clients')=>renderToStaticMarkup(React.createElement(MemoryRouter,{initialEntries:[url]},React.createElement(component,props)));
 const noop=()=>{};
 const account={id:'qa-canonical-id',slug:'different-readable-slug',company:'QA creative & technology',name:'QA contact',email:'qa@example.invalid',phone:'',status:'lead',industry:'Creative services',location:'Jakarta',contactPersonRole:'Stakeholder',projectsCount:9,createdAt:'2026-01-01',updatedAt:'2026-11-01'};
-const props={records:[account],loading:false,unavailable:false,hasAccounts:true,contacts:false,onboarding:false,canManage:false,sortKey:'company',direction:'asc',onSort:noop,onInspect:noop,onEdit:noop,onReset:noop,onRetry:noop,formatDate:(s:string)=>s,serviceContext:()=> 'Service not recorded',spendContext:()=> 'Spend cap not configured',pagination:React.createElement('p',null,'Canonical pagination')};
+const props={total:1,loadedTotal:1,controls:React.createElement('div',null,'Register filters'),records:[account],loading:false,unavailable:false,hasAccounts:true,contacts:false,onboarding:false,canManage:false,sortKey:'company',direction:'asc',onSort:noop,onInspect:noop,onEdit:noop,onReset:noop,onRetry:noop,formatDate:(s:string)=>s,serviceContext:()=> 'Service not recorded',spendContext:()=> 'Spend cap not configured',pagination:React.createElement('p',null,'Canonical pagination')};
 
 test('Client register keeps aligned semantic columns and source identity without inferred account tiers',()=>{
   const html=render(ClientDirectoryRegister,props);
@@ -26,6 +26,9 @@ test('Client register keeps aligned semantic columns and source identity without
   const row=table.slice(table.indexOf('<tbody'));
   assert.equal((row.match(/<td /g)||[]).length,6);
   assert.match(row,/<th scope="row"/);
+  assert.ok(html.indexOf('Company directory') < html.indexOf('Register filters'));
+  assert.ok(html.indexOf('Register filters') < html.indexOf('<table'));
+  assert.match(html,/1 of 1 accounts/);
   assert.match(html,/aria-sort="ascending"/);
   assert.match(html,/Service not recorded/);
   assert.match(html,/Spend cap not configured/);
@@ -70,7 +73,7 @@ test('Unavailable and loading client sources never render stale account rows or 
   assert.match(unavailable,/Client directory unavailable/);
   assert.match(unavailable,/Retry loading/);
   assert.match(unavailable,/ams-dashboard-empty--compact/);
-  assert.doesNotMatch(unavailable,/QA creative|Canonical pagination|<table/);
+  assert.doesNotMatch(unavailable,/QA creative|Canonical pagination|<table|1 of 1 accounts/);
   const loading=render(ClientDirectoryRegister,{...props,loading:true});
   assert.match(loading,/Loading client directory/);
   assert.doesNotMatch(loading,/QA creative|Canonical pagination|No client accounts/);
@@ -114,7 +117,7 @@ test('Unimplemented evidence has compact Overview states and real next actions, 
   for(const worksheet of ['history','sla-monitoring','service-issues','client-health','service-history']){
     const html=render(ClientSourceWorkspace,{worksheet});
     assert.match(html,/ams-operational-panel ams-overview-panel/);
-    assert.match(html,/ams-dashboard-card-action/);
+    assert.match(html,/ams-dashboard-empty__action/);
     assert.match(html,/ams-dashboard-empty--compact/);
     assert.match(html,/href="\/admin\//);
     assert.doesNotMatch(html,/Design preview|sample account|All checks complete|100%|<table/);
@@ -161,7 +164,8 @@ test('Onboarding evidence distinguishes unavailable, loading and valid-empty acc
   assert.match(render(ClientOnboardingWorkspace,{...base,clients:[]}),/No lead accounts recorded/);
   const boundary=render(ClientOnboardingChecklistBoundary,{});
   assert.match(boundary,/Profile review does not approve onboarding/);
-  assert.doesNotMatch(boundary,/Next action/);
+  assert.doesNotMatch(boundary,/Next action|ams-dashboard-empty--compact/);
+  assert.match(boundary,/Review guidance only/);
 });
 
 
@@ -184,7 +188,7 @@ test('Panel empty states opt into one Overview inset while the approved default 
   const inset=render(DashboardEmptyState,{...state,inset:true});
   assert.match(inset,/<div class="min-w-0 p-4" data-ams-empty-inset="true"><div class="ams-dashboard-empty/);
   assert.equal((inset.match(/data-ams-empty-inset/g)||[]).length,1);
-  for(const html of [render(ClientDirectoryRegister,{...props,records:[]}),render(ClientSourceWorkspace,{worksheet:'history'}),render(ClientOnboardingChecklistBoundary,{}),render(ClientOnboardingWorkspace,{worksheet:'required-documents',clients:[],loading:false,unavailable:false,onInspect:noop,onRetry:noop})]){
+  for(const html of [render(ClientDirectoryRegister,{...props,records:[]}),render(ClientSourceWorkspace,{worksheet:'history'}),render(ClientOnboardingWorkspace,{worksheet:'required-documents',clients:[],loading:false,unavailable:false,onInspect:noop,onRetry:noop})]){
     assert.equal((html.match(/data-ams-empty-inset/g)||[]).length,1,'The owning panel supplies one shared inset per visible state.');
     assert.match(html,/ams-dashboard-empty--compact/);
   }

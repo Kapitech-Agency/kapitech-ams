@@ -1310,7 +1310,7 @@ export const TasksWorkspace: React.FC = () => {
               value: taskScope === 'completed' ? metrics.total : metrics.blocked + metrics.dueSoon,
               context: taskScope === 'completed' ? 'Completed tasks in scope' : 'Blocked + due soon / overdue',
 
-              toneClassName: taskScope === 'completed' ? 'text-success' : 'text-danger',
+              toneClassName: taskScope === 'completed' ? 'text-success' : taskSourceEverLoaded && metrics.blocked + metrics.dueSoon > 0 ? 'text-danger' : 'text-muted',
               icon: taskScope === 'completed' ? <CheckCircle2 size={15} /> : <AlertTriangle size={15} />,
             },
           ].map(metric => ({...metric, value: taskSourceEverLoaded ? metric.value : '—', context: taskSourceEverLoaded ? metric.context : loading ? 'Loading task records' : 'Task data unavailable'}))}

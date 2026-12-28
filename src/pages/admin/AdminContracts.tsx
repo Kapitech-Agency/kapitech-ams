@@ -445,7 +445,7 @@ export const AdminContracts: React.FC = () => {
         description={isContractHistory ? 'Inspect the provenance of the current agreement and its signed evidence.' : isRenewalSchedule
           ? 'Review dates recorded on active contracts and retainers. This schedule is a view over existing records, not a separate renewal register.'
           : 'Manage client agreements from draft and review through signature, activation, renewal, and closeout.'}
-        actions={isRenewalSchedule
+        actions={isContractHistory ? undefined : isRenewalSchedule
           ? <DashboardControl to="/admin/clients/retainers" variant="action" icon={<CalendarDays size={14} />}>Open retainers</DashboardControl>
           : <Button type="button" variant="primary" onClick={openCreate} disabled={!canManage} icon={<Plus size={14} />}>New Contract</Button>}
       />
@@ -460,7 +460,9 @@ export const AdminContracts: React.FC = () => {
               <Button type="button" variant="secondary" onClick={() => void load()} disabled={loading} icon={<RefreshCw size={13} />} className="shrink-0">Refresh sources</Button>
             </div>
           )}
-          <AdminFilterToolbar slug="renewal-schedule-filters" searchLabel="Search renewal agreements" searchPlaceholder="Search agreement or client…" searchValue={renewalQuery} onSearchChange={setRenewalQuery} activeFilterCount={Number(renewalTimingFilter !== 'all')} onReset={() => {setRenewalQuery(''); setRenewalTimingFilter('all');}}>
+
+          <AdminPanel title="Renewal and end-date schedule" description="Recorded dates on active contracts and retainers. Missing dates remain visible; available sources do not imply full coverage." className="ams-operational-panel ams-overview-panel" actions={<span aria-live="polite" className="text-[11px] text-muted">{loading ? 'Loading sources' : renewalScheduleSourcesComplete ? filteredRenewalScheduleRows.length + ' records' : 'Partial source coverage'}</span>}>
+        <AdminFilterToolbar slug="renewal-schedule-filters" searchLabel="Search renewal agreements" searchPlaceholder="Search agreement or client…" searchValue={renewalQuery} onSearchChange={setRenewalQuery} activeFilterCount={Number(renewalTimingFilter !== 'all')} onReset={() => {setRenewalQuery(''); setRenewalTimingFilter('all');}}>
             <AdminFilterField label="Renewal timing">              <CustomSelect
                 value={renewalTimingFilter}
                 onChange={(value) => setRenewalTimingFilter(value as RenewalTimingFilter)}
@@ -476,7 +478,7 @@ export const AdminContracts: React.FC = () => {
                 slug="renewal-timing-filter"
               /></AdminFilterField>
           </AdminFilterToolbar>
-          <AdminPanel title="Renewal and end-date schedule" description="Recorded dates on active contracts and retainers. Missing dates remain visible; available sources do not imply full coverage." className="ams-operational-panel ams-overview-panel" actions={<span aria-live="polite" className="text-[11px] text-muted">{loading ? 'Loading sources' : renewalScheduleSourcesComplete ? filteredRenewalScheduleRows.length + ' records' : 'Partial source coverage'}</span>}>
+
             {loading ? (
               <div className="space-y-2 p-4" role="status" aria-label="Loading renewal schedule">
                 {[1, 2, 3].map((item) => <div key={item} className="h-16 animate-pulse rounded-control border border-line bg-bg" />)}
@@ -529,7 +531,9 @@ export const AdminContracts: React.FC = () => {
 
 
 
-      <AdminFilterToolbar slug="contracts-filters" searchLabel="Search contracts" searchPlaceholder="Search agreement, client, project or scope…" searchValue={query} onSearchChange={setQuery} activeFilterCount={Number(statusFilter !== 'all')} onReset={() => {setQuery('');setStatusFilter('all');}} actions={<DashboardControl variant="quiet" onClick={() => void load()} disabled={loading} icon={<RefreshCw size={13} />}>Refresh</DashboardControl>}>
+
+      <AdminPanel title="Contracts & SOWs" description="Review scope and obligations, then inspect or advance the existing agreement workflow." className="ams-operational-panel ams-overview-panel" slug="client-agreements-register">
+        <AdminFilterToolbar slug="contracts-filters" searchLabel="Search contracts" searchPlaceholder="Search agreement, client, project or scope…" searchValue={query} onSearchChange={setQuery} activeFilterCount={Number(statusFilter !== 'all')} onReset={() => {setQuery('');setStatusFilter('all');}} actions={<DashboardControl variant="quiet" onClick={() => void load()} disabled={loading} icon={<RefreshCw size={13} />}>Refresh</DashboardControl>}>
         <AdminFilterField label="Agreement status">            <CustomSelect
               value={statusFilter}
               onChange={(value) => setStatusFilter(value as 'all' | ContractStatus)}
@@ -542,7 +546,7 @@ export const AdminContracts: React.FC = () => {
               slug="contracts-status-filter"
             /></AdminFilterField>
       </AdminFilterToolbar>
-      <AdminPanel title="Contracts & SOWs" description="Review scope and obligations, then inspect or advance the existing agreement workflow." className="ams-operational-panel ams-overview-panel" slug="client-agreements-register">
+
         <AdminDataTableShell embedded>
         {!loading && visible.length === 0 ? contractEmpty : (
         <div className="mt-4 min-w-0">
