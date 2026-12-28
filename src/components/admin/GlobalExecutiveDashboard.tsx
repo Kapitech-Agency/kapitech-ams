@@ -1312,12 +1312,8 @@ const AnalyticsView: React.FC<{
                     showDataTable={false}
                     ariaLabel={'Issued invoice values and recorded expenses for ' + selectedRangeLabel + '. The chart shows two series only; the difference is not posted profit.'}
                   /> : (
-                    <div className="ams-finance-chart-empty-state" role="status">
-                      <div className="ams-finance-chart-empty-state__copy">
-                        <CircleDollarSign size={17} aria-hidden="true" />
-                        <p>{financialTrendEmptyTitle}</p>
-                        <span>{financialTrendEmptyDescription}</span>
-                      </div>
+                    <div className="ams-finance-chart-empty-state">
+                      <DashboardEmptyState eyebrow="FINANCIAL MOVEMENT" icon={<CircleDollarSign size={17} aria-hidden="true" />} title={financialTrendEmptyTitle} description={financialTrendEmptyDescription} compact />
                     </div>
                   )}
                 </div>
@@ -2859,12 +2855,8 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                             presentation="maven"
                             ariaLabel={'Issued-invoice totals by invoice date and eligible expenses by recorded date. Scope: ' + describeFinancialTrendScope(overviewFinanceChartRows, Boolean(overviewFinancePeriodRange), overviewFinancePeriodLabel) + '. This comparison is not posted profit or cash flow.'}
                           /> : (
-                            <div className="ams-finance-chart-empty-state" role="status">
-                              <div className="ams-finance-chart-empty-state__copy">
-                                <CircleDollarSign size={17} aria-hidden="true" />
-                                <p>No eligible financial records</p>
-                                <span>No eligible dated financial values were recorded in this period.</span>
-                              </div>
+                            <div className="ams-finance-chart-empty-state">
+                              <DashboardEmptyState eyebrow="FINANCIAL MOVEMENT" icon={<CircleDollarSign size={17} aria-hidden="true" />} title="No eligible financial records" description="No eligible dated financial values were recorded in this period." compact />
                             </div>
                           )}
                         </div>
@@ -3174,18 +3166,16 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                   title="Projects in progress"
                   className="h-full flex flex-col ams-overview-panel ams-overview-panel--list ams-dashboard-project-progress-panel"
                   bodyClassName="p-0"
-                  actions={(
-                    <div className="ams-project-progress-header-actions" data-ams-feature-slug="dashboard-project-filters" aria-label="Project delivery filters">
-                      <DashboardFilterGroup ariaLabel="Filter projects by service line" value={overviewProjectFilter} onChange={(value)=>setOverviewProjectFilter(value as DashboardProjectFilter)} density="compact" className="ams-dashboard-project-service-filter ams-dashboard-segmented-filter" options={[
+                  actions={<DashboardControl to="/admin/projects?projects=all" variant="action" size="compact" icon={<FolderKanban size={14}/>} className="ams-project-registry-action ams-dashboard-card-action" ariaLabel="Open Project registry" title="Open the full Project registry">Project registry</DashboardControl>}
+                >
+                  <div className="ams-project-progress-header-actions" data-ams-card-filter-strip="true" data-ams-feature-slug="dashboard-project-filters" aria-label="Project delivery filters">
+                    <DashboardFilterGroup ariaLabel="Filter projects by service line" value={overviewProjectFilter} onChange={(value)=>setOverviewProjectFilter(value as DashboardProjectFilter)} density="compact" className="ams-dashboard-project-service-filter ams-dashboard-segmented-filter" options={[
                         {value:'all',label:'All',count:activeDashboardProjectFilterCounts.all},
                         {value:'creative',label:'Creative',count:activeDashboardProjectFilterCounts.creative},
                         {value:'technology',label:'IT',count:activeDashboardProjectFilterCounts.technology}
                       ]} />
-                      <DashboardControl to="/admin/projects?projects=all" variant="action" size="compact" icon={<FolderKanban size={14}/>} className="ams-project-registry-action ams-dashboard-card-action" ariaLabel="Open Project registry" title="Open the full Project registry">Project registry</DashboardControl>
-                    </div>
-                  )}
-                >
-{operationalSnapshot.projects === null ? (
+                  </div>
+                  {operationalSnapshot.projects === null ? (
                     <div className="p-4"><DashboardUnavailable title="Project progress unavailable" description="The Projects source did not return current records." compact /></div>
                   ) : featuredDashboardProjects.length === 0 ? (
                     <div className="px-4 py-4"><DashboardEmptyState eyebrow="PROJECT DELIVERY" icon={<FolderKanban size={17} aria-hidden="true" />} title={activeProjectRows.length === 0 ? 'No active projects yet' : 'No projects match this filter'} description={activeProjectRows.length === 0 ? 'Active delivery work will appear here when projects are in progress.' : 'Try All or choose the other service line to see matching projects.'} /></div>
@@ -3384,19 +3374,17 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                 title="Task queue"
                 className="h-full ams-overview-panel ams-overview-panel--list ams-dashboard-task-queue-panel"
                 bodyClassName="ams-dashboard-task-queue-body p-0"
-                actions={(
-                  <div className="ams-dashboard-card-header-actions ams-dashboard-task-filter-toolbar">
-                    <DashboardFilterGroup ariaLabel="Task queue filters" value={overviewTaskFilter} onChange={(value)=>setOverviewTaskFilter(value as DashboardTaskFilter)} density="compact" disabled={!canOpenTasks} className="ams-dashboard-task-queue-filter" options={[
+                actions={canOpenTasks ? <DashboardControl to={overviewTaskQueueHref} variant="action" size="compact" icon={<CheckCircle2 size={14}/>} className="ams-dashboard-card-action">Open Tasks</DashboardControl> : null}
+              >
+                <div className="ams-dashboard-card-header-actions ams-dashboard-task-filter-toolbar" data-ams-card-filter-strip="true">
+                  <DashboardFilterGroup ariaLabel="Task queue filters" value={overviewTaskFilter} onChange={(value)=>setOverviewTaskFilter(value as DashboardTaskFilter)} density="compact" disabled={!canOpenTasks} className="ams-dashboard-task-queue-filter" options={[
                     {value:'action',label:'Action needed',count:canOpenTasks&&operationalSnapshot.tasks!==null?taskQueueCounts.action:'—'},
                     {value:'review',label:'Review',count:canOpenTasks&&operationalSnapshot.tasks!==null?taskQueueCounts.review:'—'},
                     {value:'overdue',label:'Overdue',count:canOpenTasks&&operationalSnapshot.tasks!==null?taskQueueCounts.overdue:'—'},
                     {value:'blocked',label:'Blocked',count:canOpenTasks&&operationalSnapshot.tasks!==null?taskQueueCounts.blocked:'—'},
                     {value:'unassigned',label:'Unassigned',count:canOpenTasks&&operationalSnapshot.tasks!==null?taskQueueCounts.unassigned:'—'}
                   ]} />
-                    {canOpenTasks ? <DashboardControl to={overviewTaskQueueHref} variant="action" size="compact" icon={<CheckCircle2 size={14}/>} className="ams-dashboard-card-action">Open Tasks</DashboardControl> : null}
-                  </div>
-                )}
-              >
+                </div>
                 {!canOpenTasks || operationalSnapshot.tasks === null ? (
                   <div className="p-4"><DashboardUnavailable title="Task queue unavailable" description="The canonical Tasks source is not available to this role or did not return records." compact /></div>
                 ) : dashboardWorkTasks.length === 0 ? (

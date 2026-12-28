@@ -1,7 +1,18 @@
+## Dashboard Overview & Analytics — detail consistency (29 December 2026)
+
+- Focus exclusively on Dashboard Overview and Analytics. Correct title-only Team workload alignment, equal comparison panels, 36px actions and 192px financial/recorded-time/inquiry period controls, and shared left-aligned financial empty states (one surface, no fabricated chart data).
+- Recent Activity search and three equal filter controls fill available space when Reset is absent; the optional Reset remains independent when active. Card filter strips stay below title/action headers, avoiding narrow or vertically fragmented titles.
+- Preserve actual source/display distinctions, routes, permission checks, filters, charts with records, and financial/operational calculations. No backend or other module changes.
+- Validate both views in the rendered app; continue Dashboard only until owner accepts the design.
+
 # AMS Execution Checkpoint
 
 > **RESUME CONTEXT, not unverified production acceptance (5 November 2026).** This append-heavy log preserves many dated checkpoints. For a new task, use `AMS-RESUME-AFTER-INTERRUPTION.md`, inspect latest `main` and CI, and choose the newest relevant verified entry, not simply the longest or oldest section. Historical notes do not prove runtime functionality or Stage 5 user approval.
 
+## Dashboard header acceptance correction — 29 December 2026
+
+- After second focused deployment [5200f68](https://github.com/Kapitech-Agency/kapitech-ams/commit/5200f687862efd312015395f210d49c9ec43418c), all three workflows pass; live browser confirmed equal 201×36px activity controls, no horizontal root overflow, 36px spacing, 1/3 requested-service shares rendered at 33.3%, and light active crimson tab white foreground with no card shadow. Team and truly empty Client Delivery are full width (1080px each).
+- Found visible regression in Task Queue header: inherited legacy flex sizing overrode display-contents grid, shrinking title to a vertical character column. Fix structurally: standard card header has only title and primary drill-down, while Projects in progress and Task Queue have a separate accessible service-line/queue filter strip directly under header. The same source options and callbacks remain, and wrapping is permitted rather than squeezing the title or filter text. Remove grid-flatten workaround. Recheck live visible header alignment and action/selection before claiming corrected.
 ## Dashboard-only visual refinement 2 — 29 December 2026
 
 - Baseline [98cf6b9](https://github.com/Kapitech-Agency/kapitech-ams/commit/98cf6b9cdb04b173e01d353373b5541648b247c9) is live with all three workflows successful. Authenticated 1363px browser proved non-overlapping Recent Activity severity/actor/sort controls and filtered results, reset, sort; Overview project heading no longer clips. Analytics financial report 1080px, Receivables/Project Status 534px each, Inquiry Pipeline 1080px. Inquiry period selected November 2026, exact dates changed while 3 total / 3 open / 0 linked current metrics remained identical; reset restored default scope. Theme returned to original dark.

@@ -389,7 +389,7 @@ test('Dashboard final layout contract keeps controls aligned and card content pr
   assert.ok(finalLayer.includes('@media (max-width: 759px)'));
 });
 
-test('Project registry sits beside compact service-line filters in the Project Progress card header', async () => {
+test('Project registry sits in the card header above independent service-line filters', async () => {
   const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   const styles = (await read('src/components/admin/GlobalExecutiveDashboard.css')) + '\n' + await read('src/components/admin/DashboardControls.css');
   const headerStart = dashboard.indexOf('className="ams-dashboard-header-actions');
@@ -401,8 +401,9 @@ test('Project registry sits beside compact service-line filters in the Project P
   const portfolioEnd = dashboard.indexOf('data-ams-feature-slug="dashboard-team-workload"', portfolioStart);
   assert.ok(headerStart >= 0 && headerEnd > headerStart);
   assert.equal(dashboard.slice(headerStart, headerEnd).includes('Project registry'), false, 'Registry should not crowd the global quick-action group.');
-  assert.ok(projectProgress >= 0 && projectRegistry > projectProgress && projectRegistry < projectProgressEnd, 'Project registry and filters should share the Project Progress header row.');
-  assert.ok(dashboard.includes('actions={(\n                    <div className="ams-project-progress-header-actions"'), 'Project filters belong in the card header.');
+  assert.ok(projectProgress >= 0 && projectRegistry > projectProgress && projectRegistry < projectProgressEnd, 'Registry belongs to the Project Progress card.');
+  assert.ok(dashboard.slice(projectProgress,projectProgressEnd).includes('actions={<DashboardControl to="/admin/projects?projects=all"'));
+  assert.ok(dashboard.indexOf('data-ams-card-filter-strip="true"',projectRegistry) > projectRegistry, 'Project filters belong in an independent strip under the header.');
   assert.ok(dashboard.slice(projectProgress, projectProgressEnd).includes('<DashboardFilterGroup'));
   assert.ok(dashboard.slice(portfolioStart, portfolioEnd).includes('bodyClassName="ams-dashboard-projects-body p-4 sm:p-5"'), 'Projects must use the flex-fill body.');
   assert.ok(styles.includes('.ams-dashboard-projects-body > .ams-project-portfolio-body'));
@@ -1665,21 +1666,20 @@ test('Dashboard task queue and deadline cards remain compact, responsive and sou
 });
 
 
-test('Task queue filters live in the card header beside Open Tasks', async () => {
+test('Task queue has one header action and independent filter strip above records', async () => {
   const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   const queueStart = dashboard.indexOf('data-ams-feature-slug="dashboard-delivery-desk"');
-  const headerActionsStart = dashboard.indexOf('actions={(', queueStart);
-  const headerEnd = dashboard.indexOf('\n              >', headerActionsStart);
-  const bodyEnd = dashboard.indexOf('</AdminPanel>', headerEnd);
-  assert.ok(queueStart >= 0 && headerActionsStart > queueStart && headerEnd > headerActionsStart && bodyEnd > headerEnd);
-  const headerActions = dashboard.slice(headerActionsStart, headerEnd);
-  const body = dashboard.slice(headerEnd, bodyEnd);
-  assert.ok(headerActions.includes('ariaLabel="Task queue filters"'));
-  assert.ok(headerActions.includes('density="compact"'));
-  assert.ok(headerActions.includes('className="ams-dashboard-card-header-actions ams-dashboard-task-filter-toolbar"'));
-  assert.ok(headerActions.includes('overviewTaskQueueHref'));
-  assert.equal(body.includes('ariaLabel="Task queue filters"'), false, 'The Task queue body should not repeat filters already placed in its header.');
-  assert.equal(body.includes('ams-dashboard-task-filter-toolbar'), false);
+  const headerActionsStart = dashboard.indexOf('actions={canOpenTasks ?', queueStart);
+  const filterStart = dashboard.indexOf('data-ams-card-filter-strip="true"', headerActionsStart);
+  const bodyEnd = dashboard.indexOf('</AdminPanel>', filterStart);
+  assert.ok(queueStart >= 0 && headerActionsStart > queueStart && filterStart > headerActionsStart && bodyEnd > filterStart);
+  const header = dashboard.slice(headerActionsStart, filterStart);
+  const body = dashboard.slice(filterStart, bodyEnd);
+  assert.ok(header.includes('overviewTaskQueueHref'));
+  assert.equal(header.includes('ariaLabel="Task queue filters"'), false);
+  assert.ok(body.includes('ariaLabel="Task queue filters"'));
+  assert.ok(body.includes('density="compact"'));
+  assert.equal((body.match(/ariaLabel="Task queue filters"/g)||[]).length, 1);
   assert.equal(body.includes('>Open Tasks</DashboardControl>'), false, 'Empty task state does not duplicate the existing header action.');
 });
 
@@ -2465,17 +2465,29 @@ test('Dashboard filter controls occupy separate grid cells; card headings can wr
   assert.match(css,/ams-dashboard-activity-filter-group > \.ams-dashboard-activity-filter \{ grid-area:auto; grid-column:auto; grid-row:auto/);
   assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\); gap:8px/);
   assert.match(css,/ams-overview-panel > div:first-child h2 \{\s*white-space:normal; overflow:visible; text-overflow:clip/);
-  assert.match(css,/@container ams-project-progress \(max-width:520px\)/);
+  assert.match(css,/@container ams-project-progress \(max-width:320px\)/);
   assert.match(css,/@container ams-team-summary \(min-width:560px\)/);
 });
 
 test('Dashboard card heading/action controls stay on first row, filters on second and empty client focus stays compact', async () => {
   const src=await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   const css=await read('src/components/admin/GlobalExecutiveDashboard.css');
-  assert.match(css,/grid-template-areas:"title open" "controls controls"/);
+  assert.match(css,/data-ams-card-filter-strip="true"\] \{\s*display:flex; justify-content:flex-start/);
   assert.match(css,/data-ams-client-focus-empty="true"\] > section \{ grid-column:1\/-1/);
   assert.match(src,/data-ams-client-focus-empty=\{operationalSnapshot.projects !== null && clientDeliveryFocus.length === 0/);
   const empty=src.slice(src.indexOf('{filteredDashboardRecentActivity.length === 0 ? ('),src.indexOf('<table className="ams-dashboard-activity-table">'));
   assert.doesNotMatch(empty,/Reset filters/);
   assert.match(css,/ams-dashboard-view-tab\[aria-current="page"\] \.ams-dashboard-control__label \{ color:#fff; \}/);
+});
+
+test('Dashboard detail contract shares both finance empty states, matched period controls and equal workload sections', async () => {
+  const src=await read('src/components/admin/GlobalExecutiveDashboard.tsx');
+  const css=await read('src/components/admin/GlobalExecutiveDashboard.css');
+  assert.equal((src.match(/<DashboardEmptyState eyebrow="FINANCIAL MOVEMENT"/g) || []).length, 2);
+  const detail=css.slice(css.lastIndexOf('/* Dashboard detail contract:'));
+  assert.match(detail,/ams-dashboard-team-panel > div:first-child h2 \{[\s\S]*?text-align:left/);
+  assert.match(detail,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\); align-items:stretch/);
+  assert.match(detail,/ams-dashboard-team-time__header-actions\) > \.ams-card-period-controls \{[\s\S]*?width:192px; flex:0 1 192px/);
+  assert.match(detail,/ams-dashboard-activity-tools:not\(:has\(\.ams-dashboard-activity-reset\)\) \{[\s\S]*?grid-template-areas:"search filters"/);
+  assert.match(detail,/ams-finance-chart-empty-state > \.ams-dashboard-empty \{[\s\S]*?text-align:left/);
 });

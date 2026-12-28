@@ -12849,10 +12849,8 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
 .ams-shell .ams-dashboard .ams-overview-panel > div:first-child > div:first-child { min-width:0; flex:1 1 160px; }
 .ams-shell .ams-dashboard .ams-overview-panel > div:first-child > div:last-child:not(:first-child) { min-width:0; max-width:100%; flex-wrap:wrap; }
 .ams-shell .ams-dashboard .ams-dashboard-project-progress-panel { container:ams-project-progress / inline-size; }
-@container ams-project-progress (max-width:520px) {
+@container ams-project-progress (max-width:320px) {
   .ams-shell .ams-dashboard .ams-dashboard-project-progress-panel > div:first-child > div:first-child { flex:1 0 100%; }
-  .ams-shell .ams-dashboard .ams-dashboard-project-progress-panel > div:first-child > div:last-child:not(:first-child) { justify-content:flex-start; width:100%; }
-  .ams-shell .ams-dashboard .ams-dashboard-project-progress-panel .ams-project-progress-header-actions { justify-content:space-between; flex-wrap:wrap; width:100%; }
 }
 .ams-shell .ams-dashboard .ams-dashboard-project-progress-panel .ams-dashboard-filter-group { flex-wrap:wrap; max-width:100%; }
 .ams-shell .ams-dashboard .ams-dashboard-project-progress-panel .ams-dashboard-control__label,
@@ -12919,22 +12917,24 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   .ams-shell .ams-dashboard .ams-dashboard-activity-filter-group > .ams-dashboard-activity-filter--order { grid-column:1/-1; }
 }
 
-/* Final Dashboard header/action rhythm. Title and action own the first row;
-   filter chips use the second row rather than truncating the heading. */
-.ams-shell .ams-dashboard .ams-dashboard-task-queue-panel > div:first-child,
-.ams-shell .ams-dashboard .ams-dashboard-project-progress-panel > div:first-child {
-  display:grid;
-  grid-template-columns:minmax(0,1fr) max-content;
-  grid-template-areas:"title open" "controls controls";
-  align-items:center;
-  justify-content:stretch;
-  gap:8px 12px;
+/* Dashboard card headers use the normal title/action row. Operational
+   filters are independent body strips, never children of a shrinking header. */
+.ams-shell .ams-dashboard :is(.ams-dashboard-task-queue-panel,.ams-dashboard-project-progress-panel) > div:first-child {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px;
 }
-.ams-shell .ams-dashboard :is(.ams-dashboard-task-queue-panel,.ams-dashboard-project-progress-panel) > div:first-child > div:first-child { grid-area:title; width:auto; min-width:0; }
-.ams-shell .ams-dashboard :is(.ams-dashboard-task-queue-panel,.ams-dashboard-project-progress-panel) > div:first-child > div:last-child:not(:first-child),
-.ams-shell .ams-dashboard :is(.ams-dashboard-task-filter-toolbar,.ams-project-progress-header-actions) { display:contents; }
-.ams-shell .ams-dashboard :is(.ams-dashboard-task-filter-toolbar,.ams-project-progress-header-actions) > .ams-dashboard-filter-group { grid-area:controls; justify-self:start; max-width:100%; min-width:0; flex-wrap:wrap; }
-.ams-shell .ams-dashboard :is(.ams-dashboard-task-filter-toolbar,.ams-project-progress-header-actions) > .ams-dashboard-card-action { grid-area:open; justify-self:end; max-width:100%; }
+.ams-shell .ams-dashboard :is(.ams-dashboard-task-queue-panel,.ams-dashboard-project-progress-panel) > div:first-child > div:first-child {
+  flex:1 1 150px; max-width:100%; min-width:0;
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-task-queue-panel,.ams-dashboard-project-progress-panel) > div:first-child > div:last-child:not(:first-child) {
+  display:flex; flex:0 1 auto; width:auto; max-width:100%; min-width:0; justify-content:flex-end; align-items:center;
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-task-queue-panel,.ams-dashboard-project-progress-panel) [data-ams-card-filter-strip="true"] {
+  display:flex; justify-content:flex-start; align-items:center; flex-wrap:wrap; min-width:0; width:100%; max-width:100%; gap:6px; padding:0 16px 8px;
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-task-queue-panel,.ams-dashboard-project-progress-panel) [data-ams-card-filter-strip="true"] > .ams-dashboard-filter-group {
+  display:flex; min-width:0; width:fit-content; max-width:100%; height:auto; flex-wrap:wrap; justify-content:flex-start;
+}
+.ams-shell .ams-dashboard [data-ams-card-filter-strip="true"] .ams-dashboard-control__count {font-size:11px;line-height:14px}
 .ams-shell .ams-dashboard .ams-overview-panel > div:first-child > div:only-child { text-align:left; justify-content:flex-start; margin-inline-start:0; min-width:0; flex:1 1 100%; }
 .ams-shell .ams-dashboard .ams-dashboard-activity-filter-group > .ams-dashboard-activity-filter :is(.ams-dashboard-custom-select,.ams-dashboard-select-trigger) { width:100%; min-width:0; max-width:100%; }
 .ams-shell .ams-dashboard .ams-dashboard-activity-table :is(.ams-dashboard-activity-table__actor,.ams-dashboard-activity-table__time,.ams-dashboard-activity-table__severity) { font-size:12px; line-height:17px; }
@@ -12953,3 +12953,89 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
 :root[data-theme="light"] .ams-shell .ams-dashboard .ams-dashboard-view-tabs .ams-dashboard-view-tab[aria-current="page"],
 :root[data-theme="light"] .ams-shell .ams-dashboard .ams-dashboard-view-tabs .ams-dashboard-view-tab[aria-current="page"] .ams-dashboard-control__label { color:#fff; }
 :root[data-theme="light"] .ams-shell .ams-dashboard .ams-overview-panel { box-shadow:none; border-color:var(--line); }
+
+/* Dashboard detail contract: uniform title, period controls, empty states,
+   paired comparison panels and activity toolbar. Applies only to Dashboard. */
+.ams-shell .ams-dashboard .ams-dashboard-team-panel > div:first-child {
+  justify-content:flex-start; align-items:center; text-align:left;
+}
+.ams-shell .ams-dashboard .ams-dashboard-team-panel > div:first-child > div:only-child {
+  display:flex; flex:1 1 100%; width:100%; min-width:0; align-items:flex-start; justify-content:flex-start; text-align:left;
+}
+.ams-shell .ams-dashboard .ams-dashboard-team-panel > div:first-child h2 {
+  margin:0; width:auto; text-align:left;
+}
+.ams-shell .ams-dashboard .ams-dashboard-team-panel > .ams-dashboard-team-body {
+  gap:12px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-team-panel > .ams-dashboard-team-body > :is(.ams-dashboard-team-tasks,.ams-dashboard-team-time) {
+  display:flex; flex-direction:column; align-self:stretch; min-height:0; height:auto;
+  border:1px solid var(--line); border-radius:var(--radius-card); background:var(--bg); padding:12px; margin:0;
+}
+@container ams-team-summary (min-width:560px) {
+  .ams-shell .ams-dashboard .ams-dashboard-team-panel > .ams-dashboard-team-body {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch;
+  }
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-team-tasks__header,.ams-dashboard-team-time__header) {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;
+  min-height:40px; margin:0 0 10px;
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-team-tasks__header,.ams-dashboard-team-time__header) h3 {
+  font-size:13px; line-height:18px; margin:0; text-align:left;
+}
+.ams-shell .ams-dashboard .ams-dashboard-team-body > :is(.ams-dashboard-team-tasks,.ams-dashboard-team-time) > :is(.ams-dashboard-empty,.ams-dashboard-state) {
+  flex:1 1 auto; margin:0; align-content:start;
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-finance-header-actions,.ams-dashboard-analytics-financial-actions,.ams-dashboard-team-time__header-actions,.ams-dashboard-inquiry-period-actions) {
+  display:flex; gap:8px; align-items:center; flex-wrap:wrap; min-width:0; max-width:100%;
+}
+.ams-shell .ams-dashboard .ams-dashboard-team-time__header-actions {
+  flex:0 1 192px;
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-finance-header-actions,.ams-dashboard-analytics-financial-actions,.ams-dashboard-team-time__header-actions) > .ams-card-period-controls {
+  width:192px; flex:0 1 192px; max-width:100%; min-width:0; margin:0;
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-finance-header-actions,.ams-dashboard-analytics-financial-actions,.ams-dashboard-team-time__header-actions) .ams-calendar-period-filter {
+  width:100%; flex:1 1 auto; min-width:0; max-width:100%; margin:0;
+}
+.ams-shell .ams-dashboard .ams-dashboard-inquiry-period-actions .ams-calendar-period-filter {
+  width:192px; flex:0 1 192px; min-width:0; max-width:100%;
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-finance-header-actions,.ams-dashboard-analytics-financial-actions,.ams-dashboard-team-time__header-actions,.ams-dashboard-inquiry-period-actions) .ams-calendar-period-filter__trigger,
+.ams-shell .ams-dashboard :is(.ams-dashboard-finance-header-actions,.ams-dashboard-analytics-financial-actions,.ams-dashboard-team-tasks__header) .ams-dashboard-card-action {
+  box-sizing:border-box; height:36px; min-height:36px; max-height:36px; padding-inline:9px; align-items:center;
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-finance-header-actions,.ams-dashboard-analytics-financial-actions,.ams-dashboard-team-time__header-actions,.ams-dashboard-inquiry-period-actions) .ams-calendar-period-filter__trigger-label {
+  font-size:10px; line-height:12px;
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-finance-header-actions,.ams-dashboard-analytics-financial-actions,.ams-dashboard-team-time__header-actions,.ams-dashboard-inquiry-period-actions) .ams-calendar-period-filter__trigger-value {
+  font-size:12px; line-height:15px;
+}
+.ams-shell .ams-dashboard .ams-finance-chart-stage.is-empty:not(.is-unavailable),
+.ams-shell .ams-dashboard .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-chart-stage.is-empty:not(.is-unavailable) {
+  display:flex; align-items:stretch; justify-content:flex-start; border:0; background:transparent; min-height:0; height:auto; padding:0; margin:0;
+}
+.ams-shell .ams-dashboard .ams-finance-chart-stage.is-empty:not(.is-unavailable) .ams-finance-chart-empty-state,
+.ams-shell .ams-dashboard .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-chart-empty-state {
+  position:relative; inset:auto; display:flex; align-items:stretch; justify-content:flex-start; width:100%; min-height:0; height:auto; padding:0;
+}
+.ams-shell .ams-dashboard .ams-finance-chart-empty-state > .ams-dashboard-empty {
+  flex:1 1 auto; width:100%; margin:0; text-align:left;
+}
+.ams-shell .ams-dashboard .ams-dashboard-activity-tools:not(:has(.ams-dashboard-activity-reset)) {
+  grid-template-columns:minmax(180px,1.2fr) minmax(0,1.8fr); grid-template-areas:"search filters";
+}
+.ams-shell .ams-dashboard .ams-dashboard-activity-tool-actions:empty { display:none; }
+.ams-shell .ams-dashboard .ams-dashboard-activity-tools .ams-dashboard-activity-filter-group > .ams-dashboard-activity-filter :is(.ams-dashboard-custom-select,.ams-dashboard-select-trigger) {
+  width:100%; min-width:0; max-width:100%;
+}
+@container(max-width:899px) {
+  .ams-shell .ams-dashboard .ams-dashboard-activity-tools:not(:has(.ams-dashboard-activity-reset)) {
+    grid-template-columns:minmax(0,1fr); grid-template-areas:"search" "filters";
+  }
+}
+@media(max-width:599px) {
+  .ams-shell .ams-dashboard .ams-dashboard-team-time__header-actions { flex:1 1 100%; justify-content:flex-start; }
+  .ams-shell .ams-dashboard .ams-dashboard-team-panel > .ams-dashboard-team-body { padding:12px; }
+}
