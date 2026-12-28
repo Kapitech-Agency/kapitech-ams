@@ -4488,7 +4488,7 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
 }
 
-@container finance-card (min-width: 620px) {
+@container finance-card (min-width: 560px) {
   .ams-shell .ams-dashboard .ams-dashboard-finance-panel .ams-finance-primary-grid {
     grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr);
     gap: 16px;
@@ -4522,7 +4522,7 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   }
 }
 
-@container finance-card (max-width: 619px) {
+@container finance-card (max-width: 559px) {
   .ams-shell .ams-dashboard .ams-dashboard-finance-panel .ams-finance-primary-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -13400,3 +13400,20 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   .ams-shell .ams-dashboard .ams-dashboard-empty,.ams-shell .ams-dashboard .ams-dashboard-empty.ams-dashboard-empty--compact {padding:12px 2px;gap:11px;}
   .ams-shell .ams-dashboard .ams-overview-panel > div:first-child {padding-top:16px;padding-bottom:12px;}
 }
+
+/* The 20px gutter reduces the finance card's available width at a 1363px
+   desktop. Keep its two complementary sections side by side while there is
+   enough space, then stack only when the card itself is genuinely narrow. */
+@container finance-card (min-width:560px) {
+  .ams-shell .ams-dashboard .ams-dashboard-finance-panel .ams-finance-primary-grid {
+    grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr); gap:20px;
+  }
+  .ams-shell .ams-dashboard .ams-dashboard-finance-panel .ams-finance-primary-grid > .ams-dashboard-finance-trend-region,
+  .ams-shell .ams-dashboard .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-primary-grid > .ams-dashboard-finance-trend-region {
+    border-inline-start:1px solid var(--line); padding-inline-start:20px;
+  }
+}
+@container finance-card (max-width:559px) {
+  .ams-shell .ams-dashboard .ams-dashboard-finance-panel .ams-finance-primary-grid {grid-template-columns:minmax(0,1fr);}
+}
+.ams-shell .ams-dashboard :is(.ams-dashboard-team-tasks__header,.ams-dashboard-team-time__header) {min-height:44px;}

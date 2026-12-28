@@ -1944,8 +1944,8 @@ test('Dashboard Finance layout follows the card width and keeps its financial se
   assert.ok(finance.includes('data-ams-feature-slug="dashboard-commercial-quotation-pipeline"'));
 
   assert.ok(styles.includes('container-name: finance-card;'));
-  assert.ok(styles.includes('@container finance-card (min-width: 620px)'));
-  assert.ok(styles.includes('@container finance-card (max-width: 619px)'));
+  assert.ok(styles.includes('@container finance-card (min-width: 560px)'));
+  assert.ok(styles.includes('@container finance-card (max-width: 559px)'));
   assert.ok(styles.includes('@container finance-card (max-width: 419px)'));
   assert.ok(styles.includes('.ams-dashboard-finance-trend-region .ams-trend-chart__plot'));
   assert.ok(styles.includes('.ams-finance-quotation-row'));
@@ -2532,4 +2532,11 @@ test('Dashboard spacious layout keeps real cards and removes redundant internal 
   assert.match(detail,/ams-dashboard-team-tasks::after \{[\s\S]*?width:1px/);
   assert.match(detail,/ams-dashboard-inquiry-metrics > div \{[\s\S]*?background:transparent; border:0/);
   assert.match(detail,/ams-dashboard-control--shortcut[\s\S]*?border-color:transparent; background:transparent/);
+});
+
+test('Wider Dashboard gutters preserve Finance columns on mid-size desktop cards', async () => {
+  const css=await read('src/components/admin/GlobalExecutiveDashboard.css');
+  const detail=css.slice(css.lastIndexOf('/* The 20px gutter reduces'));
+  assert.match(detail,/@container finance-card \(min-width:560px\)[\s\S]*?grid-template-columns:minmax\(0,\.82fr\) minmax\(0,1\.18fr\)/);
+  assert.match(detail,/@container finance-card \(max-width:559px\)[\s\S]*?grid-template-columns:minmax\(0,1fr\)/);
 });
