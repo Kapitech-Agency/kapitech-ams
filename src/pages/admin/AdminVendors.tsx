@@ -55,7 +55,7 @@ const VendorWorkspaceContainer: React.FC<{ embedded?: boolean; children: React.R
     : <AdminPageShell featureSlug="vendors-module">{children}</AdminPageShell>
 );
 
-const VendorDirectorySurface: React.FC<{embedded: boolean; description: string; actions: React.ReactNode; children: React.ReactNode}> = ({embedded,description,actions,children}) => embedded ? <AdminPanel className="ams-operational-panel ams-overview-panel" title="Vendor directory" description={description} actions={actions}>{children}</AdminPanel> : <>{children}</>;
+const VendorDirectorySurface: React.FC<{embedded: boolean; title: string; description: React.ReactNode; actions: React.ReactNode; children: React.ReactNode}> = ({embedded,title,description,actions,children}) => <AdminPanel className="ams-operational-panel ams-overview-panel" title={title} description={description} actions={embedded ? actions : undefined} featureSlug="vendor-directory-register-header">{children}</AdminPanel>;
 
 export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; onSearchChange?: (value: string) => void }> = ({ embedded = false, searchTerm, onSearchChange }) => {
   const { t, language } = useLanguage();
@@ -429,6 +429,10 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
       )}
 
       {/* Filter & Search Bar */}
+
+
+      {/* Vendors Grid */}
+      <VendorDirectorySurface embedded={embedded} title={language === 'id' ? 'Direktori vendor' : 'Vendor directory'} actions={<DashboardControl variant="primary" size="compact" icon={<Plus size={14}/>} disabled={!canManageVendors} onClick={handleOpenAdd}>{language === 'id' ? 'Tambah vendor' : 'Add vendor'}</DashboardControl>} description={<span aria-live="polite">{isLoading ? 'Loading vendor directory…' : loadError ? 'Vendor source unavailable' : filteredVendors.length + ' of ' + vendors.length + ' vendors'}</span>}>
       <AdminFilterToolbar ariaLabel="Vendor directory controls" slug={embedded ? "finance-vendor-directory-filters" : "vendor-directory-filters"} searchValue={effectiveSearchQuery} onSearchChange={onSearchChange || setSearchQuery} searchLabel={language === "id" ? "Cari vendor" : "Search vendors"} searchPlaceholder={language === "id" ? "Cari nama, keahlian, atau email..." : "Search name, skills, or email..."} activeFilterCount={[selectedCategory,selectedType,statusFilter,vettedFilter].filter(value => value !== 'All').length} onReset={() => {(onSearchChange || setSearchQuery)('');setSelectedCategory('All');setSelectedType('All');setStatusFilter('All');setVettedFilter('All');}} columns={4}><AdminFilterField label="Service category"><CustomSelect
               value={selectedCategory}
               onChange={val => setSelectedCategory(val)}
@@ -471,23 +475,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
                 { value: 'unvetted', label: language === 'id' ? 'Belum Vetted' : 'Unvetted' }
               ]}
              aria-label="Vendor verification"/></AdminFilterField></AdminFilterToolbar>
-
-      {/* Vendors Grid */}
-      {!embedded && (<div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between" data-ams-feature-slug="vendor-directory-register-header" data-ams-slug="vendor-directory-register-header">
-        <h2 id="vendor-directory-list-title" className="text-sm font-semibold text-fg">{language === 'id' ? 'Direktori vendor' : 'Vendor directory'}</h2>
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:shrink-0 sm:justify-end">
-          <p className="text-[11px] tabular-nums text-muted" aria-live="polite">
-            {language === 'id'
-              ? `${filteredVendors.length} vendor cocok`
-              : `${filteredVendors.length} ${filteredVendors.length === 1 ? 'vendor' : 'vendors'}`}
-          </p>
-          {embedded && <button type="button" onClick={handleOpenAdd} disabled={!canManageVendors} className="inline-flex h-8 min-h-8 items-center gap-2 whitespace-nowrap rounded-control bg-accent px-3 text-[11px] font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50">
-            <Plus size={13} aria-hidden="true" />
-            <span>{language === 'id' ? 'Tambah Vendor' : 'Add Vendor'}</span>
-          </button>}
-        </div>
-      </div>)}
-      <VendorDirectorySurface embedded={embedded} actions={<DashboardControl variant="primary" size="compact" icon={<Plus size={14}/>} disabled={!canManageVendors} onClick={handleOpenAdd}>{language === 'id' ? 'Tambah vendor' : 'Add vendor'}</DashboardControl>} description={filteredVendors.length + (filteredVendors.length === 1 ? ' vendor' : ' vendors')}><section data-ams-feature-slug="vendor-directory-list" data-ams-slug="vendor-directory-list" className={embedded && filteredVendors.length > 0 ? 'p-4' : undefined} aria-labelledby={embedded ? undefined : 'vendor-directory-list-title'} aria-label={embedded ? 'Vendor directory records' : undefined}><div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+<section data-ams-feature-slug="vendor-directory-list" data-ams-slug="vendor-directory-list" className={filteredVendors.length > 0 ? 'p-4' : undefined} aria-label='Vendor directory records'><div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {paginatedVendors.map(vendor => (
           <div
             key={vendor.id}
@@ -613,7 +601,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
       </div></section>
 
 {filteredVendors.length === 0 && (
-        <DashboardEmptyState inset={embedded} eyebrow="Vendors & freelancers" icon={loadError ? <AlertCircle size={17}/> : <Users size={17}/>}
+        <DashboardEmptyState inset eyebrow="Vendors & freelancers" icon={loadError ? <AlertCircle size={17}/> : <Users size={17}/>}
           title={loadError
             ? (language === 'id' ? 'Vendor tidak dapat dimuat' : 'Unable to load vendors')
             : (language === 'id' ? (vendors.length ? 'Tidak ada vendor yang cocok' : 'Belum ada vendor') : (vendors.length ? 'No matching vendors found' : 'No vendors yet'))}

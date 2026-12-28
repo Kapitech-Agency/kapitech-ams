@@ -399,27 +399,7 @@ export const AdminTimeLogs: React.FC = () => {
         ]}
       />
 
-      <AdminFilterToolbar slug="time-tracking-filters" ariaLabel="Time entry scope" searchLabel="Search time entries" searchPlaceholder="Search team member, project, task or notes…" searchValue={registerSearch} onSearchChange={setRegisterSearch}
-        activeFilterCount={Number(personFilter!=='all')+Number(projectFilter!=='all')+Number(timeView==='billable-time' && billingFilter!=='all')}
-        onReset={()=>{setRegisterSearch('');setPersonFilter('all');setProjectFilter('all');setBillingFilter('all');setPage(1);}}>
-        <AdminFilterField label="Team member"><CustomSelect value={personFilter} onChange={setPersonFilter} options={[{ value: 'all', label: 'All team members' }, ...personOptions]} aria-label="Filter time entries by team member" slug="time-tracking-person-filter" className="w-full" triggerClassName="w-full justify-between" /></AdminFilterField>
-        <AdminFilterField label="Project"><CustomSelect value={projectFilter} onChange={setProjectFilter} options={[{ value: 'all', label: 'All projects' }, ...projectTimeSummary.map((item) => ({ value: item.key, label: item.projectName }))]} aria-label="Filter time entries by project" slug="time-tracking-project-filter" className="w-full" triggerClassName="w-full justify-between" /></AdminFilterField>
-        {timeView==='billable-time' && <AdminFilterField label="Billing classification"><CustomSelect
-                value={billingFilter}
-                onChange={(value) => setBillingFilter(value as BillingFilter)}
-                options={[
-                  { value: 'all', label: 'All billing types' },
-                  { value: 'billable', label: 'Billable only' },
-                  { value: 'non-billable', label: 'Non-billable only' },
-                  { value: 'unclassified', label: 'Unclassified only' },
-                ]}
-                aria-label="Filter entries by billing classification"
-                slug="time-tracking-billing-filter"
-                className="w-full"
-                triggerClassName="w-full justify-between"
-              /></AdminFilterField>}
-      </AdminFilterToolbar>
-      <p className="text-[11px] text-muted">{loading && logs.length === 0 ? 'Loading time entries…' : filteredLogs.length + ' entries match the register.'} Reporting totals use recorded dates, member and project scope; text search narrows the register only.</p>
+
 
         <Drawer
           slug="time-entry-drawer"
@@ -482,13 +462,34 @@ export const AdminTimeLogs: React.FC = () => {
         )}
 
 
-              <section data-ams-feature-slug="time-tracking-ledger" data-ams-slug="time-tracking-ledger" className="rounded-card border border-line bg-panel overflow-hidden">
+              <section data-ams-feature-slug="time-tracking-ledger" data-ams-slug="time-tracking-ledger" className="ams-operational-panel rounded-card border border-line bg-panel overflow-hidden">
           <div className="px-4 sm:px-5 py-4 border-b border-line flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
             <div>
               <h2 className="text-sm font-semibold">{timeView === 'time-logs' ? 'Time log register' : timeView === 'billable-time' ? 'Time entries by billing type' : projectFilter === 'all' ? 'Project time entries' : 'Selected project entries'}</h2>
               <p className="text-xs text-muted mt-1">{loading ? 'Loading…' : `${filteredLogs.length} entries match the current scope`}</p>
             </div>
           </div>
+      <AdminFilterToolbar slug="time-tracking-filters" ariaLabel="Time entry scope" searchLabel="Search time entries" searchPlaceholder="Search team member, project, task or notes…" searchValue={registerSearch} onSearchChange={setRegisterSearch}
+        activeFilterCount={Number(personFilter!=='all')+Number(projectFilter!=='all')+Number(timeView==='billable-time' && billingFilter!=='all')}
+        onReset={()=>{setRegisterSearch('');setPersonFilter('all');setProjectFilter('all');setBillingFilter('all');setPage(1);}}>
+        <AdminFilterField label="Team member"><CustomSelect value={personFilter} onChange={setPersonFilter} options={[{ value: 'all', label: 'All team members' }, ...personOptions]} aria-label="Filter time entries by team member" slug="time-tracking-person-filter" className="w-full" triggerClassName="w-full justify-between" /></AdminFilterField>
+        <AdminFilterField label="Project"><CustomSelect value={projectFilter} onChange={setProjectFilter} options={[{ value: 'all', label: 'All projects' }, ...projectTimeSummary.map((item) => ({ value: item.key, label: item.projectName }))]} aria-label="Filter time entries by project" slug="time-tracking-project-filter" className="w-full" triggerClassName="w-full justify-between" /></AdminFilterField>
+        {timeView==='billable-time' && <AdminFilterField label="Billing classification"><CustomSelect
+                value={billingFilter}
+                onChange={(value) => setBillingFilter(value as BillingFilter)}
+                options={[
+                  { value: 'all', label: 'All billing types' },
+                  { value: 'billable', label: 'Billable only' },
+                  { value: 'non-billable', label: 'Non-billable only' },
+                  { value: 'unclassified', label: 'Unclassified only' },
+                ]}
+                aria-label="Filter entries by billing classification"
+                slug="time-tracking-billing-filter"
+                className="w-full"
+                triggerClassName="w-full justify-between"
+              /></AdminFilterField>}
+      </AdminFilterToolbar>
+          <p className="px-4 pb-3 text-xs text-muted">Reporting totals use recorded dates, member and project scope; text search narrows the register only.</p>
           {loading ? (
             <div className="space-y-0" role="status" aria-label="Loading time entries">
               {[1, 2, 3, 4].map((row) => (
@@ -648,14 +649,14 @@ export const AdminTimeLogs: React.FC = () => {
             label: 'Tracked time',
             value: formatMinutes(totalMinutes),
             icon: <Timer size={15} />,
-            toneClassName: 'text-accent-text'
+            toneClassName: 'text-info'
           },
           {
             id: 'billable-time',
             label: 'Billable time',
             value: formatMinutes(billableMinutes),
             icon: <ReceiptText size={15} />,
-            toneClassName: 'text-accent-text'
+            toneClassName: 'text-success'
           },
           {
             id: 'entries',

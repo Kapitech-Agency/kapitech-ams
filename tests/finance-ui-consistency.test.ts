@@ -581,11 +581,12 @@ test('Embedded invoice, expense, and receivable workflows do not leak UI state a
   assert.match(workspace, /case 'expenses':[\s\S]{0,150}key=\{tab\.key\} embeddedView="income-expenses"/);
   assert.match(workspace, /case 'accounts-receivable':[\s\S]{0,120}key=\{tab\.key\} embeddedView="receivables"/);
   assert.match(vendors, /\{!embedded && \([\s\S]{0,180}<AdminModuleHeader/);
-  assert.match(vendors, /\{embedded && <button type="button" onClick=\{handleOpenAdd\}/);
+  assert.match(vendors, /actions=\{embedded \? actions : undefined\}/);
+  assert.match(vendors, /disabled=\{!canManageVendors\} onClick=\{handleOpenAdd\}/);
   const filters = vendors.indexOf('ariaLabel="Vendor directory controls"');
-  const registerHeader = vendors.indexOf('data-ams-feature-slug="vendor-directory-register-header"');
+  const registerHeader = vendors.indexOf('<VendorDirectorySurface embedded=');
   const directory = vendors.indexOf('data-ams-feature-slug="vendor-directory-list"');
-  assert.ok(filters >= 0 && registerHeader > filters && directory > registerHeader);
+  assert.ok(registerHeader >= 0 && filters > registerHeader && directory > filters);
   assert.doesNotMatch(vendors, /vendor-snapshot|vendor-kpis/);
 });
 

@@ -252,6 +252,7 @@
         "src/pages/admin/AdminInbox.tsx",
         "src/pages/admin/AdminInvoicing.tsx",
         "src/pages/admin/AdminProjects.tsx",
+        "src/pages/admin/AdminTeams.tsx",
         "src/pages/admin/AdminVendors.tsx"
       ]
     },
@@ -1588,11 +1589,12 @@
         "AlertCircle": 1,
         "BarChart3": 1,
         "Button": 23,
-        "CalendarDays": 2,
+        "CalendarDays": 3,
         "CheckCircle2": 2,
         "ConfirmDialog": 2,
         "CustomSelect": 13,
-        "DashboardEmptyState": 1,
+        "DashboardControl": 4,
+        "DashboardEmptyState": 3,
         "Download": 2,
         "Drawer": 5,
         "Edit3": 2,
@@ -1613,7 +1615,7 @@
         "TrendingUp": 1,
         "UserPlus": 3,
         "Users": 2,
-        "UsersRound": 5,
+        "UsersRound": 6,
         "WalletCards": 1,
         "X": 1
       }
@@ -1668,7 +1670,7 @@
         "Globe": 1,
         "Mail": 1,
         "Phone": 1,
-        "Plus": 4,
+        "Plus": 3,
         "ProfileIdentity": 1,
         "RefreshCw": 1,
         "ShieldCheck": 2,

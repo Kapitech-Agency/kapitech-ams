@@ -53,7 +53,7 @@ test('Time Tracking scopes precede the canonical register and supporting summari
   const billingSummary = timeLogs.indexOf('data-ams-feature-slug="time-billing-classification-summary"');
   const projectSummary = timeLogs.indexOf('data-ams-feature-slug="time-by-project-summary"');
   const metrics = timeLogs.indexOf('<AdminMetricStrip slug="time-tracking-kpis"');
-  assert.ok(header >= 0 && tabs > header && filters > tabs && ledger > filters && ledgerEnd > ledger);
+  assert.ok(header >= 0 && tabs > header && ledger > tabs && filters > ledger && ledgerEnd > filters);
   assert.ok(billingSummary > ledgerEnd && projectSummary > ledgerEnd && metrics > ledgerEnd,
     'The canonical register must precede the billable/project breakdowns and the default overview summary.');
   assert.match(timeLogs, /slug="time-tracking-person-filter"/);
@@ -824,13 +824,13 @@ test('Shared metric strips use canonical breakpoints and match their metric coun
 test('Vendor & Freelancers keeps the canonical directory primary and independent of the global reporting period', async () => {
   const vendors = await read('src/pages/admin/AdminVendors.tsx');
   const filters = vendors.indexOf('slug={embedded ? "finance-vendor-directory-filters" : "vendor-directory-filters"}');
-  const registerHeader = vendors.indexOf('data-ams-feature-slug="vendor-directory-register-header"');
+  const registerHeader = vendors.indexOf('<VendorDirectorySurface embedded=');
   const register = vendors.indexOf('data-ams-feature-slug="vendor-directory-list"');
   const pagination = vendors.indexOf('slug="vendor-directory-pagination"');
 
-  assert.ok(filters >= 0 && registerHeader > filters && register > registerHeader && pagination > register,
+  assert.ok(registerHeader >= 0 && filters > registerHeader && register > filters && pagination > register,
     'Vendor directory should flow from filters to a named primary register and its pagination.');
-  assert.match(vendors, /aria-labelledby=\{embedded \? undefined : 'vendor-directory-list-title'\}/);
+  assert.match(vendors, /aria-label='Vendor directory records'/);
   assert.match(vendors, /aria-live="polite"/);
   assert.doesNotMatch(vendors, /vendor-kpis|vendor-snapshot|AdminMetricStrip/,
     'The supplier master directory must not put a KPI snapshot ahead of its primary work surface.');
@@ -1083,4 +1083,15 @@ test('Careers job list identifies title-text matches without implying a stable a
   assert.match(jobs, /Kecocokan teks posisi/);
   assert.match(jobs, /Current applicant records do not expose a stable job ID/);
   assert.match(jobs, /Record pelamar saat ini tidak menyediakan ID lowongan yang stabil/);
+});
+
+
+test('Team neutral recorded time and missing vendor skill denominator do not imply exceptions or coverage', async () => {
+  const s = await read('src/pages/admin/AdminTeams.tsx');
+  assert.match(s, /label: 'No time logged', tone: 'neutral', percent: 0/);
+  assert.match(s, /title="Team roster"[\s\S]*?slug="team-directory-filters"/);
+  assert.match(s, /label: 'Vetted coverage'[\s\S]*?skillRows.length[\s\S]*?: '—'/);
+  assert.match(s, /label: 'Active skill coverage'[\s\S]*?skillRows.length[\s\S]*?: '—'/);
+  assert.match(s, /No vendor skills have been recorded/);
+  assert.match(s, /Planned allocations[\s\S]*?No dated resource allocations overlap the next four weeks/);
 });

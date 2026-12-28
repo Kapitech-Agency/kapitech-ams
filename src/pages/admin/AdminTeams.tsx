@@ -34,6 +34,7 @@ import {
   X
 } from 'lucide-react';
 import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState';
+import { DashboardControl } from '../../components/admin/DashboardControls';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { AdminMetricStrip, AdminModuleHeader, AdminPanel, AdminPageShell, AdminSectionTabs, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 import { ProfileIdentity } from '../../components/admin/ProfileIdentity';
@@ -529,7 +530,7 @@ export const AdminTeams: React.FC = () => {
     const percent = Math.min(160, Math.round((minutes / (40 * 60)) * 100));
     if (status.includes('leave')) return { label: 'On Leave', tone: 'warning', percent };
     if (percent > 0) return { label: 'Time logged', tone: 'success', percent };
-    return { label: 'No time logged', tone: 'warning', percent: 0 };
+    return { label: 'No time logged', tone: 'neutral', percent: 0 };
   };
 
   const memberProjects = (member: TeamMember) => projects.filter((project) => {
@@ -1321,6 +1322,9 @@ export const AdminTeams: React.FC = () => {
         </div>
       ) : currentView === 'team-directory' ? (
         <div className="space-y-4" data-ams-feature-slug="team-directory" data-ams-slug="team-directory">
+
+
+          <AdminPanel title="Team roster" description="Current team members and recorded delivery context." className="ams-operational-panel ams-overview-panel overflow-hidden">
           <AdminFilterToolbar
             slug="team-directory-filters"
             searchValue={teamSearch}
@@ -1362,8 +1366,6 @@ export const AdminTeams: React.FC = () => {
                 ]} />
             </AdminFilterField>
           </AdminFilterToolbar>
-
-          <AdminPanel className="overflow-hidden">
             {pagedTeamRows.length === 0 ? (
               <DashboardEmptyState inset eyebrow="Team directory" icon={<UsersRound size={17} />}
                 title={currentViewDataUnavailable ? 'Team data unavailable' : 'No team members found'}
@@ -1442,7 +1444,7 @@ export const AdminTeams: React.FC = () => {
                   </table>
               </div>
           ) : (
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-3 px-4 pb-4 md:grid-cols-2 xl:grid-cols-3">
               {pagedTeamRows.map((member) => {
                 const allocation = memberAllocation(member);
                 const projectsForMember = memberProjects(member);
@@ -1456,9 +1458,9 @@ export const AdminTeams: React.FC = () => {
                       <div><p className="text-muted">Department / role</p><p className="mt-1 font-medium text-fg">{member.division || 'Department not recorded'}</p><p className="mt-1 text-[10px] text-muted">{member.role || 'Role not recorded'}</p></div>
                       <div><p className="text-muted">Active projects</p><p className="mt-1 font-semibold tabular-nums text-fg">{sourceAvailability.projects === true ? projectsForMember.length : '—'}</p><p className="mt-1 text-[10px] text-muted">{sourceAvailability.projects === true ? (projectsForMember.length === 1 ? 'Linked project' : 'Linked projects') : sourceAvailability.projects === false ? 'Project data unavailable' : 'Loading project data'}</p></div>
                     </div>
-                    <div className="mt-4 rounded-control border border-line bg-bg p-3">
+                    <div className="mt-4 border-t border-line pt-3">
                       <div className="flex items-center justify-between gap-2"><span className="text-[10px] text-muted">Time logged this week</span><span className="text-[11px] font-semibold text-fg">{allocation.label} · {allocation.percent === null ? '—' : allocation.percent + '% of 40h baseline'}</span></div>
-                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-panel"><div className={'h-full rounded-full ' + (allocation.percent === null ? 'bg-muted' : 'bg-accent')} style={{ width: allocation.percent === null ? '0%' : Math.min(100, allocation.percent) + '%' }} /></div>
+                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"><div className={'h-full rounded-full ' + (allocation.percent === null ? 'bg-muted' : 'bg-series-3')} style={{ width: allocation.percent === null ? '0%' : Math.min(100, allocation.percent) + '%' }} /></div>
                     </div>
                     <div className="mt-4">
                       <p className="mb-1.5 text-[10px] text-muted">Role focus / project technologies</p>
@@ -1727,6 +1729,7 @@ export const AdminTeams: React.FC = () => {
             className="overflow-hidden"
             actions={<span className="text-[10px] text-muted">Planned hours use a 40h/week reference only. They do not confirm actual availability.</span>}
           >
+            {sourceAvailability.projects !== true || pagedAllocationRows.length === 0 ? <DashboardEmptyState inset eyebrow="Planned allocations" icon={<CalendarDays size={17}/>} title={sourceAvailability.projects === false ? 'Project allocation source unavailable. Refresh to retry.' : sourceAvailability.projects === null ? 'Loading saved project allocations...' : allocationRegisterRows.length === 0 ? 'No dated resource allocations overlap the next four weeks.' : 'No allocations match these filters.'} description={sourceAvailability.projects !== true ? 'Refresh after the project source is available.' : allocationRegisterRows.length === 0 ? 'Create a dated resource plan from an existing project and member.' : 'Adjust the project, member or text search.'} action={sourceAvailability.projects === false ? <DashboardControl variant="quiet" onClick={() => void loadData(true)}>Refresh</DashboardControl> : allocationRegisterRows.length > 0 ? <DashboardControl variant="quiet" onClick={()=>{setAllocationSearch('');setAllocationProject('all');setAllocationMember('all');setAllocationPage(1);}}>Reset filters</DashboardControl> : undefined} /> : <>
             <div className="overflow-x-auto custom-scrollbar" tabIndex={0} role="region" aria-label="Scrollable planned resource allocation register">
               <table className="ams-teams-table min-w-[960px] table-fixed">
                 <thead>
@@ -1739,23 +1742,7 @@ export const AdminTeams: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {sourceAvailability.projects !== true ? (
-                    <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-xs text-muted">
-                        {sourceAvailability.projects === false
-                          ? 'Project allocation source unavailable. Refresh to retry.'
-                          : 'Loading saved project allocations...'}
-                      </td>
-                    </tr>
-                  ) : pagedAllocationRows.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-xs text-muted">
-                        {allocationRegisterRows.length === 0
-                          ? 'No dated resource allocations overlap the next four weeks.'
-                          : 'No allocations match these filters.'}
-                      </td>
-                    </tr>
-                  ) : pagedAllocationRows.map((row) => (
+                  {pagedAllocationRows.map((row) => (
                     <tr key={row.key} data-ams-slug={row.key} className="transition-colors hover:bg-bg/40">
                       <td>
                         <p className="font-medium text-fg">{row.member?.name || row.plan.memberName || 'Team member not identified'}</p>
@@ -1799,6 +1786,7 @@ export const AdminTeams: React.FC = () => {
                 slug="capacity-allocation-register-pagination"
               />
             )}
+          </>}
           </AdminPanel>
 
           <AdminPanel
@@ -1842,13 +1830,13 @@ export const AdminTeams: React.FC = () => {
                       </td>
                       {row.weeks.map((week, index) => (
                         <td key={index} className="text-center">
-                          <div className={'rounded-control border px-3 py-2 ' + (sourceAvailability.timeLogs !== true ? 'border-line bg-bg' : week.referencePercent > 90 ? 'border-danger/30 bg-danger/5' : 'border-line bg-bg')}>
+                          <div className="px-2 py-2">
                             <div className="flex items-center justify-between gap-3 text-xs">
-                              <span className={'font-semibold tabular-nums ' + (sourceAvailability.timeLogs !== true ? 'text-muted' : week.referencePercent > 90 ? 'text-danger' : week.referencePercent >= 70 ? 'text-fg' : 'text-muted')}>{sourceAvailability.timeLogs === true ? week.referencePercent + '%' : sourceAvailability.timeLogs === false ? '—' : 'Loading'}</span>
+                              <span className={'font-semibold tabular-nums ' + (sourceAvailability.timeLogs !== true ? 'text-muted' : 'text-fg')}>{sourceAvailability.timeLogs === true ? week.referencePercent + '%' : sourceAvailability.timeLogs === false ? '—' : 'Loading'}</span>
                               <span className="text-[10px] tabular-nums text-muted">{sourceAvailability.timeLogs === true ? formatHours(week.minutes) : sourceAvailability.timeLogs === false ? 'Unavailable' : 'Loading'}</span>
                             </div>
                             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-panel">
-                              <div className={'h-full rounded-full ' + (sourceAvailability.timeLogs !== true ? 'bg-muted' : week.referencePercent > 90 ? 'bg-danger' : week.referencePercent >= 70 ? 'bg-series-3' : 'bg-series-4')} style={{ width: sourceAvailability.timeLogs === true ? Math.min(100, week.referencePercent) + '%' : '0%' }} />
+                              <div className={'h-full rounded-full ' + (sourceAvailability.timeLogs !== true ? 'bg-muted' : 'bg-series-3')} style={{ width: sourceAvailability.timeLogs === true ? Math.min(100, week.referencePercent) + '%' : '0%' }} />
                             </div>
                           </div>
                         </td>
@@ -1870,9 +1858,9 @@ export const AdminTeams: React.FC = () => {
               { id: 'vendorSkills',
                 slug: 'skill-matrix-kpi-vendor-skills', label: 'Vendor skills', value: skillMatrixVendorsUnavailable ? '—' : skillRows.length, context: sourceAvailability.vendors === false ? 'Vendor directory source unavailable' : sourceAvailability.vendors === null ? 'Loading vendor directory' : 'Distinct external skills',  icon: <BarChart3 size={15} /> },
               { id: 'vettedCoverage',
-                slug: 'skill-matrix-kpi-vetted-coverage', label: 'Vetted coverage', value: skillMatrixVendorsUnavailable ? '—' : skillRows.length ? Math.round((skillRows.filter((row) => row.vetted > 0).length / skillRows.length) * 100) + '%' : '0%', context: sourceAvailability.vendors === false ? 'Vendor directory source unavailable' : sourceAvailability.vendors === null ? 'Loading vendor directory' : 'Skills with vetted coverage',  icon: <ShieldCheck size={15} className="text-success" />, toneClassName: 'text-success' },
+                slug: 'skill-matrix-kpi-vetted-coverage', label: 'Vetted coverage', value: skillMatrixVendorsUnavailable ? '—' : skillRows.length ? Math.round((skillRows.filter((row) => row.vetted > 0).length / skillRows.length) * 100) + '%' : '—', context: sourceAvailability.vendors === false ? 'Vendor directory source unavailable' : sourceAvailability.vendors === null ? 'Loading vendor directory' : skillRows.length ? 'Skills with vetted coverage' : 'No vendor skills recorded',  icon: <ShieldCheck size={15} />, toneClassName: skillRows.length ? 'text-success' : 'text-muted' },
               { id: 'activeCoverage',
-                slug: 'skill-matrix-kpi-active-coverage', label: 'Active skill coverage', value: skillMatrixVendorsUnavailable ? '—' : skillRows.length ? Math.round((skillRows.filter((row) => row.active > 0).length / skillRows.length) * 100) + '%' : '0%', context: sourceAvailability.vendors === false ? 'Vendor directory source unavailable' : sourceAvailability.vendors === null ? 'Loading vendor directory' : 'Skills with active vendors',  icon: <CheckCircle2 size={15} className="text-success" />, toneClassName: 'text-success' }
+                slug: 'skill-matrix-kpi-active-coverage', label: 'Active skill coverage', value: skillMatrixVendorsUnavailable ? '—' : skillRows.length ? Math.round((skillRows.filter((row) => row.active > 0).length / skillRows.length) * 100) + '%' : '—', context: sourceAvailability.vendors === false ? 'Vendor directory source unavailable' : sourceAvailability.vendors === null ? 'Loading vendor directory' : skillRows.length ? 'Skills with active vendors' : 'No vendor skills recorded',  icon: <CheckCircle2 size={15} />, toneClassName: skillRows.length ? 'text-success' : 'text-muted' }
             ]}
           />
 
@@ -1917,6 +1905,7 @@ export const AdminTeams: React.FC = () => {
             : sourceAvailability.vendors === null
               ? (skillRows.length > 0 ? 'Loading vendor source. Existing loaded skill coverage remains visible.' : 'Loading vendor skill data...')
               : skillRows.length + ' distinct skills reported by the vendor directory.'} className="overflow-hidden">
+            {pagedSkillRows.length === 0 ? <DashboardEmptyState inset eyebrow="Vendor skill coverage" title={sourceAvailability.vendors === false ? 'Vendor skill data unavailable. Refresh to retry.' : sourceAvailability.vendors === null ? 'Loading vendor skill data...' : 'No vendor skills have been recorded.'} description={sourceAvailability.vendors === true ? 'Recorded vendor skills appear here when the directory contains them.' : 'Review the source before relying on skill coverage.'} icon={<UsersRound size={17}/>} action={sourceAvailability.vendors === true ? <DashboardControl variant="quiet" to="/admin/vendors">Open vendor directory</DashboardControl> : sourceAvailability.vendors === false ? <DashboardControl variant="quiet" onClick={() => void loadData(true)}>Refresh</DashboardControl> : undefined} /> : <>
             <div className="overflow-x-auto custom-scrollbar" tabIndex={0} role="region" aria-label="Scrollable vendor skill coverage table">
               <table className="ams-teams-table min-w-[800px] table-fixed">
                 <thead><tr>
@@ -1926,16 +1915,6 @@ export const AdminTeams: React.FC = () => {
                   <th className="w-[20%] text-right">Active</th>
                 </tr></thead>
                 <tbody>
-                  {pagedSkillRows.length === 0 && sourceAvailability.vendors !== true && (
-                    <tr><td colSpan={4} className="px-4 py-8 text-center text-xs text-muted">
-                      {sourceAvailability.vendors === false
-                        ? (skillRows.length > 0 ? 'Vendor source unavailable. Previously loaded skill coverage remains visible.' : 'Vendor skill data unavailable. Refresh to retry.')
-                        : 'Loading vendor skill data...'}
-                    </td></tr>
-                  )}
-                  {pagedSkillRows.length === 0 && sourceAvailability.vendors === true && (
-                    <tr><td colSpan={4} className="px-4 py-8 text-center text-xs text-muted">No vendor skills have been recorded.</td></tr>
-                  )}
                   {skillMatrixVendorsAvailable && pagedSkillRows.map((row) => (
                     <tr key={row.slug} data-ams-slug={row.slug} className="transition-colors hover:bg-bg/40">
                       <td>
@@ -1950,6 +1929,7 @@ export const AdminTeams: React.FC = () => {
               </table>
             </div>
             {(sourceAvailability.vendors === true || skillRows.length > 0) && <AdminTablePagination total={skillRows.length} page={skillPage} pageSize={skillPageSize} onPageChange={setSkillPage} onPageSizeChange={setSkillPageSize} itemLabel="skills" slug="skill-matrix-pagination" />}
+          </>}
           </AdminPanel>
         </div>
       ) : (
