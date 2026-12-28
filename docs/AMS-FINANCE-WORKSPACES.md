@@ -1,3 +1,5 @@
+> **29 December 2026 Blueprint Stage 3:** Executive Summary shows compact period/as-of context, actual overdue exceptions (compact verified-clear state when none), key metrics/trend, definitions on disclosure and recent register without a duplicate inner navigation group. Period Performance explicitly shows selected/previous date ranges. Comparison values are masked when their required invoice/cash inputs or period ranges are unavailable; existing comparison formulas, historical source loads and accounting rules are unchanged. Header creation actions for Quotations/Client Invoices open existing permission- and source-gated drawers using query actions; legacy quotation route retains the ledger action. Project Finance creation belongs in the header. Monthly close row controls remain the same operation but use secondary styling. Related worksheet links use a compact strip.
+
 # Finance workspace presentation
 
 Updated: 2 November 2026. Scope: frontend presentation and navigation. Dashboard Overview is the approved visual reference. [Finance alignment](FINANCE-EXCEL-ALIGNMENT.md) remains authoritative for financial meaning, sources, posting and closing controls.

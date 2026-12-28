@@ -393,15 +393,10 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
       {!embedded && (
         <AdminModuleHeader
           className="mb-0"
-          title={(
-            <span className="flex items-center gap-2.5"><Users className="shrink-0 text-accent-text" size={22} />{language === 'id' ? 'Personel Vendor' : 'Vendor Personnel'}</span>
-          )}
+          title={language === 'id' ? 'Direktori Vendor' : 'Vendor Directory'}
           description={language === 'id' ? 'Direktori personel vendor, freelance, kontraktor, dan partner operasional yang digunakan lintas project.' : 'Directory of vendor personnel, freelancers, contractors, and operational partners used across projects.'}
           actions={(
-            <button type="button" onClick={handleOpenAdd} disabled={!canManageVendors} className="h-9 min-h-9 px-3.5 rounded-control bg-accent hover:bg-accent-hover text-white text-xs font-semibold flex items-center gap-2 transition-all disabled:cursor-not-allowed disabled:opacity-50">
-              <Plus size={15} />
-              <span>{language === 'id' ? 'Tambah Vendor' : 'Add Vendor'}</span>
-            </button>
+            <Button type="button" variant="primary" onClick={handleOpenAdd} disabled={!canManageVendors} icon={<Plus size={15}/>}>{language === 'id' ? 'Tambah Vendor' : 'Add vendor'}</Button>
           )}
         />
       )}

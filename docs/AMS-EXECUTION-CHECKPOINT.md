@@ -2,6 +2,13 @@
 
 > **RESUME CONTEXT, not unverified production acceptance (5 November 2026).** This append-heavy log preserves many dated checkpoints. For a new task, use `AMS-RESUME-AFTER-INTERRUPTION.md`, inspect latest `main` and CI, and choose the newest relevant verified entry, not simply the longest or oldest section. Historical notes do not prove runtime functionality or Stage 5 user approval.
 
+## Blueprint V1 Stage 3 — Finance and Team & Resources — 29 December 2026
+
+- Baseline main `5daf191001d5a03f07a9811c3b3b1def06e39cd7`: exact-SHA documentation/CI/quality workflows successful, seven matching live assets and healthy HTTP. Authenticated visual QA verified Vendor Intake 10 actual records, split panels 576/576px, project drawer content 565/565px with six section headings. No production record mutations.
+- Finance: Executive Summary places compact period/as-of context, current overdue exception state, actual metrics/chart, collapsible definitions and recent register. Period comparison shows exact current/previous ranges, masks unavailable invoice/cash comparison values rather than displaying an unverified zero, and keeps definitions. Header create actions for quotations and client invoices open existing permission-gated drawers; direct legacy quotation URL retains ledger action. Project Finance add action in header; month-end create-control secondary styling; compact related-work links. All workbook routes, calculations, ledger/close/payment/quotation/auth controls remain.
+- Team/Resources: roster table min-width 960px with wrapping and readable recorded time instead of fixed 1240px clipped register. Directory, allocation filters and embedded time filters use shared disclosure toolbar. Time Tracking search narrows only visible register, existing person/project/period aggregate stays unchanged, source error distinct from empty and no false zero when initial source is unavailable. Vendor heading and action align with shared UI.
+- Validation: 1011 tests / 991 pass / 0 fail / 20 conditional PostgreSQL skips; lint/inventory, documentation and production build pass; AST comparison confirms 26 protected Finance calculation/action declarations unchanged. Publish exact tree and verify workflows/deploy, report, continue Stage 4 supporting modules.
+
 ## Blueprint V1 Stage 2 — commercial and delivery journey — 29 December 2026
 
 - Baseline main `20b76ba2901d4a25204127a0f6659762edee2973`: all three workflows succeeded; five compiled assets identical, health OK. Authenticated desktop browser verifies one header-level Projects navigation (1080px client/scroll width), Add Client field widths 256.5px each without overlap and drawer client/scroll width both 565px. No production form submission.

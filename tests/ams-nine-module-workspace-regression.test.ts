@@ -49,7 +49,7 @@ test('Time Tracking scopes precede the canonical register and supporting summari
   const timeLogs = await read('src/pages/admin/AdminTimeLogs.tsx');
   const header = timeLogs.indexOf('<AdminModuleHeader slug="time-tracking-header"');
   const tabs = timeLogs.indexOf('<AdminSectionTabs', header);
-  const filters = timeLogs.indexOf('data-ams-feature-slug="time-tracking-filters"');
+  const filters = timeLogs.indexOf('slug="time-tracking-filters"');
   const ledger = timeLogs.indexOf('data-ams-feature-slug="time-tracking-ledger"');
   const ledgerEnd = timeLogs.indexOf('</section>', ledger);
   const billingSummary = timeLogs.indexOf('data-ams-feature-slug="time-billing-classification-summary"');

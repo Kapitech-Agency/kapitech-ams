@@ -13,6 +13,8 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { AdminMetricStrip, AdminModuleHeader, AdminPageShell, AdminSectionTabs, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 import { ProfileIdentity } from '../../components/admin/ProfileIdentity';
 import { Drawer } from '../../components/ui/Drawer';
+import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
+import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState';
 
 
 const isUnknownMutationOutcome = (response: { success: boolean; status?: number }) =>
@@ -98,6 +100,7 @@ export const AdminTimeLogs: React.FC = () => {
   const [billable, setBillable] = useState(true);
   const [billingFilter, setBillingFilter] = useState<BillingFilter>('all');
   const [personFilter, setPersonFilter] = useState('all');
+  const [registerSearch,setRegisterSearch]=useState('');
   const [projectFilter, setProjectFilter] = useState('all');
   const [notes, setNotes] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<TimeLog | null>(null);
@@ -209,17 +212,19 @@ export const AdminTimeLogs: React.FC = () => {
   const unclassifiedMinutes = useMemo(() => unclassifiedLogs.reduce((sum, log) => sum + Number(log.durationMinutes || 0), 0), [unclassifiedLogs]);
 
   const filteredLogs = useMemo(() => scopedLogs.filter((log) => {
+    const query=registerSearch.trim().toLowerCase();
+    if(query && ![log.user,log.projectName,log.taskTitle,log.date,log.notes].some(value=>String(value||'').toLowerCase().includes(query))) return false;
     if (timeView === 'billable-time' && billingFilter !== 'all') {
       if (billingFilter === 'billable') return log.billable === true;
       if (billingFilter === 'non-billable') return log.billable === false;
       return typeof log.billable !== 'boolean';
     }
     return true;
-  }), [scopedLogs, timeView, billingFilter]);
+  }), [scopedLogs, timeView, billingFilter,registerSearch]);
 
   const totalPages = Math.max(1, Math.ceil(filteredLogs.length / pageSize));
   const pagedLogs = filteredLogs.slice((page - 1) * pageSize, page * pageSize);
-  useEffect(() => { setPage(1); }, [reportPeriodValue, reportPeriodEnabled, timeView, billingFilter, personFilter, projectFilter]);
+  useEffect(() => { setPage(1); }, [reportPeriodValue, reportPeriodEnabled, timeView, billingFilter, personFilter, projectFilter, registerSearch]);
   useEffect(() => {
     setPage((current) => Math.min(current, totalPages));
   }, [totalPages]);
@@ -394,20 +399,12 @@ export const AdminTimeLogs: React.FC = () => {
         ]}
       />
 
-      <section data-ams-feature-slug="time-tracking-filters" data-ams-slug="time-tracking-filters" className="rounded-card border border-line bg-panel p-3 sm:p-4" aria-label="Time entry scope">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          <label className="min-w-0 space-y-1.5 text-xs font-medium text-muted">
-            <span>Team member</span>
-            <CustomSelect value={personFilter} onChange={setPersonFilter} options={[{ value: 'all', label: 'All team members' }, ...personOptions]} aria-label="Filter time entries by team member" slug="time-tracking-person-filter" className="w-full" triggerClassName="w-full justify-between" />
-          </label>
-          <label className="min-w-0 space-y-1.5 text-xs font-medium text-muted">
-            <span>Project</span>
-            <CustomSelect value={projectFilter} onChange={setProjectFilter} options={[{ value: 'all', label: 'All projects' }, ...projectTimeSummary.map((item) => ({ value: item.key, label: item.projectName }))]} aria-label="Filter time entries by project" slug="time-tracking-project-filter" className="w-full" triggerClassName="w-full justify-between" />
-          </label>
-          {timeView === 'billable-time' && (
-            <label className="min-w-0 space-y-1.5 text-xs font-medium text-muted">
-              <span>Billing classification</span>
-              <CustomSelect
+      <AdminFilterToolbar slug="time-tracking-filters" ariaLabel="Time entry scope" searchLabel="Search time entries" searchPlaceholder="Search team member, project, task or notes…" searchValue={registerSearch} onSearchChange={setRegisterSearch}
+        activeFilterCount={Number(personFilter!=='all')+Number(projectFilter!=='all')+Number(timeView==='billable-time' && billingFilter!=='all')}
+        onReset={()=>{setRegisterSearch('');setPersonFilter('all');setProjectFilter('all');setBillingFilter('all');setPage(1);}}>
+        <AdminFilterField label="Team member"><CustomSelect value={personFilter} onChange={setPersonFilter} options={[{ value: 'all', label: 'All team members' }, ...personOptions]} aria-label="Filter time entries by team member" slug="time-tracking-person-filter" className="w-full" triggerClassName="w-full justify-between" /></AdminFilterField>
+        <AdminFilterField label="Project"><CustomSelect value={projectFilter} onChange={setProjectFilter} options={[{ value: 'all', label: 'All projects' }, ...projectTimeSummary.map((item) => ({ value: item.key, label: item.projectName }))]} aria-label="Filter time entries by project" slug="time-tracking-project-filter" className="w-full" triggerClassName="w-full justify-between" /></AdminFilterField>
+        {timeView==='billable-time' && <AdminFilterField label="Billing classification"><CustomSelect
                 value={billingFilter}
                 onChange={(value) => setBillingFilter(value as BillingFilter)}
                 options={[
@@ -420,14 +417,9 @@ export const AdminTimeLogs: React.FC = () => {
                 slug="time-tracking-billing-filter"
                 className="w-full"
                 triggerClassName="w-full justify-between"
-              />
-            </label>
-          )}
-        </div>
-        <p className="mt-3 text-[11px] text-muted">
-          {scopedLogs.length} entries match the current scope. Reporting-period totals use recorded dates; changing these filters does not modify source records.
-        </p>
-      </section>
+              /></AdminFilterField>}
+      </AdminFilterToolbar>
+      <p className="text-[11px] text-muted">{filteredLogs.length} entries match the register. Reporting totals use recorded dates, member and project scope; text search narrows the register only.</p>
 
         <Drawer
           slug="time-entry-drawer"
@@ -514,11 +506,11 @@ export const AdminTimeLogs: React.FC = () => {
               ))}
             </div>
           ) : filteredLogs.length === 0 ? (
-            <div className="min-h-[160px] px-4 py-8 text-center">
-              <Timer size={22} className="mx-auto text-muted" />
-              <p className="mt-3 text-sm text-fg">{timeView === 'time-logs' && logs.length === 0 ? 'No time entries yet' : timeView === 'billable-time' ? 'No entries match this billing filter in the selected period' : projectFilter !== 'all' ? 'No entries match the selected project in this period' : 'No time entries in the selected reporting period'}</p>
-              <p className="mt-1 text-xs text-muted">{timeView === 'time-logs' && logs.length === 0 ? 'Add the first delivery time entry above.' : 'Try another filter or reporting period. The source records have not been changed.'}</p>
-            </div>
+            <DashboardEmptyState inset eyebrow="Time log register" icon={<Timer size={17}/>}
+              title={statusTone==='error' && canRetryLoad ? 'Time entry source needs review' : timeView==='time-logs' && logs.length===0 ? 'No time entries yet' : timeView==='billable-time' && billingFilter!=='all' ? 'No entries match this billing filter in the selected period' : projectFilter!=='all' ? 'No entries match the selected project in this period' : 'No matching time entries'}
+              description={statusTone==='error' && canRetryLoad ? 'Retry the source before confirming an empty log.' : logs.length===0 ? 'Add the first recorded delivery time entry using the existing form.' : 'Adjust the search, scope or reporting period to inspect time entries.'}
+              action={statusTone==='error' && canRetryLoad ? <Button variant="secondary" onClick={()=>void load()}>Retry</Button> : registerSearch || personFilter!=='all' || projectFilter!=='all' || billingFilter!=='all' ? <Button variant="secondary" onClick={()=>{setRegisterSearch('');setPersonFilter('all');setProjectFilter('all');setBillingFilter('all');setPage(1);}}>Reset filters</Button> : undefined}/>
+
           ) : (
             <>
               <div className="grid gap-3 p-3 min-[1280px]:hidden sm:p-4" data-ams-feature-slug="time-log-mobile-cards" role="list" aria-label="Time entry cards">
@@ -606,7 +598,7 @@ export const AdminTimeLogs: React.FC = () => {
             ].map((item) => (
               <div key={item.key} className="min-w-0 rounded-control border border-line bg-bg p-3">
                 <div className="text-[11px] font-medium text-muted">{item.label}</div>
-                <div className="mt-1.5 text-lg font-semibold tabular-nums text-fg">{formatMinutes(item.minutes)}</div>
+                <div className="mt-1.5 text-lg font-semibold tabular-nums text-fg">{statusTone==='error' && canRetryLoad && logs.length===0 ? '—' : formatMinutes(item.minutes)}</div>
                 <div className="mt-1 text-[11px] text-muted">{item.entries} entries</div>
               </div>
             ))}
@@ -621,7 +613,7 @@ export const AdminTimeLogs: React.FC = () => {
             <p className="mt-1 text-xs leading-5 text-muted">Grouping uses canonical entries in the selected reporting period and team-member scope. Select a project card to update the register scope above.</p>
           </div>
           {projectTimeSummary.length === 0 ? (
-            <div className="rounded-control border border-line bg-bg p-4 text-xs leading-5 text-muted" role="status">No time entries exist in the selected reporting period and team-member scope.</div>
+            <div className="rounded-control border border-line bg-bg p-4 text-xs leading-5 text-muted" role="status">{statusTone==='error' && canRetryLoad ? 'Source needs review before confirming project time.' : 'No time entries exist in the selected reporting period and team-member scope.'}</div>
           ) : (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {projectTimeSummary.map((item) => {
@@ -672,7 +664,7 @@ export const AdminTimeLogs: React.FC = () => {
             icon: <CalendarDays size={15} />,
             toneClassName: 'text-muted'
           }
-        ]}
+        ].map(metric=>statusTone==='error' && canRetryLoad && logs.length===0 ? {...metric,value:'—',context:'Source needs review'} : metric)}
       />
 
 

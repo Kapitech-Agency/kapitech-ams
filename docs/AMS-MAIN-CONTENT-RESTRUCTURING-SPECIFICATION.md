@@ -368,7 +368,7 @@ Supported target areas: Profiles & Employment Details, Employee Onboarding/Offbo
 Finance owns vendor bills/payments; Team & Resources owns vendor identity.
 
 ### Time & Availability / Time Tracking
-- Time Logs: person, date, project/task, duration, recorded billable class, note/state and permitted actions.
+- Time Logs: person, date, project/task, duration, recorded billable class, note/state and permitted actions. Blueprint Stage 3 shared disclosure filters retain member/project/billing scope; text search only narrows the register (scope and reporting totals stay based on selected period and source). Use one compact empty state.
 - My Timesheet: secure own-record scope, period, entries/totals and real lifecycle only if implemented.
 - Timesheet Control: authorized review queue and history if supported.
 - Billable/Non-billable: filtered view of canonical logs; true, false and unset remain distinct.

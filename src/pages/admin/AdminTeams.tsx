@@ -35,7 +35,7 @@ import {
 } from 'lucide-react';
 import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
-import { AdminFilterBar, AdminMetricStrip, AdminModuleHeader, AdminPanel, AdminPageShell, AdminSectionTabs, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminMetricStrip, AdminModuleHeader, AdminPanel, AdminPageShell, AdminSectionTabs, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 import { ProfileIdentity } from '../../components/admin/ProfileIdentity';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -1380,12 +1380,12 @@ export const AdminTeams: React.FC = () => {
               />
             ) : teamDisplay === 'table' && !isCompactViewport ? (
               <div className="overflow-x-auto custom-scrollbar" tabIndex={0} role="region" aria-label="Scrollable team directory table">
-                  <table className="ams-teams-table min-w-[1240px] table-fixed">
+                  <table className="ams-teams-table ams-team-directory-table w-full min-w-[960px] table-fixed">
                     <thead><tr>
                       <th className="w-[22%]">Team member</th>
                       <th className="w-[18%]">Department / role</th>
                       <th className="w-[10%]">Active projects</th>
-                      <th className="w-[16%]">Time logged this week</th>
+                      <th className="w-[16%]">Recorded time this week</th>
                       <th className="w-[22%]">Role focus / project technologies</th>
                       <th className="w-[12%] text-right ams-register-actions-cell">Actions</th>
                     </tr></thead>
@@ -1411,8 +1411,8 @@ export const AdminTeams: React.FC = () => {
                               <p className="mt-1 text-[10px] text-muted">{sourceAvailability.projects === true ? (projectsForMember.length === 1 ? 'Linked project' : 'Linked projects') : sourceAvailability.projects === false ? 'Project data unavailable' : 'Loading project data'}</p>
                             </td>
                             <td>
-                              <div className="w-36 space-y-1.5">
-                                <div className="flex items-center justify-between gap-2">
+                              <div className="w-full min-w-0 space-y-1.5">
+                                <div className="flex flex-wrap items-center justify-between gap-1">
                                   <span className={'inline-flex items-center gap-1.5 rounded-badge border px-2 py-0.5 text-[10px] font-medium ' + (allocation.tone === 'success' ? 'border-success/20 bg-success/10 text-success' : allocation.tone === 'warning' ? 'border-warning/20 bg-warning/10 text-warning' : 'border-line bg-bg text-muted')}>
                                     <span className={'h-1.5 w-1.5 rounded-full ' + (allocation.tone === 'success' ? 'bg-success' : allocation.tone === 'warning' ? 'bg-warning' : 'bg-muted')} />
                                     {allocation.label}
@@ -1426,13 +1426,13 @@ export const AdminTeams: React.FC = () => {
                             </td>
                             <td>
                               <div className="flex max-w-[260px] flex-wrap gap-1.5">
-                                {skills.map((skill) => <span key={skill} className="rounded-badge border border-line bg-bg px-2 py-0.5 text-[10px] font-medium text-fg">{skill}</span>)}
+                                {skills.slice(0, 2).map((skill) => <span key={skill} className="max-w-full break-words rounded-badge border border-line bg-bg px-2 py-0.5 text-[10px] font-medium text-fg">{skill}</span>)}{skills.length>2 && <span className="text-[10px] text-muted">+{skills.length-2} more · View profile</span>}
                               </div>
                             </td>
                             <td className="ams-register-actions-cell">
                               <div className="ams-table-actions">
                                 <Button type="button" variant="secondary" className="ams-table-action h-8 w-8 px-0" icon={<Eye size={14} />} title="View Profile" aria-label={'View profile for ' + member.name} onClick={() => setMemberDetail(member)} />
-                                <Button type="button" variant="primary" className="ams-table-action h-8 w-8 px-0" icon={<UserPlus size={14} />} title="Allocate" aria-label={'Allocate ' + member.name} onClick={() => setAllocationTarget(member)} />
+                                <Button type="button" variant="secondary" className="ams-table-action h-8 w-8 px-0" icon={<UserPlus size={14} />} title="Allocate" aria-label={'Allocate ' + member.name} onClick={() => setAllocationTarget(member)} />
                               </div>
                             </td>
                           </tr>
@@ -1687,14 +1687,16 @@ export const AdminTeams: React.FC = () => {
         </div>
       ) : currentView === 'capacity-allocation' ? (
         <div className="space-y-4" data-ams-feature-slug="capacity-allocation" data-ams-slug="capacity-allocation">
-          <AdminFilterBar
+          <AdminFilterToolbar
             slug="capacity-allocation-filters"
             searchValue={allocationSearch}
             onSearchChange={(value) => { setAllocationSearch(value); setAllocationPage(1); }}
             searchPlaceholder="Search resource or project..."
             searchLabel="Search planned allocations"
+            activeFilterCount={Number(allocationProject!=='all')+Number(allocationMember!=='all')}
+            onReset={()=>{setAllocationSearch('');setAllocationProject('all');setAllocationMember('all');setAllocationPage(1);}}
           >
-            <CustomSelect
+            <AdminFilterField label="Project"><CustomSelect aria-label="Filter planned allocations by project"
               value={allocationProject}
               onChange={(value) => { setAllocationProject(value); setAllocationPage(1); }}
               options={[
@@ -1703,31 +1705,18 @@ export const AdminTeams: React.FC = () => {
                   .filter((project) => !['completed', 'on_hold'].includes(String(project.status || '')))
                   .map((project) => ({ value: String(project.id), label: project.name }))
               ]}
-              triggerClassName="h-9 min-h-9 w-full sm:w-[200px]"
-            />
-            <CustomSelect
+              triggerClassName="w-full"
+            /></AdminFilterField>
+            <AdminFilterField label="Member"><CustomSelect aria-label="Filter planned allocations by member"
               value={allocationMember}
               onChange={(value) => { setAllocationMember(value); setAllocationPage(1); }}
               options={[
                 { value: 'all', label: 'Member: All' },
                 ...members.map((member) => ({ value: String(member.id), label: member.name }))
               ]}
-              triggerClassName="h-9 min-h-9 w-full sm:w-[200px]"
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              icon={<RotateCcw size={14} />}
-              onClick={() => {
-                setAllocationSearch('');
-                setAllocationProject('all');
-                setAllocationMember('all');
-                setAllocationPage(1);
-              }}
-            >
-              Clear
-            </Button>
-          </AdminFilterBar>
+              triggerClassName="w-full"
+            /></AdminFilterField>
+          </AdminFilterToolbar>
 
           <AdminPanel
             slug="capacity-allocation-register"
@@ -1968,20 +1957,20 @@ export const AdminTeams: React.FC = () => {
 <div data-ams-feature-slug="time-logs-filters">
           
 
-                      <AdminFilterBar slug="time-logs-filters" searchValue={timeSearch} onSearchChange={setTimeSearch} searchPlaceholder="Search project, task, user..." searchLabel="Search time logs">
-            <CustomSelect
+                      <AdminFilterToolbar slug="time-logs-filters" searchValue={timeSearch} onSearchChange={setTimeSearch} searchPlaceholder="Search project, task, user..." searchLabel="Search time logs" activeFilterCount={Number(timeProject!=='all')+Number(timeBillable!=='all')} onReset={()=>{setTimeSearch('');setTimeProject('all');setTimeBillable('all');}}>
+            <AdminFilterField label="Project"><CustomSelect aria-label="Filter time logs by project"
               value={timeProject}
               onChange={setTimeProject}
               options={[{ value: 'all', label: 'All projects' }, ...projects.map((project) => ({ value: project.id, label: project.name }))]}
-              triggerClassName="h-9 min-h-9 w-full sm:w-[190px]"
-            />
-            <CustomSelect
+              triggerClassName="w-full"
+            /></AdminFilterField>
+            <AdminFilterField label="Billing classification"><CustomSelect aria-label="Filter time logs by billing classification"
               value={timeBillable}
               onChange={setTimeBillable}
               options={[{ value: 'all', label: 'All time types' }, { value: 'billable', label: 'Billable' }, { value: 'non-billable', label: 'Non-billable' }]}
-              triggerClassName="h-9 min-h-9 w-full sm:w-[160px]"
-            />
-          </AdminFilterBar>
+              triggerClassName="w-full"
+            /></AdminFilterField>
+          </AdminFilterToolbar>
           </div>
 
           <Drawer

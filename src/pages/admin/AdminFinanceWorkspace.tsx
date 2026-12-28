@@ -1965,6 +1965,12 @@ const FinanceWorkbookWorkspace: React.FC = () => {
       { id: 'recorded-cash-out', cells: ['Recorded cash out', formatMoney(cashOutThisPeriod), formatMoney(cashOutPreviousPeriod), formatMoney(cashOutThisPeriod - cashOutPreviousPeriod)] },
       { id: 'net-cash-movement-proxy', cells: ['Net cash movement (proxy)', formatMoney(cashInThisPeriod - cashOutThisPeriod), formatMoney(cashInPreviousPeriod - cashOutPreviousPeriod), formatMoney((cashInThisPeriod - cashOutThisPeriod) - (cashInPreviousPeriod - cashOutPreviousPeriod))] }
     ];
+    // Presentation guard only; comparison math above stays unchanged.
+    const cashComparisonUnavailable = invoiceSourceError || expenseSourceError || registerErrors.some(error=>error.startsWith('Finance register cash-bank-transaction:'));
+    const comparisonSourceRows = dashboardRange && previousDashboardRange ? dashboardComparisonRows.map(row=>{
+      const sourceUnavailable = row.id === 'invoice-value-issued' ? invoiceSourceError : cashComparisonUnavailable;
+      return sourceUnavailable ? {...row,cells:[row.cells[0],'Unavailable','Unavailable','Unavailable']} : row;
+    }) : [];
     const recentInvoices: TableRow[] = [...reportInvoices]
       .filter((invoice) => Boolean(dashboardRange && getInvoiceDate(invoice) >= dashboardRange.startDate && getInvoiceDate(invoice) <= dashboardRange.endDate))
       .sort((a, b) => getInvoiceDate(b).localeCompare(getInvoiceDate(a)))
@@ -1986,7 +1992,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
           <>
             <div className="flex min-w-0 flex-col gap-1" data-ams-slug="finance-dashboard-period">
               <h2 className="text-sm font-semibold text-fg">Selected-period dashboard</h2>
-              <p className="text-xs text-muted">Recorded cash movement and invoice activity for {dashboardPeriodLabel}.</p>
+              <p className="text-xs text-muted">Selected: {dashboardRange ? formatDate(dashboardRange.startDate) + ' – ' + formatDate(dashboardRange.endDate) : 'Unavailable'} · Previous: {previousDashboardRange ? formatDate(previousDashboardRange.startDate) + ' – ' + formatDate(previousDashboardRange.endDate) : 'Unavailable'} · Currency: IDR.</p>
             </div>
 <FinanceWorksheetSections label="Period performance" sections={[
 { key: 'comparison', label: 'Period comparison', content: <>
@@ -1994,8 +2000,8 @@ const FinanceWorkbookWorkspace: React.FC = () => {
               title="Selected vs previous period"
               description="Invoice values use invoice dates. Cash values use recorded IDR movement dates. Net movement is a proxy and is not a reconciled closing cash balance."
               columns={[{ label: 'Measure' }, { label: dashboardPeriodLabel, align: 'right' }, { label: previousDashboardPeriodLabel, align: 'right' }, { label: 'Difference', align: 'right' }]}
-              rows={idrInvoices.length || idrExpenses.length || cashMovements.length ? dashboardComparisonRows : []}
-              emptyMessage="No period comparison rows are available for the selected reporting ranges."
+              rows={comparisonSourceRows}
+              emptyMessage="The selected or previous reporting range is unavailable. Select a valid period."
             />
 </> },
 { key: 'activity', label: 'Transaction activity', content: <>
@@ -2005,10 +2011,28 @@ const FinanceWorkbookWorkspace: React.FC = () => {
           </>
         ) : (
           <>
-            <AdminPanel featureSlug="finance-executive-summary-period" className="ams-operational-panel ams-overview-panel" title="Executive summary" description={<>Reporting period: {dashboardPeriodLabel}</>} actions={<><DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" to="/admin/finance?tab=accounts-receivable" icon={<FileText size={14} />}>Open Accounts Receivable</DashboardControl><DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" to="/admin/finance?tab=dashboard" icon={<ArrowUpRight size={14} />}>Open Dashboard comparison</DashboardControl></>}><p className="p-4 text-[11px] text-muted">{dashboardRange ? formatDate(dashboardRange.startDate) + ' – ' + formatDate(dashboardRange.endDate) : 'Reporting period unavailable'} · Currency: IDR</p></AdminPanel>
+            <div data-ams-feature-slug="finance-executive-summary-period" className="rounded-card border border-line bg-panel px-4 py-3 flex min-w-0 flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-muted"><strong className="text-fg">Reporting period: {dashboardPeriodLabel}</strong> · {dashboardRange ? formatDate(dashboardRange.startDate) + ' – ' + formatDate(dashboardRange.endDate) : 'Reporting period unavailable'} · Currency: IDR · Outstanding balance is a current snapshot</p>
+              <DashboardControl variant="action" size="compact" to="/admin/finance?tab=dashboard">Compare period</DashboardControl>
+            </div>
+            {overdueInvoiceRows.length>0 || invoiceSourceError ? (
+<FinanceDataTable
+              title="Items needing attention · overdue invoices"
+              description={invoiceSourceError
+                ? (invoiceSourceStale ? 'Invoice source refresh failed. Overdue rows use the last loaded invoice records and may be stale.' : 'Invoice source is unavailable. Overdue status and the absence of exceptions cannot be confirmed.')
+                : 'Current open invoice balances past their due date, based on the existing Finance invoice status rules. This exception queue is independent of the selected invoice issue-date period.'}
+              columns={[{ label: 'Invoice no.' }, { label: 'Client' }, { label: 'Due date' }, { label: 'Outstanding', align: 'right' }, { label: 'Status' }]}
+              rows={overdueInvoiceRows}
+              emptyMessage={invoiceSourceError
+                ? (invoiceSourceStale ? 'No overdue rows in the last loaded invoice records. Source refresh is still failing.' : 'Overdue invoice exceptions unavailable because the invoice source did not load.')
+                : 'No overdue invoice balances in the current invoice source.'}
+              actions={<DashboardControl type="button" onClick={() => navigate('/admin/finance?tab=accounts-receivable')} variant="action" size="compact" className="ams-dashboard-card-action">Review receivables</DashboardControl>}
+            />
+            ) : <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-panel px-4 py-3"><AdminStatusBadge tone="success">No overdue invoice balances in the current invoice source.</AdminStatusBadge><DashboardControl to="/admin/finance?tab=accounts-receivable" variant="action" size="compact">Review receivables</DashboardControl></div>}
+
             <AdminMetricStrip metrics={metrics} itemClassName="[&_.ams-metric-context]:whitespace-normal" />
             <AdminPanel className="ams-operational-panel ams-overview-panel" title="Client collections and recorded expenses" description={dashboardPeriodLabel + ' · IDR · ' + (daily ? 'Daily' : 'Monthly')}>
-              <div className="min-w-0 p-4">
+              <div className={'min-w-0 p-4'+(!hasRecordedMovement?' ams-finance-trend-empty':'')}>
                 <TrendChart
                   data={trend}
                   primaryLabel="Client payments recorded"
@@ -2026,30 +2050,14 @@ const FinanceWorkbookWorkspace: React.FC = () => {
                 />
               </div>
             </AdminPanel>
-<FinanceWorksheetSections label="Executive overview" sections={[
-{ key: 'attention', label: 'Needs attention', content: <>
-<FinanceDataTable
-              title="Items needing attention · overdue invoices"
-              description={invoiceSourceError
-                ? (invoiceSourceStale ? 'Invoice source refresh failed. Overdue rows use the last loaded invoice records and may be stale.' : 'Invoice source is unavailable. Overdue status and the absence of exceptions cannot be confirmed.')
-                : 'Current open invoice balances past their due date, based on the existing Finance invoice status rules. This exception queue is independent of the selected invoice issue-date period.'}
-              columns={[{ label: 'Invoice no.' }, { label: 'Client' }, { label: 'Due date' }, { label: 'Outstanding', align: 'right' }, { label: 'Status' }]}
-              rows={overdueInvoiceRows}
-              emptyMessage={invoiceSourceError
-                ? (invoiceSourceStale ? 'No overdue rows in the last loaded invoice records. Source refresh is still failing.' : 'Overdue invoice exceptions unavailable because the invoice source did not load.')
-                : 'No overdue invoice balances in the current invoice source.'}
-              actions={<DashboardControl type="button" onClick={() => navigate('/admin/finance?tab=accounts-receivable')} variant="action" size="compact" className="ams-dashboard-card-action">Review receivables</DashboardControl>}
-            />
-</> },
-{ key: 'performance', label: 'Metric definitions', content: <>
-<AdminPanel className="ams-operational-panel ams-overview-panel" title="How to read these figures" description="The period metrics and current balance snapshot use different date and accounting bases.">
-              <div className="space-y-2 p-4 text-xs leading-5 text-muted" data-ams-feature-slug="finance-executive-summary-definitions">
+
+            <details className="rounded-card border border-line bg-panel p-4" data-ams-feature-slug="finance-executive-summary-definitions">
+              <summary className="cursor-pointer text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Metric definitions & reporting basis</summary>
+              <div className="mt-3 space-y-2 text-xs leading-5 text-muted">
                 <p>Invoice value issued uses invoice issue date. Client payments recorded use recorded invoice payment dates. Expenses recorded use the expense date. Current outstanding receivables reflect the current invoice balance, not only invoices issued in the selected period.</p>
                 <p>Recorded cash movement is shown in Dashboard comparison. It can include supported bank adjustments and internal transfers, so it is not the same as client payments. These figures are not a substitute for posted General Ledger profit or bank reconciliation.</p>
               </div>
-            </AdminPanel>
-</> },
-{ key: 'invoices', label: 'Recent invoices', content: <>
+            </details>
 <FinanceDataTable
               title="Recent invoice register"
               description="Issued invoice records in the selected reporting period, with current outstanding balances. Values retain each invoice currency."
@@ -2059,8 +2067,6 @@ const FinanceWorkbookWorkspace: React.FC = () => {
                 ? (idrInvoices.length > 0 ? 'Invoice source refresh failed. Displayed records may be stale.' : 'Invoice source unavailable; an empty register is not confirmed.')
                 : 'No issued invoices were returned by AMS.'}
             />
-</> }
-]} />
           </>
         )}
       </div>
@@ -2209,7 +2215,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
 
   const renderView = (tab: FinanceWorkbookTab) => {
     if (tab.key === 'quotations') {
-      return <AdminInvoicing key={tab.key} embeddedView="quotations" />;
+      return <AdminInvoicing key={tab.key} embeddedView="quotations" headerCreateAction />;
     }
     switch (tab.key) {
       case 'executive-summary':
@@ -2256,7 +2262,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         );
       }
       case 'revenue':
-        return <AdminInvoicing key={tab.key} embeddedView="invoices" />;
+        return <AdminInvoicing key={tab.key} embeddedView="invoices" headerCreateAction />;
       case 'expenses':
         return <AdminInvoicing key={tab.key} embeddedView="income-expenses" embeddedIncomeExpenseMode="expenses" />;
       case 'cash-bank': {
@@ -2644,7 +2650,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
             </WorkbookNote>
 <FinanceWorksheetSections label="Project profitability" sections={[
 { key: 'portfolio', label: 'Project portfolio', content: <>
-<FinanceDataTable title="Project Finance" description="Planned profit is Contract Value less Vendor Commitment and Other Obligations. Vendor Paid and Vendor Outstanding are calculated from linked IDR vendor bills and their recorded payments; period invoice and expense figures remain live source activity." columns={[{label:'Project'},{label:'Client'},{label:'PIC'},{label:'Contract value',align:'right'},{label:'Vendor commitment',align:'right'},{label:'Other obligations',align:'right'},{label:'Net project profit · plan',align:'right'},{label:'Billed ex. tax · period',align:'right'},{label:'Collected · period',align:'right'},{label:'Recorded expenses · period',align:'right'},{label:'Vendor paid · current',align:'right'},{label:'Vendor outstanding · current',align:'right'},{label:'Vendor bills · current',align:'right'},{label:'Project status'},{label:'Project dates'},{label:'Notes'},{label:'Check'},{label:'Setup / actions'}]} rows={rows} emptyMessage={projectSourceBlocked && !hasSuccessfulProjectSource ? 'Project source is unavailable; retry before treating Project Finance as empty.' : 'No AMS projects were returned. Finance records can be saved and linked when a project is available.'} actions={registerAddButton('project-finance','Add project finance record')} compactCardLayout={{titleIndex:0,subtitleIndexes:[1,2],statusIndexes:[13,16],groups:[{label:'Planned financials',indexes:[3,4,5,6]},{label:'Reporting-period activity',indexes:[7,8,9,10,11,12]}],detailIndexes:[14,15],actionIndex:17}}/>
+<FinanceDataTable title="Project Finance" description="Planned profit is Contract Value less Vendor Commitment and Other Obligations. Vendor Paid and Vendor Outstanding are calculated from linked IDR vendor bills and their recorded payments; period invoice and expense figures remain live source activity." columns={[{label:'Project'},{label:'Client'},{label:'PIC'},{label:'Contract value',align:'right'},{label:'Vendor commitment',align:'right'},{label:'Other obligations',align:'right'},{label:'Net project profit · plan',align:'right'},{label:'Billed ex. tax · period',align:'right'},{label:'Collected · period',align:'right'},{label:'Recorded expenses · period',align:'right'},{label:'Vendor paid · current',align:'right'},{label:'Vendor outstanding · current',align:'right'},{label:'Vendor bills · current',align:'right'},{label:'Project status'},{label:'Project dates'},{label:'Notes'},{label:'Check'},{label:'Setup / actions'}]} rows={rows} emptyMessage={projectSourceBlocked && !hasSuccessfulProjectSource ? 'Project source is unavailable; retry before treating Project Finance as empty.' : 'No AMS projects were returned. Finance records can be saved and linked when a project is available.'} compactCardLayout={{titleIndex:0,subtitleIndexes:[1,2],statusIndexes:[13,16],groups:[{label:'Planned financials',indexes:[3,4,5,6]},{label:'Reporting-period activity',indexes:[7,8,9,10,11,12]}],detailIndexes:[14,15],actionIndex:17}}/>
 </> },
 { key: 'unlinked', label: 'Linking exceptions', content: <>
 <FinanceDataTable emptyMessage="No unlinked records were found in the loaded project Finance register." title="Unlinked project finance records" description="These records remain visible until they can be linked to the correct AMS project." columns={[{label:'Project key'},{label:'Contract value',align:'right'},{label:'Vendor commitment',align:'right'},{label:'Other obligations',align:'right'},{label:'Status'},{label:'Actions'}]} rows={orphanRecords.map((record)=>({id:record.id,cells:[String(record.payload.projectName||record.recordKey),formatMoney(Number(record.payload.contractValue)||0),formatMoney(Number(record.payload.vendorCommitment)||0),formatMoney(Number(record.payload.otherObligations)||0),<StatusBadge value={record.status}/>,registerRecordActions('project-finance',record)]}))}/>
@@ -3088,7 +3094,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         const rows=WORKBOOK_CLOSING_ITEMS.map((item)=>{
           const record=records.find((candidate)=>String(candidate.payload.checklistItem||'').toLowerCase()===item.label.toLowerCase());
           const state=String(record?.payload.status||record?.status||'Open');
-          return {id:item.label,cells:[item.label,item.owner,record?<StatusBadge value={state}/>:<AdminStatusBadge tone="warning">Not recorded</AdminStatusBadge>,closingPurposes[item.label]||'Review and document before the period is closed.',record?registerRecordActions('monthly-closing',record):canManageFinanceRecords?<Button variant="primary" type="button" icon={<Plus size={14} />} disabled={locked||registerSaving} onClick={()=>openRegisterForm('monthly-closing',undefined,{period:selectedClosingMonth,checklistItem:item.label,status:'Open'})}>Create control</Button>:<span className="text-muted">View only</span>]};
+          return {id:item.label,cells:[item.label,item.owner,record?<StatusBadge value={state}/>:<AdminStatusBadge tone="warning">Not recorded</AdminStatusBadge>,closingPurposes[item.label]||'Review and document before the period is closed.',record?registerRecordActions('monthly-closing',record):canManageFinanceRecords?<Button variant="secondary" type="button" icon={<Plus size={14} />} disabled={locked||registerSaving} onClick={()=>openRegisterForm('monthly-closing',undefined,{period:selectedClosingMonth,checklistItem:item.label,status:'Open'})}>Create control</Button>:<span className="text-muted">View only</span>]};
         });
         const completed=WORKBOOK_CLOSING_ITEMS.filter((item)=>records.some((record)=>String(record.payload.checklistItem||'').toLowerCase()===item.label.toLowerCase()&&String(record.payload.status||record.status)==='Done')).length;
         const closeEvidenceReviews = [
@@ -3619,11 +3625,13 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         eyebrow={'Finance / ' + activeGroup.label}
         title={FINANCE_WORKSHEET_LABELS[activeTab.key] ?? activeTab.label}
         description={FINANCE_WORKSHEET_START[activeTab.key] ?? activeTab.description}
-        actions={!['quotations', 'revenue', 'accounts-receivable', 'expenses'].includes(activeTab.key) && (
+        actions={(
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="secondary" type="button" onClick={() => void loadData(true)} loading={refreshing}>
-              Refresh data
-            </Button>
+            {activeTab.key==='quotations' && (hasAdminPermission('canManageCrm') || canManageFinanceRecords) && <DashboardControl variant="primary" icon={<Plus size={14}/>} to="/admin/finance?tab=quotations&action=create-quotation">New quotation</DashboardControl>}
+            {activeTab.key==='revenue' && canManageFinanceRecords && <DashboardControl variant="primary" icon={<Plus size={14}/>} to="/admin/finance?tab=revenue&action=create-invoice">New invoice</DashboardControl>}
+            {activeTab.key==='executive-summary' && canManageFinanceRecords && <DashboardControl variant="primary" icon={<Plus size={14}/>} to="/admin/finance?tab=accounts-receivable&action=create-invoice">Create invoice</DashboardControl>}
+            {activeTab.key==='project-finance' && registerAddButton('project-finance','Add project finance record')}
+            {!['quotations', 'revenue', 'accounts-receivable', 'expenses'].includes(activeTab.key) && <Button variant="secondary" type="button" icon={<RefreshCw size={14}/>} onClick={() => void loadData(true)} loading={refreshing}>Refresh data</Button>}
           </div>
         )}
         className="mb-0"
@@ -3662,15 +3670,12 @@ const FinanceWorkbookWorkspace: React.FC = () => {
       </div>
       </div>
       {handoffs.length > 0 && (
-        <AdminPanel className="ams-operational-panel ams-overview-panel" title={activeTab.key === 'executive-summary' ? 'Go to a finance task' : 'Continue in Finance'}>
-          <div className="flex flex-wrap items-center gap-2 p-4">
-            {handoffs.map(item => (
-              <DashboardControl key={item.tab} to={financeWorksheetDestination(item.tab)} variant="action" size="compact" className="ams-dashboard-card-action">
-                {item.label}
-              </DashboardControl>
-            ))}
+        <section aria-label="Related finance work" className="rounded-card border border-line bg-panel px-4 py-3 flex flex-wrap items-center gap-3 min-w-0">
+          <span className="text-xs font-semibold text-muted">Related finance work</span>
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            {handoffs.map(item => <DashboardControl key={item.tab} to={financeWorksheetDestination(item.tab)} variant="action" size="compact">{item.label}</DashboardControl>)}
           </div>
-        </AdminPanel>
+        </section>
       )}
       {renderRegisterEditor()}
       {renderVendorContractEditor()}

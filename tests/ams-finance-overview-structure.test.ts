@@ -35,13 +35,13 @@ test('Finance Executive Summary highlights overdue invoices using the existing F
   assert.ok(summary.includes("getEffectiveInvoiceStatus(invoice) === 'overdue' && getInvoiceOutstanding(invoice) > 0"));
   assert.ok(summary.includes('title="Items needing attention · overdue invoices"'));
   assert.ok(summary.includes('This exception queue is independent of the selected invoice issue-date period.'));
-  const periodContext = summary.indexOf('featureSlug="finance-executive-summary-period"');
+  const periodContext = summary.indexOf('data-ams-feature-slug="finance-executive-summary-period"');
   const exceptionQueue = summary.indexOf('title="Items needing attention · overdue invoices"');
   const metricStrip = summary.indexOf('<AdminMetricStrip metrics={metrics}');
   const figureDefinitions = summary.indexOf('data-ams-feature-slug="finance-executive-summary-definitions"');
   const recentRegister = summary.indexOf('title="Recent invoice register"');
-  assert.ok(periodContext >= 0 && metricStrip > periodContext && exceptionQueue > metricStrip && figureDefinitions > exceptionQueue && recentRegister > figureDefinitions,
-    'Executive Summary should lead with period metrics before the exception queue, definitions, and recent invoice register.');
+  assert.ok(periodContext >= 0 && exceptionQueue > periodContext && metricStrip > exceptionQueue && figureDefinitions > metricStrip && recentRegister > figureDefinitions,
+    'Executive Summary should show period context, actual exception queue, metrics, definitions and recent records.');
   assert.ok(summary.includes("formatMoney(getInvoiceOutstanding(invoice), invoice.currency)"));
   assert.ok(summary.includes('const overdueInvoiceRows: TableRow[] = overdueInvoices.map((invoice) => ({'), 'The complete overdue queue should be paginated by FinanceDataTable instead of silently truncating at a fixed row count.');
   assert.ok(summary.includes("navigate('/admin/finance?tab=accounts-receivable')"));

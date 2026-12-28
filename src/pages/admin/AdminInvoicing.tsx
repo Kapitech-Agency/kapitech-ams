@@ -559,8 +559,9 @@ type AdminInvoicingProps = {
   embeddedView: EmbeddedFinanceView;
   /** Lock the embedded transaction ledger to one worksheet workflow. */
   embeddedIncomeExpenseMode?: 'income' | 'expenses';
+  headerCreateAction?: boolean;
 };
-export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, embeddedIncomeExpenseMode }) => {
+export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, embeddedIncomeExpenseMode, headerCreateAction = false }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedClientId = String(searchParams.get('clientId') || '').trim();
   const hasClientContextParameter = searchParams.has('clientId');
@@ -1413,7 +1414,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
     }
     if (
       createInvoiceActionHandled.current
-      || embeddedView !== 'receivables'
+      || (embeddedView !== 'receivables' && embeddedView !== 'invoices')
       || !canManageInvoices
       || loading
       || refreshing
@@ -2460,6 +2461,15 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
     setQuotationModalOpen(true);
   };
 
+  const createQuotationActionHandled = React.useRef(false);
+  useEffect(()=>{
+    if(requestedInvoiceAction!=='create-quotation'){createQuotationActionHandled.current=false;return;}
+    if(createQuotationActionHandled.current || embeddedView!=='quotations' || !canManageProposals || loading || quotationLoading) return;
+    createQuotationActionHandled.current=true;
+    openCreateQuotation();
+    const next=new URLSearchParams(searchParams);next.delete('action');setSearchParams(next,{replace:true});
+  },[requestedInvoiceAction,embeddedView,canManageProposals,loading,quotationLoading,searchParams,setSearchParams]);
+
   const applyQuotationTemplate = () => {
     const template = FINANCE_QUOTATION_TEMPLATES.find((item) => item.key === quotationTemplateKey);
     if (!template) return;
@@ -2910,7 +2920,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
           <span className="rounded-badge border border-line bg-bg px-2 py-1 text-[10px] font-medium text-muted">
             {filteredQuotations.length} visible
           </span>
-          {canManageProposals && (
+          {canManageProposals && !headerCreateAction && (
             <DashboardControl onClick={openCreateQuotation} variant="primary" size="compact" className="ams-dashboard-card-action" icon={<Plus size={14}/>}>
               New quotation
             </DashboardControl>
@@ -3259,7 +3269,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
           </>} actions={<div className="flex min-w-0 w-full flex-wrap items-center gap-2 sm:w-auto">
           <DashboardControl onClick={() => void loadData(true)} disabled={refreshing} variant="action" size="compact" className="ams-dashboard-card-action" icon={<RefreshCw size={14} className={refreshing ? 'animate-spin' : ''}/>}>{refreshing ? 'Refreshing' : 'Refresh'}</DashboardControl>
           <DashboardControl onClick={exportInvoicesCsv} disabled={invoiceSourceBlocked || !filteredInvoices.length} variant="action" size="compact" className="ams-dashboard-card-action" icon={<Download size={14}/>}>Export CSV</DashboardControl>
-          {!embeddedReceivablesOnly && canCreateInvoice && !invoiceSourceBlocked && <DashboardControl onClick={openCreateInvoice} variant="primary" size="compact" className="ams-dashboard-card-action" icon={<Plus size={14}/>}>New invoice</DashboardControl>}
+          {!headerCreateAction && !embeddedReceivablesOnly && canCreateInvoice && !invoiceSourceBlocked && <DashboardControl onClick={openCreateInvoice} variant="primary" size="compact" className="ams-dashboard-card-action" icon={<Plus size={14}/>}>New invoice</DashboardControl>}
         </div>} slug="finance-invoice-ledger" featureSlug="finance-invoice-ledger"><AdminDataTableShell embedded>
   {clientContextId && (
     <div className="flex flex-col gap-2 border-b border-line bg-bg px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-5" role="status" data-ams-slug="finance-invoice-client-context">
@@ -3270,7 +3280,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
       <button type="button" onClick={clearClientContext} className={actionClass + ' shrink-0'} data-ams-slug="finance-invoice-client-context-clear">Clear client filter</button>
     </div>
   )}
-  <div className="min-w-0">{filteredInvoices.length===0?<div className="p-4"><EmptyState title={loading || refreshing ? 'Loading invoices…' : invoiceSourceUnavailable ? 'Invoice data unavailable' : embeddedReceivablesOnly ? 'No outstanding receivables' : 'No invoices found'} description={loading || refreshing ? 'Loading the latest invoice records.' : invoiceSourceUnavailable ? 'The invoice source could not be loaded. Retry before relying on this list or creating a new invoice.' : embeddedReceivablesOnly ? 'No open invoice balances match the current filters.' : 'No invoices match the current filters.'} action={!invoiceSourceBlocked && canManageInvoices && !embeddedReceivablesOnly ? <button type="button" onClick={openCreateInvoice} className={primaryClass}><Plus size={14}/>Create invoice</button> : undefined}/></div>:<FinanceRecordSurface caption="Invoice ledger"><table className="ams-finance-table min-w-[1120px] table-fixed border-separate border-spacing-0 text-xs">
+  <div className="min-w-0">{filteredInvoices.length===0?<div className="p-4"><EmptyState title={loading || refreshing ? 'Loading invoices…' : invoiceSourceUnavailable ? 'Invoice data unavailable' : embeddedReceivablesOnly ? 'No outstanding receivables' : 'No invoices found'} description={loading || refreshing ? 'Loading the latest invoice records.' : invoiceSourceUnavailable ? 'The invoice source could not be loaded. Retry before relying on this list or creating a new invoice.' : embeddedReceivablesOnly ? 'No open invoice balances match the current filters.' : 'No invoices match the current filters.'} action={!headerCreateAction && !invoiceSourceBlocked && canManageInvoices && !embeddedReceivablesOnly ? <button type="button" onClick={openCreateInvoice} className={primaryClass}><Plus size={14}/>Create invoice</button> : undefined}/></div>:<FinanceRecordSurface caption="Invoice ledger"><table className="ams-finance-table min-w-[1120px] table-fixed border-separate border-spacing-0 text-xs">
 <thead><tr>
   <th className="w-[20%]">Invoice</th>
   {columnVisibility.client&&<th className="w-[19%]">Client & project</th>}

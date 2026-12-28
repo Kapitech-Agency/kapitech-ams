@@ -44,3 +44,9 @@
   .ams-shell .ams-mobile-topbar div[aria-label="Kapitech AMS"] > span.truncate { display:none; }
   .ams-shell .ams-mobile-topbar .ams-mobile-topbar-actions { max-width:calc(100vw - 100px); }
 }
+
+/* Blueprint V1: use the available workspace instead of forcing a 1240px
+   roster onto a 1080px content column. Keep action cells and details accessible. */
+.ams-shell .ams-team-directory-table :is(th,td) { white-space:normal; overflow-wrap:anywhere; }
+.ams-shell .ams-team-directory-table td { padding:10px 12px; }
+.ams-shell .ams-finance-trend-empty .ams-trend-chart__plot { min-height:160px; height:180px; aspect-ratio:auto; }
