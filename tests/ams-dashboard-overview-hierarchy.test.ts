@@ -2491,3 +2491,10 @@ test('Dashboard detail contract shares both finance empty states, matched period
   assert.match(detail,/ams-dashboard-activity-tools:not\(:has\(\.ams-dashboard-activity-reset\)\) \{[\s\S]*?grid-template-areas:"search filters"/);
   assert.match(detail,/ams-finance-chart-empty-state > \.ams-dashboard-empty \{[\s\S]*?text-align:left/);
 });
+
+test('Dashboard rendered card header actions use the same height as reporting periods', async () => {
+  const css=await read('src/components/admin/GlobalExecutiveDashboard.css');
+  const detail=css.slice(css.lastIndexOf('/* Match the actual rendered header actions'));
+  assert.match(detail,/--dashboard-control-compact-height:36px;[\s\S]*?height:36px; min-height:36px; max-height:36px/);
+  assert.match(detail,/ams-dashboard-inquiry-period-actions \{\s*flex:0 0 192px; width:192px/);
+});

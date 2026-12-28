@@ -13039,3 +13039,17 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   .ams-shell .ams-dashboard .ams-dashboard-team-time__header-actions { flex:1 1 100%; justify-content:flex-start; }
   .ams-shell .ams-dashboard .ams-dashboard-team-panel > .ams-dashboard-team-body { padding:12px; }
 }
+
+/* Match the actual rendered header actions to the period trigger, while
+   preserving the compact segmented filters in their independent strips. */
+.ams-shell .ams-dashboard .ams-overview-panel > div:first-child .ams-dashboard-control.ams-dashboard-card-action,
+.ams-shell .ams-dashboard .ams-dashboard-team-body .ams-dashboard-team-tasks__header .ams-dashboard-control.ams-dashboard-card-action {
+  --dashboard-control-compact-height:36px;
+  box-sizing:border-box; height:36px; min-height:36px; max-height:36px;
+}
+.ams-shell .ams-dashboard .ams-dashboard-inquiry-volume .ams-dashboard-inquiry-period-actions {
+  flex:0 0 192px; width:192px; max-width:100%; align-self:flex-start;
+}
+@media(max-width:639px) {
+  .ams-shell .ams-dashboard .ams-dashboard-inquiry-volume .ams-dashboard-inquiry-period-actions { flex:0 1 auto; }
+}
