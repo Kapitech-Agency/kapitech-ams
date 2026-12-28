@@ -2380,7 +2380,7 @@ export const AdminProjects: React.FC = () => {
             <div className="ams-registry-result-context" role="status"><span>{serverMode ? filteredProjects.length + ' of ' + projects.length + ' projects' : loading ? 'Loading project records' : 'Project records unavailable'}</span><span>{registryStatusView === 'planning' ? 'Prepare ownership, scope and milestone dates before delivery.' : registryStatusView === 'active' ? 'In progress and Review project stages.' : registryStatusView === 'on-hold' ? 'Paused delivery. Inspect the project before resuming work.' : registryStatusView === 'completed' ? 'Completed status does not confirm client acceptance or full task completion.' : 'Creative and technology delivery in one canonical register.'}</span></div>
             {loading || !serverMode || filteredProjects.length === 0 ? (
               <ProjectRegistryRecords rows={pagedProjectTableRows} available={serverMode} loading={loading} hasRecords={projects.length > 0}
-                hasFilters={activeProjectFilters > 0} onReset={clearProjectFilters} onRetry={()=>void syncProjects()} onCreate={canManageProjects?()=>openNewProject():undefined} getRecordedCost={getRecordedExpense}
+                hasFilters={activeProjectFilters > 0} onReset={clearProjectFilters} onRetry={()=>void syncProjects()} getRecordedCost={getRecordedExpense}
                 formatDate={formatDate} formatMoney={value => formatAmount(value, currency)} isOverdue={isOverdue}
                 onOpen={openProjectDetail} onDelivery={goToSprint} onEdit={canManageProjects ? openEditProject : undefined} />
             ) : projectLayout === 'board' ? (
@@ -2553,7 +2553,7 @@ export const AdminProjects: React.FC = () => {
               />
             ) : (
               <ProjectRegistryRecords rows={pagedProjectTableRows} available={serverMode} loading={loading} hasRecords={projects.length > 0}
-                hasFilters={activeProjectFilters > 0} onReset={clearProjectFilters} onRetry={()=>void syncProjects()} onCreate={canManageProjects?()=>openNewProject():undefined} getRecordedCost={getRecordedExpense}
+                hasFilters={activeProjectFilters > 0} onReset={clearProjectFilters} onRetry={()=>void syncProjects()} getRecordedCost={getRecordedExpense}
                 formatDate={formatDate} formatMoney={value => formatAmount(value, currency)} isOverdue={isOverdue}
                 onOpen={openProjectDetail} onDelivery={goToSprint} onEdit={canManageProjects ? openEditProject : undefined} />
             )}

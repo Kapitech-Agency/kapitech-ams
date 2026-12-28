@@ -1363,16 +1363,16 @@ export const AdminSettings: React.FC = () => {
                 })}
               </div>
               <div className="hidden min-[1280px]:block">
-              <table className="settings-system-table min-w-[1180px]">
+              <table className="settings-system-table w-full min-w-[960px] table-fixed">
                 <thead>
                   <tr>
-                    <th>Timestamp (UTC)</th>
-                    <th>Actor</th>
-                    <th>Event</th>
-                    <th>Details</th>
-                    <th>Origin / IP</th>
-                    <th className="text-right">Status</th>
-                    <th className="text-right">Details</th>
+                    <th className="w-[14%]">Timestamp (UTC)</th>
+                    <th className="w-[15%]">Actor</th>
+                    <th className="w-[18%]">Event</th>
+                    <th className="w-[25%]">Details</th>
+                    <th className="w-[12%]">Origin / IP</th>
+                    <th className="w-[10%] text-right">Status</th>
+                    <th className="w-[6%] text-right">View</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1381,22 +1381,22 @@ export const AdminSettings: React.FC = () => {
                     const isWarning = log.severity === 'warning';
                     return (
                       <tr key={log.id}>
-                        <td className="font-mono text-[10px] tabular-nums text-muted">{formatUtc(log.timestamp)}</td>
+                        <td className="break-words font-mono text-[10px] tabular-nums text-muted">{formatUtc(log.timestamp)}</td>
                         <td>
-                          <div className="flex items-center gap-2">
-                            <span className="flex h-6 w-6 items-center justify-center rounded-control border border-line bg-bg text-[10px] font-mono font-semibold text-fg">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-control border border-line bg-bg text-[10px] font-mono font-semibold text-fg">
                               {String(log.actor || 'SYS').slice(0, 2).toUpperCase()}
                             </span>
-                            <span className="text-[11px] font-medium text-fg">{log.actor || 'System'}</span>
+                            <span className="min-w-0 break-words text-[11px] font-medium text-fg">{log.actor || 'System'}</span>
                           </div>
                         </td>
                         <td>
-                          <span className="rounded-badge border border-line bg-bg px-2 py-0.5 font-mono text-[10px] font-medium text-fg">
+                          <span className="inline-flex max-w-full break-all rounded-badge border border-line bg-bg px-2 py-0.5 font-mono text-[10px] font-medium text-fg">
                             {log.action}
                           </span>
                         </td>
-                        <td className="max-w-[420px] text-[11px] text-muted">{log.details}</td>
-                        <td className="font-mono text-[10px] text-muted">{log.ip || 'Internal cluster'}</td>
+                        <td className="break-words text-[11px] text-muted">{log.details}</td>
+                        <td className="break-all font-mono text-[10px] text-muted">{log.ip || 'Internal cluster'}</td>
                         <td className="text-right">
                           <StatusBadge
                             tone={isCritical ? 'danger' : isWarning ? 'warning' : 'success'}

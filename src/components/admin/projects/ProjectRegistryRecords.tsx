@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, FolderKanban, Pencil, Plus, RefreshCw } from 'lucide-react';
+import { Eye, FolderKanban, Pencil, RefreshCw } from 'lucide-react';
 import type { AgencyProject } from '../../../lib/projectStore';
 import { AdminDataTableShell, AdminStatusBadge } from '../AdminModulePrimitives';
 import { DashboardControl } from '../DashboardControls';
@@ -93,7 +93,6 @@ export const ProjectRegistryRecords: React.FC<{
   hasRecords: boolean;
   hasFilters: boolean;
   onReset: () => void;
-  onCreate?: () => void;
   onRetry?: () => void;
   getRecordedCost: (id: string) => number | null;
 } & Omit<RecordProps, 'project' | 'recordedCost'>> = props => {
@@ -103,8 +102,8 @@ export const ProjectRegistryRecords: React.FC<{
     eyebrow={archived ? 'Completed project history' : 'Project Registry'}
     icon={<FolderKanban size={17} />}
     title={!available ? 'Project records unavailable' : hasRecords ? hasFilters ? 'No projects match this view' : 'No projects in this delivery stage' : archived ? 'No completed projects yet' : 'No projects have been created yet.'}
-    description={!available ? 'Use Refresh to try loading project records again.' : hasRecords ? 'Review the selected lifecycle and filters to find the project you need.' : archived ? 'Completed projects remain available here for handover and reference.' : 'Create a project to define the client, service, owner and delivery schedule.'}
-    action={!available && props.onRetry ? <DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" icon={<RefreshCw size={14}/>} onClick={props.onRetry}>Retry projects</DashboardControl> : available && hasFilters ? <DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" onClick={onReset}>Reset filters</DashboardControl> : available && !hasRecords && !archived && props.onCreate ? <DashboardControl variant="primary" size="compact" className="ams-dashboard-card-action" icon={<Plus size={14}/>} onClick={props.onCreate}>New project</DashboardControl> : undefined}
+    description={!available ? 'Use Refresh to try loading project records again.' : hasRecords ? 'Review the selected lifecycle and filters to find the project you need.' : archived ? 'Completed projects remain available here for handover and reference.' : 'Project records will appear here with their client, service, owner and delivery schedule.'}
+    action={!available && props.onRetry ? <DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" icon={<RefreshCw size={14}/>} onClick={props.onRetry}>Retry projects</DashboardControl> : available && hasFilters ? <DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" onClick={onReset}>Reset filters</DashboardControl> : undefined}
   /></div>;
   return <AdminDataTableShell embedded className="ams-registry-records" slug={archived ? 'projects-archived-records' : 'projects-registry-records'}>
     <div className="ams-registry-compact-records" data-ams-feature-slug={archived ? 'projects-archived-cards' : 'projects-table-cards'} role="list" aria-label={archived ? 'Archived project cards' : 'Project portfolio cards'}>

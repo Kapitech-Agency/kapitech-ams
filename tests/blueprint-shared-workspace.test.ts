@@ -60,3 +60,19 @@ test('client editor form uses the container-width field grid rather than viewpor
     assert.ok(form.includes(label), label+' preserved');
   }
 });
+
+test('workspace fitting stays within representative responsive content widths', () => {
+  const widths = [83, 145, 138, 164, 159, 117, 122];
+  for (const viewport of [1280,1100,900,600,390]) {
+    const available = viewport >= 900 ? viewport - 284 : viewport - 32;
+    for(let active = 0; active < widths.length; active++) {
+      const chosen = fitWorkspaceTabs(widths, available, active);
+      assert.equal(new Set(chosen).size, chosen.length);
+      assert.deepEqual(chosen, [...chosen].sort((a,b)=>a-b));
+      const total = chosen.reduce((sum,i)=>sum+widths[i],0) + Math.max(0,chosen.length-1)*6;
+      const needsMore = chosen.length < widths.length;
+      assert.ok(total + (needsMore ? 88 + (chosen.length ? 6 : 0) : 0) <= available);
+      if (needsMore && widths[active] + 6 <= available-88) assert.ok(chosen.includes(active));
+    }
+  }
+});

@@ -363,7 +363,7 @@ test('Audit register separates actor and event scopes and opens read-only event 
   const filterBar = source.indexOf('slug="settings-audit-filter-bar"', auditStart);
   const register = source.indexOf('data-ams-feature-slug="settings-audit-register"', auditStart);
   const mobileRecords = source.indexOf('data-ams-feature-slug="settings-audit-cards"', auditStart);
-  const table = source.indexOf('settings-system-table min-w-[1180px]', auditStart);
+  const table = source.indexOf('settings-system-table w-full min-w-[960px] table-fixed', auditStart);
   const detailDrawer = source.indexOf('data-ams-feature-slug="settings-audit-event-details"');
 
   assert.ok(auditStart >= 0 && register > auditStart && filterBar > register && mobileRecords > filterBar && table > mobileRecords);

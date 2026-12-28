@@ -68,3 +68,11 @@ test('Loading, unavailable, empty source and filtered-empty states remain distin
   assert.match(render({ rows: [], hasFilters: true }), /No projects match this view/);
   assert.match(render({ rows: [], hasFilters: true }), /Reset filters/);
 });
+
+test('Unfiltered empty register has no duplicate header creation action', () => {
+  const html = render({ rows: [], hasRecords: false });
+  assert.match(html, /No projects have been created yet/);
+  assert.doesNotMatch(html, />New project</);
+  assert.match(render({ available: false, onRetry: noop }), /Retry projects/);
+  assert.match(render({ rows: [], hasFilters: true }), /Reset filters/);
+});
