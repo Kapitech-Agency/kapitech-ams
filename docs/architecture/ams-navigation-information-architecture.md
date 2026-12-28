@@ -138,7 +138,7 @@ Do not redirect distinct source-record links indiscriminately. Preserve valid ID
 - Reload, browser back/forward and direct URL entry preserve the permitted destination.
 - Contextual tabs do not duplicate destinations already visible globally.
 - Redirects must not loop or discard valid context.
-- Shared shell owns padding, headers and tab layout. Avoid duplicate headers, nested padding, arbitrary offsets and unapproved motion.
+- Blueprint V1 (29 Dec 2026): global topbar contains utilities only; the page header renders the permitted workspace row underneath the title/actions. Use shared measured More for overflow, not a horizontal rail or second mobile row. Single-workspace modules omit redundant tabs; Dashboard retains its existing reference tabs. Worksheets are neutral and stay in their owner. Avoid duplicate headers, nested padding, arbitrary offsets and unapproved motion.
 - Existing authentication, route guards and server permissions remain authoritative.
 
 ## 6. Acceptance criteria

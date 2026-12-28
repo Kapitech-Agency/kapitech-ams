@@ -77,7 +77,7 @@ test('Finance views stay inside the Finance workspace and retired routes stay hi
   const subnavigation = fs.readFileSync(path.resolve(process.cwd(), 'src/lib/amsModuleSubnavigation.ts'), 'utf8');
   const workspace = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminFinanceWorkspace.tsx'), 'utf8');
   assert.equal(layout.includes("location.pathname === '/admin/invoicing'"), false);
-  assert.equal(layout.includes('<AdminTopbarTabs'), true);
+  assert.ok(layout.includes('<AdminWorkspaceNavigationContext.Provider'));
   assert.ok(sidebar.includes('data-ams-navigation-layout="flat"'));
   assert.ok(sidebar.includes('getNavigationGroupsForRole(role)'));
   assert.equal(sidebar.includes('aria-expanded='), false);
@@ -225,7 +225,7 @@ test('Flat sidebar keeps direct links while the shared topbar owns contextual mo
   const retainers = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminClientRetainers.tsx'), 'utf8');
   const sla = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminClientSlaMonitoring.tsx'), 'utf8');
 
-  assert.equal(layout.includes('<AdminTopbarTabs'), true);
+  assert.ok(layout.includes('<AdminWorkspaceNavigationContext.Provider'));
   assert.ok(sidebar.includes('data-ams-navigation-layout="flat"'));
   assert.ok(sidebar.includes('getNavigationGroupsForRole(role)'));
   assert.equal(sidebar.includes('data-ams-nav-submenu='), false);
@@ -235,10 +235,10 @@ test('Flat sidebar keeps direct links while the shared topbar owns contextual mo
     assert.ok(navigation.includes(group), 'Missing primary navigation group ' + group);
   }
   assert.ok(subnavigation.includes("label: 'Agreements'"));
-  assert.equal(primitives.includes('export const AdminTopbarTabs'), true, 'Desktop workspace navigation uses the dedicated topbar tabs primitive.');
+  assert.ok(primitives.includes('export const AdminWorkspaceTabs'), 'All module routes share the header-level workspace nav.');
   assert.equal(primitives.includes('AdminCmsSectionTabs'), false, 'CMS uses the shared contextual navigation rather than a second legacy tab component.');
-  assert.ok(primitives.includes("'inline-flex min-h-8 shrink-0 items-center rounded-chip border px-3 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'"));
-  assert.ok(primitives.includes("'border-accent/20 bg-accent/10 font-semibold text-fg'"));
+  assert.ok(primitives.includes('className="ams-worksheet-tab"'));
+  assert.ok(primitives.includes('className="ams-workspace-tab"'));
   assert.ok(!/className="inline-flex h-9 shrink-0 items-center rounded-chip/.test(layout));
   assert.ok(!/<nav aria-label="(?:Clients|CMS|Dashboard|Projects|Tasks|Inbox|Finance|Team|Settings|Documents) sections"/.test(layout));
   assert.equal(dashboard.includes('<AdminSectionTabs'), false, 'Dashboard workspace tabs come from the shared layout.');
@@ -252,7 +252,7 @@ test('Flat sidebar keeps direct links while the shared topbar owns contextual mo
   assert.ok(dashboard.includes('className="mb-0 ams-dashboard-page-header"'));
   assert.equal(dashboard.includes('ariaLabel="Dashboard view"'), false);
   assert.ok(!dashboard.includes('-mt-2'));
-  assert.ok(layout.includes('workspace-topbar-navigation') && layout.includes('<AdminSectionTabs'));
+  assert.ok(!layout.includes('workspace-topbar-navigation') && !layout.includes('<AdminTopbarTabs'));
   assert.equal(subnavigation.includes("label: 'Client Requests'"), false, 'Client Requests is a worksheet, not a persistent workspace.');
   assert.equal(subnavigation.includes("label: 'All Documents'"), false, 'Document categories stay inside Document Library.');
   assert.match(inbox, /ariaLabel="Message categories"/);

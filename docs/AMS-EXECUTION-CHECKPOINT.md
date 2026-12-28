@@ -2,6 +2,14 @@
 
 > **RESUME CONTEXT, not unverified production acceptance (5 November 2026).** This append-heavy log preserves many dated checkpoints. For a new task, use `AMS-RESUME-AFTER-INTERRUPTION.md`, inspect latest `main` and CI, and choose the newest relevant verified entry, not simply the longest or oldest section. Historical notes do not prove runtime functionality or Stage 5 user approval.
 
+## Blueprint V1 Stage 1 — shared UI and navigation — 29 December 2026
+
+- User approved Operational UI Blueprint V1, asked for autonomous stages with a report after each, and does not require waiting for approval between stages. Baseline main `bd523a705aee08db954bbb1b7ce08e7b4ddb9b20`; preceding audit inspected 35 authenticated screens. Keep existing Dashboard Overview visual baseline, semantic tokens, routes/permissions, sources and business logic.
+- Stage 1: AdminLayout provides allowed module navigation via context; AdminModuleHeader owns the row below title/actions, including nested Client 360. Workspace links use solid crimson; worksheets neutral; measured More preserves current destination without a clipped rail. Single-workspace and Dashboard do not get duplicate navigation. Query active matching, MFA policy and project-context carry remain intact.
+- Fix Add Client drawer's desktop overflow using stacked form sections and container-width field grid; general drawer grids shrink/stack at narrow container sizes while previews and handlers remain. Empty pagination no longer displays fake page 1. Remove superseded shell/mobile tab markup and conflicting Inbox/operational tab selectors. Align current owning documentation; history remains evidence, not normative instruction.
+- Test: full suite 1004 tests / 984 pass / 0 fail / 20 conditional PostgreSQL skips, plus new focused drawer geometry regression passed after full run. Lint, UI inventory, docs integrity and build passed. Local browser executable unavailable; authenticated visual verification remains a separate production check. No backend/API/database/auth/RBAC/finance calculations changed.
+- Next: publish exact tree, verify CI/deployment, report then continue Stage 2 (intake → clients → project journey); retain capability gaps rather than simulated data/forms/workflow.
+
 ## Batch 3 — Projects and Clients — 28 December 2026
 
 - User requested Batch 3 directly through Dot while waiting for Codex quota. Baseline main `f4e52eefad268053fd8369921dd0d85ccf7ec5c1`: Batch 2 published, exact-SHA CI/Quality Gate/docs passed, five live assets matched build, HTTP healthy. Preserve Batch 1–2 and existing frontend-only boundaries.

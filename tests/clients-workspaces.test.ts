@@ -165,14 +165,17 @@ test('Onboarding evidence distinguishes unavailable, loading and valid-empty acc
 });
 
 
-test('Production Clients navigation adopts the Overview padding context on desktop and mobile',()=>{
+test('Production Clients navigation uses the same header workspace row on desktop and mobile',()=>{
   const layout=readFileSync(path.join(root,'src/pages/admin/AdminLayout.tsx'),'utf8');
-  assert.match(layout,/workspaceNavigationModule === 'projects' \? 'min-w-0 flex-1 ams-projects-module-tabs' : 'min-w-0 flex-1 ams-operational-tabs'/);
-  assert.match(layout,/workspaceNavigationModule === 'projects' \? 'w-full py-2 ams-projects-module-tabs' : 'w-full py-2 ams-operational-tabs'/);
+  const primitives=readFileSync(path.join(root,'src/components/admin/AdminModulePrimitives.tsx'),'utf8');
+  assert.match(layout,/<AdminWorkspaceNavigationContext.Provider/);
+  assert.doesNotMatch(layout,/workspace-topbar-navigation|<AdminTopbarTabs/);
+  assert.match(primitives,/className="ams-workspace-navigation-group[\s\S]*?\{header\}[\s\S]*?<AdminWorkspaceTabs/);
   const css=readFileSync(path.join(root,'src/components/admin/OperationalWorkspace.css'),'utf8');
-  assert.match(css,/nav\.ams-topnav-scroll:is\(\.ams-projects-module-tabs, \.ams-operational-tabs\) > a \{[^}]*padding:6px/);
-  assert.doesNotMatch(css,/a\[aria-current="page"\][^{]*\{[^}]*padding:/);
+  assert.match(css,/\.ams-workspace-tab,\.ams-worksheet-tab\)[^{]*\{[^}]*padding:6px 12px/);
+  assert.doesNotMatch(css,/\.ams-workspace-tab\[aria-current="page"\][^{]*\{[^}]*padding:/);
 });
+
 
 
 test('Panel empty states opt into one Overview inset while the approved default markup stays unchanged',()=>{

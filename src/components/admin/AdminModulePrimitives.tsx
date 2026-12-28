@@ -7,6 +7,7 @@ import { CustomSelect } from '../ui/CustomSelect';
 import { cn } from '../../lib/cn';
 import { getAdminSession, hasAdminPermission } from '../../lib/adminAuth';
 import { canAccessAmsRoute, getAmsRole } from '../../lib/amsNavigationAccess';
+import { fitWorkspaceTabs } from '../../lib/workspaceTabLayout';
 
 export { Skeleton } from '../ui/Skeleton';
 
@@ -22,23 +23,13 @@ export const AdminPageShell: React.FC<AdminPageShellProps> = ({
   className,
   featureSlug
 }) => {
-  const workspaceNavigation = React.useContext(AdminWorkspaceNavigationContext);
-  const navigationResult = workspaceNavigation
-    ? workspaceNavigation.placement === 'before-header'
-      ? injectWorkspaceNavigationBeforeHeader(children, workspaceNavigation)
-      : injectWorkspaceNavigationAfterHeader(children, workspaceNavigation)
-    : { content: children, inserted: false };
-
   return (
     <div
       data-ams-feature-slug={featureSlug}
       data-ams-slug={featureSlug}
       className={cn('ams-page-shell ams-ui-workspace min-h-full min-w-0', className)}
     >
-      {workspaceNavigation && !navigationResult.inserted && (
-        <WorkspaceNavigationTabs navigation={workspaceNavigation} />
-      )}
-      {navigationResult.content}
+      {children}
     </div>
   );
 };
@@ -56,7 +47,6 @@ export interface AdminSectionTabItem {
 export interface AdminWorkspaceNavigationValue {
   items: AdminSectionTabItem[];
   activeKey: string;
-  placement?: 'before-header' | 'after-header';
 }
 
 /** Supplies the current module's contextual navigation to its page shell. */
@@ -83,116 +73,70 @@ function canRenderNavigationTab(item: AdminSectionTabItem): boolean {
   return currentMfaSetup || canAccessAmsRoute(role, target.pathname, target.search);
 }
 
-export interface AdminTopbarTabsProps extends Omit<AdminSectionTabsProps, 'variant'> {}
-
-/**
- * Desktop-only workspace navigation. Keep this distinct from in-page section
- * tabs so the application shell can own topbar geometry without page-specific
- * tab styles. Access filtering and active-route semantics match AdminSectionTabs.
- */
-export const AdminTopbarTabs: React.FC<AdminTopbarTabsProps> = ({
-  items,
-  activeKey,
-  ariaLabel,
-  className
+/** One shared page-level workspace navigation: visible destinations retain
+ * their actual links. A measured More selector holds only overflow links. */
+export const AdminWorkspaceTabs: React.FC<Omit<AdminSectionTabsProps, 'variant'>> = ({
+  items, activeKey, ariaLabel, className
 }) => {
-  const navRef = React.useRef<HTMLElement | null>(null);
   const containerRef = React.useRef<HTMLDivElement | null>(null);
-  const [compact, setCompact] = React.useState(false);
+  const measurementRef = React.useRef<HTMLDivElement | null>(null);
+  const [visibleIndexes, setVisibleIndexes] = React.useState<number[] | null>(null);
   const navigate = useNavigate();
-  const visibleItems = items.filter(canRenderNavigationTab);
-
+  const allowed = items.filter(canRenderNavigationTab);
+  const signature = allowed.map(item => item.key + ':' + item.label + ':' + item.available).join('|');
   React.useLayoutEffect(() => {
-    const nav = navRef.current;
     const container = containerRef.current;
-    if (!nav || !container) return;
+    const measurement = measurementRef.current;
+    if (!container || !measurement) return;
     const update = () => {
-      if (container.clientWidth > 0) {
-        setCompact(nav.scrollWidth > container.clientWidth);
-      }
+      const widths = Array.from(measurement.children as HTMLCollectionOf<HTMLElement>, child => Math.ceil(child.getBoundingClientRect().width));
+      const next = fitWorkspaceTabs(widths, container.clientWidth - 4, allowed.findIndex(item => item.key === activeKey));
+      setVisibleIndexes(previous => previous?.length === next.length && previous.every((value, index) => value === next[index]) ? previous : next);
     };
     update();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
     observer?.observe(container);
-    observer?.observe(nav);
-    for (let index = 0; index < nav.children.length; index += 1) {
-      const child = nav.children.item(index);
-      if (child) observer?.observe(child);
-    }
+    observer?.observe(measurement);
+    for (const child of Array.from(measurement.children as HTMLCollectionOf<HTMLElement>)) observer?.observe(child);
     window.addEventListener('resize', update);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener('resize', update);
-    };
-  }, [items, activeKey]);
+    return () => { observer?.disconnect(); window.removeEventListener('resize', update); };
+  }, [signature, activeKey]);
 
+  if (allowed.length <= 1) return null; // no redundant single-destination tab
+  const visible = visibleIndexes === null ? allowed : allowed.filter((_, index) => visibleIndexes.includes(index));
+  const overflow = allowed.filter(item => !visible.some(candidate => candidate.key === item.key));
+  const activeInOverflow = overflow.some(item => item.key === activeKey);
   return (
-    <div ref={containerRef} className="ams-topbar-navigation min-w-0 flex-1">
-      <nav
-        ref={navRef}
-        aria-label={ariaLabel}
-        aria-hidden={compact || undefined}
-        inert={compact || undefined}
-        data-compact={compact ? 'true' : 'false'}
-        className={cn('ams-topbar-tabs ams-topnav-scroll flex min-h-8 w-full min-w-0 items-center gap-1', className)}
-      >
-      {items.filter(canRenderNavigationTab).map((item) => {
-        const active = item.available !== false && activeKey === item.key;
-        if (item.available === false) {
-          return (
-            <span
-              key={item.key}
-              aria-disabled="true"
-              aria-label={item.label + " (not available yet)"}
-              title="This workspace is documented but not available yet."
-              data-ams-slug={item.slug ?? item.key}
-              data-ams-navigation-status="target-only"
-              className="inline-flex h-8 min-h-8 shrink-0 cursor-not-allowed items-center rounded-chip border border-transparent px-3 text-[11px] font-medium text-muted/50"
-            >
-              {item.label}
-            </span>
-          );
-        }
-        return (
-          <Link
-            key={item.key}
-            to={item.to}
-            aria-current={active ? 'page' : undefined}
-            data-ams-slug={item.slug ?? item.key}
-            className={cn(
-              'inline-flex h-8 min-h-8 shrink-0 items-center rounded-chip border px-3 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-              active
-                ? 'border-accent/20 bg-accent/10 font-semibold text-fg'
-                : 'border-transparent text-muted hover:border-line hover:bg-panel-hover hover:text-fg'
-            )}
-          >
-            {item.label}
-          </Link>
-        );
-      })}
+    <div ref={containerRef} className={cn('ams-workspace-navigation min-w-0', className)} data-ams-slug="workspace-navigation">
+      <div ref={measurementRef} className="ams-workspace-tab-measure" aria-hidden="true" inert>
+        {allowed.map(item => <span key={item.key} className="ams-workspace-tab">{item.label}</span>)}
+      </div>
+      <nav className="ams-workspace-tabs" aria-label={ariaLabel}>
+        {visible.map(item => item.available === false ? (
+          <span key={item.key} className="ams-workspace-tab" aria-disabled="true"
+            aria-label={item.label + ' (not available yet)'} title="This workspace is not available yet."
+            data-ams-slug={item.slug ?? item.key} data-ams-navigation-status="target-only">{item.label}</span>
+        ) : (
+          <Link key={item.key} className="ams-workspace-tab" to={item.to}
+            aria-current={activeKey === item.key ? 'page' : undefined}
+            data-ams-slug={item.slug ?? item.key}>{item.label}</Link>
+        ))}
+        {overflow.length > 0 && <CustomSelect
+          key={overflow.map(item => item.key).join(':')}
+          slug="compact-workspace-navigation"
+          size="sm"
+          className={activeInOverflow ? 'ams-workspace-overflow ams-workspace-overflow--current' : 'ams-workspace-overflow'}
+          triggerClassName="ams-workspace-more-trigger"
+          value={activeInOverflow ? activeKey : ''}
+          placeholder="More"
+          aria-label={ariaLabel + ' — ' + (activeInOverflow ? 'current: ' + (overflow.find(item => item.key === activeKey)?.label || 'Workspace') : 'More workspaces')}
+          options={overflow.map(item => ({value:item.key,label:item.available === false ? item.label + ' (not available)' : item.label,disabled:item.available === false}))}
+          onChange={key => {
+            const destination = overflow.find(item => item.key === key && item.available !== false);
+            if (destination) navigate(destination.to);
+          }}
+        />}
       </nav>
-      {compact && (
-        <nav className="ams-topbar-compact-nav min-w-0" aria-label={ariaLabel}>
-          <CustomSelect
-            key={visibleItems.map((item) => item.key).join(':')}
-            size="sm"
-            value={activeKey}
-            options={visibleItems.map((item) => ({
-              value: item.key,
-              label: item.available === false ? item.label + ' (not available)' : item.label,
-              disabled: item.available === false
-            }))}
-            onChange={(key) => {
-              const destination = visibleItems.find((item) => item.key === key && item.available !== false);
-              if (destination) navigate(destination.to);
-            }}
-            aria-label={ariaLabel + ' — current: ' + (visibleItems.find((item) => item.key === activeKey)?.label || 'Select workspace')}
-            placeholder="Choose workspace"
-            className="w-full"
-            slug="compact-workspace-navigation"
-          />
-        </nav>
-      )}
     </div>
   );
 };
@@ -201,16 +145,12 @@ export const AdminSectionTabs: React.FC<AdminSectionTabsProps> = ({
   items,
   activeKey,
   ariaLabel,
-  className,
-  variant = 'primary'
+  className
 }) => {
   return (
   <nav
     aria-label={ariaLabel}
-    className={cn(
-      'ams-section-tabs flex max-w-full min-w-0 flex-wrap items-center gap-1 ams-topnav-scroll',
-      className
-    )}
+    className={cn('ams-section-tabs flex max-w-full min-w-0 flex-wrap items-center gap-1 ams-topnav-scroll', className)} data-ams-tab-level="worksheet"
   >
     {items.filter(canRenderNavigationTab).map((item) => {
       const active = item.available !== false && activeKey === item.key;
@@ -223,11 +163,7 @@ export const AdminSectionTabs: React.FC<AdminSectionTabsProps> = ({
             title="This workspace is documented but not available yet."
             data-ams-slug={item.slug ?? item.key}
             data-ams-navigation-status="target-only"
-            className={cn(
-              variant === 'primary'
-                ? 'inline-flex min-h-8 shrink-0 cursor-not-allowed items-center rounded-chip border border-transparent px-3 text-[11px] font-medium text-muted/50'
-                : 'inline-flex min-h-8 shrink-0 cursor-not-allowed items-center rounded-control border border-transparent px-3 text-[11px] font-medium text-muted/50'
-            )}
+            className="ams-worksheet-tab"
           >
             {item.label}
           </span>
@@ -239,18 +175,7 @@ export const AdminSectionTabs: React.FC<AdminSectionTabsProps> = ({
           to={item.to}
           aria-current={active ? 'page' : undefined}
           data-ams-slug={item.slug ?? item.key}
-          className={cn(
-            variant === 'primary'
-              ? 'inline-flex min-h-8 shrink-0 items-center rounded-chip border px-3 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
-              : 'inline-flex min-h-8 shrink-0 items-center rounded-control border px-3 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-            active
-              ? variant === 'primary'
-                ? 'border-accent/20 bg-accent/10 font-semibold text-fg'
-                : 'border-line bg-panel font-semibold text-fg'
-              : variant === 'primary'
-                ? 'border-transparent text-muted hover:border-line hover:bg-panel hover:text-fg'
-                : 'border-transparent text-muted hover:border-line hover:bg-panel hover:text-fg'
-          )}
+          className="ams-worksheet-tab"
         >
           {item.label}
         </Link>
@@ -367,11 +292,13 @@ export const AdminModuleHeader: React.FC<AdminModuleHeaderProps> = ({
   actions,
   className,
   slug
-}) => (
+}) => {
+  const navigation = React.useContext(AdminWorkspaceNavigationContext);
+  const header = (
   <header data-ams-feature-slug={slug} data-ams-slug={slug || (typeof title === 'string' ? 'header-' + title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') : undefined)} className={cn(
     'ams-page-header mb-6 flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-center sm:justify-between',
     variant === 'workspace' && 'ams-module-header--workspace',
-    className
+    className, navigation && navigation.items.length > 1 && 'mb-0'
   )}>
     <div className="min-w-0">
       {eyebrow && <div className="mb-1 flex items-center gap-2 text-xs font-medium text-muted">{eyebrow}</div>}
@@ -394,7 +321,13 @@ export const AdminModuleHeader: React.FC<AdminModuleHeaderProps> = ({
       </div>
     )}
   </header>
-);
+  );
+  if (!navigation || navigation.items.length <= 1) return header;
+  return <div className="ams-workspace-navigation-group flex min-w-0 flex-col">
+    {header}
+    <AdminWorkspaceTabs ariaLabel="Module navigation" activeKey={navigation.activeKey} items={navigation.items} />
+  </div>;
+};
 
 export interface AdminMetric {
   id?: string;
@@ -717,6 +650,7 @@ export const AdminTablePagination: React.FC<AdminTablePaginationProps> = ({
     onPageChange(1);
   };
 
+  if (total <= 0) return null;
   return (
     <nav
       aria-label="Table pagination"
@@ -814,100 +748,3 @@ export const AdminTablePagination: React.FC<AdminTablePaginationProps> = ({
 };
 
 export default AdminModuleHeader;
-
-interface WorkspaceNavigationInjectionResult {
-  content: React.ReactNode;
-  inserted: boolean;
-}
-
-const WorkspaceNavigationTabs: React.FC<{ navigation: AdminWorkspaceNavigationValue }> = ({ navigation }) => (
-  <div className="ams-workspace-navigation min-w-0" data-ams-slug="workspace-navigation">
-    <AdminSectionTabs ariaLabel="Workspace navigation" activeKey={navigation.activeKey} items={navigation.items} className="w-full" />
-  </div>
-);
-
-/** Places contextual navigation before the first page-level header for workspaces that lead with area navigation. */
-function injectWorkspaceNavigationBeforeHeader(children: React.ReactNode, navigation: AdminWorkspaceNavigationValue): WorkspaceNavigationInjectionResult {
-  const walk = (node: React.ReactNode): { node: React.ReactNode; inserted: boolean } => {
-    if (Array.isArray(node)) {
-      let inserted = false;
-      const content = node.map((child) => {
-        if (inserted) return child;
-        const result = walk(child);
-        if (result.inserted) inserted = true;
-        return result.node;
-      });
-      return { node: content, inserted };
-    }
-    if (!React.isValidElement(node)) return { node, inserted: false };
-    if (node.type === AdminModuleHeader) {
-      const header = React.cloneElement(
-        node as React.ReactElement<{ className?: string }>,
-        { className: cn((node.props as { className?: string }).className, 'mb-0') }
-      );
-      return {
-        node: (
-          <div key="ams-workspace-navigation-before-header" className="flex min-w-0 flex-col gap-3">
-            <WorkspaceNavigationTabs navigation={navigation} />
-            {header}
-          </div>
-        ),
-        inserted: true
-      };
-    }
-    if (node.type === React.Fragment) {
-      const result = walk(node.props.children);
-      return result.inserted ? { node: React.cloneElement(node, undefined, result.node), inserted: true } : { node, inserted: false };
-    }
-    if (typeof node.type === 'string' && node.props?.children !== undefined) {
-      const result = walk(node.props.children);
-      return result.inserted ? { node: React.cloneElement(node, undefined, result.node), inserted: true } : { node, inserted: false };
-    }
-    return { node, inserted: false };
-  };
-  const result = walk(children);
-  return { content: result.node, inserted: result.inserted };
-}
-
-/** Places contextual navigation immediately after the first page-level header. */
-function injectWorkspaceNavigationAfterHeader(children: React.ReactNode, navigation: AdminWorkspaceNavigationValue): WorkspaceNavigationInjectionResult {
-  const walk = (node: React.ReactNode): { node: React.ReactNode; inserted: boolean } => {
-    if (Array.isArray(node)) {
-      let inserted = false;
-      const content = node.map((child) => {
-        if (inserted) return child;
-        const result = walk(child);
-        if (result.inserted) inserted = true;
-        return result.node;
-      });
-      return { node: content, inserted };
-    }
-    if (!React.isValidElement(node)) return { node, inserted: false };
-    if (node.type === AdminModuleHeader) {
-      const header = React.cloneElement(
-        node as React.ReactElement<{ className?: string }>,
-        { className: cn((node.props as { className?: string }).className, 'mb-0') }
-      );
-      return {
-        node: (
-          <div key="ams-workspace-navigation-group" className="flex min-w-0 flex-col gap-0">
-            {header}
-            <WorkspaceNavigationTabs navigation={navigation} />
-          </div>
-        ),
-        inserted: true
-      };
-    }
-    if (node.type === React.Fragment) {
-      const result = walk(node.props.children);
-      return result.inserted ? { node: React.cloneElement(node, undefined, result.node), inserted: true } : { node, inserted: false };
-    }
-    if (typeof node.type === 'string' && node.props?.children !== undefined) {
-      const result = walk(node.props.children);
-      return result.inserted ? { node: React.cloneElement(node, undefined, result.node), inserted: true } : { node, inserted: false };
-    }
-    return { node, inserted: false };
-  };
-  const result = walk(children);
-  return { content: result.node, inserted: result.inserted };
-}

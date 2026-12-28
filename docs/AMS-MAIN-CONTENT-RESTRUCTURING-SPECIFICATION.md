@@ -96,9 +96,9 @@ The before/after content-order sketch must still be derived from the actual AMS 
 This is a hierarchy of responsibilities, not a template every page must copy. Render only what supports the task.
 
 1. **Application shell:** approved global topbar and nine-module navigation.
-2. **Workspace context:** approved workspace tabs; one active-state owner.
-3. **Page identity:** one clear title; a short purpose sentence only when needed; selected-record identity on detail views.
-4. **Actions:** primary action and supported secondary/row actions, permission-aware.
+2. **Page identity:** one clear title; a short purpose sentence only when needed; selected-record identity on detail views.
+3. **Actions:** primary action and supported secondary/row actions, permission-aware, in the same title group.
+4. **Workspace context:** Blueprint V1: workspace tabs after title/actions (one active-state owner), neutral subordinate worksheet views; global topbar is utilities only.
 5. **Scope/discovery:** period, search, filter, sort, category or view controls relevant to the surface.
 6. **Actionable alerts:** real exceptions, overdue items, stale data or configuration errors only when sourced.
 7. **Primary work surface:** register, queue, board, editor, report, calendar, detail or settings.

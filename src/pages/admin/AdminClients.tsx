@@ -1376,12 +1376,12 @@ export const AdminClients: React.FC = () => {
             </div>
           )}
 
-          <section aria-labelledby="client-contact-section" data-ams-drawer-layout="sections" className="grid gap-4 sm:grid-cols-[176px_minmax(0,1fr)] sm:gap-5">
+          <section aria-labelledby="client-contact-section" data-ams-drawer-layout="sections" className="ams-drawer-form-section">
             <div>
               <h3 id="client-contact-section" className="text-sm font-semibold text-fg">Contact information</h3>
               <p className="mt-1 text-xs leading-4 text-muted">Primary contact and company details.</p>
             </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="ams-drawer-field-grid">
               <div><label htmlFor="client-name" className="mb-1.5 block">Contact person *</label><input id="client-name" type="text" required value={name} onChange={(event) => setName(event.target.value)} placeholder="Contact person" /></div>
               <div><label htmlFor="client-company" className="mb-1.5 block">Company *</label><input id="client-company" type="text" required value={company} onChange={(event) => setCompany(event.target.value)} placeholder="Company name" /></div>
               <div><label htmlFor="client-role" className="mb-1.5 block">Contact role</label><input id="client-role" type="text" value={role} onChange={(event) => setRole(event.target.value)} placeholder="Role or title" /></div>
@@ -1393,7 +1393,7 @@ export const AdminClients: React.FC = () => {
             </div>
           </section>
 
-          <section aria-labelledby="client-account-section" data-ams-drawer-layout="sections" className="grid gap-4 border-t border-line pt-5 sm:grid-cols-[176px_minmax(0,1fr)] sm:gap-5">
+          <section aria-labelledby="client-account-section" data-ams-drawer-layout="sections" className="ams-drawer-form-section border-t border-line pt-5">
             <div>
               <h3 id="client-account-section" className="text-sm font-semibold text-fg">Account settings</h3>
               <p className="mt-1 text-xs leading-4 text-muted">Keep the account state aligned with the relationship.</p>
@@ -1404,34 +1404,34 @@ export const AdminClients: React.FC = () => {
             </div>
           </section>
 
-          <section aria-labelledby="client-relationship-section" data-ams-drawer-layout="sections" className="grid gap-4 border-t border-line pt-5 sm:grid-cols-[176px_minmax(0,1fr)] sm:gap-5">
+          <section aria-labelledby="client-relationship-section" data-ams-drawer-layout="sections" className="ams-drawer-form-section border-t border-line pt-5">
             <div>
               <h3 id="client-relationship-section" className="text-sm font-semibold text-fg">Client relationship</h3>
               <p className="mt-1 text-xs leading-4 text-muted">Operational values tracked on the client record.</p>
             </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="ams-drawer-field-grid">
               <div><label htmlFor="client-projects" className="mb-1.5 block">Projects count</label><input id="client-projects" type="number" min="0" inputMode="numeric" value={projectsCount} onChange={(event) => setProjectsCount(Number(event.target.value))} /></div>
               <div><label htmlFor="client-spend" className="mb-1.5 block">Cumulative billed value</label><input id="client-spend" type="number" min="0" inputMode="decimal" value={totalSpend} onChange={(event) => setTotalSpend(Number(event.target.value))} /></div>
             </div>
           </section>
 
-          <section aria-labelledby="client-sla-section" data-ams-drawer-layout="sections" className="grid gap-3 border-t border-line pt-4 sm:grid-cols-[160px_minmax(0,1fr)]">
+          <section aria-labelledby="client-sla-section" data-ams-drawer-layout="sections" className="ams-drawer-form-section border-t border-line pt-4">
             <div>
               <h3 id="client-sla-section" className="text-sm font-semibold text-fg">Daily ad-spend SLA</h3>
               <p className="mt-1 text-xs leading-4 text-muted">Optional tracking for the configured daily cap.</p>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="ams-drawer-field-grid">
               <div><label htmlFor="client-sla" className="mb-1.5 block">Agreed daily cap</label><input id="client-sla" type="number" min="0" inputMode="decimal" value={slaDailyBudget} onChange={(event) => setSlaDailyBudget(Number(event.target.value))} /></div>
               <div><label htmlFor="client-daily-spend" className="mb-1.5 block">Current daily spend</label><input id="client-daily-spend" type="number" min="0" inputMode="decimal" value={currentDailySpend} onChange={(event) => setCurrentDailySpend(Number(event.target.value))} /></div>
             </div>
           </section>
 
-          <section aria-labelledby="client-notes-section" data-ams-drawer-layout="sections" className="grid gap-3 border-t border-line pt-4 sm:grid-cols-[160px_minmax(0,1fr)]">
+          <section aria-labelledby="client-notes-section" data-ams-drawer-layout="sections" className="ams-drawer-form-section border-t border-line pt-4">
             <div>
               <h3 id="client-notes-section" className="text-sm font-semibold text-fg">Notes & requirements</h3>
               <p className="mt-1 text-xs leading-4 text-muted">Preferences, requirements, billing context, or operational notes.</p>
             </div>
-            <textarea id="client-notes" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Client preferences, requirements, billing notes..." className="resize-y" />
+            <textarea id="client-notes" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Client preferences, requirements, billing notes..." className="w-full min-w-0 resize-y" />
           </section>
         </form>
       </Drawer>

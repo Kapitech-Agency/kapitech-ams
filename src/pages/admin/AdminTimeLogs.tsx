@@ -384,7 +384,7 @@ export const AdminTimeLogs: React.FC = () => {
       <AdminSectionTabs
         ariaLabel="Time Tracking worksheets"
         activeKey={timeView}
-        className="w-full border-b border-line pb-2"
+        className="w-full"
         items={[
           { key: 'time-logs', label: 'Time Logs', to: '/admin/time-logs?timeView=time-logs' },
           { key: 'my-timesheet', label: 'My Timesheet', to: '/admin/time-logs', available: false },

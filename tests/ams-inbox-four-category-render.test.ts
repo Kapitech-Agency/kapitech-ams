@@ -17,10 +17,10 @@ export { CannedResponsesModal } from './src/components/admin/inbox/CannedRespons
 export { getInboxResponseTemplates } from './src/components/admin/inbox/responseTemplates';
 export { LanguageProvider } from './src/lib/LanguageContext';
 export { ReportingPeriodProvider } from './src/lib/ReportingPeriodContext';
-export { AdminSectionTabs, AdminTopbarTabs } from './src/components/admin/AdminModulePrimitives';`;
+export { AdminSectionTabs, AdminWorkspaceTabs } from './src/components/admin/AdminModulePrimitives';`;
 const output = buildSync({ stdin: { contents: entry, resolveDir: root, loader: 'ts' }, write: false, bundle: true, packages: 'external', platform: 'node', format: 'cjs', loader: { '.css': 'empty' }, alias: { 'lucide-react': path.join(root, 'src/lib/untitled-ui-icon-bridge.tsx') }, define: { 'import.meta.env.PROD': 'true' } });
 new Function('require', 'module', 'exports', output.outputFiles[0].text)(createRequire(import.meta.url), compiled, compiled.exports);
-const { AdminInbox, MessageWorkspace, CannedResponsesModal, getInboxResponseTemplates, LanguageProvider, ReportingPeriodProvider, AdminSectionTabs, AdminTopbarTabs } = compiled.exports;
+const { AdminInbox, MessageWorkspace, CannedResponsesModal, getInboxResponseTemplates, LanguageProvider, ReportingPeriodProvider, AdminSectionTabs, AdminWorkspaceTabs } = compiled.exports;
 const { MemoryRouter } = createRequire(import.meta.url)('react-router-dom');
 const element = React.createElement;
 const renderWithStorage = (content: React.ReactElement) => {
@@ -36,9 +36,9 @@ const renderWithStorage = (content: React.ReactElement) => {
 const renderPage = (url: string) => renderWithStorage(element(MemoryRouter, { initialEntries: [url] }, element(LanguageProvider, null, element(ReportingPeriodProvider, null, element(AdminInbox)))));
 const navigation = (html: string, name: string) => html.match(new RegExp(`<nav\\b[^>]*aria-label="${name}"[^>]*>([\\s\\S]*?)<\\/nav>`))?.[1] || '';
 
-test('same-path query tabs expose exactly one current link in section and topbar navigation', () => {
+test('same-path query tabs expose exactly one current link in worksheet and workspace navigation', () => {
   const items = [{ key: 'first', label: 'First view', to: '/admin/inbox?view=messages' }, { key: 'second', label: 'Second view', to: '/admin/inbox?view=client' }];
-  for (const Tabs of [AdminSectionTabs, AdminTopbarTabs]) {
+  for (const Tabs of [AdminSectionTabs, AdminWorkspaceTabs]) {
     const html = renderToStaticMarkup(element(MemoryRouter, { initialEntries: ['/admin/inbox?view=client'] }, element(Tabs, { items, activeKey: 'second', ariaLabel: 'Query views' })));
     assert.equal((html.match(/aria-current="page"/g) || []).length, 1);
     assert.match(html, /aria-current="page"[^>]*href="\/admin\/inbox\?view=client"|href="\/admin\/inbox\?view=client"[^>]*aria-current="page"/);
@@ -170,7 +170,7 @@ test('shared built-in response content preserves the pre-extraction English and 
   }
 });
 
-test('all Inbox module routes expose exactly one current workspace on desktop and mobile navigation', () => {
+test('all Inbox module routes expose exactly one current workspace on shared responsive workspace navigation', () => {
   const items = getAmsModuleSubnavigation('inbox', 'Admin');
   const cases = [
     ['?view=messages', 'messages'], ['?view=client&saved=starred&layout=table', 'messages'],
@@ -182,7 +182,7 @@ test('all Inbox module routes expose exactly one current workspace on desktop an
   for (const [search, expected] of cases) {
     const current = items.filter((item) => isAmsModuleSubnavigationItemActive(item, '/admin/inbox', search));
     assert.deepEqual(current.map((item) => item.key), [expected]);
-    for (const Tabs of [AdminTopbarTabs, AdminSectionTabs]) {
+    for (const Tabs of [AdminWorkspaceTabs, AdminSectionTabs]) {
       const html = renderWithStorage(element(MemoryRouter, { initialEntries: ['/admin/inbox' + search] }, element(Tabs, { items, activeKey: current[0].key, ariaLabel: 'Module navigation', className: 'ams-inbox-module-tabs' })));
       assert.equal((html.match(/aria-current="page"/g) || []).length, 1);
       assert.match(html, /ams-inbox-module-tabs/);

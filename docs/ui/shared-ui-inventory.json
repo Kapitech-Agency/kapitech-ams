@@ -6,11 +6,11 @@
     "Import reachability is conservative and does not prove each export/selector is used. Never auto-delete based on this report."
   ],
   "summary": {
-    "sourceFiles": 121,
-    "reachableFiles": 118,
+    "sourceFiles": 122,
+    "reachableFiles": 119,
     "componentFiles": 44,
     "sharedComponentFiles": 18,
-    "cssBytes": 524330
+    "cssBytes": 522588
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -60,8 +60,8 @@
         "AdminSectionTabs",
         "AdminStatusBadge",
         "AdminTablePagination",
-        "AdminTopbarTabs",
         "AdminWorkspaceNavigationContext",
+        "AdminWorkspaceTabs",
         "default"
       ],
       "consumers": [
@@ -832,8 +832,8 @@
     {
       "file": "src/components/admin/inbox/InboxWorkspace.css",
       "reachable": true,
-      "bytes": 3472,
-      "rules": 14,
+      "bytes": 1800,
+      "rules": 8,
       "exactDuplicateRules": 0
     },
     {
@@ -846,8 +846,8 @@
     {
       "file": "src/components/admin/OperationalWorkspace.css",
       "reachable": true,
-      "bytes": 4233,
-      "rules": 25,
+      "bytes": 4203,
+      "rules": 28,
       "exactDuplicateRules": 0
     },
     {
@@ -881,8 +881,8 @@
     {
       "file": "src/index.css",
       "reachable": true,
-      "bytes": 48223,
-      "rules": 376,
+      "bytes": 48183,
+      "rules": 377,
       "exactDuplicateRules": 0
     }
   ],
@@ -1388,9 +1388,8 @@
       "components": {
         "AdminNotificationCenter": 2,
         "AdminReportingPeriodBar": 2,
-        "AdminSectionTabs": 1,
         "AdminSystemSettingsNavigation": 2,
-        "AdminTopbarTabs": 1,
+        "AdminWorkspaceNavigationContext.Provider": 1,
         "AmsBrandLogo": 3,
         "Button": 6,
         "CommandPalette": 1,

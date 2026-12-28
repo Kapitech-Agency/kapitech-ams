@@ -115,24 +115,27 @@ test('login carousel respects reduced-motion by default and has a pause/resume c
 });
 
 
-test('shared workspace tabs use compact consistent geometry and a visible selected state', async () => {
+test('shared workspace and worksheet tabs use consistent geometry and distinct selected states', async () => {
   const primitives = await read('src/components/admin/AdminModulePrimitives.tsx');
-  assert.match(primitives, /inline-flex min-h-8 shrink-0 items-center rounded-chip border px-3 text-\[11px\] font-medium/);
-  assert.match(primitives, /border-accent\/20 bg-accent\/10 font-semibold text-fg/);
-  assert.match(primitives, /inline-flex min-h-8 shrink-0 items-center rounded-control border px-3 text-\[11px\] font-medium/);
+  const styles = await read('src/components/admin/OperationalWorkspace.css');
+  assert.match(primitives, /className="ams-workspace-tab"/);
+  assert.match(primitives, /className="ams-worksheet-tab"/);
+  assert.match(styles, /\.ams-workspace-tab\[aria-current="page"\].*background:var\(--accent\)/);
+  assert.match(styles, /\.ams-worksheet-tab\[aria-current="page"\].*background:var\(--panel-hover\)/);
   assert.doesNotMatch(primitives, /items-center gap-1 overflow-x-auto border-b border-line ams-topnav-scroll/);
 });
 
-test('contextual navigation switches to an accessible compact workspace selector instead of clipping tabs', async () => {
+test('header navigation uses a measured More selector instead of clipped tabs', async () => {
   const primitives = await read('src/components/admin/AdminModulePrimitives.tsx');
   const styles = await read('src/components/admin/OperationalWorkspace.css');
-  assert.match(primitives, /nav.scrollWidth > container.clientWidth/);
+  assert.match(primitives, /fitWorkspaceTabs\(widths, container.clientWidth - 4/);
   assert.match(primitives, /ResizeObserver/);
-  assert.match(primitives, /inert=\{compact \|\| undefined\}/);
-  assert.match(primitives, /visibleItems.find\(\(item\) => item.key === key && item.available !== false\)/);
+  assert.match(primitives, /aria-hidden="true" inert/);
+  assert.match(primitives, /overflow.find\(item => item.key === key && item.available !== false\)/);
   assert.match(primitives, /navigate\(destination.to\)/);
   assert.match(primitives, /slug="compact-workspace-navigation"/);
-  assert.match(styles, /nav\.ams-section-tabs \{[^}]*flex-wrap:wrap; overflow:visible/);
+  assert.match(styles, /nav\.ams-section-tabs > :is\(a,span\)/);
+  assert.match(styles, /ams-workspace-tab-measure[^}]*width:0; height:0; overflow:hidden/);
 });
 
 test('Documents mobile row actions use usable touch targets and visible focus', async () => {

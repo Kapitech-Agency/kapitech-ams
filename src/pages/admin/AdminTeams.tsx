@@ -1260,7 +1260,7 @@ export const AdminTeams: React.FC = () => {
         <AdminSectionTabs
           ariaLabel="Team and capacity views"
           activeKey={currentView === 'capacity-allocation' ? 'capacity-allocation' : currentView === 'roles-departments' ? 'roles-departments' : 'team-directory'}
-          className="w-full border-b border-line pb-2"
+          className="w-full"
           items={[
             { key: 'team-directory', label: 'Team Directory', to: '/admin/team' },
             { key: 'roles-departments', label: 'Roles & Departments', to: '/admin/team?view=roles-departments' },
@@ -1274,7 +1274,7 @@ export const AdminTeams: React.FC = () => {
         <AdminSectionTabs
           ariaLabel="Vendors and freelancers worksheets"
           activeKey={currentView === 'skill-matrix' ? 'skills-service-matrix' : 'directory'}
-          className="w-full border-b border-line pb-2"
+          className="w-full"
           items={[
             { key: 'directory', label: 'Directory', to: '/admin/vendors' },
             ...(canViewSkillMatrix ? [{

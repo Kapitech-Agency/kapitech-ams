@@ -370,7 +370,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
         <AdminSectionTabs
           ariaLabel="Vendors and freelancers worksheets"
           activeKey="directory"
-          className="w-full border-b border-line pb-2"
+          className="w-full"
           items={[
             { key: 'directory', label: 'Directory', to: '/admin/vendors' },
             ...(canViewSkillMatrix ? [{ key: 'skills', label: 'Skills & Service Matrix', to: '/admin/vendors?view=skill-matrix' }] : []),
@@ -410,7 +410,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
         <AdminSectionTabs
           ariaLabel="Vendors and freelancers worksheets"
           activeKey="directory"
-          className="w-full border-b border-line pb-2"
+          className="w-full"
           items={[
             { key: 'directory', label: 'Directory', to: '/admin/vendors' },
             ...(canViewSkillMatrix ? [{ key: 'skills', label: 'Skills & Service Matrix', to: '/admin/vendors?view=skill-matrix' }] : []),

@@ -2,37 +2,35 @@
 .ams-shell .ams-operational-panel > div:first-child { display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; flex-shrink:0; padding:13px 16px; min-height:58px; border-bottom:0; }
 .ams-shell .ams-operational-panel > div:first-child > div:last-child:not(:first-child) { width:auto; display:flex; align-items:center; }
 .ams-shell .ams-operational-panel h2 { margin:0; font-size:14px; line-height:19px; font-weight:650; letter-spacing:-.015em; }
-/* Navigation uses the same solid current-state treatment as approved Overview tabs. */
-.ams-shell nav.ams-topnav-scroll:is(.ams-projects-module-tabs, .ams-operational-tabs) > a { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:36px; min-height:36px; padding:6px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--muted); font-size:11px; line-height:14px; font-weight:550; white-space:nowrap; box-shadow:none; }
-.ams-shell nav.ams-topnav-scroll:is(.ams-projects-module-tabs, .ams-operational-tabs) > a:hover { background:color-mix(in srgb,var(--text) 4%,var(--panel)); color:var(--text); }
-.ams-shell nav.ams-topnav-scroll:is(.ams-projects-module-tabs, .ams-operational-tabs) > a[aria-current="page"],
-.ams-shell nav.ams-topnav-scroll:is(.ams-projects-module-tabs, .ams-operational-tabs) > a[aria-current="page"]:hover { border-color:var(--accent); background:var(--accent); color:white; font-weight:650; }
-.ams-shell nav.ams-topnav-scroll:is(.ams-projects-module-tabs, .ams-operational-tabs) > a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-@media(max-width:899px) { .ams-shell nav.ams-topnav-scroll:is(.ams-projects-module-tabs, .ams-operational-tabs) > a { height:40px; min-height:40px; } }
-
 @media(max-width:639px) {
 .ams-shell .ams-operational-panel > div:first-child { padding:12px; }
 }
 
-/* Adaptive desktop module navigation: keep the 52px shell and measure actual
-   available space. The clipped rail is measurement-only while compact. */
-.ams-shell .ams-topbar-navigation { position:relative; min-width:0; }
-.ams-shell nav.ams-topbar-tabs.ams-topnav-scroll[data-compact] { padding:2px; flex-wrap:nowrap; overflow:hidden; white-space:nowrap; }
-.ams-shell .ams-topbar-tabs[data-compact="true"] { position:absolute; inset:0; visibility:hidden; pointer-events:none; }
-.ams-shell .ams-topbar-compact-nav { width:min(100%, 280px); }
-.ams-shell .ams-topbar-compact-nav button { min-height:36px; }
-.ams-shell .ams-topbar-compact-nav button[aria-expanded="true"] { border-color:var(--accent); }
-/* Worksheets are full-width contextual navigation, not a second clipped rail. */
-.ams-shell nav.ams-section-tabs { flex-wrap:wrap; overflow:visible; padding:2px; }
+/* Blueprint V1: one workspace row after the title; worksheet/filter rows
+   remain subordinate. The hidden width strip has no links or controls. */
+.ams-shell .ams-workspace-navigation-group { gap:12px; min-width:0; }
+.ams-shell .ams-workspace-navigation { position:relative; width:100%; min-width:0; }
+.ams-shell .ams-workspace-tab-measure { position:absolute; inset-inline-start:2px; top:0; display:flex; width:0; height:0; overflow:hidden; gap:6px; visibility:hidden; pointer-events:none; }
+.ams-shell .ams-workspace-tabs { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:2px; width:100%; min-width:0; }
+.ams-shell :is(.ams-workspace-tab,.ams-worksheet-tab) { display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; min-height:36px; max-width:100%; padding:6px 12px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--muted); font-size:12px; line-height:16px; font-weight:600; white-space:normal; overflow-wrap:anywhere; text-decoration:none; box-shadow:none; }
+.ams-shell .ams-workspace-tab-measure .ams-workspace-tab { white-space:nowrap; max-width:none; }
+.ams-shell :is(.ams-workspace-tab,.ams-worksheet-tab):hover:not([aria-disabled="true"]) { background:var(--panel-hover); color:var(--text); }
+.ams-shell .ams-workspace-tab[aria-current="page"] { border-color:var(--accent); background:var(--accent); color:white; }
+.ams-shell .ams-worksheet-tab[aria-current="page"] { border-color:var(--line); background:var(--panel-hover); color:var(--text); box-shadow:inset 0 -2px 0 var(--muted); }
+.ams-shell :is(.ams-workspace-tab,.ams-worksheet-tab):focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.ams-shell :is(.ams-workspace-tab,.ams-worksheet-tab)[aria-disabled="true"] { border-style:dashed; color:var(--muted); opacity:.65; cursor:not-allowed; }
+.ams-shell .ams-workspace-overflow { flex:0 0 88px; width:88px; min-width:0; }
+.ams-shell .ams-workspace-overflow--current { flex:0 1 min(100%,280px); width:min(100%,280px); }
+.ams-shell .ams-workspace-more-trigger { min-height:36px; font-size:12px; }
+.ams-shell .ams-section-tabs { flex-wrap:wrap; overflow:visible; gap:6px; padding:2px; border:0; }
 .ams-shell nav.ams-section-tabs > :is(a,span) { max-width:100%; min-height:36px; white-space:normal; overflow-wrap:anywhere; }
-.ams-shell nav.ams-section-tabs > [aria-disabled="true"],
-.ams-shell nav.ams-topbar-tabs > [aria-disabled="true"] { color:var(--muted); border-style:dashed; border-color:var(--line); }
 .ams-shell .ams-legacy-filter-fields > .ams-legacy-filter-search { flex:1 1 240px; min-width:min(240px,100%); }
 @media(max-width:899px) {
+  .ams-shell :is(.ams-workspace-tab,.ams-worksheet-tab,.ams-workspace-more-trigger) { min-height:40px; }
   .ams-shell nav.ams-section-tabs > :is(a,span) { min-height:40px; }
 }
 
-/* On compact desktop preserve module selector width; full identity remains in
+/* On compact desktop preserve utility control width; full identity remains in
    the labelled profile menu and its existing details drawer. */
 @media(min-width:900px) and (max-width:1099px) {
   .ams-shell > main > header button[data-ams-slug="topbar-profile-mobile"] > span.min-w-0 { display:none; }

@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { fitWorkspaceTabs } from '../src/lib/workspaceTabLayout';
+
+test('workspace tabs fit available content without hiding the active destination', () => {
+  assert.deepEqual(fitWorkspaceTabs([100,100,100],312,1),[0,1,2]);
+  assert.deepEqual(fitWorkspaceTabs([100,100,100,100],312,3),[0,3]);
+  assert.deepEqual(fitWorkspaceTabs([100,100,100,100],200,3),[3]);
+  assert.deepEqual(fitWorkspaceTabs([100,100,100,100],160,3),[]);
+  assert.deepEqual(fitWorkspaceTabs([100,100,100,100],0,3),[0,1,2,3]);
+  assert.deepEqual(fitWorkspaceTabs([],100,0),[]);
+});
+
+import { buildSync } from 'esbuild';
+import { createRequire } from 'node:module';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+const req = createRequire(import.meta.url);
+const compiled = {exports:{} as any};
+const result = buildSync({stdin:{contents:`export { AdminModuleHeader, AdminPageShell, AdminWorkspaceNavigationContext, AdminSectionTabs, AdminTablePagination } from './src/components/admin/AdminModulePrimitives';`,resolveDir:process.cwd(),loader:'ts'},write:false,bundle:true,packages:'external',platform:'node',format:'cjs',loader:{'.css':'empty'},define:{'import.meta.env.PROD':'true'}});
+new Function('require','module','exports',result.outputFiles[0].text)(req,compiled,compiled.exports);
+const {AdminModuleHeader,AdminPageShell,AdminWorkspaceNavigationContext,AdminSectionTabs,AdminTablePagination}=compiled.exports;
+const {MemoryRouter}=req('react-router-dom');
+const h=React.createElement;
+const items=[{key:'one',label:'Workspace one',to:'/admin/inbox?view=messages'},{key:'two',label:'Workspace two',to:'/admin/inbox?view=follow-ups'},{key:'planned',label:'Planned',to:'/admin/inbox?view=routing-templates',available:false}];
+test('shared module header renders one query-aware workspace nav directly after the title, including nested detail',()=>{
+  const storage = Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>null}});
+  try {
+    const html=renderToStaticMarkup(h(MemoryRouter,{initialEntries:['/admin/inbox?view=follow-ups']},h(AdminWorkspaceNavigationContext.Provider,{value:{items,activeKey:'two'}},h(AdminPageShell,null,h('section',null,h(AdminModuleHeader,{title:'Nested detail'}),h(AdminSectionTabs,{items:items.slice(0,2),activeKey:'one',ariaLabel:'Worksheets'}))))));
+    assert.equal((html.match(/aria-label="Module navigation"/g)||[]).length,1);
+    assert.ok(html.indexOf('Nested detail')<html.indexOf('aria-label="Module navigation"'));
+    assert.ok(html.indexOf('aria-label="Module navigation"')<html.indexOf('aria-label="Worksheets"'));
+    const nav=html.match(/<nav[^>]*aria-label="Module navigation"[\s\S]*?<\/nav>/)?.[0]||'';
+    assert.equal((nav.match(/aria-current="page"/g)||[]).length,1);
+    assert.match(nav,/aria-current="page"[^>]*href="\/admin\/inbox\?view=follow-ups"|href="\/admin\/inbox\?view=follow-ups"[^>]*aria-current="page"/);
+    assert.match(nav,/aria-disabled="true"/);
+    assert.doesNotMatch(nav,/href="\/admin\/inbox\?view=routing-templates"/);
+    const single=renderToStaticMarkup(h(MemoryRouter,null,h(AdminWorkspaceNavigationContext.Provider,{value:{items:items.slice(0,1),activeKey:'one'}},h(AdminModuleHeader,{title:'One workspace'}))));
+    assert.doesNotMatch(single,/aria-label="Module navigation"/);
+  } finally {if(storage)Object.defineProperty(globalThis,'localStorage',storage);else Reflect.deleteProperty(globalThis,'localStorage');}
+});
+test('empty registers do not render fake page 1 controls',()=>{
+  const html=renderToStaticMarkup(h(AdminTablePagination,{total:0,page:1,pageSize:10,onPageChange:()=>{},onPageSizeChange:()=>{}}));
+  assert.equal(html,'');
+});
+
+test('client editor form uses the container-width field grid rather than viewport split headings',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const client=await readFile('src/pages/admin/AdminClients.tsx','utf8');
+  const css=await readFile('src/index.css','utf8');
+  const form=client.slice(client.indexOf('<form id="client-form"'),client.indexOf('</form>',client.indexOf('<form id="client-form"')));
+  assert.match(form,/ams-drawer-form-section/);
+  assert.match(form,/ams-drawer-field-grid/);
+  assert.doesNotMatch(form,/sm:grid-cols-\[|sm:grid-cols-2/);
+  assert.match(css,/@container ams-drawer \(min-width:520px\)/);
+  assert.match(css,/\.ams-drawer-body \.ams-drawer-field-grid > \*\{min-width:0\}/);
+  for(const label of ['client-name','client-company','client-email','client-phone','client-status','client-projects','client-spend','client-sla','client-daily-spend','client-notes']) {
+    assert.ok(form.includes(label), label+' preserved');
+  }
+});

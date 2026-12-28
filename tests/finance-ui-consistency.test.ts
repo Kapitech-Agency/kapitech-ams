@@ -10,7 +10,7 @@ test('Flat finance navigation keeps the complete worksheet workbook inside the F
   const navigation = await read('src/lib/amsNavigationAccess.ts');
   const workspace = await read('src/pages/admin/AdminFinanceWorkspace.tsx');
   const workbook = await read('src/lib/financeWorkbook.ts');
-  assert.match(layout, /<AdminTopbarTabs/);
+  assert.match(layout, /<AdminWorkspaceNavigationContext.Provider/);
   assert.doesNotMatch(layout, /active-module-title|aria-label="Current module"/);
   assert.match(sidebar, /aria-label="Primary navigation"/);
   assert.match(sidebar, /data-ams-navigation-layout="flat"/);
@@ -30,8 +30,9 @@ test('Flat finance navigation keeps the complete worksheet workbook inside the F
   assert.match(subnavigation, /finance-workspace-accounting-reports/);
   assert.match(workspace, /AdminSectionTabs ariaLabel="Finance worksheets" activeKey=\{activeTab\.key\} items=\{sheetItems\} className="ams-operational-tabs" variant="primary"/);
   const primitives = await read('src/components/admin/AdminModulePrimitives.tsx');
-  assert.ok(primitives.includes("'border-accent/20 bg-accent/10 font-semibold text-fg'"),
-    'The primary worksheet active state must use the shared crimson accent tint and border.');
+  const styles = await read('src/components/admin/OperationalWorkspace.css');
+  assert.ok(primitives.includes('className="ams-worksheet-tab"'));
+  assert.match(styles, /\.ams-worksheet-tab\[aria-current="page"\].*background:var\(--panel-hover\)/);
   assert.match(workspace, /data-ams-slug="finance-workspace-navigation"/);
   assert.match(workspace, /data-ams-slug="finance-active-worksheet"/);
   assert.match(workspace, /const sheetItems = \[[\s\S]{0,260}key: 'quotations'[\s\S]{0,260}activeGroup\.tabs[\s\S]{0,400}canShowFinanceWorksheet\(item\.key\)/);

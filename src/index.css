@@ -751,6 +751,21 @@
 .ams-drawer-header p{margin-top:4px;font-size:12px;line-height:16px}
 .ams-drawer-close{width:36px;min-width:36px;height:36px;min-height:36px;padding:0}
 .ams-drawer-body{padding:20px var(--ams-drawer-gutter);font-size:13px;line-height:18px}
+.ams-drawer{container-name:ams-drawer;container-type:inline-size}
+.ams-drawer-body{min-width:0}
+.ams-drawer-body form,.ams-drawer-body form .grid,.ams-drawer-body form .grid > *{min-width:0;max-width:100%}
+.ams-drawer-body form :is(input,textarea,select):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]){min-width:0;max-width:100%}
+.ams-drawer-body .ams-drawer-form-section{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0}
+.ams-drawer-body .ams-drawer-field-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+.ams-drawer-body .ams-drawer-field-grid > *{min-width:0}
+.ams-drawer-body .ams-drawer-field-grid :is(input,textarea,select):not([type="checkbox"]):not([type="radio"]){width:100%;min-width:0;max-width:100%}
+@container ams-drawer (min-width:520px){.ams-drawer-body .ams-drawer-field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Viewport-based utility grids are unreliable inside a narrow drawer.
+   Keep explicit preview geometry; collapse regular form rows based on drawer width. */
+@container ams-drawer (max-width:519px){
+  .ams-drawer-body form .grid:is([class*="grid-cols-2"],[class*="grid-cols-3"],[class*="grid-cols-4"],[class*="grid-cols-["]):not([data-ams-drawer-preview] *){grid-template-columns:minmax(0,1fr)}
+  .ams-drawer-body form .grid:is([class*="grid-cols-2"],[class*="grid-cols-3"],[class*="grid-cols-4"],[class*="grid-cols-["]):not([data-ams-drawer-preview] *) > [class*="col-span-"]{grid-column:auto}
+}
 .ams-drawer-body form{display:flex;flex-direction:column;gap:20px}
 .ams-drawer-body form > :not(:first-child){margin-block-start:0}
 .ams-drawer-body .grid:not([data-ams-drawer-layout="sections"]):not([data-ams-drawer-preview] *){gap:12px}
@@ -783,45 +798,6 @@
 .ams-modal-footer button:not([data-ams-keep-size]),.ams-modal-footer a{min-height:40px;height:40px;padding-inline:12px;font-size:12px;line-height:16px}
 @media(min-width:640px){.ams-modal-footer button:not([data-ams-keep-size]),.ams-modal-footer a{min-height:36px;height:36px}}
 @media(max-width:639px){.ams-modal-header,.ams-modal-body,.ams-modal-footer{padding-inline:16px}.ams-modal-body{padding-block:16px}.ams-modal-footer{padding-bottom:max(16px,env(safe-area-inset-bottom))}}
-
-/* Structural workspace navigation: keep module tabs attached to the shared shell
-   and keep page gutters consistent at every supported viewport. */
-.ams-shell .ams-workspace-topbar-nav {
-  flex: 0 0 auto;
-  min-width: 0;
-  background: var(--panel);
-}
-.ams-shell .ams-workspace-topbar-nav > div {
-  min-width: 0;
-}
-.ams-shell .ams-workspace-topbar-nav .ams-topnav-scroll {
-  min-height: 44px;
-  gap: 4px;
-  overscroll-behavior-x: contain;
-  -webkit-overflow-scrolling: touch;
-}
-.ams-shell .ams-workspace-topbar-nav .ams-topnav-scroll > a {
-  min-height: 40px;
-  white-space: nowrap;
-}
-.ams-shell .ams-workspace-topbar-nav .ams-topnav-scroll > a[aria-current="page"] {
-  border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
-  background: color-mix(in srgb, var(--accent) 11%, var(--panel));
-  color: var(--text);
-}
-.ams-shell .ams-workspace-topbar-nav .ams-topnav-scroll > a:focus-visible {
-  outline-offset: -2px;
-}
-@media (max-width: 639px) {
-  .ams-shell .ams-workspace-topbar-nav > div {
-    padding-left: 10px;
-    padding-right: 10px;
-  }
-  .ams-shell .ams-workspace-topbar-nav .ams-topnav-scroll {
-    min-height: 42px;
-  }
-}
-
 
 /* Inbox Messages workspace — Dashboard-inspired hierarchy with compact records and a balanced master/detail. */
 .ams-shell .ams-inbox-page {
@@ -871,16 +847,6 @@
   gap: 4px;
   overflow: visible;
   overscroll-behavior: auto;
-}
-.ams-shell .ams-inbox-view-navigation .ams-topnav-scroll > a,
-.ams-shell .ams-inbox-view-navigation .ams-topnav-scroll > span {
-  min-height: 32px;
-  white-space: nowrap;
-}
-.ams-shell .ams-inbox-view-navigation .ams-topnav-scroll > a[aria-current="page"] {
-  border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
-  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
-  color: var(--text);
 }
 .ams-shell .ams-inbox-filter-bar > div:first-child {
   display: flex;
