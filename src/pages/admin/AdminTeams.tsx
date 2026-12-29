@@ -1787,56 +1787,53 @@ export const AdminTeams: React.FC = () => {
 
           </>}
           {capacitySurface==='history'&&<>
-          <AdminFilterToolbar slug="team-capacity-history-search" searchValue={historySearch} onSearchChange={value=>{setHistorySearch(value);setCapacityPage(1);}} searchLabel="Search recorded time by member" searchPlaceholder="Member, role or department" activeFilterCount={0} onReset={()=>{setHistorySearch('');setCapacityPage(1);}}/>
+          <AdminFilterToolbar slug="team-capacity-history-search" searchValue={historySearch} onSearchChange={value=>{setHistorySearch(value);setCapacityPage(1);}} searchLabel="Search recorded time by member" searchPlaceholder="Search member, role or department…" activeFilterCount={0} onReset={()=>{setHistorySearch('');setCapacityPage(1);}}
+            actions={canAccessAmsRoute(navigationRole, '/admin/time-logs', '?timeView=time-logs') ? <DashboardControl to="/admin/time-logs?timeView=time-logs" variant="action" size="compact" icon={<Timer size={14}/>} trailingIcon={<ExternalLink size={13}/>}>Time Logs</DashboardControl> : undefined}/>
+          <AdminMetricStrip slug="team-recorded-weekly-summary" metrics={weeklyCapacity.map((week,index)=>({
+            id:'recorded-week-'+index,
+            label:week.label,
+            value: sourceAvailability.members===true && sourceAvailability.timeLogs===true
+              ? formatHours(filteredCapacityRows.reduce((total,row)=>total+row.weeks[index].minutes,0))
+              : '—',
+            context:week.rangeLabel,
+            icon:<Timer size={15}/>,
+          }))}/>
           <AdminPanel
             slug="capacity-allocation-table"
-            title="Historical tracked time"
-            description="Actual time logged per team member, grouped by calendar week. Each column shows its exact date range. Percentages compare recorded time with a 40h/week reference only; they do not confirm capacity or availability and remain separate from planned allocations."
-            className="overflow-hidden"
-            actions={<span className="text-[10px] text-muted">Recorded hours are not a capacity or availability forecast.</span>}
+            title="Recorded time by member"
+            description="Saved hours for matching directory members, over the current and three previous calendar weeks."
+            className="ams-operational-panel ams-overview-panel overflow-hidden"
+            bodyClassName="p-0"
           >
-            <div className="overflow-x-auto custom-scrollbar" tabIndex={0} role="region" aria-label="Scrollable historical tracked time table">
-              <table className="ams-teams-table ams-team-directory-table w-full min-w-[960px] table-fixed">
+            {sourceAvailability.members!==true || sourceAvailability.timeLogs!==true ? (
+              <DashboardEmptyState inset icon={<Timer size={17}/>} title={sourceAvailability.members===false ? 'Team directory source unavailable. Refresh to retry.' : sourceAvailability.timeLogs===false ? 'Time log source unavailable. Refresh to retry.' : 'Loading recorded time'} description="Recorded hours cannot be confirmed until both sources are available." action={sourceAvailability.members===false||sourceAvailability.timeLogs===false ? <DashboardControl variant="quiet" onClick={()=>void loadData(true)}>Retry sources</DashboardControl>:undefined}/>
+            ) : filteredCapacityRows.length===0 ? (
+              <DashboardEmptyState inset icon={<UsersRound size={17}/>} title={historySearch.trim()?'No matching members':'No team members recorded'} description={historySearch.trim()?'Try a different name, role or department.':'Recorded hours will appear for saved directory members.'} action={historySearch.trim()?<DashboardControl variant="quiet" onClick={()=>{setHistorySearch('');setCapacityPage(1);}}>Reset search</DashboardControl>:undefined}/>
+            ) : <>
+            <div className="overflow-x-auto custom-scrollbar" tabIndex={0} role="region" aria-label="Scrollable recorded time table">
+              <table className="ams-teams-table ams-team-history-table w-full min-w-[780px] table-fixed">
                 <thead><tr>
-                  <th className="w-[24%]">Resource & role</th>
-                  {weeklyCapacity.map((week) => (
-                    <th key={week.label} className="w-[19%] text-center align-top">
-                      <span className="block">{week.label}</span>
-                      <span className="mt-1 block text-[10px] font-normal text-muted">{week.rangeLabel}</span>
-                      <span className="mt-1 block text-[10px] font-normal text-muted">Hours · % of 40h ref.</span>
+                  <th scope="col" className="w-[28%]">Team member</th>
+                  {weeklyCapacity.map((week,index) => (
+                    <th scope="col" key={week.label} className={'w-[18%] '+(index===weeklyCapacity.length-1?'ams-team-history-current':'')}>
+                      <span className="block text-fg">{week.label}</span>
+                      <span className="block text-[10px] font-normal text-muted">{week.rangeLabel}</span>
                     </th>
                   ))}
                 </tr></thead>
                 <tbody>
-                  {pagedCapacityRows.length === 0 && (
-                    <tr><td colSpan={weeklyCapacity.length + 1} className="px-4 py-8 text-center text-xs text-muted">
-                      {sourceAvailability.members === false
-                        ? 'Team directory source unavailable. Refresh to retry.'
-                        : sourceAvailability.members === null
-                          ? 'Loading team directory...'
-                          : sourceAvailability.timeLogs === false
-                            ? 'Time log source unavailable. Refresh to retry.'
-                            : sourceAvailability.timeLogs === null
-                              ? 'Loading tracked time...'
-                              : 'No team members or tracked time are available for this range.'}
-                    </td></tr>
-                  )}
                   {pagedCapacityRows.map((row) => (
                     <tr key={row.member.id} data-ams-slug={row.member.slug} className="transition-colors hover:bg-bg/40">
                       <td>
-                        <p className="font-medium text-fg">{row.member.name}</p>
-                        <p className="mt-1 text-[10px] text-muted">{row.member.role} · {row.member.division}</p>
+                        <div className="min-w-0"><p className="font-medium text-fg break-words">{row.member.name}</p>
+                        <p className="text-[11px] text-muted break-words">{[row.member.role,row.member.division].filter(Boolean).join(' · ') || 'Role not recorded'}</p></div>
                       </td>
                       {row.weeks.map((week, index) => (
-                        <td key={index} className="text-center">
-                          <div className="px-2 py-2">
-                            <div className="flex items-center justify-between gap-3 text-xs">
-                              <span className="ams-v2-team-week-hours">{sourceAvailability.timeLogs === true ? formatHours(week.minutes) : sourceAvailability.timeLogs === false ? '—' : 'Loading'}</span>
-                              <span className="text-xs tabular-nums text-muted">{sourceAvailability.timeLogs === true ? week.referencePercent + '% ref.' : sourceAvailability.timeLogs === false ? 'Unavailable' : 'Loading'}</span>
-                            </div>
-                            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-panel">
-                              <div className={'h-full rounded-full ' + (sourceAvailability.timeLogs !== true ? 'bg-muted' : 'bg-series-3')} style={{ width: sourceAvailability.timeLogs === true ? Math.min(100, week.referencePercent) + '%' : '0%' }} />
-                            </div>
+                        <td key={index} className={index===weeklyCapacity.length-1?'ams-team-history-current':''}>
+                          <div className="ams-team-history-value">
+                            <div><strong className="ams-v2-team-week-hours">{sourceAvailability.timeLogs === true ? formatHours(week.minutes) : sourceAvailability.timeLogs === false ? '—' : 'Loading'}</strong>
+                            <span className="text-[11px] tabular-nums text-muted">{sourceAvailability.timeLogs === true ? week.referencePercent + '%' : 'Unavailable'}</span></div>
+                            <div className="ams-v2-team-reference" aria-hidden="true"><span style={{width:sourceAvailability.timeLogs===true?Math.min(100,week.referencePercent)+'%':'0%'}}/></div>
                           </div>
                         </td>
                       ))}
@@ -1846,6 +1843,8 @@ export const AdminTeams: React.FC = () => {
               </table>
             </div>
             <AdminTablePagination total={filteredCapacityRows.length} page={capacityPage} pageSize={capacityPageSize} onPageChange={setCapacityPage} onPageSizeChange={setCapacityPageSize} itemLabel="members" slug="capacity-allocation-pagination" />
+            </>}
+            <div className="ams-team-history-legend"><span className="ams-team-history-key" aria-hidden="true"/><p><strong>Hours · % of 40h ref.</strong> Percentages use a 40h/week reference only; they do not confirm capacity or availability. Recorded hours remain separate from planned allocations.</p></div>
           </AdminPanel></>}
         </div>
       ) : currentView === 'skill-matrix' ? (

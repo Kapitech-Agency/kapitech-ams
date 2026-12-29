@@ -227,7 +227,7 @@ export function TeamPreviewWorkspace(){
  return <AdminPageShell featureSlug={'team-preview-'+key} className="ams-v2-team-workspace">
   <AdminModuleHeader className="mb-0" eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency','Team & Resources',definition.label,title]}/>} title={title} description={spec.description}
    actions={<>{spec.formTitle?<DashboardControl variant="primary" icon={<Plus size={14}/>} onClick={()=>setFormOpen(true)}>Preview form</DashboardControl>:<DashboardControl variant="action" icon={<Download size={14}/>} disabled>Export</DashboardControl>}</>}/>
-  <AdminSectionTabs ariaLabel={definition.label+' worksheets'} activeKey={key} items={items} className="ams-operational-tabs w-full"/>
+  <AdminSectionTabs ariaLabel={definition.label+' worksheets'} activeKey={key} items={items} overflow={group==='people-ops'?'scroll':'wrap'} className="ams-operational-tabs w-full"/>
   <div className="ams-team-body">
    <AdminModuleNotice tone="warning"><strong>Frontend design preview.</strong> Data sources and workflow actions are not connected yet. This page does not create or modify records.</AdminModuleNotice>
    <AdminMetricStrip className="gap-4" metrics={spec.metrics.map((label,i)=>{const MetricIcon=metricIcons[i%metricIcons.length];return{id:key+'-metric-'+i,label,value:'—',context:'Source not connected',icon:<MetricIcon size={15}/>};})}/>

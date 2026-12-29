@@ -685,3 +685,11 @@
 .ams-shell.ams-v2 .ams-v2-team-workspace .ams-team-preview-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--ams-v2-content-gap);}
 @media(max-width:899px){.ams-shell.ams-v2 .ams-v2-team-workspace .ams-team-preview-week{grid-template-columns:repeat(4,minmax(0,1fr));}}
 @media(max-width:599px){.ams-shell.ams-v2 .ams-v2-team-workspace .ams-team-preview-week{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+/* Recorded time uses the same table inset and shared reference bar as the roster. */
+.ams-shell.ams-v2 .ams-v2-team-workspace .ams-team-history-table :is(th,td){vertical-align:middle;text-align:left;}
+.ams-shell.ams-v2 .ams-v2-team-workspace .ams-team-history-current{background:color-mix(in srgb,var(--info) 4%,transparent);}
+.ams-shell.ams-v2 .ams-v2-team-workspace .ams-team-history-value{display:grid;gap:var(--ams-v2-control-gap);min-width:0;}
+.ams-shell.ams-v2 .ams-v2-team-workspace .ams-team-history-value>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:var(--ams-v2-control-gap);white-space:nowrap;}
+.ams-shell.ams-v2 .ams-v2-team-workspace .ams-team-history-legend{display:flex;align-items:flex-start;gap:var(--ams-v2-control-gap);padding:var(--ams-v2-content-gap) var(--ams-v2-panel-inset);border-top:1px solid var(--line);color:var(--muted);font-size:11px;line-height:17px;}
+.ams-shell.ams-v2 .ams-v2-team-workspace .ams-team-history-key{flex:none;width:var(--ams-space-12);height:5px;margin-top:6px;border-radius:99px;background:var(--info);}

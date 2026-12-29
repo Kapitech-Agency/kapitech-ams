@@ -25,6 +25,8 @@ test('all thirteen planned worksheets render real empty design surfaces and iden
   assert.ok(html.includes('<table'),key);
   assert.ok(html.includes('Planned workflow'),key);
   assert.doesNotMatch(html,/<tbody>/,'preview must not render fabricated record rows');
+  if(group.label==='People Operations'){assert.ok(html.includes('ams-section-tabs--scroll'));assert.doesNotMatch(html,/ams-mobile-worksheet-select/);}
+  else assert.doesNotMatch(html,/ams-section-tabs--scroll/);
   if(key==='availability-workload'||key==='leave-absence')assert.ok(html.includes('Calendar design; availability data unavailable'));
   if(key==='my-timesheet')assert.ok(html.includes('Weekly time summary'));
  }

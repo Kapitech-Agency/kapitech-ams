@@ -13,6 +13,12 @@ test('Team and Capacity separates saved plans and actual time, using the shared 
  assert.match(s,/capacitySurface==='plans'/);
  assert.match(s,/capacitySurface==='history'/);
  assert.match(s,/slug="team-capacity-history-search"/);
+ assert.match(s,/slug="team-recorded-weekly-summary"/);
+ assert.match(s,/sourceAvailability.members===true && sourceAvailability.timeLogs===true/);
+ assert.match(s,/filteredCapacityRows.reduce\(\(total,row\)=>total\+row.weeks\[index\].minutes,0\)/);
+ assert.match(s,/title="Recorded time by member"/);
+ assert.match(s,/No matching members/);
+ assert.match(s,/ams-team-history-legend/);
  assert.match(s,/exportCapacityComparison/);
  assert.match(s,/sourceAvailability\.timeLogs === true \? week\.referencePercent/);
  assert.match(s,/slug="team-assignments-search"/);

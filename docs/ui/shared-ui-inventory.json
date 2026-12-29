@@ -10,7 +10,7 @@
     "reachableFiles": 135,
     "componentFiles": 49,
     "sharedComponentFiles": 19,
-    "cssBytes": 823648
+    "cssBytes": 825367
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -973,8 +973,8 @@
     {
       "file": "src/components/admin/OperationalWorkspace.css",
       "reachable": true,
-      "bytes": 14954,
-      "rules": 97,
+      "bytes": 15581,
+      "rules": 100,
       "exactDuplicateRules": 0
     },
     {
@@ -1036,8 +1036,8 @@
     {
       "file": "src/pages/admin/AmsV2Shell.css",
       "reachable": true,
-      "bytes": 62186,
-      "rules": 436,
+      "bytes": 63278,
+      "rules": 442,
       "exactDuplicateRules": 0
     }
   ],
@@ -1758,7 +1758,7 @@
         "AdminComponentPeriodControl": 1,
         "AdminFilterField": 7,
         "AdminFilterToolbar": 7,
-        "AdminMetricStrip": 3,
+        "AdminMetricStrip": 4,
         "AdminModuleHeader": 1,
         "AdminPageShell": 1,
         "AdminPanel": 9,
@@ -1773,13 +1773,13 @@
         "ConfirmDialog": 2,
         "CustomDatePicker": 2,
         "CustomSelect": 13,
-        "DashboardControl": 8,
-        "DashboardEmptyState": 3,
+        "DashboardControl": 11,
+        "DashboardEmptyState": 5,
         "DashboardFilterGroup": 3,
         "Download": 3,
         "Drawer": 5,
         "Edit3": 2,
-        "ExternalLink": 2,
+        "ExternalLink": 3,
         "Eye": 2,
         "LayoutGrid": 1,
         "Link": 2,
@@ -1791,13 +1791,13 @@
         "ShieldCheck": 3,
         "Skeleton": 4,
         "Table": 1,
-        "Timer": 2,
+        "Timer": 5,
         "Trash2": 1,
         "TrendingUp": 1,
         "UserAvatar": 2,
         "UserPlus": 3,
         "Users": 2,
-        "UsersRound": 6,
+        "UsersRound": 7,
         "WalletCards": 1,
         "X": 1
       }

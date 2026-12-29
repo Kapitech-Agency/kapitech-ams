@@ -60,6 +60,7 @@ export interface AdminSectionTabsProps {
   ariaLabel: string;
   className?: string;
   variant?: 'primary' | 'secondary';
+  overflow?: 'wrap' | 'scroll';
 }
 
 function canRenderNavigationTab(item: AdminSectionTabItem): boolean {
@@ -148,11 +149,25 @@ export const AdminSectionTabs: React.FC<AdminSectionTabsProps> = ({
   items,
   activeKey,
   ariaLabel,
-  className
+  className,
+  overflow = 'wrap'
 }) => {
   const navigate = useNavigate();
   const allowed = items.filter(canRenderNavigationTab);
-  const mobileCompact = allowed.length > 4;
+  const scrollRef = React.useRef<HTMLElement>(null);
+  const scrollable = overflow === 'scroll';
+  const mobileCompact = !scrollable && allowed.length > 4;
+  React.useLayoutEffect(() => {
+    const nav = scrollRef.current;
+    if (!scrollable || !nav) return;
+    const active = nav.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!active) return;
+    const outer = nav.getBoundingClientRect();
+    const inner = active.getBoundingClientRect();
+    // Reveal the selected worksheet horizontally without scrolling the page.
+    if (inner.left < outer.left + 2) nav.scrollLeft += inner.left - outer.left - 4;
+    else if (inner.right > outer.right - 2) nav.scrollLeft += inner.right - outer.right + 4;
+  }, [scrollable, activeKey]);
   return (
   <>
   {mobileCompact && <div className="ams-mobile-worksheet-select min-[600px]:hidden">
@@ -160,8 +175,9 @@ export const AdminSectionTabs: React.FC<AdminSectionTabsProps> = ({
       options={allowed.map(item => ({value:item.key,label:item.label,disabled:item.available === false}))} placeholder="Choose workspace" triggerClassName="w-full min-h-11" />
   </div>}
   <nav
+    ref={scrollRef}
     aria-label={ariaLabel}
-    className={cn('ams-section-tabs flex max-w-full min-w-0 flex-wrap items-center gap-1 ams-topnav-scroll', mobileCompact && 'ams-mobile-worksheet-tabs', className)} data-ams-tab-level="worksheet"
+    className={cn('ams-section-tabs flex max-w-full min-w-0 flex-wrap items-center gap-1 ams-topnav-scroll', scrollable && 'ams-section-tabs--scroll', mobileCompact && 'ams-mobile-worksheet-tabs', className)} data-ams-tab-level="worksheet"
   >
     {allowed.map((item) => {
       const active = item.available !== false && activeKey === item.key;

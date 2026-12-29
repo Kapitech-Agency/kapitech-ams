@@ -747,7 +747,7 @@ test('Resource Planning assignments persist and Capacity Allocation foregrounds 
   assert.match(capacity, /Allocation %/);
   assert.match(capacity, /Planned hours \/ week/);
   assert.match(capacity, /Planned date range/);
-  assert.match(capacity, /title="Historical tracked time"/);
+  assert.match(capacity, /title="Recorded time by member"/);
   assert.match(capacity, /40h\/week reference only/);
   assert.doesNotMatch(capacity, /Historical tracked utilization|Upcoming resource allocation|No plan means unplanned, not automatically available/);
 
