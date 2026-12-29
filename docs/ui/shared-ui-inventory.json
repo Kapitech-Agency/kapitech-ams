@@ -10,7 +10,7 @@
     "reachableFiles": 132,
     "componentFiles": 48,
     "sharedComponentFiles": 19,
-    "cssBytes": 814436
+    "cssBytes": 814859
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -1016,8 +1016,8 @@
     {
       "file": "src/pages/admin/AmsV2Shell.css",
       "reachable": true,
-      "bytes": 53093,
-      "rules": 373,
+      "bytes": 53516,
+      "rules": 376,
       "exactDuplicateRules": 0
     }
   ],

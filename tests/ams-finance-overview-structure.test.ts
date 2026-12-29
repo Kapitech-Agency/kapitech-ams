@@ -156,3 +156,12 @@ test('Finance V2 audit fixes narrow template selectors and keeps warning notes v
   assert.match(billing,/No client invoices are recorded yet/);
   assert.ok(finance.includes('to="/admin/projects?projects=all"'));
 });
+
+test('Desktop Finance Overview cards grow to the taller card and pin actions to their shared bottom edge', async () => {
+  const styles = await read('src/pages/admin/AmsV2Shell.css');
+  const desktop = styles.slice(styles.indexOf('@media(min-width:1100px){\n  .ams-shell.ams-v2 .ams-finance-workspace .ams-finance-taskly-lanes'), styles.indexOf('.ams-shell.ams-v2 .ams-finance-workspace .ams-data-table-shell--embedded'));
+  assert.match(desktop, /grid-template-columns:minmax\(0,1\.9fr\) minmax\(0,1fr\);align-items:stretch/);
+  assert.match(desktop, /ams-finance-taskly-lanes>\.ams-shared-panel\{display:flex;flex-direction:column/);
+  assert.match(desktop, /ams-admin-panel-header\+div\{flex:1;display:flex;flex-direction:column/);
+  assert.match(desktop, /ams-v2-finance-next-actions\{margin-top:auto/);
+});
