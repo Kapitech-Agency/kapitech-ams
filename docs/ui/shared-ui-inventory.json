@@ -10,7 +10,7 @@
     "reachableFiles": 132,
     "componentFiles": 48,
     "sharedComponentFiles": 19,
-    "cssBytes": 814859
+    "cssBytes": 815707
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -804,7 +804,8 @@
         "src/components/ui/CustomCombobox.tsx",
         "src/components/ui/CustomDatePicker.tsx",
         "src/components/ui/CustomSelect.tsx",
-        "src/components/ui/InvoiceStatusDropdown.tsx"
+        "src/components/ui/InvoiceStatusDropdown.tsx",
+        "src/pages/admin/AdminInvoicing.tsx"
       ]
     },
     {
@@ -1016,8 +1017,8 @@
     {
       "file": "src/pages/admin/AmsV2Shell.css",
       "reachable": true,
-      "bytes": 53516,
-      "rules": 376,
+      "bytes": 54364,
+      "rules": 380,
       "exactDuplicateRules": 0
     }
   ],
@@ -1528,12 +1529,13 @@
         "Clock3": 3,
         "Copy": 2,
         "CustomDatePicker": 8,
-        "CustomSelect": 33,
+        "CustomSelect": 35,
         "DashboardControl": 19,
-        "DashboardEmptyState": 2,
+        "DashboardEmptyState": 3,
         "DashboardFilterGroup": 3,
         "Download": 11,
         "Drawer": 6,
+        "DropdownPortal": 1,
         "Edit3": 3,
         "EmptyState": 11,
         "Eye": 3,
@@ -1549,7 +1551,7 @@
         "Plus": 11,
         "ProfileIdentity": 4,
         "QuotationStatusBadge": 1,
-        "Receipt": 6,
+        "Receipt": 7,
         "RefreshCw": 6,
         "Send": 3,
         "ShieldCheck": 2,

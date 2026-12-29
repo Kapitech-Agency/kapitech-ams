@@ -14,12 +14,14 @@ export function FinanceWorksheetSections({
   defaultSection,
   activeSection,
   hideTabs = false,
+  controls,
 }: {
   label: string;
   sections: FinanceSection[];
   defaultSection?: string;
   activeSection?: string;
   hideTabs?: boolean;
+  controls?: (active: string) => React.ReactNode;
 }) {
   const [selected, setSelected] = useState(defaultSection ?? sections[0].key);
   const requested = activeSection ?? selected;
@@ -28,13 +30,14 @@ export function FinanceWorksheetSections({
   return (
     <div className="min-w-0 space-y-4 ams-v2-finance-worksections">
       <div className="ams-v2-finance-worksections-bar flex min-w-0 flex-wrap items-center justify-between gap-3">
-        <p className="text-xs font-semibold text-muted">{label}</p>
+        {!controls && <p className="text-xs font-semibold text-muted">{label}</p>}
         <DashboardFilterGroup
           ariaLabel={label}
           value={active}
           options={sections.map(section => ({ value: section.key, label: section.label }))}
           onChange={setSelected}
         />
+        {controls && <div className="flex flex-wrap items-center justify-end gap-2">{controls(active)}</div>}
       </div>
       {sections.map(section => (
         <section

@@ -283,7 +283,7 @@ test('Finance exposes one current worksheet and explicit unavailable source cont
   assert.ok(allocationView.indexOf('title="Project Allocation"') < allocationView.indexOf('<AdminMetricStrip'), 'The allocation register must precede its default-policy summary.');
   const invoicing = await read('src/pages/admin/AdminInvoicing.tsx');
   assert.doesNotMatch(invoicing, /replaces the retired standalone tab/i);
-  assert.match(invoicing, /Review invoice tax and retainer billing alongside the related revenue records/);
+  assert.match(invoicing, /Tax and retainer totals cover all recorded periods; issue dates filter the retainer register/);
   assert.ok(
     invoicing.indexOf('<FinanceMetricCard label="Total quotations"') > invoicing.indexOf('data-ams-feature-slug="finance-records-section"'),
     'quotation register should be the primary workspace before supporting pipeline metrics'

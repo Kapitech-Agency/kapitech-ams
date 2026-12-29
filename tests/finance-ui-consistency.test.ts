@@ -491,7 +491,7 @@ test('Embedded Finance preserves last successful source records and distinguishe
   assert.ok(invoicing.includes('const invoiceSourceBlocked = loading || refreshing || invoiceSourceUnavailable;'));
   assert.ok(!invoicing.includes('setError(null);\n    setSourceErrors([]);'));
   assert.ok(invoicing.includes('`Invoices: ${message}`'));
-  assert.ok(invoicing.includes("loading || refreshing ? 'Loading invoices…' : invoiceSourceUnavailable ? 'Invoice data unavailable'"));
+  assert.ok(invoicing.includes("loading ? 'Loading invoices…' : invoiceSourceUnavailable ? 'Invoice data unavailable'"));
   assert.ok(invoicing.includes('Some Finance data sources could not be loaded. Displayed records and totals may be incomplete.'));
   assert.ok(invoicing.includes('if (!metricsSourceAvailable && invoiceSourceAvailable && expenseSourceAvailable) {'));
   assert.doesNotMatch(invoicing, /shouldUseDemoInvoices|shouldUseDemoExpenses|demoInvoices|demoExpenses|usingDemo|slugDataMode/);
@@ -643,7 +643,7 @@ test('Finance date and month inputs use the shared custom calendar control', asy
   assert.doesNotMatch(workspace, /<input type="(?:date|month)"/);
   assert.ok(invoicing.includes("import { CustomDatePicker } from '../../components/ui/CustomDatePicker';"));
   for (const id of ['finance-quotation-valid-until', 'vendor-payment-date', 'finance-issue-date', 'finance-due-date', 'finance-expense-date', 'finance-payment-date']) {
-    assert.match(invoicing, new RegExp('<CustomDatePicker id="' + id + '"'));
+    assert.match(invoicing, new RegExp('<CustomDatePicker (?:stableDrawer )?id="' + id + '"'));
   }
   assert.doesNotMatch(invoicing, /<input id="[^"]+"[^>]*type="date"/);
   assert.match(workspace, /const missingRequired = definition\?\.fields\.find/);
@@ -885,7 +885,7 @@ test('Finance Expenses register shows canonical supplier links and recorded paym
 
 test('Finance Quotations register contains its wide table and keeps commercial context visible', async () => {
   const invoicing = await read('src/pages/admin/AdminInvoicing.tsx');
-  const quotationHeading = invoicing.indexOf('title={<>Quotation ledger</>}');
+  const quotationHeading = invoicing.indexOf('title={<>Quotation register</>}');
   const scrollRegion = invoicing.indexOf('<FinanceRecordSurface caption="Quotation ledger">', quotationHeading);
   const tableStart = invoicing.indexOf('<table className="ams-finance-table min-w-[1180px] border-separate border-spacing-0 text-xs">', scrollRegion);
   const tableEnd = invoicing.indexOf('</table>', tableStart);
@@ -929,7 +929,7 @@ test('Embedded invoice registers lead supporting summaries and receivables aging
   assert.match(invoicing, /balance <= 0\.009/);
   assert.match(invoicing, /data-ams-feature-slug="finance-receivables-aging"/);
   assert.match(invoicing, /Current includes items due today or later/);
-  assert.match(invoicing, /Values follow the selected \{currency\} currency and are independent of the register search and due-date filters/);
+  assert.match(invoicing, /\{currency\} · independent of register filters/);
   assert.match(invoicing, /invoiceSourceBlocked \? \([\s\S]*?Receivables aging unavailable[\s\S]*?Refreshing receivables aging/);
   assert.match(invoicing, /Retry invoice source/);
   assert.match(invoicing, /bucket\.percent\.toFixed\(1\)/);
