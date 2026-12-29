@@ -102,16 +102,23 @@ test('Inbox leaves Careers applicant review in the canonical CMS workspace', asy
 });
 
 
-test('login carousel respects reduced-motion by default and has a pause/resume control', async () => {
+test('login uses a static branded visual with light-first theme, accessible fields and natural page scrolling', async () => {
   const login = await read('src/pages/admin/AdminLogin.tsx');
-
-  assert.match(login, /window\.matchMedia\('\(prefers-reduced-motion: reduce\)'\)/);
-  assert.match(login, /isArtAutoplayPaused/);
-  assert.match(login, /Pause automatic image rotation/);
-  assert.match(login, /Resume automatic image rotation/);
-  assert.match(login, /language === 'id' \? 'Lanjutkan' : 'Resume'/);
-  assert.match(login, /language === 'id' \? 'Jeda' : 'Pause'/);
-  assert.match(login, /motionPreference\.removeEventListener\('change', handleMotionPreferenceChange\)/);
+  const css = await read('src/pages/admin/AdminLogin.css');
+  assert.match(login, /localStorage\.getItem\('kapitech_ams_theme_v2'\) === 'dark' \? 'dark' : 'light'/);
+  assert.match(login, /className="ams-shell ams-login-page"/);
+  assert.match(login, /<AmsBrandLogo/);
+  assert.match(login, /className="ams-login-motif" aria-hidden="true"/);
+  assert.doesNotMatch(login, /loginSlides|setInterval\(|raw\.githubusercontent|images\.unsplash|root\.style\.overflow|body\.style\.overflow/);
+  assert.match(css, /\.ams-shell\.ams-login-page\{\s*height:auto;min-height:100dvh;overflow:visible/);
+  assert.match(css, /@media\(prefers-reduced-motion:reduce\)/);
+  assert.match(login, /authenticateAdmin\(identifier, password, rememberMe\)/);
+  assert.match(login, /api\.auth\.mfaVerify\(normalizedCode, trustDevice\)/);
+  assert.match(login, /autoComplete="username"/);
+  assert.match(login, /autoComplete="current-password"/);
+  assert.match(login, /autoComplete=\{index === 0 \? 'one-time-code' : 'off'\}/);
+  assert.match(login, /onPaste=\{\(e\) =>/);
+  assert.match(login, /onClick=\{handleBackToPassword\}/);
 });
 
 

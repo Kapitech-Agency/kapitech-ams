@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Upload, ArrowUpRight } from 'lucide-react';
+import { Upload, ArrowUpRight, HelpCircle } from 'lucide-react';
+import { DropdownPortal } from '../ui/DropdownPortal';
 import { CustomSelect } from '../ui/CustomSelect';
 import { DashboardControl } from './DashboardControls';
 import { ECB_REFERENCE_PAGE, PUBLISHED_REFERENCE, referenceRateStatus, parseEcbReferenceXml, referenceEquivalent, type DisplayCurrency, type ReferenceRateSnapshot } from '../../lib/displayExchangeRates';
@@ -42,8 +43,28 @@ export function useReferenceCurrency() {
 }
 export type ReferenceCurrencyState = ReturnType<typeof useReferenceCurrency>;
 
-export function ReferenceCurrencySelect({ state, label }: {state: ReferenceCurrencyState; label: string}) {
-  return <CustomSelect value={state.currency} onChange={state.selectCurrency} options={[{value:'IDR',label:'IDR'},{value:'USD',label:'USD'}]} aria-label={label} stable className="min-w-[90px]"/>;
+export function ReferenceCurrencySelect({ state, label, compact = false }: {state: ReferenceCurrencyState; label: string; compact?: boolean}) {
+  return <CustomSelect value={state.currency} onChange={state.selectCurrency} options={[{value:'IDR',label:'IDR'},{value:'USD',label:'USD'}]} aria-label={label} stable size={compact ? 'xs' : 'sm'} className={compact ? 'min-w-[68px]' : 'min-w-[90px]'}/>;
+}
+
+/** Dashboard has a single compact display selector in its existing toolbar.
+ * Reference metadata and import actions should never occupy chart/card space. */
+export function DashboardReferenceCurrency({state}: {state: ReferenceCurrencyState}) {
+  const [open,setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const status = referenceRateStatus(state.snapshot);
+  const label = status === 'available' ? 'Reference rate details · '+state.snapshot.date : 'Reference rates unavailable; original values shown';
+  return <div className="ams-dashboard-reference-currency" role="group" aria-label="Financial display currency">
+    <ReferenceCurrencySelect state={state} label="Dashboard display currency" compact/>
+    <DashboardControl type="button" buttonRef={trigger} variant="icon" size="compact" icon={<HelpCircle size={15}/>} className={status === 'available' ? '' : 'text-warning'} ariaLabel={label} title={label} ariaExpanded={open} ariaControls={open?'dashboard-reference-rates':undefined} onClick={()=>setOpen(value=>!value)}/>
+    <DropdownPortal open={open} anchorRef={trigger} onClose={()=>setOpen(false)} align="right" stableGeometry maxMenuHeight={300} className="ams-popover-surface ams-reference-rate-popover w-[340px] p-3">
+      <section id="dashboard-reference-rates" aria-label="Reference currency details">
+        <h3 className="text-sm font-semibold text-fg">Display reference</h3>
+        <p className="mt-1 text-xs text-muted">Estimated equivalents only. Native records, reporting scope and chart axes are unchanged.</p>
+        <ReferenceRateStatus state={state} compact/>
+      </section>
+    </DropdownPortal>
+  </div>;
 }
 
 export function ReferenceRateStatus({state, compact = false}: {state: ReferenceCurrencyState; compact?:boolean}) {

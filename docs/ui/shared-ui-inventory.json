@@ -6,11 +6,11 @@
     "Import reachability is conservative and does not prove each export/selector is used. Never auto-delete based on this report."
   ],
   "summary": {
-    "sourceFiles": 148,
-    "reachableFiles": 144,
+    "sourceFiles": 149,
+    "reachableFiles": 145,
     "componentFiles": 55,
     "sharedComponentFiles": 19,
-    "cssBytes": 823781
+    "cssBytes": 833140
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -172,7 +172,8 @@
         "default"
       ],
       "consumers": [
-        "src/pages/admin/AdminLayout.tsx"
+        "src/pages/admin/AdminLayout.tsx",
+        "src/pages/admin/AdminLogin.tsx"
       ]
     },
     {
@@ -570,6 +571,7 @@
       "kind": "domain",
       "reachable": true,
       "exports": [
+        "DashboardReferenceCurrency",
         "InquiryReferenceEquivalent",
         "ReferenceCurrencySelect",
         "ReferenceRateStatus"
@@ -916,6 +918,7 @@
         "src/components/admin/AdminNotificationCenter.tsx",
         "src/components/admin/AdminReportingPeriodBar.tsx",
         "src/components/admin/GlobalExecutiveDashboard.tsx",
+        "src/components/admin/ReferenceCurrencyControls.tsx",
         "src/components/admin/inbox/InboxMessageToolbar.tsx",
         "src/components/ui/CustomCombobox.tsx",
         "src/components/ui/CustomDatePicker.tsx",
@@ -1028,8 +1031,8 @@
     {
       "file": "src/components/admin/DashboardTasklyWorkspace.css",
       "reachable": true,
-      "bytes": 83167,
-      "rules": 440,
+      "bytes": 84250,
+      "rules": 445,
       "exactDuplicateRules": 0
     },
     {
@@ -1124,6 +1127,13 @@
       "exactDuplicateRules": 0
     },
     {
+      "file": "src/pages/admin/AdminLogin.css",
+      "reachable": true,
+      "bytes": 8276,
+      "rules": 63,
+      "exactDuplicateRules": 0
+    },
+    {
       "file": "src/pages/admin/AdminSettingsWorkspace.css",
       "reachable": true,
       "bytes": 7896,
@@ -1167,6 +1177,7 @@
         "DashboardEmptyState": 39,
         "DashboardFilterGroup": 6,
         "DashboardGlanceMetric": 9,
+        "DashboardReferenceCurrency": 1,
         "DashboardUnavailable": 27,
         "DonutChart": 2,
         "Download": 1,
@@ -1177,8 +1188,6 @@
         "Link": 11,
         "Palette": 1,
         "ReceiptText": 9,
-        "ReferenceCurrencySelect": 2,
-        "ReferenceRateStatus": 2,
         "RefreshCw": 5,
         "Search": 2,
         "TrendChart": 4,
@@ -1731,14 +1740,19 @@
       "reachable": true,
       "components": {
         "AlertCircle": 1,
-        "ArrowLeft": 2,
-        "ArrowRight": 3,
+        "AmsBrandLogo": 2,
+        "ArrowLeft": 1,
+        "ArrowRight": 2,
+        "Briefcase": 1,
         "Button": 3,
         "Eye": 1,
         "EyeOff": 1,
+        "Inbox": 1,
         "KeyRound": 1,
+        "Landmark": 1,
         "Mail": 1,
-        "ShieldCheck": 2
+        "ShieldCheck": 3,
+        "Users": 1
       }
     },
     {

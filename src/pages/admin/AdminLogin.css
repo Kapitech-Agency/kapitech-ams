@@ -1,0 +1,91 @@
+/* Authentication is an isolated, light-first AMS surface. The document owns
+   vertical scrolling so the entire MFA form remains usable in short windows. */
+.ams-shell.ams-login-page{
+  height:auto;min-height:100dvh;overflow:visible;background:var(--panel);
+  color-scheme:light;
+}
+.ams-shell.ams-login-page[data-theme="dark"]{color-scheme:dark}
+.ams-login-layout{
+  display:grid;grid-template-columns:minmax(0,1fr);min-height:100dvh;
+  max-width:1920px;margin-inline:auto;
+}
+.ams-login-main{
+  display:flex;flex-direction:column;min-width:0;
+  padding:var(--ams-space-24) var(--ams-space-24) var(--ams-space-16);
+}
+.ams-login-brand{display:flex;align-items:center;gap:var(--ams-space-8);min-height:var(--ams-space-40)}
+.ams-login-brand-name{display:flex;align-items:baseline;gap:var(--ams-space-8);letter-spacing:-.025em}
+.ams-login-brand-name strong{font-size:var(--ams-type-title);font-weight:700}
+.ams-login-brand-name span{font-size:var(--ams-type-label);font-weight:600;color:var(--muted)}
+.ams-login-content{flex:1 0 auto;display:flex;align-items:center;justify-content:center;min-width:0;padding-block:var(--ams-space-48)}
+.ams-login-content-inner{width:min(100%,25rem);min-width:0}
+.ams-login-intro{margin-bottom:var(--ams-space-32)}
+.ams-login-kicker{display:inline-flex;align-items:center;gap:var(--ams-space-8);font-size:var(--ams-type-label);color:var(--muted);font-weight:600}
+.ams-login-kicker-dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.ams-login-intro h1{margin-top:var(--ams-space-16);font-size:var(--ams-type-display);line-height:1.2;font-weight:700;letter-spacing:-.035em;color:var(--text)}
+.ams-login-intro>p{margin-top:var(--ams-space-8);font-size:var(--ams-type-body);line-height:1.65;color:var(--muted)}
+.ams-login-form{display:flex;flex-direction:column;gap:var(--ams-space-16)}
+.ams-login-label{display:block;margin-bottom:var(--ams-space-8);font-size:var(--ams-type-body-compact);font-weight:600;color:var(--text)}
+.ams-shell.ams-login-page .ams-login-input{
+  width:100%;min-width:0;height:var(--ams-space-48);border:1px solid var(--line);
+  border-radius:var(--radius-control);background:var(--bg);color:var(--text);font-size:var(--ams-type-body);
+}
+.ams-login-field-icon{position:absolute;left:var(--ams-space-12);top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.ams-shell.ams-login-page .ams-login-password-toggle{position:absolute;right:var(--ams-space-4);top:50%;transform:translateY(-50%);height:var(--ams-space-40);min-height:var(--ams-space-40);width:var(--ams-space-40);padding:0}
+.ams-login-check{display:flex;align-items:center;gap:var(--ams-space-8);min-height:var(--ams-space-32);font-size:var(--ams-type-body-compact);color:var(--muted);line-height:1.5;cursor:pointer}
+.ams-login-submit{
+  display:flex;align-items:center;justify-content:center;gap:var(--ams-space-8);width:100%;min-height:var(--ams-space-48);
+  border:1px solid transparent;border-radius:var(--radius-control);background:var(--accent);
+  font-size:var(--ams-type-body);font-weight:600;color:white;cursor:pointer;transition:background-color 150ms ease;
+}
+.ams-login-submit:hover:not(:disabled){background:var(--accent-hover)}
+.ams-login-submit:active:not(:disabled){background:var(--accent-pressed)}
+.ams-login-submit:disabled{opacity:.55;cursor:not-allowed}
+.ams-login-secondary{min-height:var(--ams-space-40)}
+.ams-login-notice{display:flex;align-items:flex-start;gap:var(--ams-space-8);margin-bottom:var(--ams-space-16);padding:var(--ams-space-12);border:1px solid;border-radius:var(--radius-control);font-size:var(--ams-type-body-compact);line-height:1.45}
+.ams-login-notice--success{border-color:color-mix(in srgb,var(--success) 30%,var(--line));background:color-mix(in srgb,var(--success) 7%,var(--panel));color:var(--text)}
+.ams-login-notice--error{border-color:color-mix(in srgb,var(--danger) 35%,var(--line));background:color-mix(in srgb,var(--danger) 7%,var(--panel));color:var(--danger)}
+.ams-login-mfa-note{padding:var(--ams-space-12);border:1px solid var(--line);border-radius:var(--radius-control);background:var(--bg)}
+.ams-login-otp-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--ams-space-8)}
+.ams-shell.ams-login-page .ams-login-otp-digit{font-size:var(--ams-type-title)}
+.ams-login-help{margin-top:var(--ams-space-24);color:var(--muted);font-size:var(--ams-type-label);line-height:1.6}
+.ams-login-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--ams-space-8);font-size:var(--ams-type-label);color:var(--muted);min-height:var(--ams-space-32)}
+.ams-login-footer-secure{display:inline-flex;align-items:center;gap:var(--ams-space-4)}
+.ams-login-brand-panel{display:none}
+@media(min-width:900px){
+  .ams-login-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:var(--ams-space-24);padding:var(--ams-space-24)}
+  .ams-login-main{padding:var(--ams-space-16) var(--ams-space-32) var(--ams-space-8)}
+  .ams-login-brand-panel{
+    display:flex;flex-direction:column;justify-content:space-between;gap:var(--ams-space-24);min-width:0;
+    padding:var(--ams-space-32);border:1px solid var(--line);border-radius:var(--radius-dashboard-card);
+    background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 7%,var(--panel)),var(--bg) 70%);
+  }
+  .ams-login-panel-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--ams-space-8);font-size:var(--ams-type-label);color:var(--muted);font-weight:600}
+  .ams-login-panel-code{font-size:var(--ams-type-label-compact);letter-spacing:.06em;color:var(--accent-text)}
+  .ams-login-motif{position:relative;isolation:isolate;width:min(100%,27rem);aspect-ratio:1.15;align-self:center;display:grid;place-items:center;margin-block:var(--ams-space-12)}
+  .ams-login-motif-grid{position:absolute;inset:0;z-index:-1;background-image:linear-gradient(to right,var(--line) 1px,transparent 1px),linear-gradient(to bottom,var(--line) 1px,transparent 1px);background-size:var(--ams-space-32) var(--ams-space-32);mask-image:radial-gradient(ellipse at center,black,transparent 70%);opacity:.6}
+  .ams-login-motif-ring{position:absolute;border:1px solid color-mix(in srgb,var(--accent) 14%,var(--line));border-radius:50%;z-index:-1}
+  .ams-login-motif-ring--outer{width:72%;aspect-ratio:1}
+  .ams-login-motif-ring--inner{width:49%;aspect-ratio:1}
+  .ams-login-motif-mark{display:grid;place-items:center;width:31%;aspect-ratio:1;border-radius:var(--radius-dashboard-card);background:var(--accent);box-shadow:0 14px 28px color-mix(in srgb,var(--accent) 18%,transparent)}
+  .ams-login-motif-mark .bg-accent{background-color:white;width:72%;height:58%}
+  .ams-login-motif-chip{position:absolute;display:flex;align-items:center;gap:var(--ams-space-8);padding:var(--ams-space-8) var(--ams-space-12);border:1px solid var(--line);border-radius:var(--radius-control);background:var(--panel);color:var(--text);font-size:var(--ams-type-body-compact);font-weight:600;box-shadow:0 3px 12px color-mix(in srgb,var(--text) 5%,transparent)}
+  .ams-login-motif-chip svg{color:var(--accent-text)}
+  .ams-login-motif-chip--inbox{left:4%;top:16%}
+  .ams-login-motif-chip--projects{right:4%;top:16%}
+  .ams-login-motif-chip--clients{left:4%;bottom:16%}
+  .ams-login-motif-chip--finance{right:4%;bottom:16%}
+  .ams-login-panel-copy{max-width:36rem;margin-inline:auto;width:100%;padding-block-end:var(--ams-space-12)}
+  .ams-login-panel-eyebrow{color:var(--accent-text);font-size:var(--ams-type-label);font-weight:700;letter-spacing:.08em}
+  .ams-login-panel-copy h2{color:var(--text);font-size:clamp(1.875rem,3vw,2.75rem);font-weight:700;line-height:1.15;letter-spacing:-.04em;margin-top:var(--ams-space-12)}
+  .ams-login-panel-copy>p:last-child{font-size:var(--ams-type-body);line-height:1.7;color:var(--muted);margin-top:var(--ams-space-12)}
+}
+@media(max-width:599px){
+  .ams-login-main{padding:var(--ams-space-16) max(var(--ams-space-16),env(safe-area-inset-left)) max(var(--ams-space-16),env(safe-area-inset-bottom))}
+  .ams-login-content{padding-block:var(--ams-space-32)}
+  .ams-login-intro h1{font-size:var(--ams-type-headline)}
+  .ams-login-otp-grid{gap:var(--ams-space-4)}
+}
+@media(prefers-reduced-motion:reduce){
+  .ams-login-page .ams-login-submit{transition:none}
+}

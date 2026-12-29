@@ -1219,3 +1219,23 @@
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-inquiry-charts .ams-dashboard-inquiry-source{
   padding-top:var(--ams-v2-panel-heading-gap);
 }
+
+/* Display currency is one control group in the existing Dashboard toolbar.
+   Never add a third action to the narrow financial card header or an extra
+   metadata row before a chart. The rate disclosure uses the shared portal. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar>.ams-dashboard-reference-currency{
+  display:flex;align-items:center;align-self:center;flex:0 0 auto;gap:var(--ams-space-4);
+  padding-block:var(--ams-space-4);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-reference-currency .ams-dashboard-control{
+  min-height:var(--ams-space-32);height:var(--ams-space-32);min-width:var(--ams-space-32);
+}
+@media(max-width:599px){
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar>.ams-dashboard-reference-currency{margin-inline-start:auto}
+}
+.ams-portal-root .ams-reference-rate-popover{overflow-y:auto;overscroll-behavior:contain}
+@media(max-width:599px){
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar:has(>.ams-dashboard-reference-currency)>.ams-dashboard-view-tabs-shared{
+    flex:1 1 0;min-width:0;width:auto;
+  }
+}

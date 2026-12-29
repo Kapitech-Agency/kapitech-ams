@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import './GlobalExecutiveDashboard.css';
 import './DashboardTasklyWorkspace.css';
 import { DashboardEmptyState } from './DashboardEmptyState';
-import { ReferenceCurrencySelect, ReferenceRateStatus, useReferenceCurrency } from './ReferenceCurrencyControls';
-import { appendReferenceEquivalent } from '../../lib/displayExchangeRates';
+import { DashboardReferenceCurrency, useReferenceCurrency, type ReferenceCurrencyState } from './ReferenceCurrencyControls';
+import { appendReferenceEquivalent, referenceEquivalent } from '../../lib/displayExchangeRates';
 import { getInboxMessageSubject } from './inbox/inboxPresentation';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -1136,13 +1136,14 @@ const PerformanceView: React.FC<{
 const AnalyticsView: React.FC<{
   snapshot: DashboardOperationalSnapshot;
   currency: string;
+  reference: ReferenceCurrencyState;
   canOpenInbox: boolean;
   canOpenInvoiceRegister: boolean;
   canOpenExpenseRegister: boolean;
   canOpenProjects: boolean;
-}> = ({ snapshot, currency, canOpenInbox, canOpenInvoiceRegister, canOpenExpenseRegister, canOpenProjects }) => {
-  const reference = useReferenceCurrency();
-  const formatLiveMoney = (value: number, native: string) => appendReferenceEquivalent(formatNativeDashboardMoney(value, native), value, native, reference.currency, reference.snapshot);
+}> = ({ snapshot, currency, reference, canOpenInbox, canOpenInvoiceRegister, canOpenExpenseRegister, canOpenProjects }) => {
+  const formatLiveMoney = (value: number, native: string) => referenceEquivalent(value, native, reference.currency, reference.snapshot) ?? formatNativeDashboardMoney(value, native);
+  const formatTooltipMoney = (value: number, native: string) => appendReferenceEquivalent(formatNativeDashboardMoney(value, native), value, native, reference.currency, reference.snapshot);
   const [inquiryDetailsOpen, setInquiryDetailsOpen] = useState(false);
   const [financialPeriodMode, setFinancialPeriodMode] = useState<ReportingPeriodMode>('month');
   const [financialPeriodValue, setFinancialPeriodValue] = useState(() => getCurrentDashboardPeriodValue('month'));
@@ -1289,7 +1290,6 @@ const AnalyticsView: React.FC<{
             className="h-full ams-overview-panel"
             actions={(
               <div className="ams-dashboard-card-header-actions ams-dashboard-analytics-financial-actions">
-                <ReferenceCurrencySelect state={reference} label="Dashboard display currency"/>
                 <div className="ams-card-period-controls">
                   <DashboardCalendarPeriodFilter
                     ariaLabel="Financial movement reporting period"
@@ -1311,7 +1311,6 @@ const AnalyticsView: React.FC<{
               <span><CalendarDays size={12} aria-hidden="true" />{selectedPeriodDescription}</span>
               <span className="ams-dashboard-analytics-financial-meta__currency">{currency}</span>
             </div>
-            <ReferenceRateStatus state={reference} compact/>
 
             {!financialDataAvailable ? (
               <div className="ams-finance-chart-stage ams-dashboard-analytics-financial-chart is-empty is-unavailable"><DashboardUnavailable title="Financial movement unavailable" description="Invoice and expense sources are not both available to this role or service." compact /></div>
@@ -1323,7 +1322,7 @@ const AnalyticsView: React.FC<{
                     primaryLabel="Invoices issued"
                     secondaryLabel="Recorded expenses"
                     tertiaryLabel=""
-                    primaryFormat={(value) => formatLiveMoney(value, currency)}
+                    primaryFormat={(value) => formatTooltipMoney(value, currency)}
                     axisFormat={(value) => new Intl.NumberFormat('en-US', { style: 'currency', currency, notation: 'compact', maximumFractionDigits: 1 }).format(value)}
                     presentation="maven"
                     showDataTable={false}
@@ -1357,9 +1356,9 @@ const AnalyticsView: React.FC<{
                                   <span className="block">{point.label}</span>
                                   <span className="mt-1 block text-[11px] font-normal text-muted">{formatReportDate(point.startDate)} – {formatReportDate(endDate)}</span>
                                 </th>
-                                <td className="px-3 py-3 text-right tabular-nums text-fg">{formatLiveMoney(point.primary, currency)}</td>
-                                <td className="px-3 py-3 text-right tabular-nums text-fg">{formatLiveMoney(point.secondary ?? 0, currency)}</td>
-                                <td className="px-3 py-3 text-right tabular-nums text-fg">{formatLiveMoney(point.tertiary ?? 0, currency)}</td>
+                                <td className="px-3 py-3 text-right tabular-nums text-fg">{formatNativeDashboardMoney(point.primary, currency)}</td>
+                                <td className="px-3 py-3 text-right tabular-nums text-fg">{formatNativeDashboardMoney(point.secondary ?? 0, currency)}</td>
+                                <td className="px-3 py-3 text-right tabular-nums text-fg">{formatNativeDashboardMoney(point.tertiary ?? 0, currency)}</td>
                               </tr>
                             );
                           })}
@@ -1367,9 +1366,9 @@ const AnalyticsView: React.FC<{
                         <tfoot className="bg-bg">
                           <tr className="border-t border-line">
                             <th className="px-3 py-3 font-semibold text-fg" scope="row">Selected period total</th>
-                            <td className="px-3 py-3 text-right font-semibold tabular-nums text-fg">{formatLiveMoney(periodInvoicedTotal, currency)}</td>
-                            <td className="px-3 py-3 text-right font-semibold tabular-nums text-fg">{formatLiveMoney(periodExpenseTotal, currency)}</td>
-                            <td className="px-3 py-3 text-right font-semibold tabular-nums text-fg">{formatLiveMoney(periodDifferenceTotal, currency)}</td>
+                            <td className="px-3 py-3 text-right font-semibold tabular-nums text-fg">{formatNativeDashboardMoney(periodInvoicedTotal, currency)}</td>
+                            <td className="px-3 py-3 text-right font-semibold tabular-nums text-fg">{formatNativeDashboardMoney(periodExpenseTotal, currency)}</td>
+                            <td className="px-3 py-3 text-right font-semibold tabular-nums text-fg">{formatNativeDashboardMoney(periodDifferenceTotal, currency)}</td>
                           </tr>
                         </tfoot>
                       </table>
@@ -1414,8 +1413,8 @@ const AnalyticsView: React.FC<{
               <div className="space-y-3">
                 <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
                   <div className="min-w-0 rounded-control border border-line bg-bg p-3 sm:p-4">
-                    <p className="text-[11px] text-muted">Open invoice balance · {currency}</p>
-                    <p className="mt-2 break-words text-2xl font-semibold tabular-nums text-fg">{formatLiveMoney(receivables, currency)}</p>
+                    <p className="text-[11px] text-muted">Open invoice balance · {currency} records</p>
+                    <p className="mt-2 break-words text-2xl font-semibold tabular-nums text-fg" title={formatTooltipMoney(receivables, currency)}>{formatLiveMoney(receivables, currency)}</p>
                   </div>
                   <div className="min-w-0 rounded-control border border-line bg-bg p-3 sm:p-4">
                     <p className="text-[11px] text-muted">Open invoice records</p>
@@ -1840,7 +1839,8 @@ const DashboardGlanceMetric: React.FC<{label:string; value:string|number; detail
 
 export const GlobalExecutiveDashboard: React.FC = () => {
   const reference = useReferenceCurrency();
-  const formatLiveMoney = (value: number, native: string) => appendReferenceEquivalent(formatNativeDashboardMoney(value, native), value, native, reference.currency, reference.snapshot);
+  const formatLiveMoney = (value: number, native: string) => referenceEquivalent(value, native, reference.currency, reference.snapshot) ?? formatNativeDashboardMoney(value, native);
+  const formatTooltipMoney = (value: number, native: string) => appendReferenceEquivalent(formatNativeDashboardMoney(value, native), value, native, reference.currency, reference.snapshot);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const canManageProjects = hasAdminPermission('canManageProjects');
@@ -2829,6 +2829,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                   <DashboardControl to={action.href} variant="shortcut" size="standard" icon={action.icon} showArrow={false} className="ams-dashboard-header-shortcut" ariaLabel={'Open '+action.label} title={'Open '+action.label}>{action.label}</DashboardControl>
                 ))}
               </nav>
+        {(canOpenInvoiceRegister || canOpenExpenseRegister) && <DashboardReferenceCurrency state={reference}/>}
       </section>
 
       {isRefreshing && !dashboardOverview.loading && !operationalSnapshot.loading ? (
@@ -3446,7 +3447,6 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                   bodyClassName="ams-dashboard-finance-body p-4 sm:p-5"
                   actions={(
                     <div className="ams-dashboard-card-header-actions ams-dashboard-finance-header-actions">
-                      <ReferenceCurrencySelect state={reference} label="Dashboard display currency"/>
                       <div className="ams-card-period-controls" data-ams-feature-slug="dashboard-finance-period-controls">
                         <DashboardCalendarPeriodFilter caption="Period" ariaLabel="Finance reporting period" mode={overviewFinancePeriodMode} value={overviewFinancePeriodValue} periodLabel={overviewFinancePeriodLabel} options={overviewFinancePeriodOptions} onModeChange={(mode, value) => { setOverviewFinancePeriodMode(mode); setOverviewFinancePeriodValue(value); }} onValueChange={setOverviewFinancePeriodValue} />
                       </div>
@@ -3454,8 +3454,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                     </div>
                   )}
                 >
-                  <ReferenceRateStatus state={reference} compact/>
-                  <div className="ams-finance-primary-grid ams-finance-review-grid grid min-w-0 gap-4">
+                        <div className="ams-finance-primary-grid ams-finance-review-grid grid min-w-0 gap-4">
                     <div className="ams-finance-primary-metric ams-finance-summary min-w-0">
                       <div className="ams-finance-summary__metrics">
                         <div className="ams-finance-summary__metric">
@@ -3463,7 +3462,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                             <span className="ams-finance-summary__icon" aria-hidden="true"><ReceiptText size={16} /></span>
                             <p>{canOpenInvoiceRegister ? 'Outstanding receivables' : 'Expenses recorded'}</p>
                           </div>
-                          <p className="ams-finance-primary-metric__value">
+                          <p className="ams-finance-primary-metric__value" title={canOpenInvoiceRegister ? outstandingValueAvailable && liveOutstanding !== null ? formatTooltipMoney(liveOutstanding, financeCurrency) : undefined : expensesValueAvailable && livePeriodExpenses !== null ? formatTooltipMoney(livePeriodExpenses, financeCurrency) : undefined}>
                             {canOpenInvoiceRegister
                               ? outstandingValueAvailable && liveOutstanding !== null ? formatLiveMoney(liveOutstanding, financeCurrency) : '—'
                               : expensesValueAvailable && livePeriodExpenses !== null ? formatLiveMoney(livePeriodExpenses, financeCurrency) : '—'}
@@ -3485,7 +3484,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                         {canOpenInvoiceRegister && (
                           <div className="ams-finance-summary__metric ams-dashboard-finance-quick-context">
                             <div className="ams-finance-primary-metric__label"><span className="ams-finance-summary__icon" aria-hidden="true"><CircleDollarSign size={16} /></span><p>Cash received · period</p></div>
-                            <p className="ams-finance-primary-metric__value">{cashValueAvailable && livePeriodCashCollected !== null ? formatLiveMoney(livePeriodCashCollected, financeCurrency) : '—'}</p>
+                            <p className="ams-finance-primary-metric__value" title={cashValueAvailable && livePeriodCashCollected !== null ? formatTooltipMoney(livePeriodCashCollected, financeCurrency) : undefined}>{cashValueAvailable && livePeriodCashCollected !== null ? formatLiveMoney(livePeriodCashCollected, financeCurrency) : '—'}</p>
                             <p className="ams-finance-primary-metric__context" role="status">{operationalSnapshot.invoices === null
                               ? operationalSnapshot.loading ? 'Loading invoice records…' : 'Invoice source unavailable.'
                               : cashValueAvailable ? 'Receipts · selected period' : 'No issued invoice records'}</p>
@@ -3518,7 +3517,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                             primaryLabel="Issued invoices"
                             secondaryLabel="Recorded expenses"
                             tertiaryLabel=""
-                            primaryFormat={(value) => formatLiveMoney(value, financeCurrency)}
+                            primaryFormat={(value) => formatTooltipMoney(value, financeCurrency)}
                             axisFormat={(value) => new Intl.NumberFormat('en-US', { style: 'currency', currency: financeCurrency, notation: 'compact', maximumFractionDigits: 1 }).format(value)}
                             presentation="maven"
                             ariaLabel={'Issued-invoice totals by invoice date and eligible expenses by recorded date. Scope: ' + describeFinancialTrendScope(overviewFinanceChartRows, Boolean(overviewFinancePeriodRange), overviewFinancePeriodLabel) + '. This comparison is not posted profit or cash flow.'}
@@ -3552,17 +3551,17 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                                 <p className="text-[11px] font-medium text-muted">Cash received</p>
                                 <span className="ams-finance-movement-card__icon" aria-hidden="true"><CircleDollarSign size={13} /></span>
                               </div>
-                              <p className="ams-finance-movement-card__value mt-1.5 break-words text-base font-semibold tabular-nums text-fg">{cashValueAvailable && livePeriodCashCollected !== null ? formatLiveMoney(livePeriodCashCollected, financeCurrency) : '—'}</p>
+                              <p className="ams-finance-movement-card__value mt-1.5 break-words text-base font-semibold tabular-nums text-fg" title={cashValueAvailable && livePeriodCashCollected !== null ? formatTooltipMoney(livePeriodCashCollected, financeCurrency) : undefined}>{cashValueAvailable && livePeriodCashCollected !== null ? formatLiveMoney(livePeriodCashCollected, financeCurrency) : '—'}</p>
                               <p className="ams-finance-movement-card__context">Receipts recorded in this period</p>
 
                             </div>
                             <div className="ams-finance-movement-card__chart">
                               {cashValueAvailable && overviewMoneyMovementRows.length ? (
                                 <>
-                                  <div className="ams-money-movement-sparkline ams-money-movement-sparkline--cash" role="img" aria-label={'Cash received by period bucket: ' + overviewMoneyMovementRows.map((bucket) => bucket.label + ' ' + formatLiveMoney(bucket.cashReceived, financeCurrency)).join(', ')}>
+                                  <div className="ams-money-movement-sparkline ams-money-movement-sparkline--cash" role="img" aria-label={'Cash received by period bucket: ' + overviewMoneyMovementRows.map((bucket) => bucket.label + ' ' + formatTooltipMoney(bucket.cashReceived, financeCurrency)).join(', ')}>
                                     {overviewMoneyMovementRows.map((bucket) => {
                                       const barHeight = bucket.cashReceived > 0 ? Math.max(5, bucket.cashReceived / overviewCashMovementMaximum * 100) : 0;
-                                      return <span key={bucket.startDate} className="ams-money-movement-sparkbar" style={{ height: barHeight + '%' }} title={bucket.label + ': ' + formatLiveMoney(bucket.cashReceived, financeCurrency)} />;
+                                      return <span key={bucket.startDate} className="ams-money-movement-sparkbar" style={{ height: barHeight + '%' }} title={bucket.label + ': ' + formatTooltipMoney(bucket.cashReceived, financeCurrency)} />;
                                     })}
                                   </div>
                                   <div className="ams-finance-movement-card__axis-labels mt-2 flex items-center justify-between gap-2 text-[10px] text-muted"><span>{overviewMoneyMovementRows[0].label}</span><span>{overviewMoneyMovementRows[overviewMoneyMovementRows.length - 1].label}</span></div>
@@ -3582,17 +3581,17 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                                 <p className="text-[11px] font-medium text-muted">Expenses recorded</p>
                                 <span className="ams-finance-movement-card__icon" aria-hidden="true"><ReceiptText size={13} /></span>
                               </div>
-                              <p className="ams-finance-movement-card__value mt-1.5 break-words text-base font-semibold tabular-nums text-fg">{expensesValueAvailable && livePeriodExpenses !== null ? formatLiveMoney(livePeriodExpenses, financeCurrency) : '—'}</p>
+                              <p className="ams-finance-movement-card__value mt-1.5 break-words text-base font-semibold tabular-nums text-fg" title={expensesValueAvailable && livePeriodExpenses !== null ? formatTooltipMoney(livePeriodExpenses, financeCurrency) : undefined}>{expensesValueAvailable && livePeriodExpenses !== null ? formatLiveMoney(livePeriodExpenses, financeCurrency) : '—'}</p>
                               <p className="ams-finance-movement-card__context">Eligible expenses recorded in this period</p>
 
                             </div>
                             <div className="ams-finance-movement-card__chart">
                               {expensesValueAvailable && overviewMoneyMovementRows.length ? (
                                 <>
-                                  <div className="ams-money-movement-sparkline ams-money-movement-sparkline--expenses" role="img" aria-label={'Recorded expenses by period bucket: ' + overviewMoneyMovementRows.map((bucket) => bucket.label + ' ' + formatLiveMoney(bucket.recordedExpenses, financeCurrency)).join(', ')}>
+                                  <div className="ams-money-movement-sparkline ams-money-movement-sparkline--expenses" role="img" aria-label={'Recorded expenses by period bucket: ' + overviewMoneyMovementRows.map((bucket) => bucket.label + ' ' + formatTooltipMoney(bucket.recordedExpenses, financeCurrency)).join(', ')}>
                                     {overviewMoneyMovementRows.map((bucket) => {
                                       const barHeight = bucket.recordedExpenses > 0 ? Math.max(5, bucket.recordedExpenses / overviewExpenseMovementMaximum * 100) : 0;
-                                      return <span key={bucket.startDate} className="ams-money-movement-sparkbar" style={{ height: barHeight + '%' }} title={bucket.label + ': ' + formatLiveMoney(bucket.recordedExpenses, financeCurrency)} />;
+                                      return <span key={bucket.startDate} className="ams-money-movement-sparkbar" style={{ height: barHeight + '%' }} title={bucket.label + ': ' + formatTooltipMoney(bucket.recordedExpenses, financeCurrency)} />;
                                     })}
                                   </div>
                                   <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-muted"><span>{overviewMoneyMovementRows[0].label}</span><span>{overviewMoneyMovementRows[overviewMoneyMovementRows.length - 1].label}</span></div>
@@ -3693,7 +3692,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                                       <p className={['mt-1 text-[10px] leading-4', validityTone].join(' ')}>{validityLabel}</p>
                                     </div>
                                     <div className="shrink-0 sm:text-right">
-                                      <p className="text-xs font-semibold tabular-nums text-fg">{quotation.total === null ? 'Amount not recorded' : formatLiveMoney(quotation.total, quotation.currency)}</p>
+                                      <p className="text-xs font-semibold tabular-nums text-fg" title={quotation.total === null ? undefined : formatTooltipMoney(quotation.total, quotation.currency)}>{quotation.total === null ? 'Amount not recorded' : formatNativeDashboardMoney(quotation.total, quotation.currency)}</p>
                                       {quotation.invoiceId ? <p className="mt-1 text-[10px] text-muted">Invoice linked</p> : null}
                                     </div>
                                   </article>
@@ -4101,6 +4100,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
         <AnalyticsView
           snapshot={operationalSnapshot}
           currency={financeCurrency}
+          reference={reference}
           canOpenInbox={canOpenInbox}
           canOpenInvoiceRegister={canOpenInvoiceRegister}
           canOpenExpenseRegister={canOpenExpenseRegister}

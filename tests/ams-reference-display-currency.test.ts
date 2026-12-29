@@ -35,7 +35,7 @@ test('shared FX controls are scoped to Finance and Dashboard; Inbox contextual o
   const finance=readFileSync('src/pages/admin/AdminFinanceWorkspace.tsx','utf8');
   const inbox=readFileSync('src/components/admin/inbox/MessageWorkspace.tsx','utf8');
   const control=readFileSync('src/components/admin/ReferenceCurrencyControls.tsx','utf8');
-  assert.match(dashboard,/ReferenceCurrencySelect state=\{reference\}/);
+  assert.match(dashboard,/DashboardReferenceCurrency state=\{reference\}/);
   assert.match(finance,/ReferenceCurrencySelect state=\{reference\}/);
   assert.match(inbox,/InquiryReferenceEquivalent budget=\{selected\.budget/);
   assert.doesNotMatch(inbox,/ReferenceCurrencySelect/);
@@ -53,4 +53,18 @@ test('operational modules retain original native currency rather than the undate
   const project = readFileSync('src/pages/admin/AdminProjects.tsx','utf8');
   assert.match(project,/const currency: CurrencyCode = 'IDR'/);
   assert.match(project,/expenseCurrency !== currency\.toUpperCase\(\)/);
+});
+
+test('Dashboard rate controls occupy only the existing toolbar; chart and card geometry stay native', () => {
+  const dashboard=readFileSync('src/components/admin/GlobalExecutiveDashboard.tsx','utf8');
+  const controls=readFileSync('src/components/admin/ReferenceCurrencyControls.tsx','utf8');
+  const start=dashboard.indexOf('data-ams-feature-slug="dashboard-view-and-reporting-controls"');
+  const end=dashboard.indexOf('</section>',start);
+  assert.match(dashboard.slice(start,end),/DashboardReferenceCurrency state=\{reference\}/);
+  assert.equal((dashboard.match(/<DashboardReferenceCurrency /g)||[]).length,1);
+  assert.doesNotMatch(dashboard,/<ReferenceRateStatus|<ReferenceCurrencySelect/);
+  assert.match(controls,/DropdownPortal open=\{open\} anchorRef=\{trigger\}/);
+  assert.match(dashboard,/referenceEquivalent\(value, native, reference.currency, reference.snapshot\) \?\? formatNativeDashboardMoney/);
+  assert.match(dashboard,/formatNativeDashboardMoney\(point.primary, currency\)/);
+  assert.match(dashboard,/primaryFormat=\{\(value\) => formatTooltipMoney\(value, financeCurrency\)\}/);
 });
