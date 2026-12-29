@@ -1029,7 +1029,7 @@
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header-actions{
   display:flex;align-items:center;justify-content:flex-end;flex:0 1 auto;
-  gap:var(--ams-space-8);width:calc(22rem + var(--ams-space-48));max-width:100%;margin-inline-start:auto;
+  gap:var(--ams-space-8);width:calc(22rem + var(--ams-space-8) + var(--ams-space-36,2.25rem));max-width:100%;margin-inline-start:auto;
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header-actions>.ams-card-period-controls{
   flex:1 1 22rem;min-width:0;max-width:100%;
@@ -1162,8 +1162,8 @@
 }
 @media(min-width:1200px){
   .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-inquiry-charts{
-    grid-template-columns:minmax(0,2fr) minmax(0,1fr);
-    grid-template-areas:"volume status" "services services" "source source";align-items:start;
+    grid-template-columns:minmax(0,1fr) minmax(0,2fr);
+    grid-template-areas:"volume volume" "status services" "source source";align-items:start;
   }
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-inquiry-charts .ams-dashboard-inquiry-volume{grid-area:volume;}
@@ -1179,13 +1179,29 @@
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-inquiry-section p{font-size:var(--ams-type-label);line-height:1.5;color:var(--ams-v2-quiet);margin:0;}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-inquiry-section .ams-dashboard-inquiry-period-actions{
-  gap:var(--ams-v2-control-gap);max-width:100%;
+  gap:var(--ams-v2-control-gap);max-width:100%;width:auto;flex:0 1 auto;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-inquiry-section .ams-dashboard-inquiry-period-actions .ams-calendar-period-filter{
+  flex:0 1 22rem;width:min(22rem,100%);max-width:100%;
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-inquiry-section .ams-trend-chart__plot{
   height:clamp(10rem,18vw,15rem);min-height:0;
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-inquiry-section.is-zero-window .ams-trend-chart__plot{
-  height:var(--ams-space-160);min-height:0;
+  height:calc(var(--ams-space-160) + var(--ams-space-16));min-height:0;
+}
+/* A zero line at 87% of a compact 176px plot needs a smaller x-axis
+   bottom offset than the normal 240px plot to avoid touching its labels. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-inquiry-section.is-zero-window [data-ams-chart-axis="html"] span.bottom-2{
+  bottom:var(--ams-space-2);
+}
+@media(min-width:1200px){
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-inquiry-section [data-ams-chart-axis="html"] span.bottom-2{
+    max-width:min(7.5rem,18%);
+  }
+}
+@media(max-width:599px){
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-inquiry-section .ams-dashboard-inquiry-period-actions{width:100%;flex:1 1 100%;}
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-inquiry-section .ams-donut-chart{
   display:flex;flex-direction:column;justify-content:flex-start;gap:var(--ams-v2-content-gap);

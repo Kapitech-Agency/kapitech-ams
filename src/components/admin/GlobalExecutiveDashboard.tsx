@@ -1449,7 +1449,7 @@ const AnalyticsView: React.FC<{
                 eyebrow="PROJECT STATUS"
                 icon={<FolderKanban size={17} aria-hidden="true" />}
                 title="No project records returned"
-                description="No project records available to group by status."
+                description="No projects to group by status."
               />
             ) : (
               <div className="space-y-4">
@@ -1503,10 +1503,9 @@ const AnalyticsView: React.FC<{
           ) : null}
           {canOpenInbox ? (
             <section className="min-w-0" data-ams-feature-slug="dashboard-v2-inquiry-summary">
-              <AdminPanel headerDivider={false} title="Inquiry pipeline" description="Current sales inquiries" className="ams-overview-panel" bodyClassName="px-4 pb-4" actions={<DashboardCardAction to="/admin/inbox?view=client" label="Open Inbox" />}>
+              <AdminPanel headerDivider={false} title="Inquiry pipeline" description={snapshot.inboxLeads === null ? "Current sales inquiries" : inquiryRecords.length + (inquiryRecords.length === 1 ? " current sales inquiry" : " current sales inquiries")} className="ams-overview-panel" bodyClassName="px-4 pb-4" actions={<DashboardCardAction to="/admin/inbox?view=client" label="Open Inbox" />}>
                 {snapshot.inboxLeads === null ? <DashboardUnavailable title="Inquiry source unavailable" description="No sales counts can be confirmed." compact/> : (
                   <div className="ams-v2-pipeline-summary ams-v2-pipeline-compact">
-                    <div className="ams-v2-progress-total"><strong>{inquiryRecords.length}</strong><span>sales inquiries</span></div>
                     {inquiryRecords.length > 0 ? <div className="ams-v2-progress-track" role="img" aria-label={openInquiryCount + ' open out of ' + inquiryRecords.length + ' sales inquiry records'}><span style={{width:openInquiryCount/inquiryRecords.length*100+'%'}}/></div> : <p className="ams-v2-progress-note">No inquiry records yet</p>}
                     <div className="ams-v2-pipeline-indicators">
                       <div className="ams-v2-pipeline-line"><span>Open inquiries</span><b>{openInquiryCount}</b></div>
@@ -1584,7 +1583,7 @@ const AnalyticsView: React.FC<{
                   <p className="text-[11px] leading-5 text-muted">
                     {undatedInquiryCount > 0
                       ? undatedInquiryCount + ' inquiry record(s) without a valid submission date are excluded from this trend. Current pipeline totals still include those records.'
-                      : 'The selected period scopes this volume trend only. Status and service demand below are current snapshots.'}
+                      : 'The selected period applies to volume only; status and services are current snapshots.'}
                   </p>
                 </section>
 

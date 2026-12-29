@@ -93,6 +93,8 @@ test('Analytics presents one actionable inquiry summary and one source-backed co
   assert.match(inquiry, /ariaLabel="Inquiry volume reporting period"/);
   assert.match(inquiry, /<DonutChart[\s\S]*?presentation="maven"/);
   assert.match(inquiry, /bg-info transition-\[width\]/);
-  assert.match(css, /ams-v2-inquiry-section.is-zero-window .ams-trend-chart__plot\{\s*height:var\(--ams-space-160\)/);
+  assert.match(css, /ams-v2-inquiry-section.is-zero-window .ams-trend-chart__plot\{\s*height:calc\(var\(--ams-space-160\) \+ var\(--ams-space-16\)\)/);
   assert.match(css, /ams-v2-inquiry-charts[\s\S]*?gap:var\(--ams-v2-grid-gap\)/);
+  assert.match(css, /grid-template-areas:"volume volume" "status services" "source source"/);
+  assert.match(css, /is-zero-window \[data-ams-chart-axis="html"\] span.bottom-2\{\s*bottom:var\(--ams-space-2\)/);
 });
