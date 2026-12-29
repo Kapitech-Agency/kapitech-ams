@@ -218,7 +218,11 @@ test('V2 first-use clients keeps search and pagination out of a verified empty r
   assert.doesNotMatch(empty,/Register filters|Canonical pagination|Reset filters|<table/);
   const readonly=render(ClientDirectoryRegister,{...props,records:[],hasAccounts:false,total:0,loadedTotal:0});
   assert.doesNotMatch(readonly,/Create client account|Review sales inquiries|Review agreements/);
-  const leads=render(ClientDirectoryRegister,{...props,records:[],hasAccounts:false,total:0,loadedTotal:0,onboarding:true,onCreate:noop});
+  const leads=render(ClientDirectoryRegister,{...props,records:[],hasAccounts:false,total:0,loadedTotal:0,onboarding:true,onCreate:noop,onboardingGuidance:React.createElement(ClientOnboardingChecklistBoundary)});
+  assert.match(leads,/ams-v2-client-primary-lane[\s\S]*ams-v2-onboarding-guidance/);
+  assert.equal((leads.match(/ams-v2-onboarding-guidance/g)||[]).length,1);
+  const wiring=readFileSync(path.join(root,'src/pages/admin/AdminClients.tsx'),'utf8');
+  assert.ok(wiring.includes("onboardingGuidance={statusScope === 'lead' ? <ClientOnboardingChecklistBoundary /> : undefined}"));
   assert.match(leads,/No lead accounts recorded/);
   assert.match(leads,/worksheet=required-documents/);
   assert.match(leads,/worksheet=kickoff-readiness/);
