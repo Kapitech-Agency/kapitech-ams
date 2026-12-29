@@ -192,7 +192,7 @@ test('all Inbox module routes expose exactly one current workspace on shared res
 });
 
 test('Messages, Follow-ups and Routing use distinct worksheet headings and shared primary tab styling without changing filters into tabs', () => {
-  const cases = [['?view=messages', 'Message categories', 'Inbox'], ['?view=follow-ups&followup=upcoming', 'Follow-up views', 'Follow-ups'], ['?view=routing-templates&section=templates', 'Routing and template sections', 'Routing &amp; templates']];
+  const cases = [['?view=messages', 'Message categories', 'Inbox'], ['?view=follow-ups&followup=upcoming', 'Follow-up views', 'Follow-ups'], ['?view=routing-templates&section=templates', 'Routing and template sections', 'Routing &amp; Templates']];
   for (const [search, label, heading] of cases) {
     const html = renderPage('/admin/inbox' + search);
     assert.equal((html.match(/<h1\b/g) || []).length, 1);
@@ -223,4 +223,10 @@ test('Inbox register type and budget presentation never interprets unknown curre
   assert.equal(formatInboxBudget('USD 1000'), 'USD 1000');
   assert.equal(formatInboxBudget('Rp 20M – Rp 50M'), 'Rp 20M – Rp 50M');
   assert.equal(formatInboxBudget('10000'), '10000');
+});
+
+test('Inbox breadcrumbs expose the actual active main tab and worksheet/category', () => {
+  assert.match(renderPage('/admin/inbox?view=client'), /aria-label="Kapitech Agency › Inbox › Messages › Sales Inquiries"/);
+  assert.match(renderPage('/admin/inbox?view=follow-ups&followup=overdue'), /aria-label="Kapitech Agency › Inbox › Follow-ups › Overdue"/);
+  assert.match(renderPage('/admin/inbox?view=routing-templates&section=templates'), /aria-label="Kapitech Agency › Inbox › Routing &amp; Templates › Response Templates"/);
 });

@@ -283,6 +283,16 @@ export const AdminStatusBadge: React.FC<AdminStatusBadgeProps> = ({
   );
 };
 
+/** Shared contextual breadcrumb labels for workspace and worksheet headers. */
+export const AdminWorkspaceBreadcrumb: React.FC<{items: readonly string[]}> = ({ items }) => (
+  <span className="ams-workspace-breadcrumb inline-flex min-w-0 flex-wrap items-center gap-1" role="group" aria-label={items.join(" › ")}>
+    {items.map((label, index) => <React.Fragment key={index}>
+      {index > 0 && <ChevronRight size={12} className="shrink-0" aria-hidden="true" />}
+      <span>{label}</span>
+    </React.Fragment>)}
+  </span>
+);
+
 export interface AdminModuleHeaderProps {
   /** Approved Overview geometry; use for every new or redesigned workspace. */
   variant?: 'workspace';

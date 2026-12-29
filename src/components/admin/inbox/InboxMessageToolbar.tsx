@@ -1,7 +1,7 @@
 import { AdminComponentPeriodControl } from '../AdminReportingPeriodBar';
 import { useReportingPeriod } from '../../../lib/ReportingPeriodContext';
 import React, { useRef, useState } from 'react';
-import { Check, ChevronDown, Download, LayoutGrid, RefreshCw, Table as TableIcon } from 'lucide-react';
+import { Check, ChevronDown, Download, LayoutGrid, Table as TableIcon } from 'lucide-react';
 import { AdminFilterToolbar, AdminFilterField } from '../AdminFilterToolbar';
 import { AdminSectionTabs } from '../AdminModulePrimitives';
 import { DashboardControl, DashboardFilterGroup } from '../DashboardControls';
@@ -43,9 +43,9 @@ type Props = {
   channel: string; onChannel: (value: string) => void; channels: SelectOption[];
   table: boolean; onView: (table: boolean) => void;
   sort: InboxSort; onSort: (value: InboxSort) => void;
-  loading: boolean; canManage: boolean; busy: boolean;
+  canManage: boolean; busy: boolean;
   newCount: number; canExport: boolean;
-  onRefresh: () => void; onReset: () => void; onExport: () => void; onProcess: () => void;
+  onReset: () => void; onExport: () => void; onProcess: () => void;
 };
 
 export const InboxMessageToolbar: React.FC<Props> = (p) => {
@@ -62,7 +62,6 @@ export const InboxMessageToolbar: React.FC<Props> = (p) => {
           { value: 'split', label: <><LayoutGrid size={14} /><span>Review</span></> },
           { value: 'table', label: <><TableIcon size={14} /><span>Table</span></> },
         ]} onChange={(value) => p.onView(value === 'table')} />
-        <DashboardControl variant="icon" ariaLabel="Refresh messages" title="Refresh messages" icon={<RefreshCw size={16} />} onClick={p.onRefresh} disabled={p.loading} />
         <DashboardControl buttonRef={moreButton} ariaLabel="More message actions" ariaExpanded={moreOpen} ariaControls="inbox-more-actions" onClick={() => setMoreOpen(!moreOpen)} trailingIcon={<ChevronDown size={14} />}>More</DashboardControl>
         <DropdownPortal open={moreOpen} anchorRef={moreButton} onClose={() => setMoreOpen(false)} align="right" className="ams-inbox2-more-content">
           <div id="inbox-more-actions">

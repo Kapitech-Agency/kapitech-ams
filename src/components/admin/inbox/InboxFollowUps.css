@@ -1,17 +1,8 @@
-/* Same shell, shared controls and compact empty state as approved Overview. */
-.ams-inbox-follow-ups-tabs { flex-wrap: wrap; gap: 4px; }
-.ams-inbox-follow-ups-register { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--panel); }
-.ams-inbox-follow-ups-register-header { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 16px; }
-.ams-inbox-follow-ups-register-header p { margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 18px; }
-.ams-inbox-follow-ups-availability { padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--radius-badge); color: var(--muted); font-size: 12px; line-height: 16px; }
-.ams-inbox-follow-ups-state { padding: 16px; }
-@media (max-width: 599px) {
-  .ams-inbox-follow-ups-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ams-inbox-follow-ups-tabs > a { min-height: 40px; }
+/* Same shared panel and source-state contract as Dashboard. */
+.ams-inbox-follow-ups-tabs { flex-wrap:wrap;gap:var(--ams-space-4); }
+.ams-inbox-follow-ups-register { min-width:0;overflow:hidden; }
+.ams-inbox-follow-ups-state { padding:var(--ams-v2-panel-inset,16px); }
+@media(max-width:599px){
+  .ams-inbox-follow-ups-tabs { display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .ams-inbox-follow-ups-tabs>a { min-height:40px; }
 }
-
-.ams-shell.ams-v2 .ams-inbox-follow-ups-register{border-radius:16px;box-shadow:var(--ams-v2-panel-shadow);}
-.ams-shell.ams-v2 .ams-inbox-follow-ups-register-header{padding:18px 20px 12px;}
-.ams-shell.ams-v2 .ams-inbox-follow-ups-register-header h2{font-size:16px;line-height:22px;font-weight:700;}
-.ams-shell.ams-v2 .ams-inbox-follow-ups-register-header p{font-size:12px;line-height:18px;}
-.ams-shell.ams-v2 .ams-inbox-follow-ups-state{padding:0 20px 16px;}

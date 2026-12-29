@@ -133,12 +133,7 @@
 .ams-shell .ams-inbox-message-redesign .ams-message-source-cell { display:flex; flex-direction:column; align-items:flex-start; gap:4px; }
 .ams-shell .ams-inbox-message-redesign .ams-message-unassigned { color:var(--warning); font-weight:550; }
 .ams-shell .ams-inbox-message-redesign :is(.ams-message-table-subject,.ams-message-row-subject) { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
-.ams-shell .ams-inbox-message-redesign .ams-message-register-services { display:flex; align-items:flex-start; flex-wrap:wrap; gap:4px; max-width:100%; }
-.ams-shell .ams-inbox-message-redesign :is(.ams-message-register-service,.ams-message-service-count) { border:1px solid var(--line); border-radius:var(--radius-badge); padding:3px 6px; font-size:11px; line-height:15px; }
-.ams-shell .ams-inbox-message-redesign .ams-message-register-service { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; max-width:100%; overflow-wrap:anywhere; }
-.ams-shell .ams-inbox-message-redesign .ams-message-service-count { flex-shrink:0; color:var(--muted); }
 .ams-shell .ams-inbox-message-redesign .ams-message-table { table-layout:fixed; min-width:870px; }
-.ams-shell .ams-inbox-message-redesign .ams-message-table.is-commercial { min-width:1120px; }
 .ams-shell .ams-inbox-message-redesign .ams-message-table :is(th,td) { padding:10px; overflow-wrap:anywhere; }
 .ams-shell .ams-inbox-message-redesign .ams-message-table th:nth-child(1) { width:170px; }
 .ams-shell .ams-inbox-message-redesign .ams-message-table th:nth-child(2) { width:110px; }
@@ -146,11 +141,8 @@
 .ams-shell .ams-inbox-message-redesign .ams-message-table th:nth-child(5) { width:136px; }
 .ams-shell .ams-inbox-message-redesign .ams-message-table th:nth-last-child(2) { width:112px; }
 .ams-shell .ams-inbox-message-redesign .ams-message-table th:last-child { width:58px; }
-.ams-shell .ams-inbox-message-redesign .ams-message-table.is-commercial th:nth-child(6) { width:145px; }
-.ams-shell .ams-inbox-message-redesign .ams-message-table.is-commercial th:nth-child(7) { width:125px; }
 .ams-shell .ams-inbox-message-redesign .ams-message-table .ams-message-identity-cell { position:sticky; left:0; background:var(--panel); border-right:1px solid var(--line); z-index:1; }
 .ams-shell .ams-inbox-message-redesign .ams-message-table th.ams-message-identity-cell { top:0; z-index:2; }
-.ams-shell .ams-inbox-message-redesign .ams-message-budget { font-variant-numeric:tabular-nums; }
 
 /* Scan-first review list based directly on Taskly's horizontal work rows. */
 .ams-message-workspace .ams-message-rows {display:grid;gap:8px;padding:12px;min-width:0;}
@@ -220,8 +212,8 @@
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split .ams-message-row-context{gap:4px;}
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split .ams-message-status{padding:2px 6px;font-size:10px;line-height:15px;}
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split .ams-message-owner{font-size:11px;}
-.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-message-pane {position:sticky;top:64px;border:1px solid var(--line);border-radius:16px;background:var(--panel);min-width:0;align-self:start;overflow:hidden;box-shadow:var(--ams-v2-panel-shadow);}
-.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-message-pane:has(.ams-message-reader--inline){max-height:calc(100dvh - 82px);display:flex;flex-direction:column;}
+.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-message-pane {position:sticky;top:var(--ams-v2-page-top);border:1px solid var(--line);border-radius:var(--ams-v2-card-radius);background:var(--panel);min-width:0;align-self:start;overflow:hidden;box-shadow:var(--ams-v2-panel-shadow);}
+.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-message-pane:has(.ams-message-reader--inline){max-height:calc(100dvh - var(--ams-v2-page-top) - var(--ams-v2-panel-inset));display:flex;flex-direction:column;}
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-reader--inline {border:0;border-radius:0;overflow:auto;min-height:0;flex:1;}
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-reader--inline .ams-message-reader-header{padding:16px 20px;}
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-reader--inline .ams-message-reader-content{padding:19px 20px;gap:20px;}
@@ -262,7 +254,7 @@
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-nav-block .ams-inbox2-categories>a[aria-current=page]{background:var(--panel);border-color:var(--line);font-weight:700;}
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-queue-block .ams-inbox2-saved{gap:2px;background:color-mix(in srgb,var(--text) 3%,var(--panel));border:1px solid var(--line);border-radius:10px;padding:2px;}
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-queue-block .ams-inbox2-saved>a{min-height:32px;padding:5px 8px;font-size:11px;}
-.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-message-pane:has(.ams-message-reader--inline){max-height:min(var(--ams-v2-reader-available,calc(100dvh - 385px)),calc(100dvh - 82px));}
+.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-message-pane:has(.ams-message-reader--inline){max-height:min(var(--ams-v2-reader-available,calc(100dvh - 385px)),calc(100dvh - var(--ams-v2-page-top) - var(--ams-v2-panel-inset)));}
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-message-pane>.ams-message-reader-footer{flex-shrink:0;}
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-reader--inline .ams-message-handling{padding:12px;border:1px solid var(--line);border-radius:11px;background:color-mix(in srgb,var(--bg) 60%,var(--panel));}
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-metric.is-action:hover{background:var(--panel-hover);border-color:var(--muted);}
@@ -289,4 +281,136 @@
 }
 @media(max-width:359px){
   .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-inbox2-navigation{grid-template-columns:minmax(0,1fr);}
+}
+
+/* Desktop Inbox scan/reader workspace, using the AMS semantic spacing scale.
+   Keep all existing detail fields, routes and real records. */
+@media(min-width:1120px){
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split{
+    gap:var(--ams-v2-grid-gap);
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-inbox2-navigation{
+    gap:var(--ams-v2-content-gap) var(--ams-v2-grid-gap);align-items:flex-end;
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-nav-block{
+    gap:var(--ams-space-4);
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-nav-label{
+    font-size:var(--ams-type-label);line-height:1.5;padding:0;
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-nav-block .ams-inbox2-categories,
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-queue-block .ams-inbox2-saved{
+    gap:var(--ams-space-4);background:transparent;border:0;padding:0;
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-nav-block .ams-inbox2-categories>a,
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-queue-block .ams-inbox2-saved>a{
+    min-height:36px;padding:var(--ams-space-4) var(--ams-space-8);font-size:var(--ams-type-label);line-height:1.5;
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split>.ams-message-register .ams-message-rows{
+    display:grid;gap:var(--ams-space-8);padding:var(--ams-space-8);
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split .ams-message-row{
+    border:1px solid transparent;border-radius:var(--radius-control);overflow:visible;margin:0;background:transparent;
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split .ams-message-row:not(:last-child)::after{
+    content:"";position:absolute;inset-inline:var(--ams-space-8);bottom:-5px;border-bottom:1px solid var(--line);pointer-events:none;
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split .ams-message-row:hover{
+    background:var(--panel-hover);border-color:var(--line);
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split .ams-message-row.is-selected{
+    background:color-mix(in srgb,var(--text) 6%,var(--panel));border-color:var(--muted);
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split .ams-message-row-select{
+    padding:var(--ams-space-8) var(--ams-space-12);gap:var(--ams-space-4);min-width:0;
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split .ams-message-row-top{
+    padding-inline-end:var(--ams-space-40);gap:var(--ams-space-8);margin:0;
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split .ams-message-row-top time,
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split .ams-message-row-person .ams-message-company,
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split .ams-message-preview,
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split .ams-message-owner{
+    font-size:var(--ams-type-label);line-height:1.5;
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split .ams-message-avatar--small{
+    width:var(--ams-space-32);height:var(--ams-space-32);flex-basis:var(--ams-space-32);
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split .ams-message-row-bottom{
+    gap:var(--ams-space-4);margin:0;
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split .ams-message-row>.ams-message-star{
+    top:var(--ams-space-4);right:var(--ams-space-4);
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-table,
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-table.is-commercial{
+    width:100%;min-width:0;table-layout:fixed;
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-table :is(th,td){
+    padding:var(--ams-space-12);vertical-align:middle;
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-table th:nth-child(1){width:18%;}
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-table th:nth-child(2){width:28%;}
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-table th:nth-child(3){width:10%;}
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-table th:nth-child(4){width:12%;}
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-table th:nth-child(5){width:14%;}
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-table th:nth-last-child(2),
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-table.is-commercial th:nth-child(6){width:12%;}
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-table th:last-child,
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-table.is-commercial th:nth-child(7){width:6%;}
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-table .ams-message-identity-cell{
+    position:static;background:transparent;border-right:0;z-index:auto;
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-table tbody tr:hover td{
+    background:var(--panel-hover);
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-message-pane{
+    border-radius:var(--ams-v2-card-radius);
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-reader--inline .ams-message-reader-header,
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-reader--inline .ams-message-reader-content,
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review{
+    padding:var(--ams-v2-panel-inset);
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-reader--inline .ams-message-reader-content{
+    gap:var(--ams-v2-grid-gap);
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-message-pane>.ams-message-reader-footer{
+    padding:var(--ams-v2-panel-heading-gap) var(--ams-v2-panel-inset);gap:var(--ams-v2-control-gap);
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-header{
+    padding-bottom:var(--ams-v2-panel-heading-gap);gap:var(--ams-v2-control-gap);
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-header h2{
+    font-size:var(--ams-type-title);line-height:1.5;font-weight:650;letter-spacing:normal;
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-header p{
+    font-size:var(--ams-type-label);line-height:1.5;margin-top:var(--ams-space-4);
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-metrics{
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:var(--ams-v2-control-gap);
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-metric{
+    position:relative;display:grid;grid-template-columns:var(--ams-space-32) minmax(0,1fr);align-items:center;
+    min-height:0;padding:var(--ams-space-12);gap:var(--ams-space-8);border-radius:var(--radius-card);
+    background:color-mix(in srgb,var(--bg) 66%,var(--panel));color:var(--text);
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-metric>span:nth-child(2){
+    font-size:var(--ams-type-label);line-height:1.5;min-width:0;overflow-wrap:anywhere;
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-icon{
+    width:var(--ams-space-32);height:var(--ams-space-32);flex-basis:var(--ams-space-32);border-radius:var(--radius-control);
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-metric strong{
+    grid-column:1/-1;font-size:var(--ams-type-headline);line-height:1.25;
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-metric.is-action>svg{
+    position:absolute;bottom:var(--ams-space-16);inset-inline-end:var(--ams-space-12);
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-note{
+    font-size:var(--ams-type-label);line-height:1.5;margin:var(--ams-v2-content-gap) 0;
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-select-message{
+    display:block;padding:var(--ams-v2-panel-heading-gap) 0 0;
+  }
 }

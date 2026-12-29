@@ -21,13 +21,17 @@ test('All Messages owner and channel filters are applied to the canonical filter
   assert.ok(source.includes('submissions.map((item) => String(item.assignedTo || \'\').trim())'));
 });
 
-test('All Messages table emphasizes source and owner while Sales Inquiries retains services and budget', async () => {
+test('Inbox compact table keeps source and ownership; services and budget remain in the reader', async () => {
   const source = readInboxPresentation();
   const table = await read('src/components/admin/inbox/MessageWorkspace.tsx');
   assert.ok(source.includes("commercial={activeInboxTab === 'client'}"));
-  assert.ok(table.includes('p.commercial ?'));
-  assert.ok(table.includes('Requested services'));
-  assert.ok(table.includes('Budget'));
+  const tableRegion = table.slice(table.indexOf('<table data-ams-feature-slug="inbox-leads-directory"'), table.indexOf('</table>'));
+  const readerRegion = table.slice(table.indexOf('const reader ='), table.indexOf('return <div className='));
+  assert.doesNotMatch(tableRegion, /Requested services|Budget/);
+  assert.match(readerRegion, /Requested services/);
+  assert.match(readerRegion, /Stated budget \/ rate/);
+  assert.match(readerRegion, /selected\.services/);
+  assert.match(readerRegion, /formatInboxBudget\(selected\.budget\)/);
   assert.ok(table.includes('Source'));
   assert.ok(table.includes("t('Owner', 'PIC')"));
   assert.ok(table.includes('item.source ||'));
@@ -74,4 +78,14 @@ const source = readInboxPresentation();
   assert.equal((source.match(/onProcess=\{handleMarkAllRead\}/g) || []).length, 1);
   assert.match(source, /p.onExport\(\)/);
   assert.doesNotMatch(source, /activeInboxTab === 'overview'|viewMode === 'overview'/);
+});
+
+test('Inbox uses contextual breadcrumbs and automatic polling without a routine manual refresh button', async () => {
+  const source = await read('src/pages/admin/AdminInbox.tsx');
+  const toolbar = await read('src/components/admin/inbox/InboxMessageToolbar.tsx');
+  assert.match(source, /<AdminWorkspaceBreadcrumb items=\{\['Kapitech Agency', 'Inbox', 'Messages'/);
+  assert.match(source, /setInterval\(\(\) => void refreshInbox\(true\), 30000\)/);
+  assert.doesNotMatch(toolbar, /Refresh messages|onRefresh/);
+  assert.match(source, /inbox-load-unavailable/);
+  assert.match(source, /onRetry=\{\(\) => void refreshInbox\(\)\}/);
 });

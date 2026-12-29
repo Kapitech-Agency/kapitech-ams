@@ -4,12 +4,9 @@ import { useReportingPeriod } from '../../lib/ReportingPeriodContext';
 import { Link, useSearchParams } from 'react-router-dom';
 import { 
   Mail, 
-  RefreshCw, 
   ExternalLink,
   Download, 
   Check, 
-  LayoutGrid,
-  Table as TableIcon,
   AlertCircle,
   X
 } from 'lucide-react';
@@ -23,11 +20,11 @@ import { api } from '../../lib/apiClient';
 import { getAdminSession, hasAdminPermission } from '../../lib/adminAuth';
 import { canAccessAmsRoute, getAmsRole } from '../../lib/amsNavigationAccess';
 
-import { AdminModuleHeader, AdminSectionTabs, AdminPageShell } from '../../components/admin/AdminModulePrimitives';
+import { AdminModuleHeader, AdminPageShell, AdminWorkspaceBreadcrumb } from '../../components/admin/AdminModulePrimitives';
 import { InboxMessageNavigation, InboxMessageToolbar } from '../../components/admin/inbox/InboxMessageToolbar';
 import { DashboardControl } from '../../components/admin/DashboardControls';
 import { isInboxUnassigned, isInboxActionable } from '../../lib/inboxTriage';
-import { resolveInboxMessageSelection, sortInboxMessages, type InboxCategory, type InboxSort } from '../../components/admin/inbox/inboxPresentation';
+import { resolveInboxMessageSelection, sortInboxMessages, INBOX_CATEGORY_CONTENT, type InboxCategory, type InboxSort } from '../../components/admin/inbox/inboxPresentation';
 import { MessageWorkspace } from '../../components/admin/inbox/MessageWorkspace';
 import { InboxFollowUps } from '../../components/admin/inbox/InboxFollowUps';
 import { InboxRoutingTemplates } from '../../components/admin/inbox/InboxRoutingTemplates';
@@ -610,6 +607,7 @@ const AdminInboxMessages: React.FC = () => {
     <AdminPageShell featureSlug="inbox-module" className="ams-inbox-page ams-inbox-message-redesign">
       
       <AdminModuleHeader slug="inbox-header" variant="workspace" className="mb-0" title="Inbox"
+        eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency', 'Inbox', 'Messages', ...(categoryView === 'messages' ? [] : [INBOX_CATEGORY_CONTENT[categoryView].title])]} />}
         description="Conversations, creative briefs and technical requests."
         actions={<>
           <DashboardControl icon={<Mail size={14} />} onClick={() => setIsEmailModalOpen(true)}>Email alerts</DashboardControl>
@@ -664,11 +662,10 @@ const AdminInboxMessages: React.FC = () => {
           setViewMode(table ? 'table' : 'split');
           setSearchParams(next);
         }}
-        loading={loading}
         canManage={canManageCrm && !isUnavailableCategory}
         busy={isUpdating || confirmActionLoading} newCount={metrics.newCount}
         canExport={activeTabItems.length > 0 && !loadError && !isUnavailableCategory}
-        onRefresh={() => void refreshInbox()} onReset={() => { clearInboxPeriod(); setSearchQuery(''); setFilterStatus('all'); setFilterPriority('all'); setFilterOwner('all'); setFilterChannel('all'); setPage(1); }}
+        onReset={() => { clearInboxPeriod(); setSearchQuery(''); setFilterStatus('all'); setFilterPriority('all'); setFilterOwner('all'); setFilterChannel('all'); setPage(1); }}
         onExport={handleExportCSV} onProcess={handleMarkAllRead}
       />}
       {/* 4. MAIN CONTENT VIEW: SPLIT VIEW vs TABLE VIEW */}

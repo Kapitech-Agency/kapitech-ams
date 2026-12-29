@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy, FileText, SlidersHorizontal, MessageSquare, ChevronRight } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
-import { AdminModuleHeader, AdminPageShell, AdminPanel, AdminSectionTabs } from '../AdminModulePrimitives';
+import { AdminModuleHeader, AdminPageShell, AdminPanel, AdminSectionTabs, AdminStatusBadge, AdminWorkspaceBreadcrumb } from '../AdminModulePrimitives';
 import { DashboardControl } from '../DashboardControls';
 import { AdminFilterToolbar, AdminFilterField } from '../AdminFilterToolbar';
 import { DashboardEmptyState } from '../DashboardEmptyState';
@@ -72,7 +72,8 @@ export const InboxRoutingTemplates: React.FC = () => {
   };
 
   return <AdminPageShell featureSlug="inbox-routing-templates-workspace" className="ams-inbox-message-redesign ams-inbox-routing-templates">
-    <AdminModuleHeader slug="inbox-routing-templates-header" variant="workspace" title="Routing & templates"
+    <AdminModuleHeader slug="inbox-routing-templates-header" variant="workspace" title="Routing & Templates"
+      eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency', 'Inbox', 'Routing & Templates', section === 'templates' ? 'Response Templates' : 'Routing Rules']} />}
       description="Keep incoming requests organized and agency responses consistent."
       actions={section === 'templates' ? <DashboardControl to="/admin/inbox?view=messages" icon={<MessageSquare size={14} />}>Open messages</DashboardControl> : undefined}
     />
@@ -80,19 +81,19 @@ export const InboxRoutingTemplates: React.FC = () => {
       { key: 'rules', label: 'Routing Rules', to: '/admin/inbox?view=routing-templates&section=rules' },
       { key: 'templates', label: 'Response Templates', to: '/admin/inbox?view=routing-templates&section=templates' },
     ]} />
-    {section === 'rules' ? <AdminPanel slug="inbox-routing-rules-register" className="ams-inbox-panel" title="Routing Rules"
+    {section === 'rules' ? <AdminPanel slug="inbox-routing-rules-register" className="ams-inbox-panel ams-inbox-availability-panel" headerDivider={false} title="Routing Rules"
       description="Conditions, ownership and priority for incoming conversations."
-      actions={<span className="ams-routing-source-label">Unavailable</span>} bodyClassName="ams-routing-state" >
+      actions={<AdminStatusBadge tone="neutral">Unavailable</AdminStatusBadge>} bodyClassName="ams-routing-state" >
       <DashboardEmptyState eyebrow="INCOMING MESSAGE ROUTING" icon={<SlidersHorizontal size={17} aria-hidden="true" />}
         title="Automatic routing is not available yet"
-        description="Incoming messages can still be reviewed and assigned in Messages. Automatic routing rules are not available in this inbox yet."
+        description="Automatic routing rules are not connected. Incoming messages can still be reviewed and assigned in Messages."
         action={<DashboardControl to="/admin/inbox?view=messages" icon={<MessageSquare size={14} />}>Review messages</DashboardControl>}
       />
     </AdminPanel> : <>
 
       <div ref={root} className={'ams-template-workspace' + (selected ? ' has-selection' : '')}>
         <AdminPanel slug="inbox-response-template-library" className="ams-inbox-panel ams-template-register" title="Response Templates"
-          description="Existing built-in responses used in Messages." actions={<span className="ams-routing-source-label">{filtered.length} of {templates.length}</span>}>
+          description="Existing built-in responses used in Messages." actions={<AdminStatusBadge tone="neutral">{filtered.length} of {templates.length}</AdminStatusBadge>}>
       <AdminFilterToolbar slug="inbox-template-controls" ariaLabel="Template controls"
         searchValue={query} onSearchChange={(value) => { setQuery(value); if (templateKey) selectTemplate(); }}
         searchLabel="Search response templates" searchPlaceholder="Search templates or response content…"
@@ -120,7 +121,7 @@ export const InboxRoutingTemplates: React.FC = () => {
           {copiedKey === selected.key && <span className="sr-only" role="status">Response copied to clipboard</span>}</div> : undefined}>
           {selected ? <section id="inbox-template-detail" className="ams-template-detail" aria-label="Response template detail">
             <header className="ams-template-detail-header">
-              <span className="ams-routing-source-label">Built-in · Read-only</span>
+              <AdminStatusBadge tone="neutral">Built-in · Read-only</AdminStatusBadge>
               <h2 ref={detailTitle} tabIndex={-1}>{selected.title}</h2><p>{selected.category}</p>
               {copyError && <p role="alert">Could not copy the response. Select and copy the response text instead.</p>}
             </header>

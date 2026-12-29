@@ -33,14 +33,14 @@ test('V2 Message reader places triage ownership before the long creative/IT brie
 });
 
 test('source-empty, filtered-empty, unavailable and loading communicate different outcomes', () => {
-  assert.match(render({ items: [], sourceEmpty: true }), /Your next conversation starts here/);
+  assert.match(render({ items: [], sourceEmpty: true }), /No messages yet/);
   assert.match(render({ items: [] }), /No matching messages/);
   const unavailable = render({ items: [], sourceEmpty: true, unavailable: true });
   assert.match(unavailable, /Inbox unavailable/);
-  assert.doesNotMatch(unavailable, /Your next conversation starts here/);
+  assert.doesNotMatch(unavailable, /No messages yet/);
   const loading = render({ items: [], loading: true });
   assert.match(loading, /Loading messages/);
-  assert.doesNotMatch(loading, /Your next conversation starts here|No matching messages/);
+  assert.doesNotMatch(loading, /No messages yet|No matching messages/);
 });
 
 test('selection and star controls are separate and the canonical message text is safely escaped', () => {
@@ -109,4 +109,14 @@ test('Inbox empty and unselected states reuse the approved Overview component an
   const noMatch = render({ items: [], sourceEmpty: false });
   assert.match(noMatch, /ams-dashboard-empty__action/);
   assert.match(noMatch, /Reset filters/);
+});
+
+test('approved commercial scan table omits long details but the existing drawer retains all data', () => {
+  const scan = render({ table: true, category: 'client', commercial: true });
+  assert.match(scan, /Sender[\s\S]*?Message[\s\S]*?Status[\s\S]*?Owner[\s\S]*?Source[\s\S]*?Received[\s\S]*?Saved/);
+  assert.doesNotMatch(scan, /scope="col">Requested services|scope="col">Budget/);
+  const detail = render({ table: true, commercial: true, category: 'client', selected: record });
+  assert.match(detail, /Brand identity/);
+  assert.match(detail, /Web development/);
+  assert.match(detail, /Budget discussed at discovery/);
 });

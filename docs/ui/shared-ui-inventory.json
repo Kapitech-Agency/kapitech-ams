@@ -10,7 +10,7 @@
     "reachableFiles": 126,
     "componentFiles": 47,
     "sharedComponentFiles": 18,
-    "cssBytes": 781304
+    "cssBytes": 790828
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -83,6 +83,7 @@
         "AdminSectionTabs",
         "AdminStatusBadge",
         "AdminTablePagination",
+        "AdminWorkspaceBreadcrumb",
         "AdminWorkspaceNavigationContext",
         "AdminWorkspaceTabs",
         "default"
@@ -899,29 +900,29 @@
     {
       "file": "src/components/admin/inbox/InboxFollowUps.css",
       "reachable": true,
-      "bytes": 1442,
-      "rules": 13,
+      "bytes": 442,
+      "rules": 5,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/inbox/InboxRoutingTemplates.css",
       "reachable": true,
-      "bytes": 4525,
-      "rules": 46,
+      "bytes": 6451,
+      "rules": 59,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/inbox/InboxWorkspace.css",
       "reachable": true,
-      "bytes": 1800,
-      "rules": 8,
+      "bytes": 3163,
+      "rules": 14,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/inbox/MessageWorkspace.css",
       "reachable": true,
-      "bytes": 30759,
-      "rules": 242,
+      "bytes": 37994,
+      "rules": 277,
       "exactDuplicateRules": 0
     },
     {
@@ -1447,6 +1448,7 @@
         "AdminInboxMessages": 1,
         "AdminModuleHeader": 1,
         "AdminPageShell": 1,
+        "AdminWorkspaceBreadcrumb": 1,
         "AlertCircle": 1,
         "CannedResponsesModal": 1,
         "Check": 1,

@@ -169,11 +169,13 @@ const inbox = readInboxPresentation();
 });
 
 
-test('Inbox table labels and empty state reflect the inquiry-only workspace', async () => {
+test('Inbox table scan columns and complete inquiry detail reflect the approved workflow', async () => {
   const inbox = readInboxPresentation();
   const table = await read('src/components/admin/inbox/MessageWorkspace.tsx');
-  assert.ok(table.includes("t('Requested services', 'Layanan diminta')"));
-  assert.ok(table.includes("t('Budget', 'Anggaran')"));
+  const scan = table.slice(table.indexOf('<table data-ams-feature-slug="inbox-leads-directory"'), table.indexOf('</table>'));
+  assert.doesNotMatch(scan, /Requested services|Budget/);
+  assert.ok(table.includes("t('Requested services', 'Layanan yang diminta')"));
+  assert.ok(table.includes("t('Stated budget / rate', 'Anggaran / tarif disampaikan')"));
   assert.doesNotMatch(table, /Services \/ Specialty|Layanan \/ Spesialisasi|Budget \/ Experience|Anggaran \/ Pengalaman|Value \/ Experience/);
   assert.ok(inbox.includes('No matching messages'));
   assert.equal(inbox.includes("'New inquiries and applications will appear here as they arrive.'"), false);

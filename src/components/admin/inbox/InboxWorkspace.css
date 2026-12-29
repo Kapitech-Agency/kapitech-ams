@@ -7,14 +7,38 @@
   justify-content: space-between;
   flex-direction: row;
   flex-wrap: nowrap;
-  gap: 12px;
-  padding: 13px 16px;
+  gap: var(--ams-v2-control-gap, 8px);
+  padding: var(--ams-v2-panel-inset, 16px) var(--ams-v2-panel-inset, 16px) var(--ams-v2-panel-heading-gap, 12px);
   border-bottom: 1px solid var(--line);
 }
 .ams-shell .ams-inbox-message-redesign .ams-inbox-panel > :where(.ams-inbox-panel-header, div:first-child) > div:first-child { min-width: 0; flex: 1; }
 .ams-shell .ams-inbox-message-redesign .ams-inbox-panel > :where(.ams-inbox-panel-header, div:first-child) > div:last-child:not(:first-child) { width: auto; display: flex; flex: 0 0 auto; }
-.ams-shell .ams-inbox-message-redesign .ams-inbox-panel > :where(.ams-inbox-panel-header, div:first-child) h2 { margin: 0; font-size: 14px; line-height: 19px; font-weight: 650; letter-spacing: -.015em; }
-.ams-shell .ams-inbox-message-redesign .ams-inbox-panel > :where(.ams-inbox-panel-header, div:first-child) p { font-size: 11px; line-height: 16px; }
-.ams-shell .ams-inbox-message-redesign :is(.ams-message-count, .ams-message-panel-heading > span, .ams-inbox-follow-ups-availability, .ams-routing-source-label) { flex-shrink: 0; font-size: 11px; line-height: 16px; }
-.ams-shell .ams-inbox-message-redesign :is(.ams-message-reader-content h3, .ams-template-detail-body h3) { font-size: 13px; line-height: 18px; font-weight: 600; }
-.ams-shell .ams-inbox-message-redesign :is(.ams-template-category, .ams-template-excerpt, .ams-message-secondary, .ams-message-company, .ams-message-owner, .ams-message-row-top time, .ams-message-sender-info > span, .ams-message-sender > time) { font-size: 11px; line-height: 16px; }
+.ams-shell .ams-inbox-message-redesign .ams-inbox-panel > :where(.ams-inbox-panel-header, div:first-child) h2 { margin: 0; font-size: var(--ams-type-title); line-height: 1.5; font-weight: 650; }
+.ams-shell .ams-inbox-message-redesign .ams-inbox-panel > :where(.ams-inbox-panel-header, div:first-child) p { font-size: var(--ams-type-label); line-height: 1.5; }
+.ams-shell .ams-inbox-message-redesign :is(.ams-message-count, .ams-message-panel-heading > span, .ams-inbox-follow-ups-availability, .ams-routing-source-label) { flex-shrink: 0; font-size: var(--ams-type-label); line-height: 1.5; }
+.ams-shell .ams-inbox-message-redesign :is(.ams-message-reader-content h3, .ams-template-detail-body h3) { font-size: var(--ams-type-body); line-height: 1.5; font-weight: 650; }
+.ams-shell .ams-inbox-message-redesign :is(.ams-template-category, .ams-template-excerpt, .ams-message-secondary, .ams-message-company, .ams-message-owner, .ams-message-row-top time, .ams-message-sender-info > span, .ams-message-sender > time) { font-size: var(--ams-type-label); line-height: 1.5; }
+
+.ams-shell.ams-v2 .ams-inbox-message-redesign.ams-page-shell{
+  gap:var(--ams-v2-section-gap);
+}
+.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-inbox-panel{
+  border-radius:var(--ams-v2-card-radius);box-shadow:var(--ams-v2-panel-shadow);
+}
+
+/* Empty/unavailable source surfaces are a single card and the same shared
+   empty state, without decorative list headers or duplicated boundaries. */
+@media(min-width:1120px){
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-inbox-availability-panel>.ams-admin-panel-header{
+    border-bottom:0;
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-inbox-availability-panel>:is(.ams-inbox-follow-ups-state,.ams-routing-state){
+    padding:0 var(--ams-v2-panel-inset) var(--ams-v2-panel-inset);
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-state{
+    padding:var(--ams-v2-panel-inset);
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign :is(.ams-inbox-availability-panel,.ams-message-state,.ams-v2-select-message) .ams-dashboard-empty{
+    min-height:calc(var(--ams-space-64) + var(--ams-space-12));padding:var(--ams-space-12) var(--ams-space-4);gap:var(--ams-v2-content-gap);border:0;background:transparent;
+  }
+}

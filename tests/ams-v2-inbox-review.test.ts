@@ -40,9 +40,9 @@ test('V2 reader puts authorized triage fields before the long brief and sizes re
  const s=await readFile('src/components/admin/inbox/MessageWorkspace.tsx','utf8');
  const css=await readFile('src/components/admin/inbox/MessageWorkspace.css','utf8');
  assert.ok(s.indexOf('className="ams-message-handling"') < s.indexOf('className="ams-message-brief"'));
- assert.match(s,/window.innerHeight - Math.max\(64, pane.getBoundingClientRect\(\).top\) - 16/);
+ assert.match(s,/window.innerHeight - Math.max\(inset, pane.getBoundingClientRect\(\).top\) - 16/);
  assert.match(s,/--ams-v2-reader-available/);
- assert.match(css,/max-height:min\(var\(--ams-v2-reader-available,calc\(100dvh - 385px\)\),calc\(100dvh - 82px\)\)/);
+ assert.match(css,/max-height:min\(var\(--ams-v2-reader-available,calc\(100dvh - 385px\)\),calc\(100dvh - var\(--ams-v2-page-top\) - var\(--ams-v2-panel-inset\)\)\)/);
  assert.match(s,/view:'unassigned'/);
  assert.match(s,/view:'unread'/);
 });

@@ -50,3 +50,35 @@
 .ams-shell.ams-v2 .ams-inbox-routing-templates .ams-template-register .ams-filter-toolbar{margin:4px 16px 12px;}
 .ams-shell.ams-v2 .ams-inbox-routing-templates .ams-template-register .ams-template-list{padding:4px 16px 16px;}
 .ams-shell.ams-v2 .ams-inbox-routing-templates .ams-template-register .ams-template-row{border:1px solid var(--line);border-radius:11px;margin-bottom:7px;}
+
+@media(min-width:1120px){
+  .ams-shell.ams-v2 .ams-inbox-routing-templates .ams-template-register .ams-filter-toolbar{
+    margin:var(--ams-space-8) var(--ams-v2-panel-inset) var(--ams-v2-content-gap);
+  }
+  .ams-shell.ams-v2 .ams-inbox-routing-templates .ams-template-register .ams-template-list{
+    padding:0 var(--ams-v2-panel-inset) var(--ams-v2-panel-inset);gap:var(--ams-space-8);
+  }
+  .ams-shell.ams-v2 .ams-inbox-routing-templates .ams-template-register .ams-template-row{
+    position:relative;margin:0;border:1px solid transparent;border-radius:var(--radius-control);
+    gap:var(--ams-v2-control-gap) var(--ams-v2-content-gap);
+    padding:var(--ams-space-12);background:transparent;
+  }
+  .ams-shell.ams-v2 .ams-inbox-routing-templates .ams-template-register .ams-template-row:not(:last-child)::after{
+    content:"";position:absolute;inset-inline:var(--ams-space-8);bottom:-5px;border-bottom:1px solid var(--line);pointer-events:none;
+  }
+  .ams-shell.ams-v2 .ams-inbox-routing-templates .ams-template-register .ams-template-row:hover{
+    background:var(--panel-hover);border-color:var(--line);
+  }
+  .ams-shell.ams-v2 .ams-inbox-routing-templates .ams-template-register .ams-template-row[aria-pressed="true"]{
+    background:color-mix(in srgb,var(--text) 6%,var(--panel));border-color:var(--muted);
+  }
+  .ams-template-detail-header{
+    align-items:flex-start;padding-bottom:var(--ams-space-16);gap:var(--ams-space-8);
+  }
+  .ams-template-detail-header>span{align-self:flex-start;width:fit-content;}
+  .ams-template-detail-header h2{font-size:var(--ams-type-title);line-height:1.5;font-weight:650;}
+  .ams-template-detail-body{padding-top:var(--ams-space-16);gap:var(--ams-space-24);}
+  .ams-template-detail-body dl{gap:var(--ams-space-16);}
+  .ams-template-detail-body dd,.ams-template-body{font-size:var(--ams-type-body-compact);line-height:1.6;}
+  .ams-template-detail-footer{gap:var(--ams-space-12);}
+}
