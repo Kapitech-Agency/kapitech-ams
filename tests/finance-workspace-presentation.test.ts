@@ -77,3 +77,13 @@ test('Financial metric values can stack above trends without changing the approv
  assert.match(stacked,/max-w-full break-words/);
  assert.match(stacked,/IDR 100,000,000,000/);
 });
+
+
+test('Fixed-order statements render all accounts and totals in canonical order without register pagination',()=>{
+ const rows=Array.from({length:21},(_,i)=>({id:'account-'+i,cells:['Account '+i,'IDR '+i],emphasis:i===20}));
+ const html=render(FinanceDataTable,{title:'Posted statement',columns:[{label:'Account'},{label:'Amount',align:'right'}],rows,emptyMessage:'No posted records',presentation:'report',fixedOrder:true});
+ assert.match(html,/Account 20<\//);
+ assert.doesNotMatch(html,/Next page|Rows per page|Sort by Account/);
+ assert.match(html,/ams-finance-report-total/);
+ assert.ok(html.indexOf('Account 0</')<html.indexOf('Account 20</'));
+});

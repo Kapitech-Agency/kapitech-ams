@@ -50,7 +50,7 @@ test('account directory is date-independent and a failed custom source is not co
 test('accounting drawers use the canonical section/field grid and preserve all existing fields',async()=>{
   const s=await read('src/pages/admin/AdminFinanceWorkspace.tsx');
   const editor=s.slice(s.indexOf('const renderRegisterEditor = () =>'),s.indexOf('const navigationRole'));
-  assert.match(editor,/accountingEditor = \['chart-of-accounts','journal-entry','monthly-closing'\]/);
+  assert.match(editor,/accountingEditor = \['chart-of-accounts','journal-entry','monthly-closing','balance-sheet-opening'\]/);
   assert.match(editor,/ams-drawer-form-section/);
   assert.match(editor,/ams-drawer-field-grid/);
   assert.match(editor,/\['code','name'\]/);

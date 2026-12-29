@@ -85,6 +85,10 @@ Accounting drawers reuse the common drawer header, section divider, field grid, 
 
 Accounting dropdowns now mount inside the same drawer as their trigger and match its width. Shared popover geometry accounts for the offset of a zoomed visual viewport, while drawer-owned menus retain drawer-relative horizontal alignment and visible vertical bounds. This prevents the account menu from drifting into the dimmed page during an iPad/Safari-style viewport zoom. Keyboard focus remains within the drawer.
 
+### Finance reports
+
+All four reports use the same reporting-period control and worksheet section tabs. P&L and Cash Flow keep period and comparison controls together; posted statements lead, with operational/source measurements explicitly separate. Formal statement lines and subtotals preserve canonical order and are not split across register pages; opening balance records retain register sorting and pagination. Source failures withhold affected rows and exports, and a comparison with no posted record on one side displays unavailable amounts rather than inferred ledger zeroes. Annual source and posted exports are separate. P&L source calculation remains a preview of issued billing and classified costs, not recognized profit. Cash-flow source and posted figures retain the existing cash-account and opening-balance scopes. Balance Sheet remains as-of posted ledger only; opening balance records and temporary account 3200 are separately disclosed, and a missing evidence source is not labeled reconciled. No exchange-rate, report calculation, source mapping or financial posting rules changed.
+
 ## Boundaries and evidence
 
 No backend, API, auth/RBAC, persistence, formula, account mapping, source selection, transaction, maker-checker, period lock, idempotency or bank-provider behavior is changed. Existing form handlers, permission conditions and optimistic/version guards remain authoritative. No new bank integration or production financial operation is implied.

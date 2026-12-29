@@ -12,7 +12,7 @@ test('Client Billing owns its register period and currency controls without chan
   assert.match(source, /recordCurrencyKey = billingWorkspace \? 'ams-billing-record-currency'/);
   assert.match(source, /sessionStorage\.setItem\(recordCurrencyKey, next\)/);
   assert.match(source, /if \(localRecordCurrency\) return;\s*const handleCurrencyChange/);
-  assert.match(workspace, /activeGroup\.key !== 'receivables' && !\['expenses','accounts-payable','vendors'/);
+  assert.match(workspace, /activeGroup\.key !== 'receivables' && activeGroup\.key !== 'reports' && !\['expenses','accounts-payable','vendors'/);
   assert.match(source, /scopeLabel=\{isProposalWorkspace \? 'Created dates' : section === 'review' \? 'Retainer issue dates' : 'Invoice issue dates'\}/);
 });
 

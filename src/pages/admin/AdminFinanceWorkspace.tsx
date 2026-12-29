@@ -37,7 +37,7 @@ import { useReportingPeriod } from '../../lib/ReportingPeriodContext';
 import { formatNativeAmount } from '../../lib/currency';
 
 type Column = { label: string; align?: 'left' | 'right' | 'center'; className?: string };
-type TableRow = { id: string; cells: React.ReactNode[] };
+type TableRow = { id: string; cells: React.ReactNode[]; emphasis?: boolean };
 type SourceResult = { label: string; data: any; error?: string };
 type WorkbookRecord = { id: string; recordType: string; recordKey: string; periodKey?: string; projectId?: string; status: string; payload: Record<string, any>; version: number; createdByUserId?: string; createdAt: string; updatedAt: string };
 type FinanceConfirmation = { kind: 'approve' | 'post' | 'archive'; type: string; record: WorkbookRecord } | { kind: 'close-period'; period: string } | { kind: 'discard-editor' | 'discard-vendor-contract' };
@@ -219,7 +219,8 @@ export const FinanceDataTable: React.FC<{
   exportable?: boolean;
   compactCardLayout?: FinanceCompactCardLayout;
   presentation?: 'register' | 'report';
-}> = ({ title, description, columns, rows, emptyMessage, emptyAction, emptyTitle, actions, exportable = true, compactCardLayout, presentation = 'register' }) => {
+  fixedOrder?: boolean;
+}> = ({ title, description, columns, rows, emptyMessage, emptyAction, emptyTitle, actions, exportable = true, compactCardLayout, presentation = 'register', fixedOrder = false }) => {
   const [sort, setSort] = useState<{ index: number; direction: 'asc' | 'desc' } | null>(null);
   const [pageSize, setPageSize] = useState(10);
   const [page, setPage] = useState(0);
@@ -230,7 +231,7 @@ export const FinanceDataTable: React.FC<{
   }, [title, rows.length]);
 
   const sortedRows = useMemo(() => {
-    if (!sort) return rows;
+    if (fixedOrder || !sort) return rows;
     const column = columns[sort.index];
     if (!column || /^actions?$/i.test(column.label.trim())) return rows;
     return rows.slice().sort((left, right) => {
@@ -240,11 +241,11 @@ export const FinanceDataTable: React.FC<{
       );
       return sort.direction === 'asc' ? compared : -compared;
     });
-  }, [columns, rows, sort]);
+  }, [columns, rows, sort, fixedOrder]);
 
   const pageCount = Math.max(1, Math.ceil(sortedRows.length / pageSize));
   const currentPage = Math.min(page, pageCount - 1);
-  const visibleRows = sortedRows.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
+  const visibleRows = fixedOrder ? sortedRows : sortedRows.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
 
   useEffect(() => {
     if (page !== currentPage) setPage(currentPage);
@@ -270,7 +271,7 @@ export const FinanceDataTable: React.FC<{
 
   const panelActions = (
     <div className="flex flex-wrap items-center justify-end gap-2">
-      {rows.length > 0 && <span className="text-xs tabular-nums text-muted" aria-live="polite">{rows.length} rows</span>}
+      {rows.length > 0 && !fixedOrder && <span className="text-xs tabular-nums text-muted" aria-live="polite">{rows.length} rows</span>}
       {actions}
       {exportable && rows.length > 0 && (
         <DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" icon={<Download size={14} />} onClick={exportRows}>Export CSV</DashboardControl>
@@ -384,7 +385,7 @@ export const FinanceDataTable: React.FC<{
           <thead className="bg-bg text-[11px] font-medium text-muted">
             <tr>
               {columns.map((column, index) => {
-                const sortable = !/^actions?$/i.test(column.label.trim());
+                const sortable = !fixedOrder && !/^actions?$/i.test(column.label.trim());
                 const isSorted = sort?.index === index;
                 return (
                   <th
@@ -393,7 +394,7 @@ export const FinanceDataTable: React.FC<{
                     aria-sort={isSorted ? (sort?.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
                     className={'px-4 py-3 font-medium ' + (column.align === 'right' ? 'text-right ' : column.align === 'center' ? 'text-center ' : '') + (column.className || '')}
                   >
-                    <button
+                    {fixedOrder ? <span>{column.label}</span> : <button
                       type="button"
                       disabled={!sortable}
                       onClick={() => handleSort(index, column.label)}
@@ -404,7 +405,7 @@ export const FinanceDataTable: React.FC<{
                       {sortable && (isSorted
                         ? sort?.direction === 'asc' ? <ArrowUp size={12} /> : <ArrowDown size={12} />
                         : <ArrowUpDown size={12} className="opacity-45" />)}
-                    </button>
+                    </button>}
                   </th>
                 );
               })}
@@ -412,7 +413,7 @@ export const FinanceDataTable: React.FC<{
           </thead>
           <tbody>
             {visibleRows.map((row) => (
-              <tr key={row.id} className="border-t border-line align-middle hover:bg-panel-hover/40">
+              <tr key={row.id} className={'border-t border-line align-middle hover:bg-panel-hover/40' + (row.emphasis?' ams-finance-report-total bg-bg font-semibold':'')}>
                 {row.cells.map((cell, index) => (
                   <td key={row.id + '-' + index} className={'px-4 py-3 text-fg ' + (columns[index]?.align === 'right' ? 'text-right tabular-nums ' : columns[index]?.align === 'center' ? 'text-center ' : '') + (columns[index]?.className || '')}>
                     {cell}
@@ -423,7 +424,7 @@ export const FinanceDataTable: React.FC<{
           </tbody>
         </table>
       </FinanceRecordSurface>
-      {rows.length > 0 && (
+      {rows.length > 0 && !fixedOrder && (
         <AdminTablePagination
           total={sortedRows.length}
           page={currentPage + 1}
@@ -879,7 +880,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
   }, [loadData]);
 
   useEffect(() => {
-    if (!canViewFinancials || activeGroup.key !== 'overview' && activeGroup.key !== 'banking' && activeGroup.key !== 'projects' && activeGroup.key !== 'accounting' && !['accounts-payable','vendors'].includes(activeTab.key)) return;
+    if (!canViewFinancials || activeGroup.key !== 'overview' && activeGroup.key !== 'banking' && activeGroup.key !== 'projects' && activeGroup.key !== 'accounting' && activeGroup.key !== 'reports' && !['accounts-payable','vendors'].includes(activeTab.key)) return;
     const refreshWhenVisible = () => { if (document.visibilityState === 'visible' && (activeGroup.key === 'overview' || (!editor && !vendorContractEditor && !pendingConfirmation && !journalInspectionId && !registerSaving && !refreshing && !loading))) void loadData(true); };
     const interval = window.setInterval(refreshWhenVisible, 60_000);
     document.addEventListener('visibilitychange', refreshWhenVisible);
@@ -1082,6 +1083,13 @@ const FinanceWorkbookWorkspace: React.FC = () => {
     return { revenue, expense, net: revenue - expense, journalCount: journals.length, available: journals.length > 0 };
   };
 
+  const reportSourceUnavailable = sourceErrors.some(error=>error.startsWith('Invoices:')||error.startsWith('Expenses:'));
+  const reportMovementUnavailable = reportSourceUnavailable||registerErrors.some(error=>error.startsWith('Finance register cash-bank-transaction:'));
+  const reportJournalUnavailable = registerErrors.some(error=>error.startsWith('Finance register journal-entry:'));
+  const reportAccountUnavailable = registerErrors.some(error=>error.startsWith('Finance register chart-of-accounts:'));
+  const reportLedgerUnavailable = reportJournalUnavailable||reportAccountUnavailable;
+  const reportAmount=(amount:number,available:boolean,count=false)=>available?(count?String(amount):formatMoney(amount)):'—';
+  const comparisonControl=(slug:string)=>reportPeriodMode==='year'?null:<CustomSelect stable value={reportComparisonMode} onChange={value=>setReportComparisonMode(value as ReportingPeriodComparison)} options={[{value:'previous-period',label:'Previous period'},{value:'previous-year',label:'Same period last year'}]} className="w-[200px] max-w-full" triggerClassName="h-9 min-h-9" aria-label="Compare reporting period with" slug={slug}/>;
   const getOpeningRecord = (accountCode: string): WorkbookRecord | undefined =>
     getRegisterRecords('cash-bank-opening').find((item) => String(item.payload.accountCode) === accountCode);
 
@@ -1658,8 +1666,8 @@ const FinanceWorkbookWorkspace: React.FC = () => {
 
   const renderRegisterEditor = () => {
     if (!editor) return null;
-    const supplierEditor = ['vendor-bill','vendor-bill-payment','cash-bank-opening','cash-bank-transaction','cash-reconciliation','petty-cash-voucher','project-finance','operational-budget','team-fee','project-allocation','chart-of-accounts','journal-entry','monthly-closing'].includes(editor.type);
-    const accountingEditor = ['chart-of-accounts','journal-entry','monthly-closing'].includes(editor.type);
+    const supplierEditor = ['vendor-bill','vendor-bill-payment','cash-bank-opening','cash-bank-transaction','cash-reconciliation','petty-cash-voucher','project-finance','operational-budget','team-fee','project-allocation','chart-of-accounts','journal-entry','monthly-closing','balance-sheet-opening'].includes(editor.type);
+    const accountingEditor = ['chart-of-accounts','journal-entry','monthly-closing','balance-sheet-opening'].includes(editor.type);
     const definition = REGISTER_FORMS[editor.type];
     if (!definition) return null;
     const visibleFields=definition.fields.filter(field=>!(editor.type==='journal-entry'&&['debitAccountCode','creditAccountCode','amount'].includes(field.key))).filter(field=>!field.visibleWhen||field.visibleWhen.values.includes(String(editor.payload[field.visibleWhen.key]||'')));
@@ -1752,18 +1760,18 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         <div className="ams-drawer-field-grid">{keys.map(key=>visibleFields.find(field=>field.key===key)).filter((field):field is RegisterField=>Boolean(field)).map(field=>renderField(field,fullWidth.includes(field.key)))}</div>
       </section>
     );
-    const accountingTitles:Record<string,string> = {'chart-of-accounts':editor.record?'Edit account':'Add account','journal-entry':editor.record?'Edit journal draft':'New journal draft','monthly-closing':editor.record?'Edit closing control':'Create closing control'};
+    const accountingTitles:Record<string,string> = {'chart-of-accounts':editor.record?'Edit account':'Add account','journal-entry':editor.record?'Edit journal draft':'New journal draft','monthly-closing':editor.record?'Edit closing control':'Create closing control','balance-sheet-opening':editor.record?'Edit opening balance':'Record opening balance'};
     return (
       <Drawer
         open={Boolean(editor)}
         onClose={() => { if (!registerSaving) { if (registerEditorDirty) setPendingConfirmation({kind:'discard-editor'}); else setEditor(null); } }}
         title={accountingEditor ? accountingTitles[editor.type] : editor.record ? 'Edit ' + definition.title : definition.title}
-        description={accountingEditor ? (editor.type==='journal-entry'?'Record a balanced IDR journal. Saving does not post to the ledger.':editor.type==='chart-of-accounts'?'Maintain the code and classification of a custom ledger account.':'Document the selected period control for independent review.') : definition.description}
+        description={accountingEditor ? (editor.type==='journal-entry'?'Record a balanced IDR journal. Saving does not post to the ledger.':editor.type==='chart-of-accounts'?'Maintain the code and classification of a custom ledger account.':editor.type==='balance-sheet-opening'?'Record an evidenced IDR opening balance for later journalization.':'Document the selected period control for independent review.') : definition.description}
         footer={
           <>
             <Button type="button" variant="secondary" onClick={() => { if (registerEditorDirty) setPendingConfirmation({kind:'discard-editor'}); else setEditor(null); }} disabled={registerSaving}>Cancel</Button>
             <Button type="submit" form="finance-workbook-register-editor-form" loading={registerSaving} disabled={registerSaving}>
-              {registerSaving ? 'Saving…' : editor.record ? 'Save changes' : editor.type==='journal-entry'?'Save draft':editor.type==='chart-of-accounts'?'Add account':editor.type==='monthly-closing'?'Save control':'Save record'}
+              {registerSaving ? 'Saving…' : editor.record ? 'Save changes' : editor.type==='journal-entry'?'Save draft':editor.type==='chart-of-accounts'?'Add account':editor.type==='monthly-closing'?'Save control':editor.type==='balance-sheet-opening'?'Save opening balance':'Save record'}
             </Button>
           </>
         }
@@ -1781,6 +1789,11 @@ const FinanceWorkbookWorkspace: React.FC = () => {
               {accountingSection('account-description','Description','Optional context for using this account.',['description'],['description'],true)}
             </>}
             {editor.type === 'journal-entry' && accountingSection('journal-identity','Journal information','Record the date, reference and purpose of this draft.',['date','reference','description','projectId'],['description','projectId'])}
+            {editor.type === 'balance-sheet-opening' && <>
+              {accountingSection('opening-identity','Opening balance','Select the ledger account and effective date.',['accountCode','asOfDate','openingAmount','side'],['accountCode','asOfDate'])}
+              {accountingSection('opening-evidence','Supporting evidence','Record the statement or accounting reference.',['notes'],['notes'],true)}
+              <AdminModuleNotice tone="info">An opening record does not post a journal. Generate and review its source draft separately.</AdminModuleNotice>
+            </>}
             {editor.type === 'monthly-closing' && <>
               {accountingSection('close-control','Closing control','Select the reporting month, control and review status.',['period','status','checklistItem'],['checklistItem'])}
               {accountingSection('close-owner','Owner and evidence','Record the responsible person and review date.',['pic','date'],[],true)}
@@ -3076,9 +3089,9 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         const grossProfit = currentPnl.grossProfit;
         const netPreview = currentPnl.netPreview;
         const pnlRows = [
-          { id: 'rev', label: 'Revenue', amount: revenue, basis: 'Invoice issue date' },
+          { id: 'rev', label: 'Issued invoice value (excl. tax)', amount: revenue, basis: 'Invoice issue date' },
           { id: 'direct', label: 'Direct Project Cost', amount: classTotals.directProjectCost, basis: 'Mapped expense records' },
-          { id: 'gross', label: 'Gross Profit', amount: grossProfit, basis: 'Revenue minus direct project cost' },
+          { id: 'gross', label: 'Gross profit (preview)', amount: grossProfit, basis: 'Revenue minus direct project cost' },
           { id: 'reward', label: 'Team Reward', amount: classTotals.teamReward, basis: 'Separate from Team Fee' },
           { id: 'fee', label: 'Project Team Fee', amount: classTotals.projectTeamFee, basis: 'Separate allocation bucket' },
           { id: 'opex', label: 'Operating Expense', amount: classTotals.operatingExpense, basis: 'Mapped operating expenses' },
@@ -3086,19 +3099,22 @@ const FinanceWorkbookWorkspace: React.FC = () => {
           { id: 'net', label: 'Net Profit (preview)', amount: netPreview, basis: 'Gross Profit less mapped reward, fee and operating expense' }
         ];
         const comparisonMetrics = [
-          { id: 'revenue', label: 'Revenue', current: currentPnl.revenue, comparison: comparisonPnl.revenue },
+          { id: 'revenue', label: 'Issued invoice value (excl. tax)', current: currentPnl.revenue, comparison: comparisonPnl.revenue },
           { id: 'direct', label: 'Direct project cost', current: currentPnl.classTotals.directProjectCost, comparison: comparisonPnl.classTotals.directProjectCost },
-          { id: 'gross', label: 'Gross profit', current: currentPnl.grossProfit, comparison: comparisonPnl.grossProfit },
+          { id: 'gross', label: 'Gross profit (preview)', current: currentPnl.grossProfit, comparison: comparisonPnl.grossProfit },
           { id: 'reward', label: 'Team Reward', current: currentPnl.classTotals.teamReward, comparison: comparisonPnl.classTotals.teamReward },
           { id: 'fee', label: 'Project Team Fee', current: currentPnl.classTotals.projectTeamFee, comparison: comparisonPnl.classTotals.projectTeamFee },
           { id: 'opex', label: 'Operating expense', current: currentPnl.classTotals.operatingExpense, comparison: comparisonPnl.classTotals.operatingExpense },
           { id: 'unclassified', label: 'Unclassified expense', current: currentPnl.classTotals.unclassified, comparison: comparisonPnl.classTotals.unclassified },
           { id: 'net', label: 'Net profit (preview)', current: currentPnl.netPreview, comparison: comparisonPnl.netPreview }
         ];
+        const hasPnlSource = currentPnl.invoices.length+currentPnl.expenses.length+comparisonPnl.invoices.length+comparisonPnl.expenses.length>0;
+        const pnlSourceReady = !reportSourceUnavailable&&Boolean(currentPnl.range&&comparisonPnl.range)&&hasPnlSource;
+        const pnlPostedReady = !reportLedgerUnavailable&&postedLedger.available;
         const comparisonRows = comparisonMetrics.map((item) => {
           const change = item.current - item.comparison;
           const changePercent = item.comparison === 0 ? (item.current === 0 ? '0.0%' : 'N/A') : ((change / Math.abs(item.comparison)) * 100).toFixed(1) + '%';
-          return { id: item.id, cells: [item.label, formatMoney(item.current), formatMoney(item.comparison), formatMoney(change), changePercent] };
+          return { id: item.id, emphasis:['gross','net'].includes(item.id), cells: [item.label, formatMoney(item.current), formatMoney(item.comparison), formatMoney(change), changePercent] };
         });
         const postedLedgerRows: TableRow[] = [
           {
@@ -3112,7 +3128,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
               postedLedger.available ? 'Posted Expense account debits less credits' : 'No posted journal entries returned for the selected period']
           },
           {
-            id: 'gl-net',
+            id: 'gl-net', emphasis:true,
             cells: ['Posted GL result · not final profit', postedLedger.available ? formatMoney(postedLedger.net) : '—',
               postedLedger.available ? 'Posted Revenue less posted Expense-account activity; resolve source exceptions before relying on this as profit' : 'Unavailable without posted journal entries for the selected period']
           }
@@ -3120,57 +3136,37 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         return (
           <div className="space-y-4">
 
-<FinanceWorksheetSections label="Profit & loss basis" defaultSection="posted" sections={[
+<FinanceWorksheetSections label="Profit & loss basis" showLabel={false} defaultSection="posted" controls={section=><>{section==='source'&&comparisonControl('finance-pnl-comparison-mode')}<AdminComponentPeriodControl scopeLabel="Reporting period" report matchDesktopWidth/></>} sections={[
 { key: 'source', label: 'Source activity', content: <>
-<div className="flex min-w-0 flex-col gap-3 border-b border-line pb-3 sm:flex-row sm:items-end sm:justify-between" data-ams-slug="finance-pnl-comparison-controls">
-              <div className="min-w-0 text-xs text-muted">
-                <div className="font-medium text-fg">Comparison period</div>
-                <div className="mt-1">{comparisonLabel}</div>
-              </div>
-              {reportPeriodMode !== 'year' && (
-                <label className="block w-full min-w-0 text-xs font-medium text-muted sm:w-64">
-                  Compare with
-                  <CustomSelect
-                    value={reportComparisonMode}
-                    onChange={(nextValue) => setReportComparisonMode(nextValue as ReportingPeriodComparison)}
-                    options={[{ value: 'previous-period', label: 'Previous period' }, { value: 'previous-year', label: 'Same period last year' }]}
-                    className="mt-1.5 w-full"
-                    triggerClassName="h-9 min-h-9 w-full"
-                    aria-label="Compare reporting period with"
-                    slug="finance-pnl-comparison-mode"
-                  />
-                </label>
-              )}
-            </div>
+<div className="flex items-center justify-between gap-3 flex-wrap"><p className="text-xs text-muted">{periodLabel} vs {comparisonLabel} · IDR source activity</p><AdminStatusBadge tone="warning">Operational preview</AdminStatusBadge></div>
             <WorkbookNote tone="warning" title="Operational source preview · not the posted General Ledger">
               This preview uses invoice issue dates and expense records, excluding output tax from revenue. It is useful for operating review but is not accounting profit. Use posted General Journal balances as the accounting view; unmapped source rows, drafts and incomplete posting remain exceptions to resolve.
             </WorkbookNote>
-<FinanceDataTable presentation="report"
+<FinanceDataTable presentation="report" fixedOrder
               title="Operational source preview comparison"
               description={periodLabel + ' compared with ' + comparisonLabel + '. Change is current minus comparison; percentage is unavailable when the comparison baseline is zero.'}
               columns={[{ label: 'Line item' }, { label: 'Selected period', align: 'right' }, { label: 'Comparison period', align: 'right' }, { label: 'Change', align: 'right' }, { label: 'Change %', align: 'right' }]}
-              rows={comparisonRows}
-              emptyMessage="No activity exists for the selected period."
+              rows={pnlSourceReady?comparisonRows:[]}
+              emptyTitle={reportSourceUnavailable?"Source activity unavailable":"No recorded source activity"}
+              emptyMessage={reportSourceUnavailable?"Retry invoice and expense sources before comparing periods.":"No invoice or expense records exist for either selected period."}
               exportable={false}
-              actions={<DashboardControl type="button" icon={<Download size={14}/>} onClick={() => exportFinanceCsv('kapitech-pnl-comparison-' + reportPeriodValue + '.csv', ['Line item', 'Selected period', 'Comparison period', 'Change', 'Change percent'], comparisonMetrics.map((item) => [item.label, item.current, item.comparison, item.current - item.comparison, item.comparison === 0 ? 'N/A' : (((item.current - item.comparison) / Math.abs(item.comparison)) * 100).toFixed(1) + '%']))} variant="action" size="compact" className="ams-dashboard-card-action">Export comparison</DashboardControl>}
+              actions={pnlSourceReady&&<DashboardControl type="button" icon={<Download size={14}/>} onClick={() => exportFinanceCsv('kapitech-pnl-comparison-' + reportPeriodValue + '.csv', ['Line item', 'Selected period', 'Comparison period', 'Change', 'Change percent'], comparisonMetrics.map((item) => [item.label, item.current, item.comparison, item.current - item.comparison, item.comparison === 0 ? 'N/A' : (((item.current - item.comparison) / Math.abs(item.comparison)) * 100).toFixed(1) + '%']))} variant="action" size="compact" className="ams-dashboard-card-action">Export comparison</DashboardControl>}
             />
-<FinanceDataTable presentation="report" title="Operational source preview detail" description="These source-derived values are separate from the Posted ledger figures and must not be presented as final accounting profit." columns={[{ label: 'Line item' }, { label: 'Amount', align: 'right' }, { label: 'Basis' }]} rows={pnlRows.map((item) => ({ id: item.id, cells: [item.label, formatMoney(item.amount), item.basis] }))} emptyMessage="No activity exists for the selected period." exportable={false} actions={<DashboardControl type="button" icon={<Download size={14}/>} onClick={() => exportFinanceCsv('kapitech-pnl-' + reportPeriodValue + '.csv', ['Line item', 'Amount', 'Basis'], pnlRows.map((item) => [item.label, item.amount, item.basis]))} variant="action" size="compact" className="ams-dashboard-card-action">Export CSV</DashboardControl>} />
-<div className="text-xs text-muted">Classified expense total: {formatMoney(classifiedExpense)} · Source records in selected period: {currentPnl.expenses.length} expenses, {currentPnl.invoices.length} invoices.</div>
+<details className="ams-v2-finance-basis rounded-card border border-line bg-panel"><summary><span className="text-sm font-semibold">Line item measurement basis</span><span className="ams-v2-finance-basis-trigger">View details <span aria-hidden="true">›</span></span></summary><div className="ams-v2-finance-basis-content"><FinanceDataTable presentation="report" fixedOrder title="Operational source preview detail" description="These source-derived values are separate from the Posted ledger figures and must not be presented as final accounting profit." columns={[{ label: 'Line item' }, { label: 'Amount', align: 'right' }, { label: 'Basis' }]} rows={pnlSourceReady&&currentPnl.invoices.length+currentPnl.expenses.length>0?pnlRows.map((item) => ({ id: item.id, emphasis:['gross','net'].includes(item.id),cells: [item.label, formatMoney(item.amount), item.basis] })):[]} emptyTitle={reportSourceUnavailable?"Source activity unavailable":"No source activity"} emptyMessage="No verified invoice or expense activity for the selected period." exportable={false} actions={pnlSourceReady&&currentPnl.invoices.length+currentPnl.expenses.length>0&&<DashboardControl type="button" icon={<Download size={14}/>} onClick={() => exportFinanceCsv('kapitech-pnl-' + reportPeriodValue + '.csv', ['Line item', 'Amount', 'Basis'], pnlRows.map((item) => [item.label, item.amount, item.basis]))} variant="action" size="compact" className="ams-dashboard-card-action">Export CSV</DashboardControl>} /></div></details>
+{pnlSourceReady&&<p className="text-xs text-muted">Classified expense total: {formatMoney(classifiedExpense)} · Source records in selected period: {currentPnl.expenses.length} expenses, {currentPnl.invoices.length} invoices.</p>}
 </> },
 { key: 'posted', label: 'Posted ledger', content: <>
 <section className="min-w-0 space-y-3" data-ams-slug="finance-pnl-posted-ledger-summary">
-              <div className="flex min-w-0 flex-col gap-1">
-                <h2 className="text-sm font-semibold text-fg">Posted General Ledger snapshot</h2>
-                <p className="text-xs text-muted">Journal-backed accounting figures for {periodLabel}, separate from the Source activity view.</p>
-              </div>
-              <FinanceDataTable presentation="report"
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted">{periodLabel} · IDR · {reportLedgerUnavailable?'Source unavailable':postedLedger.journalCount+' posted journals'}</p><AdminStatusBadge tone={pnlPostedReady?'info':'warning'}>{pnlPostedReady?'Posted snapshot':'Not available'}</AdminStatusBadge></div>
+              <FinanceDataTable presentation="report" fixedOrder
                 title="Posted General Ledger income statement"
-                description={periodLabel + '. ' + postedLedger.journalCount + ' posted journal entries. Only posted journal lines in mapped Revenue and Expense accounts contribute. Unmapped source rows and drafts remain outside this snapshot.'}
+                description={periodLabel + '. ' + (reportLedgerUnavailable?'Journal or account source unavailable. ':postedLedger.journalCount + ' posted journal entries. ') + 'Only posted journal lines in mapped Revenue and Expense accounts contribute. Unmapped source rows and drafts remain outside this snapshot.'}
                 columns={[{ label: 'Statement line' }, { label: 'Amount (IDR)', align: 'right' }, { label: 'Measurement basis' }]}
-                rows={postedLedger.available ? postedLedgerRows : []}
-                emptyMessage={registerErrors.some(error => error.startsWith('Finance register journal-entry:')) ? 'Journal data could not be loaded. Refresh Finance before relying on this statement.' : 'No posted journal entries were returned for the selected period.'}
+                rows={pnlPostedReady ? postedLedgerRows : []}
+                emptyTitle={reportLedgerUnavailable?"Ledger source unavailable":"No posted journal entries"}
+                emptyMessage={reportLedgerUnavailable ? 'Journal or account data could not be loaded. Retry Finance before relying on this statement.' : 'No posted journal entries were returned for the selected period.'}
                 exportable={false}
-                actions={postedLedger.available ? <DashboardControl type="button" icon={<Download size={14}/>} onClick={() => exportFinanceCsv('kapitech-posted-gl-pnl-' + reportPeriodValue + '.csv', ['Statement line', 'Amount IDR', 'Measurement basis'], postedLedgerRows.map((row) => [String(row.cells[0]), String(row.cells[1]), String(row.cells[2])]))} variant="action" size="compact" className="ams-dashboard-card-action">Export posted GL</DashboardControl> : null}
+                actions={pnlPostedReady ? <DashboardControl type="button" icon={<Download size={14}/>} onClick={() => exportFinanceCsv('kapitech-posted-gl-pnl-' + reportPeriodValue + '.csv', ['Statement line', 'Amount IDR', 'Measurement basis'], postedLedgerRows.map((row) => [String(row.cells[0]), String(row.cells[1]), String(row.cells[2])]))} variant="action" size="compact" className="ams-dashboard-card-action">Export posted GL</DashboardControl> : null}
               />
             </section>
 </> }
@@ -3213,6 +3209,9 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         const postedCurrentFlow = selectedRange ? getPostedLedgerCashFlow(selectedRange.startDate, selectedRange.endDate) : { inflow: 0, outflow: 0, net: 0, activityCount: 0, journalCount: 0 };
         const comparisonRange = getReportingPeriodRange(comparisonPeriodValue, reportPeriodMode, locale);
         const postedComparisonFlow = comparisonRange ? getPostedLedgerCashFlow(comparisonRange.startDate, comparisonRange.endDate) : { inflow: 0, outflow: 0, net: 0, activityCount: 0, journalCount: 0 };
+        const flowCurrentReady = !reportJournalUnavailable&&postedCurrentFlow.journalCount>0;
+        const flowComparisonReady = !reportJournalUnavailable&&postedComparisonFlow.journalCount>0;
+        const sourceFlowReady = !reportMovementUnavailable&&Boolean(selectedRange&&comparisonRange)&&(currentFlow.count>0||comparisonFlow.count>0);
         const postedFlowMetrics = [
           { id: 'gl-inflow', label: 'Posted GL cash in', current: postedCurrentFlow.inflow, comparison: postedComparisonFlow.inflow },
           { id: 'gl-outflow', label: 'Posted GL cash out', current: postedCurrentFlow.outflow, comparison: postedComparisonFlow.outflow },
@@ -3222,7 +3221,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         const postedFlowRows = postedFlowMetrics.map((item) => {
           const change = item.current - item.comparison;
           const percent = item.comparison === 0 ? (item.current === 0 ? '0.0%' : 'N/A') : ((change / Math.abs(item.comparison)) * 100).toFixed(1) + '%';
-          return { id: item.id, cells: [item.label, item.id === 'gl-journals' ? String(item.current) : formatMoney(item.current), item.id === 'gl-journals' ? String(item.comparison) : formatMoney(item.comparison), item.id === 'gl-journals' ? String(change) : formatMoney(change), percent] };
+          return { id: item.id, emphasis:item.id==='gl-net',cells: [item.label, reportAmount(item.current,flowCurrentReady,item.id==='gl-journals'),reportAmount(item.comparison,flowComparisonReady,item.id==='gl-journals'),reportAmount(change,flowCurrentReady&&flowComparisonReady,item.id==='gl-journals'),flowCurrentReady&&flowComparisonReady?percent:'—'] };
         });
         const flowComparisonMetrics = [
           { id: 'inflow', label: 'Cash in', current: currentFlow.inflow, comparison: comparisonFlow.inflow },
@@ -3233,66 +3232,48 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         const flowComparisonRows = flowComparisonMetrics.map((item) => {
           const change = item.current - item.comparison;
           const percent = item.comparison === 0 ? (item.current === 0 ? '0.0%' : 'N/A') : ((change / Math.abs(item.comparison)) * 100).toFixed(1) + '%';
-          return { id: item.id, cells: [item.label, item.id === 'sources' ? String(item.current) : formatMoney(item.current), item.id === 'sources' ? String(item.comparison) : formatMoney(item.comparison), item.id === 'sources' ? String(change) : formatMoney(change), percent] };
+          return { id: item.id, emphasis:item.id==='net',cells: [item.label, item.id === 'sources' ? String(item.current) : formatMoney(item.current), item.id === 'sources' ? String(item.comparison) : formatMoney(item.comparison), item.id === 'sources' ? String(change) : formatMoney(change), percent] };
         });
         return (
           <div className="space-y-4">
-            <WorkbookNote tone="warning" title="Separate posted-ledger cash flow from the source preview">
-              The Posted General Ledger view below is calculated from posted journal lines on cash accounts 1000, 1100 and 1200; inter-account transfers net to zero, and opening balance entries are not treated as cash flows. The source preview below remains useful for unmatched or unposted activity, but it is not a reconciled bank statement or ending cash balance. Petty-cash voucher activity is still a separate control to reconcile.
-            </WorkbookNote>
-<div className="flex min-w-0 flex-col gap-3 border-b border-line pb-3 sm:flex-row sm:items-end sm:justify-between" data-ams-slug="finance-cash-flow-comparison-controls">
-              <div className="min-w-0 text-xs text-muted">
-                <div className="font-medium text-fg">Comparison period</div>
-                <div className="mt-1">{comparisonLabel}</div>
-              </div>
-              {reportPeriodMode !== 'year' && (
-                <label className="block w-full min-w-0 text-xs font-medium text-muted sm:w-64">
-                  Compare with
-                  <CustomSelect
-                    value={reportComparisonMode}
-                    onChange={(nextValue) => setReportComparisonMode(nextValue as ReportingPeriodComparison)}
-                    options={[{ value: 'previous-period', label: 'Previous period' }, { value: 'previous-year', label: 'Same period last year' }]}
-                    className="mt-1.5 w-full"
-                    triggerClassName="h-9 min-h-9 w-full"
-                    aria-label="Compare reporting period with"
-                    slug="finance-cash-flow-comparison-mode"
-                  />
-                </label>
-              )}
-            </div>
-<FinanceWorksheetSections label="Cash flow basis" sections={[
+<FinanceWorksheetSections label="Cash flow basis" showLabel={false} controls={()=> <>{comparisonControl('finance-cash-flow-comparison-mode')}<AdminComponentPeriodControl scopeLabel="Reporting period" report matchDesktopWidth/></>} sections={[
 { key: 'posted', label: 'Posted ledger', content: <>
-<FinanceDataTable presentation="report"
+<div className="flex items-center justify-between gap-2 flex-wrap"><p className="text-xs text-muted">{periodLabel} vs {comparisonLabel} · IDR</p><AdminStatusBadge tone={reportJournalUnavailable?'warning':'info'}>{reportJournalUnavailable?'Source unavailable':'Posted ledger'}</AdminStatusBadge></div>
+<FinanceDataTable presentation="report" fixedOrder
               title="Posted General Ledger cash flow"
               description={periodLabel + ' compared with ' + comparisonLabel + '. These values use posted journal activity only and exclude opening balances; bank-statement reconciliation is still required.'}
               columns={[{ label: 'Metric' }, { label: 'Selected period', align: 'right' }, { label: 'Comparison period', align: 'right' }, { label: 'Change', align: 'right' }, { label: 'Change %', align: 'right' }]}
-              rows={postedCurrentFlow.activityCount || postedComparisonFlow.activityCount ? postedFlowRows : []}
-              emptyMessage="No posted journal entries affect the selected period cash accounts."
+              rows={flowCurrentReady||flowComparisonReady ? postedFlowRows : []}
+              emptyTitle={reportJournalUnavailable?"Ledger source unavailable":"No posted cash activity"}
+              emptyMessage={reportJournalUnavailable?"Retry journal source before relying on cash flow.":"No posted journal entries were returned for either reporting period."}
               exportable={false}
-              actions={<DashboardControl type="button" icon={<Download size={14}/>} onClick={() => exportFinanceCsv('kapitech-posted-gl-cash-flow-' + reportPeriodValue + '.csv', ['Metric','Selected period','Comparison period','Change','Change percent'], postedFlowMetrics.map((item) => [item.label,item.current,item.comparison,item.current-item.comparison,item.comparison===0?'N/A':(((item.current-item.comparison)/Math.abs(item.comparison))*100).toFixed(1)+'%']))} variant="action" size="compact" className="ams-dashboard-card-action">Export posted GL</DashboardControl>}
+              actions={(flowCurrentReady||flowComparisonReady)&&<DashboardControl type="button" icon={<Download size={14}/>} onClick={() => exportFinanceCsv('kapitech-posted-gl-cash-flow-' + reportPeriodValue + '.csv', ['Metric','Selected period','Comparison period','Change','Change percent'], postedFlowMetrics.map((item) => [item.label,flowCurrentReady?item.current:null,flowComparisonReady?item.comparison:null,flowCurrentReady&&flowComparisonReady?item.current-item.comparison:null,flowCurrentReady&&flowComparisonReady?(item.comparison===0?'N/A':(((item.current-item.comparison)/Math.abs(item.comparison))*100).toFixed(1)+'%'):null]))} variant="action" size="compact" className="ams-dashboard-card-action">Export posted GL</DashboardControl>}
             />
 </> },
 { key: 'source', label: 'Source movements', content: <>
-<FinanceDataTable presentation="report"
+<div className="flex items-center justify-between gap-2 flex-wrap"><p className="text-xs text-muted">{periodLabel} vs {comparisonLabel} · IDR</p><AdminStatusBadge tone="warning">Source preview</AdminStatusBadge></div>
+<FinanceDataTable presentation="report" fixedOrder
               title="Source cash movement comparison (proxy)"
               description={periodLabel + ' compared with ' + comparisonLabel + '. Source rows are not equivalent to posted ledger movements; reconcile any difference before closing.'}
               columns={[{ label: 'Metric' }, { label: 'Selected period', align: 'right' }, { label: 'Comparison period', align: 'right' }, { label: 'Change', align: 'right' }, { label: 'Change %', align: 'right' }]}
-              rows={flowComparisonRows}
-              emptyMessage="No dated source receipts or expense movements are available for the selected period."
+              rows={sourceFlowReady?flowComparisonRows:[]}
+              emptyTitle={reportMovementUnavailable?"Source movements unavailable":"No dated source movements"}
+              emptyMessage={reportMovementUnavailable?"Retry invoice, expense and cash movement sources.":"No dated eligible cash movements exist for either reporting period."}
               exportable={false}
-              actions={<DashboardControl type="button" icon={<Download size={14}/>} onClick={() => exportFinanceCsv('kapitech-cash-flow-comparison-' + reportPeriodValue + '.csv', ['Metric', 'Selected period', 'Comparison period', 'Change', 'Change percent'], flowComparisonMetrics.map((item) => [item.label, item.current, item.comparison, item.current - item.comparison, item.comparison === 0 ? 'N/A' : (((item.current - item.comparison) / Math.abs(item.comparison)) * 100).toFixed(1) + '%']))} variant="action" size="compact" className="ams-dashboard-card-action">Export comparison</DashboardControl>}
+              actions={sourceFlowReady&&<DashboardControl type="button" icon={<Download size={14}/>} onClick={() => exportFinanceCsv('kapitech-cash-flow-comparison-' + reportPeriodValue + '.csv', ['Metric', 'Selected period', 'Comparison period', 'Change', 'Change percent'], flowComparisonMetrics.map((item) => [item.label, item.current, item.comparison, item.current - item.comparison, item.comparison === 0 ? 'N/A' : (((item.current - item.comparison) / Math.abs(item.comparison)) * 100).toFixed(1) + '%']))} variant="action" size="compact" className="ams-dashboard-card-action">Export comparison</DashboardControl>}
             />
-<FinanceDataTable presentation="report"
+<FinanceDataTable presentation="report" fixedOrder
               title="Recorded source cash movement by Month (proxy)"
-              description="Monthly source activity inside the selected reporting period. This does not replace the Posted General Ledger cash-flow comparison above."
+              description="Monthly source activity inside the selected reporting period. This does not replace the separate Posted General Ledger cash-flow comparison."
               columns={[{ label: 'Month' }, { label: 'Total cash in', align: 'right' }, { label: 'Total cash out', align: 'right' }, { label: 'Net cash movement', align: 'right' }, { label: 'Source rows', align: 'right' }]}
-              rows={visibleMonthlyRows.map((item) => ({ id: item.month, cells: [item.month, formatMoney(item.inflow), formatMoney(item.outflow), formatMoney(item.inflow - item.outflow), item.count] }))}
-              emptyMessage="No dated receipts or expense movements are available for the selected period."
+              rows={reportMovementUnavailable?[]:visibleMonthlyRows.map((item) => ({ id: item.month, cells: [item.month, formatMoney(item.inflow), formatMoney(item.outflow), formatMoney(item.inflow - item.outflow), item.count] }))}
+              emptyTitle={reportMovementUnavailable?"Source movements unavailable":"No dated movements"} emptyMessage={reportMovementUnavailable?"Retry source data.":"No dated receipts or expense movements are available for the selected period."}
               exportable={false}
-              actions={<DashboardControl type="button" icon={<Download size={14}/>} onClick={() => exportFinanceCsv('kapitech-cash-flow-' + reportPeriodValue + '.csv', ['Month', 'Total cash in', 'Total cash out', 'Net cash movement', 'Source rows'], visibleMonthlyRows.map((item) => [item.month, item.inflow, item.outflow, item.inflow - item.outflow, item.count]))} variant="action" size="compact" className="ams-dashboard-card-action">Export period detail</DashboardControl>}
+              actions={!reportMovementUnavailable&&visibleMonthlyRows.length>0&&<DashboardControl type="button" icon={<Download size={14}/>} onClick={() => exportFinanceCsv('kapitech-cash-flow-' + reportPeriodValue + '.csv', ['Month', 'Total cash in', 'Total cash out', 'Net cash movement', 'Source rows'], visibleMonthlyRows.map((item) => [item.month, item.inflow, item.outflow, item.inflow - item.outflow, item.count]))} variant="action" size="compact" className="ams-dashboard-card-action">Export period detail</DashboardControl>}
             />
 </> }
 ]} />
+<WorkbookNote title="Cash flow measurement basis">The Posted General Ledger view below is calculated from posted journal lines on cash accounts 1000, 1100 and 1200; inter-account transfers net to zero, and opening balance entries are not treated as cash flows. The source preview is not a reconciled bank statement or ending cash balance. Petty-cash voucher activity remains a separate control.</WorkbookNote>
           </div>
         );
       }
@@ -3472,6 +3453,9 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         const selectedRange = getReportingPeriodRange(reportPeriodValue, reportPeriodMode, locale);
         const asOfDate = selectedRange?.endDate || getLocalDateInputValue();
         const periodLabel = formatReportingPeriodLabel(reportPeriodValue, reportPeriodMode, locale);
+        const openingUnavailable=registerErrors.some(error=>error.startsWith('Finance register balance-sheet-opening:'));
+        const lockSourceUnavailable=registerErrors.some(error=>error.startsWith('Finance register monthly-closing-lock:'));
+        const exceptionSourceUnavailable=reportMovementUnavailable||reportLedgerUnavailable||openingUnavailable||registerErrors.some(error=>['vendor-bill','vendor-bill-payment','cash-bank-opening'].some(type=>error.startsWith('Finance register '+type+':')));
         const allOpenings = getRegisterRecords('balance-sheet-opening');
         const openings = allOpenings
           .filter((record) => matchesDate(record.payload.asOfDate || record.createdAt) && matching([record.payload.accountCode,record.payload.asOfDate,record.payload.notes]))
@@ -3605,48 +3589,50 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         const balanceDifference = totalAssets - totalLiabilities - totalEquity;
         const openingOffset = accountBalance('3200', 'Equity');
         const balanced = Math.abs(balanceDifference) <= 0.01;
+        const balanceStatementReady = !reportLedgerUnavailable&&postedJournals.length>0;
         const ledgerRows = [
           ...assetAccounts.map((account) => ({ id: 'asset-' + account.code, cells: ['Assets', account.code, account.name, formatMoney(accountBalance(account.code, 'Asset')), 'Posted journals through ' + formatDate(asOfDate)] })),
-          { id: 'assets-total', cells: ['Assets', '', <strong className="font-semibold text-fg">Total assets</strong>, <strong className="font-semibold tabular-nums">{formatMoney(totalAssets)}</strong>, 'Section subtotal · ' + formatDate(asOfDate)] },
+          { id: 'assets-total', emphasis:true, cells: ['Assets', '', <strong className="font-semibold text-fg">Total assets</strong>, <strong className="font-semibold tabular-nums">{formatMoney(totalAssets)}</strong>, 'Section subtotal · ' + formatDate(asOfDate)] },
           ...liabilityAccounts.map((account) => ({ id: 'liability-' + account.code, cells: ['Liabilities', account.code, account.name, formatMoney(accountBalance(account.code, 'Liability')), 'Posted journals through ' + formatDate(asOfDate)] })),
-          { id: 'liabilities-total', cells: ['Liabilities', '', <strong className="font-semibold text-fg">Total liabilities</strong>, <strong className="font-semibold tabular-nums">{formatMoney(totalLiabilities)}</strong>, 'Section subtotal · ' + formatDate(asOfDate)] },
+          { id: 'liabilities-total', emphasis:true, cells: ['Liabilities', '', <strong className="font-semibold text-fg">Total liabilities</strong>, <strong className="font-semibold tabular-nums">{formatMoney(totalLiabilities)}</strong>, 'Section subtotal · ' + formatDate(asOfDate)] },
           ...equityAccounts.map((account) => ({ id: 'equity-' + account.code, cells: ['Equity', account.code, account.name + (account.code === '3200' ? ' · temporary opening offset' : ''), formatMoney(accountBalance(account.code, 'Equity')), 'Posted journals through ' + formatDate(asOfDate)] })),
           { id: 'equity-current-earnings', cells: ['Equity', 'CURRENT-EARNINGS', 'Cumulative earnings not yet closed to retained earnings', formatMoney(currentEarnings), 'Revenue less expense account balances through ' + formatDate(asOfDate)] },
-          { id: 'equity-total', cells: ['Equity', '', <strong className="font-semibold text-fg">Total equity incl. current earnings</strong>, <strong className="font-semibold tabular-nums">{formatMoney(totalEquity)}</strong>, 'Section subtotal · ' + formatDate(asOfDate)] }
+          { id: 'equity-total', emphasis:true, cells: ['Equity', '', <strong className="font-semibold text-fg">Total equity incl. current earnings</strong>, <strong className="font-semibold tabular-nums">{formatMoney(totalEquity)}</strong>, 'Section subtotal · ' + formatDate(asOfDate)] }
         ];
         return (
           <div className="space-y-4">
-            <WorkbookNote tone={sourceExceptionCount > 0 || !balanced || Math.abs(openingOffset) > 0.01 ? 'warning' : 'info'} title={sourceExceptionCount > 0 ? 'Posted ledger has unresolved source exceptions' : !balanced ? 'General Ledger is out of balance' : Math.abs(openingOffset) > 0.01 ? 'Opening balance offset needs reconciliation' : 'Posted ledger balance snapshot'}>
-              Balances below are calculated from posted General Journal lines through {formatDate(asOfDate)}. They are not silently filled from invoices, expenses or opening registers. {sourceExceptionCount} source item(s) still need mapping, posting, correction or reconciliation; {postedJournals.length} posted journal(s) are included. Account 3200 is a temporary opening balance offset and should be cleared to the appropriate equity account after opening balances are reconciled.
-            </WorkbookNote>
-<FinanceWorksheetSections label="Balance sheet workspace" sections={[
+<FinanceWorksheetSections label="Balance sheet workspace" showLabel={false} controls={section=>section==='statement'?<AdminComponentPeriodControl scopeLabel="Statement date" report matchDesktopWidth/>:undefined} sections={[
 { key: 'statement', label: 'Posted statement', content: <>
-{postedJournals.length > 0 && <AdminMetricStrip metrics={[
+<div className="flex items-center justify-between gap-3 flex-wrap"><p className="text-xs text-muted">As of {formatDate(asOfDate)} · IDR · {reportLedgerUnavailable?'Ledger unavailable':postedJournals.length+' posted journals'}</p><AdminStatusBadge tone={balanceStatementReady&&!exceptionSourceUnavailable&&sourceExceptionCount===0&&balanced&&Math.abs(openingOffset)<=0.01?'info':'warning'}>{!balanceStatementReady?'Statement unavailable':exceptionSourceUnavailable?'Source coverage unverified':sourceExceptionCount>0?'Source exceptions':!balanced?'Out of balance':Math.abs(openingOffset)>0.01?'Opening offset needs review':'Posted snapshot'}</AdminStatusBadge></div>
+{balanceStatementReady && <AdminMetricStrip metrics={[
               { id: 'bs-assets', label: 'Total assets', value: formatMoney(totalAssets), context: 'Posted General Ledger · ' + periodLabel, icon: <Landmark size={15} /> },
               { id: 'bs-liabilities', label: 'Total liabilities', value: formatMoney(totalLiabilities), context: 'As of ' + formatDate(asOfDate), icon: <ShieldAlert size={15} /> },
               { id: 'bs-equity', label: 'Total equity incl. current earnings', value: formatMoney(totalEquity), context: 'Includes temporary account 3200', icon: <CircleDollarSign size={15} /> },
               { id: 'bs-check', label: 'Accounting equation', value: balanced ? 'Balanced' : formatMoney(balanceDifference), context: 'Assets − liabilities − equity', icon: <WalletCards size={15} /> }
             ]} />}
-<FinanceDataTable presentation="report"
+<FinanceDataTable presentation="report" fixedOrder
               title="Posted General Ledger Balance Sheet"
-              description={'Balance Sheet grouped by Assets, Liabilities and Equity at ' + formatDate(asOfDate) + ', with section subtotals. Current earnings are calculated from posted Revenue and Expense accounts; unresolved source items are disclosed above.'}
+              description={'Balance Sheet grouped by Assets, Liabilities and Equity at ' + formatDate(asOfDate) + ', with section subtotals. Current earnings are calculated from posted Revenue and Expense accounts; source coverage and opening offset are disclosed below.'}
               columns={[{label:'Section'},{label:'Code'},{label:'Account'},{label:'Balance (IDR)',align:'right'},{label:'Basis'}]}
-              rows={postedJournals.length > 0 ? ledgerRows : []}
-              emptyMessage="No posted journal activity exists through the selected date."
+              rows={balanceStatementReady ? ledgerRows : []}
+              emptyTitle={reportLedgerUnavailable?"Ledger source unavailable":"No posted balance sheet"}
+              emptyMessage={reportLedgerUnavailable?"Retry journal and account sources before interpreting the statement.":"No posted journal activity exists through the selected date."}
               exportable={true}
             />
+            <WorkbookNote tone={exceptionSourceUnavailable||sourceExceptionCount>0||!balanced||Math.abs(openingOffset)>0.01?'warning':'info'} title="Statement coverage and opening offset">Balances are from posted General Journal lines only, through {formatDate(asOfDate)}. {exceptionSourceUnavailable?'Source exception count is unavailable.':sourceExceptionCount+' source item(s) still need mapping, posting, correction or reconciliation.'} Account 3200 is a temporary opening offset; {balanceStatementReady?formatMoney(openingOffset):'—'}. Reconcile and clear the offset before relying on final statements.</WorkbookNote>
 </> },
 { key: 'opening', label: 'Opening balances', content: <>
+<AdminFilterToolbar slug="finance-opening-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search opening balances" searchPlaceholder="Account, date or notes" activeFilterCount={0} onReset={()=>setSearchText('')} actions={<AdminComponentPeriodControl scopeLabel="Opening dates" matchDesktopWidth/>}/>
 <FinanceDataTable presentation="report"
               title="Opening balance register"
               description="Opening balances are journalized via account 3200. Save an opening balance, run source sync, review the generated draft and have a second authorized user post it."
               columns={[{label:'As of date'},{label:'Account code'},{label:'Account'},{label:'Balance side'},{label:'Opening amount',align:'right'},{label:'Notes'},{label:'Actions'}]}
-              rows={openings.map((record) => ({
+              rows={openingUnavailable||reportAccountUnavailable||lockSourceUnavailable?[]:openings.map((record) => ({
                 id: record.id,
                 cells: [formatDate(record.payload.asOfDate),String(record.payload.accountCode||''),accountCatalog.get(String(record.payload.accountCode||''))?.name||String(record.payload.accountCode||''),String(record.payload.side||''),formatMoney(Number(record.payload.openingAmount)||0),String(record.payload.notes||'—'),registerRecordActions('balance-sheet-opening',record)]
               }))}
-              emptyMessage="No opening balances have been entered."
-              actions={registerAddButton('balance-sheet-opening','Record opening balance')}
+              emptyTitle={openingUnavailable||reportAccountUnavailable||lockSourceUnavailable?"Opening register unavailable":"No matching opening balances"} emptyMessage={openingUnavailable||reportAccountUnavailable||lockSourceUnavailable?"Retry opening, account and period lock sources before editing.":"No opening balances have been entered for the selected dates."}
+              actions={!openingUnavailable&&!reportAccountUnavailable&&!lockSourceUnavailable&&registerAddButton('balance-sheet-opening','Record opening balance')}
             />
 </> }
 ]} />
@@ -3798,42 +3784,41 @@ const FinanceWorkbookWorkspace: React.FC = () => {
           { label: 'Difference', align: 'right' as const },
           { label: 'Measurement basis' }
         ];
-        const exportComparisonRows = annualComparisonRows.map((item) => [item.metric, item.amount, item.previousAmount, item.difference, item.comparisonBasis]);
+        const annualOperatingReady=!reportMovementUnavailable&&(selectedSnapshot.hasOperatingRecords||previousSnapshot.hasOperatingRecords);
+        const annualPostedCurrentReady=!reportLedgerUnavailable&&selectedSnapshot.postedJournalCount>0;
+        const annualPostedPreviousReady=!reportLedgerUnavailable&&previousSnapshot.postedJournalCount>0;
+        const exportComparisonRows = annualOperatingRows.map((item) => [item.metric, item.amount, item.previousAmount, item.difference, item.comparisonBasis]);
         return (
           <div className="space-y-4" data-ams-slug="finance-annual-summary-workspace">
-            <div className="flex min-w-0 flex-col gap-1" data-ams-slug="finance-annual-summary-period">
-              <h2 className="text-sm font-semibold text-fg">Annual summary · {selectedYear} vs {previousYear}</h2>
-              <p className="text-xs text-muted">Compares the selected reporting year with the previous calendar year. Difference is selected year minus previous year. A positive expense or outflow difference means the recorded amount increased, not that performance improved.</p>
-            </div>
-<FinanceWorksheetSections label="Annual reporting basis" sections={[
+<FinanceWorksheetSections label="Annual reporting basis" showLabel={false} defaultSection="posted" controls={()=> <AdminComponentPeriodControl scopeLabel="Report year" yearOnly report matchDesktopWidth/>} sections={[
 { key: 'activity', label: 'Operating activity', content: <>
-<FinanceDataTable presentation="report"
+<div className="flex items-center justify-between gap-2 flex-wrap" data-ams-slug="finance-annual-summary-period"><p className="text-xs text-muted">{selectedYear} vs {previousYear} · IDR · Difference is selected year minus previous year.</p><AdminStatusBadge tone="warning">Operating activity</AdminStatusBadge></div>
+<FinanceDataTable presentation="report" fixedOrder
               title="Annual operating activity comparison"
               description="Source-derived invoice, expense and recorded cash totals. Cash flow figures are proxies, not reconciled closing cash or posted profit. If the Finance source notice above indicates incomplete availability, retry before relying on the comparison."
               columns={comparisonColumns}
-              rows={(selectedSnapshot.hasOperatingRecords || previousSnapshot.hasOperatingRecords ? annualOperatingRows : []).map((item) => ({ id: item.id, cells: [item.metric, formatMoney(item.amount), formatMoney(item.previousAmount), formatMoney(item.difference), item.comparisonBasis] }))}
-              emptyMessage="No source operating activity exists for either reporting year."
+              rows={(annualOperatingReady ? annualOperatingRows : []).map((item) => ({ id:item.id,emphasis:item.id==='a-net',cells:[item.metric,formatMoney(item.amount),formatMoney(item.previousAmount),formatMoney(item.difference),item.comparisonBasis] }))}
+              emptyTitle={reportMovementUnavailable?"Source activity unavailable":"No annual activity"} emptyMessage={reportMovementUnavailable?"Retry invoice, expense and cash movement sources.":"No source operating activity exists for either reporting year."}
               exportable={false}
-              actions={<DashboardControl type="button" icon={<Download size={14}/>} onClick={() => exportFinanceCsv('kapitech-annual-summary-' + selectedYear + '-vs-' + previousYear + '.csv', ['Metric', selectedYear, previousYear, 'Difference', 'Measurement basis'], exportComparisonRows)} variant="action" size="compact" className="ams-dashboard-card-action">{'Export ' + selectedYear + ' vs ' + previousYear}</DashboardControl>}
+              actions={annualOperatingReady&&<DashboardControl type="button" icon={<Download size={14}/>} onClick={() => exportFinanceCsv('kapitech-annual-summary-' + selectedYear + '-vs-' + previousYear + '.csv', ['Metric', selectedYear, previousYear, 'Difference', 'Measurement basis'], exportComparisonRows)} variant="action" size="compact" className="ams-dashboard-card-action">{'Export ' + selectedYear + ' vs ' + previousYear}</DashboardControl>}
             />
 </> },
 { key: 'posted', label: 'Posted ledger', content: <>
 <section className="min-w-0 space-y-3" data-ams-slug="finance-annual-posted-ledger">
-              <WorkbookNote tone="warning" title="Posted General Ledger · annual comparison">
-                These annual accounting metrics use posted journals only. They may not represent final financial statements until every source row is mapped, posted and reconciled. The temporary Opening Balance Equity account must be cleared after opening balances are reviewed.
-              </WorkbookNote>
-              <FinanceDataTable presentation="report"
+              <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted">{selectedYear} vs {previousYear} · IDR · Difference is selected year minus previous year.</p><AdminStatusBadge tone={reportLedgerUnavailable?'warning':'info'}>{reportLedgerUnavailable?'Source unavailable':'Posted ledger'}</AdminStatusBadge></div>
+              <FinanceDataTable presentation="report" fixedOrder
                 title="Posted General Ledger comparison"
                 description="Journal-backed annual figures for both years. Only posted journal lines contribute. Review unresolved mappings and bank reconciliation before relying on these as final accounting results."
                 columns={comparisonColumns}
-                rows={(selectedSnapshot.postedJournalCount || previousSnapshot.postedJournalCount ? postedLedgerSummaryRows : []).map((item) => ({ id: item.id, cells: [item.metric, formatMoney(item.amount), formatMoney(item.previousAmount), formatMoney(item.difference), item.comparisonBasis] }))}
-                emptyMessage="No posted General Ledger activity exists for either reporting year."
+                rows={(annualPostedCurrentReady||annualPostedPreviousReady ? postedLedgerSummaryRows : []).map((item) => ({ id:item.id,emphasis:['gl-result','gl-cash-net'].includes(item.id),cells:[item.metric,reportAmount(item.amount,annualPostedCurrentReady),reportAmount(item.previousAmount,annualPostedPreviousReady),reportAmount(item.difference,annualPostedCurrentReady&&annualPostedPreviousReady),item.comparisonBasis] }))}
+                emptyTitle={reportLedgerUnavailable?"Ledger source unavailable":"No annual posted journals"} emptyMessage={reportLedgerUnavailable?"Retry journal and chart of accounts sources.":"No posted General Ledger activity exists for either reporting year."}
                 exportable={false}
-                actions={<DashboardControl type="button" icon={<Download size={14}/>} onClick={() => exportFinanceCsv('kapitech-annual-summary-' + selectedYear + '-vs-' + previousYear + '-posted-gl.csv', ['Metric', selectedYear, previousYear, 'Difference', 'Measurement basis'], postedLedgerSummaryRows.map((item) => [item.metric, item.amount, item.previousAmount, item.difference, item.comparisonBasis]))} variant="action" size="compact" className="ams-dashboard-card-action">Export posted GL comparison</DashboardControl>}
+                actions={(annualPostedCurrentReady||annualPostedPreviousReady)&&<DashboardControl type="button" icon={<Download size={14}/>} onClick={() => exportFinanceCsv('kapitech-annual-summary-' + selectedYear + '-vs-' + previousYear + '-posted-gl.csv', ['Metric', selectedYear, previousYear, 'Difference', 'Measurement basis'], postedLedgerSummaryRows.map((item) => [item.metric,annualPostedCurrentReady?item.amount:null,annualPostedPreviousReady?item.previousAmount:null,annualPostedCurrentReady&&annualPostedPreviousReady?item.difference:null,item.comparisonBasis]))} variant="action" size="compact" className="ams-dashboard-card-action">Export posted GL comparison</DashboardControl>}
               />
             </section>
 </> }
 ]} />
+<WorkbookNote title="Annual reporting basis">A positive expense or outflow difference means recorded amounts increased, not that performance improved. Posted journals remain provisional until source records and opening balances are reconciled; source movements are not a bank statement.</WorkbookNote>
           </div>
         );
       }
@@ -3861,7 +3846,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
   }
 
   const financePage = (
-    <AdminPageShell featureSlug="excel-aligned-finance-workspace" className={'ams-finance-workspace ams-operational-workspace' + (['accounts-payable','expenses','vendors','cash-bank','petty-cash','project-finance','operational-budget','team-fee','project-allocation','journal','chart-of-accounts','monthly-closing'].includes(activeTab.key) ? ' ams-finance-spend-workspace' : '') + (activeGroup.key==='banking' ? ' ams-finance-banking-workspace' : '')}>
+    <AdminPageShell featureSlug="excel-aligned-finance-workspace" className={'ams-finance-workspace ams-operational-workspace' + (['accounts-payable','expenses','vendors','cash-bank','petty-cash','project-finance','operational-budget','team-fee','project-allocation','journal','chart-of-accounts','monthly-closing','monthly-pnl','cash-flow','balance-sheet','annual-summary'].includes(activeTab.key) ? ' ams-finance-spend-workspace' : '') + (activeGroup.key==='banking' ? ' ams-finance-banking-workspace' : '')}>
       <AdminModuleHeader
         slug="finance-workspace-header"
         eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency','Finance',activeGroup.label,worksheetLabel]}/>}
@@ -3881,7 +3866,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
             {activeTab.key==='team-fee' && registerAddButton('team-fee','New team fee')}
             {activeTab.key==='project-allocation' && registerAddButton('project-allocation','New allocation')}
             {activeTab.key==='chart-of-accounts' && !loading && !registerErrors.some(error=>error.startsWith('Finance register chart-of-accounts:')) && registerAddButton('chart-of-accounts','Add account')}
-            {!['quotations', 'revenue', 'accounts-receivable', 'expenses', 'accounts-payable', 'vendors', 'cash-bank', 'petty-cash', 'project-finance', 'operational-budget', 'team-fee', 'project-allocation', 'executive-summary', 'dashboard', 'monthly-closing', 'journal', 'chart-of-accounts'].includes(activeTab.key) && <Button variant="secondary" type="button" icon={<RefreshCw size={14}/>} onClick={() => void loadData(true)} loading={refreshing}>Refresh data</Button>}
+            {!['quotations', 'revenue', 'accounts-receivable', 'expenses', 'accounts-payable', 'vendors', 'cash-bank', 'petty-cash', 'project-finance', 'operational-budget', 'team-fee', 'project-allocation', 'executive-summary', 'dashboard', 'monthly-closing', 'journal', 'chart-of-accounts','monthly-pnl','cash-flow','balance-sheet','annual-summary'].includes(activeTab.key) && <Button variant="secondary" type="button" icon={<RefreshCw size={14}/>} onClick={() => void loadData(true)} loading={refreshing}>Refresh data</Button>}
           </div>
         )}
         className="mb-0"
@@ -3891,8 +3876,8 @@ const FinanceWorkbookWorkspace: React.FC = () => {
       </div>
       <div className="min-w-0 space-y-4" key={worksheetKey}>
       {displayCurrency === 'USD' && <AdminModuleNotice tone="info">USD display conversion is unavailable until a verified exchange rate and timestamp are configured. Amounts remain in their original currency; accounting records are unchanged.</AdminModuleNotice>}
-      {activeGroup.key !== 'receivables' && !['expenses','accounts-payable','vendors','cash-bank','petty-cash','project-finance','operational-budget','team-fee','project-allocation'].includes(activeTab.key) && !['chart-of-accounts','monthly-closing','executive-summary','dashboard'].includes(activeTab.key) && (activeTab.key !== 'cash-bank' || bankView === 'movements' || bankView === 'reconciliation') && (!SEARCHABLE_FINANCE_TABS.has(activeTab.key) || activeTab.key === 'vendors' || (activeTab.key === 'cash-bank' && bankView === 'reconciliation')) && <div className="ams-local-period-row" data-ams-slug="finance-worksheet-period"><AdminComponentPeriodControl scopeLabel={activeTab.key==='annual-summary' ? 'Report year' : 'Worksheet period'} yearOnly={activeTab.key==='annual-summary'} report={['dashboard','monthly-pnl','cash-flow','balance-sheet','annual-summary'].includes(activeTab.key)} matchDesktopWidth /></div>}
-      {(activeTab.key !== 'cash-bank' || bankView === 'movements') && SEARCHABLE_FINANCE_TABS.has(activeTab.key) && !['vendors','accounts-payable','cash-bank','petty-cash','project-finance','operational-budget','team-fee','project-allocation','journal','chart-of-accounts'].includes(activeTab.key) && <AdminFilterToolbar slug="finance-worksheet-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search this view" searchPlaceholder="Search this worksheet…" activeFilterCount={Number(reportPeriodEnabled)} onReset={() => setSearchText('')} actions={activeTab.key !== 'chart-of-accounts' ? <AdminComponentPeriodControl scopeLabel="Worksheet period" report={activeTab.key==='balance-sheet'} matchDesktopWidth /> : undefined} />}
+      {activeGroup.key !== 'receivables' && activeGroup.key !== 'reports' && !['expenses','accounts-payable','vendors','cash-bank','petty-cash','project-finance','operational-budget','team-fee','project-allocation'].includes(activeTab.key) && !['chart-of-accounts','monthly-closing','executive-summary','dashboard'].includes(activeTab.key) && (activeTab.key !== 'cash-bank' || bankView === 'movements' || bankView === 'reconciliation') && (!SEARCHABLE_FINANCE_TABS.has(activeTab.key) || activeTab.key === 'vendors' || (activeTab.key === 'cash-bank' && bankView === 'reconciliation')) && <div className="ams-local-period-row" data-ams-slug="finance-worksheet-period"><AdminComponentPeriodControl scopeLabel={activeTab.key==='annual-summary' ? 'Report year' : 'Worksheet period'} yearOnly={activeTab.key==='annual-summary'} report={['dashboard','monthly-pnl','cash-flow','balance-sheet','annual-summary'].includes(activeTab.key)} matchDesktopWidth /></div>}
+      {activeGroup.key !== 'reports' && (activeTab.key !== 'cash-bank' || bankView === 'movements') && SEARCHABLE_FINANCE_TABS.has(activeTab.key) && !['vendors','accounts-payable','cash-bank','petty-cash','project-finance','operational-budget','team-fee','project-allocation','journal','chart-of-accounts'].includes(activeTab.key) && <AdminFilterToolbar slug="finance-worksheet-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search this view" searchPlaceholder="Search this worksheet…" activeFilterCount={Number(reportPeriodEnabled)} onReset={() => setSearchText('')} actions={activeTab.key !== 'chart-of-accounts' ? <AdminComponentPeriodControl scopeLabel="Worksheet period" report={activeTab.key==='balance-sheet'} matchDesktopWidth /> : undefined} />}
       <div className="min-w-0 space-y-4" data-ams-feature-slug={activeTab.key} data-ams-slug="finance-active-worksheet">
         {(Boolean(registerActionError && !editor) || registerErrors.length > 0 || sourceErrors.length > 0) && (
           <AdminModuleNotice
@@ -3913,7 +3898,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
                 </p>
               )}
               {(registerErrors.length > 0 || sourceErrors.length > 0) && (
-                <div className="flex flex-wrap items-center justify-between gap-2"><p>Previously loaded records remain visible where available. Treat affected data as stale until the source refreshes successfully.</p>{activeGroup.key==='accounting' && <Button type="button" variant="secondary" loading={refreshing} disabled={refreshing||registerSaving} onClick={()=>void loadData(true)}>Retry Finance sources</Button>}</div>
+                <div className="flex flex-wrap items-center justify-between gap-2"><p>Previously loaded records remain visible where available. Treat affected data as stale until the source refreshes successfully.</p>{(activeGroup.key==='accounting'||activeGroup.key==='reports') && <Button type="button" variant="secondary" loading={refreshing} disabled={refreshing||registerSaving} onClick={()=>void loadData(true)}>Retry Finance sources</Button>}</div>
               )}
             </div>
           </AdminModuleNotice>
