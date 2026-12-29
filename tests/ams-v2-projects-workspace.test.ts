@@ -64,3 +64,24 @@ test('Contextual delivery worksheets have accurate first-use information and sha
  assert.match(s,/slug="project-delivery-filters" compactFields/);
  assert.match(s,/stablePageSizeMenu fitPageSizeMenuWidth/);
 });
+
+test('Projects sibling routes share one lazy boundary without mounting two source consumers',async()=>{
+ const app=await readFile('src/App.tsx','utf8');
+ const route=await readFile('src/pages/admin/ProjectsWorkspaceRoute.tsx','utf8');
+ assert.match(app,/const ProjectsWorkspace = lazyWithRetry\(/);
+ assert.match(app,/<Route path="tasks" element=\{<ModuleRoute moduleKey="projects" moduleLabel="tasks"><ProjectsWorkspace \/>/);
+ assert.match(app,/<Route path="projects" element=\{<ModuleRoute moduleKey="projects" moduleLabel="projects"><ProjectsWorkspace \/>/);
+ assert.match(route,/useMatch\('\/admin\/tasks'\)/);
+ assert.match(route,/return tasksRoute \? <TasksWorkspace \/> : <AdminProjects \/>/);
+ assert.match(app,/RequireModuleAccess moduleKey=\{moduleKey\}/);
+});
+test('Projects loading and notification slot use stable workspace geometry',async()=>{
+ const task=await readFile('src/components/admin/TasksWorkspace.tsx','utf8');
+ const delivery=await readFile('src/components/admin/projects/ProjectDeliveryWorkspaces.tsx','utf8');
+ const css=await readFile('src/components/admin/projects/ProjectRegistry.css','utf8');
+ assert.match(task,/projectsTaskWorkspace \? \(\s*<div className="ams-task-empty" data-ams-slug="tasks-loading" aria-busy="true"/);
+ assert.match(delivery,/\{\(p.projects.length>0\) && <section/);
+ assert.match(delivery,/p.loading&&!p.available \? <AdminPanel className=\{panelClass\} title=\{worksheetLabel\} headerDivider=\{false\}/);
+ assert.match(css,/ams-page-header-utilities:empty\{display:flex;\}/);
+ assert.match(css,/min-width:40px;min-height:40px/);
+});

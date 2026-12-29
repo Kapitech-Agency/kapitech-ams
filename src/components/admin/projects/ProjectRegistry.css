@@ -149,3 +149,15 @@
 @media(min-width:1120px){
   .ams-shell.ams-v2 .ams-projects-register-desktop .ams-filter-toolbar-panel--compact>.ams-filter-toolbar-fields{display:contents;}
 }
+
+/* The notification portal attaches after a sibling route mounts. Reserve its
+   desktop slot from the first render so the header and module tabs never jump. */
+@media(min-width:1120px){
+  .ams-shell.ams-v2 :is(.ams-projects-workspace,.ams-projects-task-desktop) header.ams-module-header--workspace:has(> .ams-page-header-utilities){
+    grid-template-columns:minmax(0,1fr) auto auto;gap:10px 14px;align-items:center;
+  }
+  .ams-shell.ams-v2 :is(.ams-projects-workspace,.ams-projects-task-desktop) header.ams-module-header--workspace > .ams-page-header-utilities{
+    display:flex;min-width:40px;min-height:40px;justify-content:flex-end;
+  }
+  .ams-shell.ams-v2 :is(.ams-projects-workspace,.ams-projects-task-desktop) header.ams-module-header--workspace > .ams-page-header-utilities:empty{display:flex;}
+}

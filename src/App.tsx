@@ -32,11 +32,6 @@ const lazyWithRetry = (loader: () => Promise<LazyModule>, key: string) =>
     }
   });
 
-const TasksWorkspace = lazyWithRetry(
-  () => import('./components/admin/TasksWorkspace').then((m) => ({ default: m.TasksWorkspace })),
-  'tasks-workspace'
-);
-
 class AppErrorBoundary extends React.Component<
   { children: React.ReactNode },
   { error: Error | null }
@@ -102,9 +97,11 @@ const AdminFinanceWorkspace = lazyWithRetry(
   'admin-finance-workspace'
 );
 
-const AdminProjects = lazyWithRetry(
-  () => import('./pages/admin/AdminProjects').then((m) => ({ default: m.AdminProjects })),
-  'admin-projects'
+// One lazy Projects boundary: switching between sibling project routes should
+// not flash another module-level skeleton or download a second route chunk.
+const ProjectsWorkspace = lazyWithRetry(
+  () => import('./pages/admin/ProjectsWorkspaceRoute').then((m) => ({ default: m.ProjectsWorkspaceRoute })),
+  'projects-workspace'
 );
 
 const AdminDocuments = lazyWithRetry(
@@ -412,7 +409,7 @@ const App = () => {
                 <Route path="dashboard" element={<DashboardWorkspaceRoute />} />
                 <Route path="navigation/live-activity" element={<ModuleRoute moduleKey="dashboard" moduleLabel="Live Activity Stream"><AmsNavigationPlaceholder kind="activity" /></ModuleRoute>} />
                 <Route path="navigation/release-readiness" element={<ModuleRoute moduleKey="settings" moduleLabel="Release Readiness Telemetry Gate"><AmsNavigationPlaceholder kind="readiness" /></ModuleRoute>} />
-                <Route path="tasks" element={<ModuleRoute moduleKey="projects" moduleLabel="tasks"><TasksWorkspace /></ModuleRoute>} />
+                <Route path="tasks" element={<ModuleRoute moduleKey="projects" moduleLabel="tasks"><ProjectsWorkspace /></ModuleRoute>} />
                 <Route path="executive" element={<Navigate to="/admin/dashboard" replace />} />
                 <Route path="inbox" element={<ModuleRoute moduleKey="inbox" moduleLabel="the inbox"><InboxWorkspaceRoute /></ModuleRoute>} />
                 <Route path="crm" element={<Navigate to="/admin/clients/all-clients" replace />} />
@@ -421,7 +418,7 @@ const App = () => {
                 <Route path="finance" element={<ModuleRoute moduleKey="invoicing" moduleLabel="finance"><AdminFinanceWorkspace /></ModuleRoute>} />
                 <Route path="finance/quotations" element={<ModuleRoute moduleKey="invoicing" moduleLabel="quotations"><AdminInvoicing embeddedView="quotations" /></ModuleRoute>} />
                 <Route path="invoicing" element={<LegacyInvoicingRedirect />} />
-                <Route path="projects" element={<ModuleRoute moduleKey="projects" moduleLabel="projects"><AdminProjects /></ModuleRoute>} />
+                <Route path="projects" element={<ModuleRoute moduleKey="projects" moduleLabel="projects"><ProjectsWorkspace /></ModuleRoute>} />
                 <Route path="approvals" element={<ModuleRoute moduleKey="approvals" moduleLabel="legacy approvals"><AmsNavigationPlaceholder kind="deprecated-approvals" /></ModuleRoute>} />
                 <Route path="documents" element={<ModuleRoute moduleKey="documents" moduleLabel="documents"><AdminDocuments /></ModuleRoute>} />
                 <Route path="team" element={<TeamWorkspaceRoute />} />

@@ -1408,9 +1408,15 @@ export const TasksWorkspace: React.FC = () => {
 
         {!loading && taskSourceEverLoaded && showFilteredBoard && <div className="ams-task-empty" data-ams-slug="tasks-board-empty-state"><DashboardEmptyState eyebrow={displayedQueueLabel} title="No tasks match these filters" description="Clear the filters to find delivery work. Board lanes remain available without repeating the empty state." action={<DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" onClick={clearFilters}>Reset filters</DashboardControl>} /></div>}
         {loading ? (
-          <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4" data-ams-slug="tasks-loading">
-            {[1, 2, 3, 4].map(item => <div key={item} className="h-24 animate-pulse rounded-control border border-line bg-bg" data-ams-slug={'tasks-loading-' + item} />)}
-          </div>
+          projectsTaskWorkspace ? (
+            <div className="ams-task-empty" data-ams-slug="tasks-loading" aria-busy="true">
+              <DashboardEmptyState eyebrow={displayedQueueLabel} title="Loading task records" description="Checking the tasks and projects available to you." icon={<Clock3 size={17} aria-hidden="true" />}/>
+            </div>
+          ) : (
+            <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4" data-ams-slug="tasks-loading">
+              {[1, 2, 3, 4].map(item => <div key={item} className="h-24 animate-pulse rounded-control border border-line bg-bg" data-ams-slug={'tasks-loading-' + item} />)}
+            </div>
+          )
         ) : !taskSourceEverLoaded ? (
           <div className="ams-task-empty" data-ams-slug="tasks-source-unavailable"><DashboardEmptyState eyebrow="Task source" title="Tasks unavailable" description="Task records could not be loaded. Counts remain unavailable until the task source returns successfully." action={<span data-ams-slug="tasks-source-retry"><DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" onClick={() => void loadTasks(true)} ariaLabel="Retry tasks">Retry tasks</DashboardControl></span>} /></div>
         ) : filteredRecords.length === 0 && !showFilteredBoard ? (
