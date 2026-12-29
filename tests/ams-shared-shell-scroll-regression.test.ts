@@ -151,7 +151,7 @@ test('new sidebar follows shared spacing tokens, accessible touch sizes and redu
 test('collapsed sidebar separates logo and expand targets on a single axis without a redundant workspace tile', async () => {
   const css = await read('src/pages/admin/AmsV2Shell.css');
   const layout = await read('src/pages/admin/AdminLayout.tsx');
-  assert.match(css,/aside\.ams-sidebar--collapsed > \.ams-sidebar-brand-row\{[^}]*flex-direction:column;align-items:center/);
+  assert.match(css,/aside\.ams-sidebar-expanded\.ams-sidebar--collapsed > \.ams-sidebar-brand-row\{[^}]*min-height:calc\(var\(--ams-space-48\) \+ var\(--ams-space-48\) \+ var\(--ams-space-4\) \+ var\(--ams-space-8\)\)[^}]*flex-direction:column;align-items:center/);
   assert.match(css,/ams-sidebar--collapsed \.ams-sidebar-brand-row>a\{[^}]*width:var\(--ams-space-48\)[^}]*height:var\(--ams-space-48\)/);
   assert.match(css,/ams-sidebar--collapsed \.ams-sidebar-collapse-control\{[^}]*min-width:var\(--ams-space-48\)[^}]*min-height:var\(--ams-space-48\)/);
   assert.match(css,/ams-sidebar--collapsed a\[data-ams-nav-item\]\{[^}]*width:var\(--ams-space-48\)[^}]*min-height:var\(--ams-space-48\)/);

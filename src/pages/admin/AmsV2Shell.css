@@ -420,8 +420,10 @@
   }
   .ams-shell.ams-v2 .ams-sidebar-collapse-control:hover{color:var(--text);background:var(--panel);}
   .ams-shell.ams-v2 > aside.ams-sidebar--collapsed{overflow:visible;}
-  .ams-shell.ams-v2 > aside.ams-sidebar--collapsed > .ams-sidebar-brand-row{
-    height:auto;min-height:0;flex-direction:column;align-items:center;
+  /* Match the full sidebar selector so the legacy expanded header height
+     cannot clip the two vertically stacked controls or overlap search. */
+  .ams-shell.ams-v2 > aside.ams-sidebar-expanded.ams-sidebar--collapsed > .ams-sidebar-brand-row{
+    height:auto;min-height:calc(var(--ams-space-48) + var(--ams-space-48) + var(--ams-space-4) + var(--ams-space-8));flex-direction:column;align-items:center;
     padding:var(--ams-space-8) var(--ams-space-12) 0;gap:var(--ams-space-4);
   }
   .ams-shell.ams-v2 .ams-sidebar--collapsed .ams-sidebar-brand-row>a{
