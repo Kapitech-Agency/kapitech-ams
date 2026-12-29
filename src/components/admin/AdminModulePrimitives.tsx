@@ -150,12 +150,20 @@ export const AdminSectionTabs: React.FC<AdminSectionTabsProps> = ({
   ariaLabel,
   className
 }) => {
+  const navigate = useNavigate();
+  const allowed = items.filter(canRenderNavigationTab);
+  const mobileCompact = allowed.length > 4;
   return (
+  <>
+  {mobileCompact && <div className="ams-mobile-worksheet-select min-[600px]:hidden">
+    <CustomSelect aria-label={ariaLabel} value={activeKey} onChange={key => { const item = allowed.find(entry => entry.key === key && entry.available !== false); if (item) navigate(item.to); }}
+      options={allowed.map(item => ({value:item.key,label:item.label,disabled:item.available === false}))} placeholder="Choose workspace" triggerClassName="w-full min-h-11" />
+  </div>}
   <nav
     aria-label={ariaLabel}
-    className={cn('ams-section-tabs flex max-w-full min-w-0 flex-wrap items-center gap-1 ams-topnav-scroll', className)} data-ams-tab-level="worksheet"
+    className={cn('ams-section-tabs flex max-w-full min-w-0 flex-wrap items-center gap-1 ams-topnav-scroll', mobileCompact && 'ams-mobile-worksheet-tabs', className)} data-ams-tab-level="worksheet"
   >
-    {items.filter(canRenderNavigationTab).map((item) => {
+    {allowed.map((item) => {
       const active = item.available !== false && activeKey === item.key;
       if (item.available === false) {
         return (
@@ -185,6 +193,7 @@ export const AdminSectionTabs: React.FC<AdminSectionTabsProps> = ({
       );
     })}
   </nav>
+  </>
   );
 };
 
@@ -318,8 +327,9 @@ export const AdminModuleHeader: React.FC<AdminModuleHeaderProps> = ({
         </p>
       )}
     </div>
+    <div data-ams-page-header-utilities className="ams-page-header-utilities" />
     {actions && (
-      <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+      <div className="ams-page-module-actions flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
         {actions}
       </div>
     )}

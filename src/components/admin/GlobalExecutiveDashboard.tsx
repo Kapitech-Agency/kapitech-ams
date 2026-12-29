@@ -2744,6 +2744,16 @@ export const GlobalExecutiveDashboard: React.FC = () => {
     .filter((project) => overviewProjectFilter === 'all' || getDashboardServiceLine(project) === overviewProjectFilter)
     .slice(0, 4);
 
+  // Mobile information order follows the Taskly reference: the strongest real
+  // action signal leads, then the smaller summary measures. DOM order follows it.
+  const [compactDashboard, setCompactDashboard] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width:599px)').matches);
+  useEffect(() => {
+    const media = window.matchMedia('(max-width:599px)');
+    const update = () => setCompactDashboard(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
   const dashboardUser = getAdminSession()?.user;
   const dashboardFirstName = String(dashboardUser?.profileDisplayName || '').trim().split(/\s+/)[0];
   const dashboardHour = new Date().getHours();
@@ -2753,6 +2763,12 @@ export const GlobalExecutiveDashboard: React.FC = () => {
   const overviewContext = inboxPriorityCount > 0
     ? dashboardDayLabel + ' · ' + inboxPriorityCount + ' inbound messages need assignment.'
     : dashboardDayLabel + ' · Review your delivery priorities and client commitments.';
+
+  const mobileLeadSignal = compactDashboard && canOpenInbox && inboxTriageSummary.state === 'ready' && (inboxTriageSummary.unassignedCount ?? 0) > 0;
+  const inboxGlance = canOpenInbox ? <DashboardGlanceMetric label="Unassigned messages"
+              value={inboxTriageSummary.unassignedCount ?? '—'}
+              detail={inboxTriageSummary.state === 'ready' ? inboxTriageSummary.newCount+' new messages' : inboxTriageSummary.state === 'loading' ? 'Loading inquiries' : 'Inbox source unavailable'}
+              href="/admin/inbox?view=messages&saved=unassigned" icon={<Users size={16}/>} tone="inbox" emphasized={inboxTriageSummary.state==='ready' && (inboxTriageSummary.unassignedCount ?? 0)>0} /> : null;
 
   return (
     <AdminPageShell featureSlug="dashboard-module" className="ams-dashboard ams-dashboard-v2">
@@ -2854,6 +2870,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
       {view === 'overview' ? (
         <>
           <section className="ams-dashboard-glance-grid" data-ams-feature-slug="dashboard-operational-glance" aria-label="Agency at a glance">
+            {mobileLeadSignal && inboxGlance}
             {canOpenTasks ? <DashboardGlanceMetric label="Due today"
               value={tasksDueToday ?? '—'}
               detail={tasksDueToday === null ? (operationalSnapshot.loading ? 'Loading tasks' : 'Task source unavailable') : taskQueueCounts.overdue > 0 ? taskQueueCounts.overdue + ' overdue' : 'Tasks with a recorded due date'}
@@ -2871,10 +2888,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
               value={openProjectCount ?? '—'}
               detail={projectSourceAvailable ? 'Creative & IT delivery' : operationalSnapshot.loading ? 'Loading projects' : 'Project source unavailable'}
               href="/admin/projects?projects=all" icon={<FolderKanban size={16}/>} tone="projects" /> : null}
-            {canOpenInbox ? <DashboardGlanceMetric label="Unassigned messages"
-              value={inboxTriageSummary.unassignedCount ?? '—'}
-              detail={inboxTriageSummary.state === 'ready' ? inboxTriageSummary.newCount+' new messages' : inboxTriageSummary.state === 'loading' ? 'Loading inquiries' : 'Inbox source unavailable'}
-              href="/admin/inbox?view=messages&saved=unassigned" icon={<Users size={16}/>} tone="inbox" emphasized={inboxTriageSummary.state==='ready' && (inboxTriageSummary.unassignedCount ?? 0)>0} /> : null}
+            {!mobileLeadSignal && inboxGlance}
           </section>
           <div className="ams-dashboard-work-layout" data-ams-feature-slug="dashboard-taskly-workspace">
             <section className="ams-dashboard-work-lane ams-dashboard-work-main" aria-label="Daily delivery and actions">

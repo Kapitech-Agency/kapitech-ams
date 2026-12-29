@@ -1,6 +1,6 @@
 import React from 'react';
 import { Activity, ShieldCheck } from 'lucide-react';
-import { AdminPageShell } from './AdminModulePrimitives';
+import { AdminModuleHeader, AdminPageShell } from './AdminModulePrimitives';
 
 export type NavigationPlaceholderKind = 'activity' | 'readiness' | 'deprecated-approvals';
 
@@ -42,10 +42,7 @@ export const AmsNavigationPlaceholder: React.FC<AmsNavigationPlaceholderProps> =
 
   return (
     <AdminPageShell featureSlug={kind === 'activity' ? 'live-activity-navigation-placeholder' : 'release-readiness-navigation-placeholder'}>
-      <header className="space-y-1">
-        <h1 className="text-xl font-semibold tracking-tight text-fg">{content.title}</h1>
-        <p className="max-w-3xl text-xs leading-5 text-muted">{content.description}</p>
-      </header>
+      <AdminModuleHeader title={content.title} description={content.description} eyebrow={content.eyebrow} />
       <section className="max-w-3xl rounded-card border border-line bg-panel p-5 sm:p-6" aria-labelledby="ams-navigation-placeholder-title">
         <div className="flex items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control border border-line bg-bg text-muted">

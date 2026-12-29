@@ -150,7 +150,7 @@ test('Overview uses per-card period controls, compact project filters, aligned h
   const overview = dashboard.slice(start, end);
   const adminLayout = await read('src/pages/admin/AdminLayout.tsx');
   assert.ok(adminLayout.includes('const isDashboardOverview ='));
-  assert.ok(adminLayout.includes('{!isDashboardOverview ? <AdminReportingPeriodBar /> : null}'));
+  assert.ok(adminLayout.includes('{!isDashboardOverview && <AdminReportingPeriodBar />}'));
   assert.equal(overview.includes('aria-label="Reporting date range"'), false, 'Overview should rely on card-local date controls.');
   assert.ok(!dashboard.includes('ams-dashboard-view-tabs flex min-w-0 items-center gap-1 overflow-x-auto'));
   assert.ok(overview.includes('className="ams-project-registry-action'));

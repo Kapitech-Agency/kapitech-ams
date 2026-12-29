@@ -131,7 +131,8 @@ test('global reporting period controls stay in the admin layout shared by module
   const settings = await fs.readFile('src/pages/admin/AdminSettings.tsx', 'utf8');
 
   assert.ok(layout.includes('<ReportingPeriodProvider>'));
-  assert.equal((layout.match(/<AdminReportingPeriodBar \/>/g) || []).length, 2);
+  assert.equal((layout.match(/<AdminReportingPeriodBar \/>/g) || []).length, 1);
+  assert.match(layout,/headerHost && createPortal/);
   assert.ok(layout.includes('<Outlet />'));
   assert.ok(!layout.includes('global-reporting-period-container'));
   assert.ok(periodFilter.includes('global-reporting-period-trigger'));
@@ -171,7 +172,7 @@ test('global reporting period controls stay in the admin layout shared by module
   assert.ok(dashboard.includes('ariaLabel="Recorded time reporting period"'));
   assert.ok(dashboard.includes('ariaLabel="Recorded time reporting period"'));
   assert.ok(layout.includes('const isDashboardOverview ='));
-  assert.ok(layout.includes('{!isDashboardOverview ? <AdminReportingPeriodBar /> : null}'));
+  assert.ok(layout.includes('{!isDashboardOverview && <AdminReportingPeriodBar />}'));
   assert.doesNotMatch(overview, /aria-label="Reporting date range"/);
   assert.ok(dashboard.includes('const visibleOverviewTasks = useMemo(() =>'));
   assert.doesNotMatch(overview, /matchesInterval\(task\.dueDate/,

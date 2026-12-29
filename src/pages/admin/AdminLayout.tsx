@@ -1,22 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import './AmsV2Shell.css';
 import { motion } from 'motion/react';
 import { Link, useLocation, useNavigate, Outlet } from 'react-router-dom';
 import {
-  Menu,
+  LayoutDashboard, Inbox, Briefcase, ClipboardCheck, Plus, MoreHorizontal, ReceiptText,
   X,
   LogOut,
   Sun,
   Moon,
   Search,
 } from '../../lib/untitled-ui-icon-bridge';
-import { getAdminSession, logoutAdmin } from '../../lib/adminAuth';
+import { getAdminSession, logoutAdmin, hasAdminPermission } from '../../lib/adminAuth';
 import { useLanguage } from '../../lib/LanguageContext';
 import { CommandPalette } from '../../components/admin/CommandPalette';
 import { AdminNotificationCenter } from '../../components/admin/AdminNotificationCenter';
 import { Modal } from '../../components/ui/Modal';
 import { AGENCY_TIER_LABELS, getAgencyTier } from '../../lib/rbacEngine';
-import { getAmsRole } from '../../lib/amsNavigationAccess';
+import { getAmsRole, getAmsHomePath, getNavigationGroupsForRole, canAccessAmsRoute, isNavigationItemActive } from '../../lib/amsNavigationAccess';
 import { carryProjectWorkspaceContext } from '../../lib/projectsWorkspaceNavigation';
 import { getAmsModuleSubnavigation, getAmsWorkspaceNavigationModule, isAmsModuleSubnavigationItemActive } from '../../lib/amsModuleSubnavigation';
 import { AdminWorkspaceNavigationContext } from '../../components/admin/AdminModulePrimitives';
@@ -42,6 +43,9 @@ export const AdminLayout: React.FC = () => {
   const amsRole = getAmsRole(session?.user);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [quickActionsOpen, setQuickActionsOpen] = useState(false);
+  const [headerHost, setHeaderHost] = useState<HTMLElement | null>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [profileView, setProfileView] = useState<'edit' | null>(null);
@@ -72,7 +76,20 @@ export const AdminLayout: React.FC = () => {
 
   useEffect(() => {
     setMobileMenuOpen(false);
-  }, [location.pathname]);
+    setQuickActionsOpen(false);
+  }, [location.pathname, location.search]);
+
+  // The utilities live inside the actual page header, never in a second global topbar.
+  // One mounted host means embedded worksheets cannot duplicate notifications or profile menus.
+  useLayoutEffect(() => {
+    const content = contentRef.current;
+    if (!content) return;
+    const update = () => setHeaderHost(content.querySelector<HTMLElement>('[data-ams-page-header-utilities]'));
+    update();
+    const observer = new MutationObserver(update);
+    observer.observe(content, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const handleOpenCommandPalette = () => setCommandPaletteOpen(true);
@@ -97,7 +114,7 @@ export const AdminLayout: React.FC = () => {
 
   // Mobile navigation is a true drawer: lock the page, trap keyboard focus, and restore focus on close.
   useEffect(() => {
-    if (!mobileMenuOpen) return;
+    if (!mobileMenuOpen && !quickActionsOpen) return;
 
     const previousOverflow = document.body.style.overflow;
     const previousActiveElement = document.activeElement as HTMLElement | null;
@@ -120,6 +137,7 @@ export const AdminLayout: React.FC = () => {
       if (event.key === 'Escape') {
         event.preventDefault();
         setMobileMenuOpen(false);
+        setQuickActionsOpen(false);
         return;
       }
 
@@ -147,7 +165,7 @@ export const AdminLayout: React.FC = () => {
       document.removeEventListener('keydown', handleKeyDown);
       if (previousActiveElement?.isConnected) previousActiveElement.focus();
     };
-  }, [mobileMenuOpen]);
+  }, [mobileMenuOpen, quickActionsOpen]);
 
   const handleLogout = () => setLogoutConfirmOpen(true);
 
@@ -179,6 +197,21 @@ export const AdminLayout: React.FC = () => {
   const activeWorkspaceTab = workspaceTabItems.find((item) =>
     isAmsModuleSubnavigationItemActive(item, location.pathname, location.search, location.hash, amsRole)
   );
+  const visibleNavigation = getNavigationGroupsForRole(amsRole).flatMap(group => group.items);
+  const inboxNav = visibleNavigation.find(item => item.key === 'inbox');
+  const projectsNav = visibleNavigation.find(item => item.key === 'project-hub' || item.key === 'assigned-tasks');
+  const homePath = getAmsHomePath(amsRole);
+  const alternateMobileNav = !inboxNav && homePath.startsWith('/admin/tasks') ? visibleNavigation.find(item => item.key === 'website-cms') : undefined;
+  const homeActive = homePath.startsWith('/admin/dashboard') ? location.pathname === '/admin/dashboard' : location.pathname === '/admin/tasks' && !new URLSearchParams(location.search).has('workspace');
+  const routeAllowed = (to: string) => { const url = new URL(to, 'https://ams.kapitech.local'); return canAccessAmsRoute(amsRole, url.pathname, url.search); };
+  const inboxActive = Boolean(inboxNav && isNavigationItemActive(inboxNav, location.pathname, location.search, location.hash));
+  const projectsActive = Boolean(projectsNav && !homeActive && isNavigationItemActive(projectsNav, location.pathname, location.search, location.hash));
+  const alternateMobileActive = Boolean(alternateMobileNav && isNavigationItemActive(alternateMobileNav, location.pathname, location.search, location.hash));
+  const moreActive = !homeActive && !inboxActive && !projectsActive && !alternateMobileActive;
+  const quickActions = [
+    { to: '/admin/projects?create=1', label: 'New project', icon: Briefcase, allowed: hasAdminPermission('canManageProjects') },
+    { to: '/admin/finance?tab=accounts-receivable&action=create-invoice', label: 'Create invoice', icon: ReceiptText, allowed: hasAdminPermission('canManageInvoices') },
+  ].filter(action => action.allowed && routeAllowed(action.to));
   return (
     <ReportingPeriodProvider>
       <div className="flex flex-col min-[900px]:flex-row selection:bg-accent selection:text-fg ams-shell ams-v2">
@@ -198,7 +231,7 @@ export const AdminLayout: React.FC = () => {
         className="hidden min-[900px]:flex w-[232px] shrink-0 flex-col relative bg-panel border-r border-line h-full z-30 overflow-hidden ams-sidebar-expanded"
       >
         <div className="relative flex h-[52px] min-h-[52px] shrink-0 items-center border-b border-line px-3.5">
-          <Link to="/admin/dashboard" aria-label="Kapitech AMS dashboard" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-control px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <Link to={homePath} aria-label="Kapitech AMS dashboard" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-control px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
             <AmsBrandLogo className="h-7 w-7 shrink-0" />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 leading-none">
@@ -233,7 +266,10 @@ export const AdminLayout: React.FC = () => {
         </div>
         <div className="shrink-0 border-t border-line bg-panel px-3.5 pb-3.5 pt-3">
           <AdminSystemSettingsNavigation role={amsRole} pathname={location.pathname} search={location.search} hash={location.hash} />
-
+          <div className="ams-sidebar-tools">
+            <GlobalTimerControl userId={session?.user?.id} />
+            <Button type="button" variant="ghost" aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} title={theme === 'dark' ? 'Light theme' : 'Dark theme'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} icon={theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>} className="ams-page-icon-button"/>
+          </div>
         </div>
       </motion.aside>
 
@@ -272,103 +308,29 @@ export const AdminLayout: React.FC = () => {
         title={profileTitle}
       />
 
-      {/* ------------------------------------------------------------- */}
-      {/* MOBILE TOPBAR - Single, sleek, non-cluttered header */}
-      {/* ------------------------------------------------------------- */}
-      <div className="min-[900px]:hidden ams-mobile-topbar flex items-center justify-between gap-2 px-3 bg-panel border-b border-line sticky top-0 z-40 shrink-0 h-[52px] min-h-[52px] pt-[env(safe-area-inset-top)]">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <button
-            onClick={() => setMobileMenuOpen(true)}
-            aria-label="Open navigation menu"
-            className="min-h-10 min-w-10 flex items-center justify-center rounded-control bg-bg text-fg border border-line transition-[background-color,border-color,color,transform] duration-150 hover:bg-panel-hover hover:border-accent/30 hover:-translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            <Menu size={20} />
-          </button>
-
-          <div className="flex items-center gap-2" aria-label="Kapitech AMS">
-            <AmsBrandLogo compact className="h-6 w-6 shrink-0" />
-            <span className="font-sans font-semibold text-fg text-xs block truncate">KAPITECH AMS</span>
-          </div>
-        </div>
-
-        <div
-          className="ams-mobile-topbar-actions flex min-w-0 items-center gap-1 overflow-x-auto overscroll-x-contain custom-scrollbar"
-          tabIndex={0}
-          role="region"
-          aria-label="Mobile workspace controls"
-          data-ams-slug="mobile-workspace-controls"
-        >
-          {!isDashboardOverview ? <AdminReportingPeriodBar /> : null}
-          <Button
-            type="button"
-            variant="secondary"
-            aria-label="Search everything in AMS"
-            aria-keyshortcuts="Control+K Meta+K"
-            onClick={() => setCommandPaletteOpen(true)}
-            icon={<Search size={15} />}
-            className="ams-topbar-icon h-8 w-8 p-0"
-          />
-          <GlobalTimerControl userId={session?.user?.id} />
-          <AdminNotificationCenter />
-          <Button
-            type="button"
-            variant="secondary"
-            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            icon={theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
-            className="ams-topbar-icon h-8 w-8 p-0"
-          />
-          <ProfileIdentity
-            profile={{
-              id: session?.user?.id,
-              name: profileName,
-              role: profileTitle,
-              division: session?.user?.division,
-              username: session?.user?.username,
-              companyEmail: session?.user?.email,
-              personalEmail: profilePersonalEmail,
-              phone: profilePhone,
-              additionalPhone: profileAdditionalPhone,
-              bio: profileBio,
-              avatarUrl: profileAvatarUrl,
-              lastActive: session?.user?.lastLogin,
-              status: 'active'
-            }}
-            compact
-            size="sm"
-            directOpen
-            actionMenu
-            onEdit={() => setProfileView('edit')}
-            onLogout={handleLogout}
-            slug="topbar-profile-mobile"
-              />
-        </div>
-      </div>
-
       {/* Mobile Drawer */}
-      {mobileMenuOpen && (
+      {(mobileMenuOpen || quickActionsOpen) && (
         <div
           className="min-[900px]:hidden ams-mobile-drawer fixed inset-0 z-50 flex"
           role="dialog"
           aria-modal="true"
-          aria-label="AMS navigation"
+          aria-label={quickActionsOpen ? "Quick actions" : "AMS navigation"}
         >
           <button
             type="button"
             aria-label="Close navigation menu"
             className="fixed inset-0 bg-bg/80 cursor-default"
-            onClick={() => setMobileMenuOpen(false)}
+            onClick={() => { setMobileMenuOpen(false); setQuickActionsOpen(false); }}
           />
 
           <motion.div
-            initial={{ x: -16, opacity: 0.98 }}
-            animate={{ x: 0, opacity: 1 }}
+            initial={{ y: 20, opacity: 0.98 }}
+            animate={{ y: 0, opacity: 1 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="relative z-50 flex h-[100dvh] w-[300px] max-w-[86vw] flex-col overflow-hidden border-r border-line bg-panel"
+            className={"relative z-50 flex h-[100dvh] w-[300px] max-w-[86vw] flex-col overflow-hidden border-r border-line bg-panel ams-mobile-sheet" + (quickActionsOpen ? " ams-mobile-sheet--quick" : "")}
           >
             <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line bg-panel p-3.5">
-              <Link to="/admin/dashboard" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2.5">
+              {quickActionsOpen ? <h2 className="text-lg font-semibold text-fg">Quick actions</h2> : <Link to={homePath} onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2.5">
                 <AmsBrandLogo className="h-7 w-7 shrink-0" />
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 text-sm font-semibold text-fg">
@@ -377,10 +339,10 @@ export const AdminLayout: React.FC = () => {
                   </div>
                   <p className="mt-[-2px] text-[10px] text-muted">Agency Management System</p>
                 </div>
-              </Link>
+              </Link>}
               <button
                 type="button"
-                onClick={() => setMobileMenuOpen(false)}
+                onClick={() => { setMobileMenuOpen(false); setQuickActionsOpen(false); }}
                 aria-label="Close navigation menu"
                 className="flex h-10 w-10 items-center justify-center rounded-control border border-line bg-bg text-muted hover:bg-panel-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
@@ -389,42 +351,59 @@ export const AdminLayout: React.FC = () => {
             </div>
 
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-4 custom-scrollbar">
-              <DynamicAdminSidebarNavigation role={amsRole} pathname={location.pathname} search={location.search} hash={location.hash} onNavigate={() => setMobileMenuOpen(false)} />
+              {quickActionsOpen ? (
+                <div className="ams-mobile-quick-actions">
+                  <p>Start existing agency workflows.</p>
+                  {quickActions.map(({ to, label, icon: Icon }) => <Link key={to} to={to} onClick={() => setQuickActionsOpen(false)} className="ams-mobile-quick-action"><Icon size={20} aria-hidden="true" /><span>{label}</span></Link>)}
+                </div>
+              ) : <>
+                <DynamicAdminSidebarNavigation role={amsRole} pathname={location.pathname} search={location.search} hash={location.hash} onNavigate={() => setMobileMenuOpen(false)} />
+                <div className="ams-mobile-more-utilities">
+                  <button type="button" className="ams-mobile-quick-action" onClick={() => { setMobileMenuOpen(false); setCommandPaletteOpen(true); }}><Search size={20} aria-hidden="true"/><span>Search everything</span></button>
+                  {routeAllowed("/admin/tasks") && <Link to="/admin/tasks" onClick={() => setMobileMenuOpen(false)} className="ams-mobile-quick-action"><ClipboardCheck size={20} aria-hidden="true"/> <span>Tasks</span></Link>}
+                  <button type="button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="ams-mobile-quick-action">{theme === 'dark' ? <Sun size={20}/> : <Moon size={20}/>}<span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span></button>
+                </div>
+              </> }
             </div>
-            <div className="shrink-0 border-t border-line bg-bg px-2.5 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5">
+            {!quickActionsOpen && <div className="shrink-0 border-t border-line bg-bg px-2.5 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5">
               <AdminSystemSettingsNavigation role={amsRole} pathname={location.pathname} search={location.search} hash={location.hash} onNavigate={() => setMobileMenuOpen(false)} />
               <div className="mt-2 flex items-center justify-between gap-2 px-2.5 pb-1 text-[10px] text-muted">
                 <span className="truncate">{AGENCY_TIER_LABELS[agencyTier]}</span>
                 <span className="shrink-0">Tier {agencyTier}</span>
               </div>
-            </div>
+            </div>}
           </motion.div>
         </div>
       )}
 
       {/* ------------------------------------------------------------- */}
-      {/* MAIN CONTENT AREA & DESKTOP STICKY TOPBAR */}
+      {/* MAIN CONTENT AREA — no separate topbar */}
       {/* ------------------------------------------------------------- */}
       <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-y-auto custom-scrollbar">
         
-        {/* Sticky desktop top bar */}
-        <header className="hidden min-[900px]:flex h-[52px] min-h-[52px] border-b border-line bg-panel sticky top-0 z-30 items-center shrink-0" aria-label="AMS top bar">
-          <div className="w-full max-w-[1560px] mx-auto px-4 sm:px-5 lg:px-6 flex min-w-0 items-center justify-between gap-3">
-            <div className="min-w-0 flex-1" aria-hidden="true"/>
-            <div className="flex shrink-0 items-center gap-1">
-              {!isDashboardOverview ? <AdminReportingPeriodBar /> : null}
-              <GlobalTimerControl userId={session?.user?.id} />
-              <AdminNotificationCenter />
-              <Button
-                type="button"
-                variant="ghost"
-                aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-                title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
-                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                icon={theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-                className="h-8 w-8 p-0"
-              />
-              <span className="mx-1 h-5 w-px shrink-0 bg-line" aria-hidden="true" />
+        <div ref={contentRef} className="ams-content flex-1 min-h-0 w-full max-w-[1560px] mx-auto">
+          <AdminWorkspaceNavigationContext.Provider value={workspaceTabItems.length > 1 ? {items: workspaceTabItems, activeKey: activeWorkspaceTab?.key || '', moduleLabel: workspaceModuleLabel} : null}>
+            <Outlet />
+          </AdminWorkspaceNavigationContext.Provider>
+        </div>
+
+      </main>
+
+      <nav className="ams-mobile-bottom-nav min-[900px]:hidden" aria-label="Mobile primary navigation">
+        <Link to={homePath} aria-current={homeActive ? 'page' : undefined} className="ams-mobile-nav-item"><LayoutDashboard size={21} aria-hidden="true"/><span>Home</span></Link>
+        {inboxNav ? <Link to={inboxNav.to} aria-current={inboxActive ? 'page' : undefined} className="ams-mobile-nav-item"><Inbox size={21} aria-hidden="true"/><span>Inbox</span></Link>
+          : alternateMobileNav ? <Link to={alternateMobileNav.to} aria-current={alternateMobileActive ? 'page' : undefined} className="ams-mobile-nav-item"><ClipboardCheck size={21} aria-hidden="true"/><span>CMS</span></Link>
+          : !homePath.startsWith('/admin/tasks') && routeAllowed('/admin/tasks') ? <Link to="/admin/tasks" aria-current={location.pathname === '/admin/tasks' ? 'page' : undefined} className="ams-mobile-nav-item"><ClipboardCheck size={21} aria-hidden="true"/><span>Tasks</span></Link> : null}
+        {quickActions.length > 0 ? <button type="button" className="ams-mobile-create" aria-label="Open quick actions" aria-expanded={quickActionsOpen} onClick={() => setQuickActionsOpen(true)}><Plus size={25} aria-hidden="true"/></button>
+          : <button type="button" className="ams-mobile-nav-item" aria-label="Search everything in AMS" onClick={() => setCommandPaletteOpen(true)}><Search size={21} aria-hidden="true"/><span>Search</span></button>}
+        {projectsNav ? <Link to={projectsNav.to} aria-current={projectsActive ? 'page' : undefined} className="ams-mobile-nav-item"><Briefcase size={21} aria-hidden="true"/><span>{projectsNav.key === 'assigned-tasks' ? 'Assigned' : 'Projects'}</span></Link> : null}
+        <button type="button" className="ams-mobile-nav-item" data-active={moreActive || undefined} aria-label="Open navigation menu" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)}><MoreHorizontal size={21} aria-hidden="true"/><span>More</span></button>
+      </nav>
+      {headerHost && createPortal(
+        <>
+          <div className="ams-page-global-identity" role="group" aria-label="Workspace utilities">
+            <Button type="button" variant="ghost" aria-label="Search everything in AMS" aria-keyshortcuts="Control+K Meta+K" onClick={() => setCommandPaletteOpen(true)} icon={<Search size={18}/>} className="min-[900px]:hidden ams-page-icon-button"/>
+            <AdminNotificationCenter />
               <ProfileIdentity
                 profile={{
                   id: session?.user?.id,
@@ -441,23 +420,22 @@ export const AdminLayout: React.FC = () => {
                   lastActive: session?.user?.lastLogin,
                   status: 'active'
                 }}
+                compact
                 size="sm"
                 directOpen
                 actionMenu
                 onEdit={() => setProfileView('edit')}
                 onLogout={handleLogout}
-                slug="topbar-profile-mobile"
+                slug="workspace-profile"
               />
-            </div>
-          </div>
-        </header>
-        <div className="ams-content flex-1 min-h-0 w-full max-w-[1560px] mx-auto">
-          <AdminWorkspaceNavigationContext.Provider value={workspaceTabItems.length > 1 ? {items: workspaceTabItems, activeKey: activeWorkspaceTab?.key || '', moduleLabel: workspaceModuleLabel} : null}>
-            <Outlet />
-          </AdminWorkspaceNavigationContext.Provider>
-        </div>
 
-      </main>
+          </div>
+          <div className="ams-page-global-scope">
+            {!isDashboardOverview && <AdminReportingPeriodBar />}
+            <div className="min-[900px]:hidden ams-mobile-timer"><GlobalTimerControl userId={session?.user?.id} /></div>
+          </div>
+        </>, headerHost
+      )}
 
       </div>
     </ReportingPeriodProvider>

@@ -10,7 +10,7 @@
     "reachableFiles": 124,
     "componentFiles": 46,
     "sharedComponentFiles": 18,
-    "cssBytes": 672548
+    "cssBytes": 684839
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -857,8 +857,8 @@
     {
       "file": "src/components/admin/DashboardTasklyWorkspace.css",
       "reachable": true,
-      "bytes": 30289,
-      "rules": 185,
+      "bytes": 33243,
+      "rules": 202,
       "exactDuplicateRules": 0
     },
     {
@@ -941,15 +941,15 @@
     {
       "file": "src/index.css",
       "reachable": true,
-      "bytes": 50661,
-      "rules": 389,
+      "bytes": 49803,
+      "rules": 382,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/pages/admin/AmsV2Shell.css",
       "reachable": true,
-      "bytes": 23874,
-      "rules": 176,
+      "bytes": 34069,
+      "rules": 250,
       "exactDuplicateRules": 0
     }
   ],
@@ -1482,24 +1482,30 @@
       "file": "src/pages/admin/AdminLayout.tsx",
       "reachable": true,
       "components": {
-        "AdminNotificationCenter": 2,
-        "AdminReportingPeriodBar": 2,
+        "AdminNotificationCenter": 1,
+        "AdminReportingPeriodBar": 1,
         "AdminSystemSettingsNavigation": 2,
         "AdminWorkspaceNavigationContext.Provider": 1,
-        "AmsBrandLogo": 4,
-        "Button": 6,
+        "AmsBrandLogo": 3,
+        "Briefcase": 1,
+        "Button": 5,
+        "ClipboardCheck": 3,
         "CommandPalette": 1,
         "DynamicAdminSidebarNavigation": 2,
         "GlobalTimerControl": 2,
-        "Link": 2,
+        "Icon": 1,
+        "Inbox": 1,
+        "LayoutDashboard": 1,
+        "Link": 9,
         "LogOut": 2,
-        "Menu": 1,
         "Modal": 1,
         "Moon": 2,
+        "MoreHorizontal": 1,
         "Outlet": 1,
-        "ProfileIdentity": 2,
+        "Plus": 1,
+        "ProfileIdentity": 1,
         "ReportingPeriodProvider": 1,
-        "Search": 2,
+        "Search": 4,
         "Sun": 2,
         "UserProfileSettingsModal": 1,
         "X": 1

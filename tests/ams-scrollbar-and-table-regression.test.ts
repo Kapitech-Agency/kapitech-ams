@@ -183,13 +183,20 @@ test('Documents distinguishes an unavailable vault from a genuinely empty vault 
 // Print-specific !important rules remain outside these screen-layout variants by design.
 
 
-test('mobile topbar controls remain reachable when the viewport is narrower than the control group', async () => {
+test('Taskly mobile shell has direct access to page utilities, role-aware bottom navigation and quick actions without a scrolling topbar', async () => {
   const layout = await read('src/pages/admin/AdminLayout.tsx');
-  const css = await read('src/index.css');
-  assert.match(layout, /className="ams-mobile-topbar-actions flex min-w-0 items-center gap-1 overflow-x-auto overscroll-x-contain custom-scrollbar"/);
-  assert.match(layout, /aria-label="Mobile workspace controls"/);
-  assert.match(css, /\.ams-shell \.ams-mobile-topbar-actions\{[^}]*max-width:calc\(100vw - 176px\)[^}]*overscroll-behavior-x:contain/s);
-  assert.match(css, /\.ams-shell \.ams-mobile-topbar-actions>\*\{flex-shrink:0\}/);
+  const css = await read('src/pages/admin/AmsV2Shell.css');
+  assert.doesNotMatch(layout, /ams-mobile-topbar|AMS top bar/);
+  assert.match(layout, /aria-label="Mobile primary navigation"/);
+  assert.match(layout, /getAmsHomePath\(amsRole\)/);
+  assert.match(layout, /getNavigationGroupsForRole\(amsRole\)/);
+  assert.match(layout, /action\.allowed && routeAllowed\(action\.to\)/);
+  assert.match(layout, /headerHost && createPortal/);
+  assert.match(layout, /AdminNotificationCenter/);
+  assert.match(layout, /AdminReportingPeriodBar/);
+  assert.match(layout, /GlobalTimerControl/);
+  assert.match(css, /ams-mobile-bottom-nav\{[\s\S]*?minmax\(0,1fr\)/);
+  assert.match(css, /ams-mobile-nav-item\{[\s\S]*?min-height:56px/);
 });
 
 test('route navigation resets the actual AMS workspace scroller', async () => {
@@ -263,7 +270,11 @@ test('Taskly Dashboard has four source-bound glance metrics and independent work
   const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   const styles = await read('src/components/admin/DashboardTasklyWorkspace.css');
   const glance = dashboard.slice(dashboard.indexOf('data-ams-feature-slug="dashboard-operational-glance"'), dashboard.indexOf('data-ams-feature-slug="dashboard-taskly-workspace"'));
-  assert.equal((glance.match(/<DashboardGlanceMetric/g)||[]).length,5);
+  assert.equal((glance.match(/<DashboardGlanceMetric/g)||[]).length,4);
+  const inboxGlance = dashboard.slice(dashboard.indexOf('const inboxGlance ='), dashboard.indexOf('  return (\n    <AdminPageShell featureSlug="dashboard-module"'));
+  assert.equal((inboxGlance.match(/<DashboardGlanceMetric/g)||[]).length,1);
+  assert.match(glance, /\{mobileLeadSignal && inboxGlance\}/);
+  assert.match(glance, /\{!mobileLeadSignal && inboxGlance\}/);
   assert.match(glance,/canOpenFinanceOverview && !canOpenTasks/);
   assert.equal((glance.match(/\{canOpenTasks \? <DashboardGlanceMetric/g)||[]).length,2);
   assert.match(glance,/tasksDueToday/);
@@ -271,7 +282,7 @@ test('Taskly Dashboard has four source-bound glance metrics and independent work
   assert.match(glance,/outstandingValueAvailable/);
   assert.match(glance,/taskQueueCounts.overdue/);
   assert.match(glance,/openProjectCount/);
-  assert.match(glance,/inboxTriageSummary.unassignedCount/);
+  assert.match(inboxGlance,/inboxTriageSummary.unassignedCount/);
   assert.match(styles,/grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,200px\),1fr\)\)/);
   assert.match(styles,/grid-template-columns:minmax\(0,1.9fr\) minmax\(0,1fr\)/);
   assert.match(dashboard,/aria-label="Daily delivery and actions"/);

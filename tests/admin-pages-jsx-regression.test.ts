@@ -162,7 +162,7 @@ test('Authenticated AMS pages use one canonical responsive page frame', () => {
   assert.ok(stylesheet.includes('.ams-shell .ams-page-shell{padding:24px 20px 32px}'));
   assert.ok(stylesheet.includes('.ams-shell .ams-page-shell{padding:16px 16px 24px}'));
   assert.ok(stylesheet.includes('.ams-shell .ams-page-shell{padding:16px 14px max(24px,env(safe-area-inset-bottom))}'));
-  assert.ok(layout.includes('<div className="ams-content flex-1 min-h-0 w-full max-w-[1560px] mx-auto">'));
+  assert.ok(layout.includes('<div ref={contentRef} className="ams-content flex-1 min-h-0 w-full max-w-[1560px] mx-auto">'));
   assert.ok(dashboard.includes('<AdminPageShell featureSlug="dashboard-module" className="ams-dashboard ams-dashboard-v2">'));
 });
 test('All AMS record-entry forms use Drawer instead of Modal', () => {
@@ -573,7 +573,8 @@ test('Flat sidebar visibility follows the nine-module role policy and keeps Sett
   assert.ok(sidebar.includes('getNavigationGroupsForRole(role)'));
   assert.ok(sidebar.includes('data-ams-navigation-layout="flat"'));
   assert.equal(sidebar.includes('data-ams-nav-expand='), false);
-  assert.ok(primitives.includes('items.filter(canRenderNavigationTab).map((item) => {'));
+  assert.ok(primitives.includes('const allowed = items.filter(canRenderNavigationTab);'));
+  assert.ok(primitives.includes('allowed.map((item) => {'));
   assert.ok(navigation.includes('export function canAccessAmsRoute'));
   assert.ok(navigation.includes('export function isNavigationItemActive'));
 

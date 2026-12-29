@@ -545,7 +545,7 @@ test('Settings keeps backup and audit failure states distinct from empty history
 
 test('shared module headers wrap actions without forcing a full-width mobile action stack', async () => {
   const primitives = await read('src/components/admin/AdminModulePrimitives.tsx');
-  assert.match(primitives, /className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end"/);
+  assert.match(primitives, /className="ams-page-module-actions flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end"/);
   assert.doesNotMatch(primitives, /className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end"/);
 });
 
@@ -653,7 +653,7 @@ test('Dashboard header stays consistent with the Overview shell across workspace
   assert.ok(dashboard.includes("dashboard-workspace-shortcuts"));
   const adminLayout = await read('src/pages/admin/AdminLayout.tsx');
   assert.ok(adminLayout.includes('const isDashboardOverview ='));
-  assert.ok(adminLayout.includes('{!isDashboardOverview ? <AdminReportingPeriodBar /> : null}'));
+  assert.ok(adminLayout.includes('{!isDashboardOverview && <AdminReportingPeriodBar />}'));
   assert.doesNotMatch(dashboard, /aria-label="Reporting period type"/);
 });
 

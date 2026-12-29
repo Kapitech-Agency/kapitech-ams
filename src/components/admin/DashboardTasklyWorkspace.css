@@ -428,3 +428,31 @@
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-message-avatar{width:28px;height:28px;flex:0 0 28px;display:grid;place-items:center;border-radius:8px;background:color-mix(in srgb,var(--text) 6%,var(--panel));color:var(--muted);font-weight:650;font-size:12px;}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-priority-message .ams-v2-action-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-message-status{font-size:11px;white-space:nowrap;text-transform:capitalize;color:var(--muted);}
+
+/* Mobile home is a focused companion, not desktop cards squeezed into a column. */
+@media(max-width:599px) {
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-grid:not(.ams-dashboard-glance-grid--analytics):has(.is-emphasized){grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-grid .is-emphasized{grid-column:1/-1;padding:16px;min-height:122px;gap:9px;border-radius:16px;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-grid .is-emphasized .ams-dashboard-glance-card__value{font-size:34px;line-height:1;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-grid .is-emphasized .ams-dashboard-glance-card__heading{font-size:13px;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-grid:has(.is-emphasized) .ams-dashboard-glance-card:not(.is-emphasized){padding:10px;min-height:125px;gap:7px;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-grid:has(.is-emphasized) .ams-dashboard-glance-card:not(.is-emphasized) .ams-dashboard-glance-card__heading{align-items:flex-start;flex-direction:column;gap:5px;font-size:11px;line-height:15px;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-grid:has(.is-emphasized) .ams-dashboard-glance-card:not(.is-emphasized) .ams-dashboard-glance-card__detail{font-size:11px;line-height:15px;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-grid:not(.ams-dashboard-glance-grid--analytics) .ams-dashboard-glance-card__heading>span:last-of-type{overflow-wrap:anywhere;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-grid .is-emphasized .ams-dashboard-glance-card__arrow{display:block;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar .ams-dashboard-view-tabs{width:100%;border-bottom:1px solid var(--line);padding-bottom:4px;gap:8px;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar .ams-dashboard-header-shortcuts{gap:4px;flex-wrap:wrap;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar .ams-dashboard-header-shortcuts .ams-dashboard-control{min-height:40px;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-header-primary-actions{flex-wrap:wrap;}
+}
+@media(max-width:359px) {
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-grid:not(.ams-dashboard-glance-grid--analytics):has(.is-emphasized){grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+
+@media(max-width:599px) {
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar .ams-dashboard-header-shortcuts{display:none;}
+  .ams-shell.ams-v2:has(.ams-mobile-create) .ams-dashboard-v2 .ams-dashboard-page-header .ams-dashboard-header-primary-actions a:is([href="/admin/projects?create=1"],[href="/admin/finance?tab=accounts-receivable&action=create-invoice"]){display:none;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-page-header .ams-dashboard-header-actions .ams-dashboard-header-action{
+    height:auto;min-height:44px;max-height:none;
+  }
+}
