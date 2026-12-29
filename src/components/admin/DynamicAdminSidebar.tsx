@@ -21,7 +21,6 @@ import {
   AMS_PRIMARY_SETTINGS_ITEM,
   getNavigationGroupsForRole,
   isNavigationItemActive,
-  type AmsNavigationGroup,
   type AmsNavigationIcon,
   type AmsNavigationItem,
   type AmsRole,
@@ -81,7 +80,8 @@ const NavigationLink: React.FC<NavigationLinkProps> = ({
     <Link
       to={item.to}
       onClick={onNavigate}
-      title={item.label}
+      title={note ? item.label + " · " + note : item.label}
+      aria-label={item.label}
       aria-current={active ? 'page' : undefined}
       data-ams-nav-item={item.key}
       data-ams-slug={item.key}
@@ -94,59 +94,10 @@ const NavigationLink: React.FC<NavigationLinkProps> = ({
         <Icon size={16} strokeWidth={active ? 2.1 : 1.8} aria-hidden="true" />
       </span>
       <span className="ams-sidebar-nav-text min-w-0 flex-1">
-        <span className="block truncate">{item.label}</span>
+        <span className="ams-sidebar-nav-label block">{item.label}</span>
         {note && <span className="ams-sidebar-nav-note block text-[10px] leading-4 text-muted">{note}</span>}
       </span>
     </Link>
-  );
-};
-
-interface NavigationGroupProps {
-  group: AmsNavigationGroup;
-  role: AmsRole;
-  pathname: string;
-  search: string;
-  hash: string;
-  onNavigate?: () => void;
-  showHeading?: boolean;
-}
-
-const NavigationGroup: React.FC<NavigationGroupProps> = ({
-  group,
-  role,
-  pathname,
-  search,
-  hash,
-  onNavigate,
-  showHeading = true,
-}) => {
-  if (!group.items.length) return null;
-
-  return (
-    <section
-      aria-label={group.label}
-      data-ams-nav-group={group.key}
-      className="space-y-1 ams-sidebar-nav-group"
-    >
-      {showHeading && (
-        <h2 className="ams-sidebar-group-label px-2.5 pb-1 pt-2 text-[10px] font-semibold text-muted">
-          {group.label}
-        </h2>
-      )}
-      <div className="space-y-0.5">
-        {group.items.map((item) => (
-          <NavigationLink
-            key={item.key}
-            item={item}
-            role={role}
-            pathname={pathname}
-            search={search}
-            hash={hash}
-            onNavigate={onNavigate}
-          />
-        ))}
-      </div>
-    </section>
   );
 };
 
@@ -169,26 +120,21 @@ export const DynamicAdminSidebarNavigation: React.FC<DynamicAdminSidebarNavigati
   hash,
   onNavigate,
 }) => {
-  const groups = getNavigationGroupsForRole(role);
+  const items = getNavigationGroupsForRole(role).flatMap(group => group.items);
 
   return (
     <nav
       aria-label="Primary navigation"
       data-ams-feature-slug="role-based-sidebar"
       data-ams-navigation-layout="flat"
-      className="space-y-2 ams-sidebar-navigation"
+      className="ams-sidebar-navigation"
     >
-      {groups.map((group) => (
-        <NavigationGroup
-          key={group.key}
-          group={group}
-          role={role}
-          pathname={pathname}
-          search={search}
-          hash={hash}
-          onNavigate={onNavigate}
-        />
-      ))}
+      <h2 className="ams-sidebar-group-label">Main menu</h2>
+      <div className="ams-sidebar-menu-items">
+        {items.map(item => <NavigationLink key={item.key} item={item} role={role}
+          pathname={pathname} search={search} hash={hash} onNavigate={onNavigate} />)}
+        <AdminSystemSettingsNavigation role={role} pathname={pathname} search={search} hash={hash} onNavigate={onNavigate} />
+      </div>
     </nav>
   );
 };
@@ -201,7 +147,7 @@ export interface AdminSystemSettingsNavigationProps {
   onNavigate?: () => void;
 }
 
-/** Settings remains a single Admin-only direct link pinned to the sidebar bottom. */
+/** Settings is the Admin-only final destination in the same Main menu. */
 export const AdminSystemSettingsNavigation: React.FC<AdminSystemSettingsNavigationProps> = ({
   role,
   pathname,
@@ -212,11 +158,7 @@ export const AdminSystemSettingsNavigation: React.FC<AdminSystemSettingsNavigati
   if (role !== 'Admin') return null;
 
   return (
-    <section
-      aria-label="System center"
-      data-ams-feature-slug="ams-system-settings-nav"
-      className="ams-sidebar-system-navigation"
-    >
+    <div data-ams-feature-slug="ams-system-settings-nav" className="ams-sidebar-system-navigation">
       <NavigationLink
         item={AMS_PRIMARY_SETTINGS_ITEM}
         role={role}
@@ -225,7 +167,7 @@ export const AdminSystemSettingsNavigation: React.FC<AdminSystemSettingsNavigati
         hash={hash}
         onNavigate={onNavigate}
       />
-    </section>
+    </div>
   );
 };
 

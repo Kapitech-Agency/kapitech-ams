@@ -8,7 +8,30 @@
    Source of truth: AMS-DESIGN-SYSTEM.md
    ========================================================================== */
 
+/* Canonical spacing scale: Material 8px rhythm with Carbon detail increments.
+   Use rem-based tokens for new UI spacing, not arbitrary pixel offsets. */
 :root {
+  --ams-space-2: .125rem;
+  --ams-space-4: .25rem;
+  --ams-space-8: .5rem;
+  --ams-space-12: .75rem;
+  --ams-space-16: 1rem;
+  --ams-space-24: 1.5rem;
+  --ams-space-32: 2rem;
+  --ams-space-40: 2.5rem;
+  --ams-space-48: 3rem;
+  --ams-space-64: 4rem;
+  --ams-space-80: 5rem;
+  --ams-space-96: 6rem;
+  --ams-space-160: 10rem;
+  --ams-type-display: 2rem;
+  --ams-type-headline: 1.875rem;
+  --ams-type-title: 1rem;
+  --ams-type-title-compact: .8125rem;
+  --ams-type-body: .875rem;
+  --ams-type-body-compact: .8125rem;
+  --ams-type-label: .75rem;
+  --ams-type-label-compact: .6875rem;
   --bg: #f8f9fb;
   --panel: #ffffff;
   --line: #e5e8ee;

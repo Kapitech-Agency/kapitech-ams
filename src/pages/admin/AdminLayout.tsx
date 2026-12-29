@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import './AmsV2Shell.css';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { Link, useLocation, useNavigate, Outlet } from 'react-router-dom';
 import {
-  LayoutDashboard, Inbox, Briefcase, ClipboardCheck, Plus, MoreHorizontal, ReceiptText,
+  LayoutDashboard, Inbox, Briefcase, ClipboardCheck, Plus, MoreHorizontal, ReceiptText, ChevronLeft, ChevronRight,
   X,
   LogOut,
   Search,
@@ -22,7 +22,7 @@ import { AdminWorkspaceNavigationContext } from '../../components/admin/AdminMod
 import { AmsBrandLogo } from '../../components/admin/AmsBrandLogo';
 import UserProfileSettingsModal from '../../components/admin/UserProfileSettingsModal';
 import { ProfileIdentity } from '../../components/admin/ProfileIdentity';
-import { AdminSystemSettingsNavigation, DynamicAdminSidebarNavigation } from '../../components/admin/DynamicAdminSidebar';
+import { DynamicAdminSidebarNavigation } from '../../components/admin/DynamicAdminSidebar';
 import Button from '../../components/ui/Button';
 import { ReportingPeriodProvider } from '../../lib/ReportingPeriodContext';
 import { getReportingComponentScope } from '../../lib/reportingPeriods';
@@ -30,6 +30,7 @@ import { getReportingComponentScope } from '../../lib/reportingPeriods';
 
 export const AdminLayout: React.FC = () => {
   const { language } = useLanguage();
+  const reduceMotion = useReducedMotion();
   const location = useLocation();
   const reportingComponentScope = getReportingComponentScope(location.pathname, location.search);
   const navigate = useNavigate();
@@ -37,6 +38,9 @@ export const AdminLayout: React.FC = () => {
   const amsRole = getAmsRole(session?.user);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try { return window.localStorage.getItem('kapitech_ams_sidebar_collapsed_v2') === '1'; } catch { return false; }
+  });
   const [quickActionsOpen, setQuickActionsOpen] = useState(false);
   const [headerHost, setHeaderHost] = useState<HTMLElement | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -62,6 +66,10 @@ export const AdminLayout: React.FC = () => {
       return 'light';
     }
   });
+
+  useEffect(() => {
+    try { window.localStorage.setItem('kapitech_ams_sidebar_collapsed_v2', sidebarCollapsed ? '1' : '0'); } catch {}
+  }, [sidebarCollapsed]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -236,28 +244,34 @@ export const AdminLayout: React.FC = () => {
       {/* DESKTOP SIDEBAR */}
       <motion.aside
         initial={false}
-        animate={{ width: 232 }}
-        transition={{ duration: 0.18, ease: 'easeOut' }}
-        className="hidden min-[900px]:flex w-[232px] shrink-0 flex-col relative bg-panel border-r border-line h-full z-30 overflow-hidden ams-sidebar-expanded"
+        animate={{ width: sidebarCollapsed ? 76 : 232 }}
+        transition={{ duration: reduceMotion ? 0 : 0.18, ease: 'easeOut' }}
+        className={`hidden min-[900px]:flex w-[232px] shrink-0 flex-col relative bg-panel border-r border-line h-full z-30 ams-sidebar-expanded ${sidebarCollapsed ? 'ams-sidebar--collapsed' : 'overflow-hidden'}`}
       >
-        <div className="relative flex h-[52px] min-h-[52px] shrink-0 items-center border-b border-line px-3.5">
+        <div className="ams-sidebar-brand-row relative flex h-[52px] min-h-[52px] shrink-0 items-center border-b border-line px-3.5">
           <Link to={homePath} aria-label="Kapitech AMS home" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-control px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
             <AmsBrandLogo className="h-7 w-7 shrink-0" />
-            <div className="min-w-0">
+            <div className="ams-sidebar-brand-text min-w-0">
               <div className="flex items-center gap-1.5 leading-none">
                 <span className="truncate text-[13px] font-semibold text-fg">KAPITECH</span>
-                <span className="rounded-badge border border-accent/25 bg-accent/8 px-1.5 py-0.5 text-[10px] font-semibold text-accent-text">AMS</span>
+                <span className="ams-sidebar-brand-suffix">AMS</span>
               </div>
             </div>
           </Link>
+          <Button type="button" variant="ghost" aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!sidebarCollapsed} aria-controls="ams-desktop-sidebar-content"
+            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            icon={sidebarCollapsed ? <ChevronRight size={15}/> : <ChevronLeft size={15}/>}
+            onClick={() => setSidebarCollapsed(current => !current)}
+            className="ams-sidebar-collapse-control" />
         </div>
 
-        <div className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain px-3.5 py-4 custom-scrollbar ams-sidebar-content">
+        <div id="ams-desktop-sidebar-content" className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain px-3.5 py-4 custom-scrollbar ams-sidebar-content">
           <div className="ams-sidebar-workspace" aria-label="Agency workspace">
-            <span className="ams-sidebar-workspace__mark" aria-hidden="true"><AmsBrandLogo compact className="h-5 w-5"/></span>
-            <div className="min-w-0">
-              <p className="ams-sidebar-workspace__name">Kapitech Agency</p>
+            <span className="ams-sidebar-workspace__mark" aria-hidden="true">K</span>
+            <div className="ams-sidebar-workspace__identity min-w-0">
               <p className="ams-sidebar-workspace__meta">Agency workspace</p>
+              <p className="ams-sidebar-workspace__name">Kapitech Agency</p>
             </div>
           </div>
               <Button
@@ -269,16 +283,15 @@ export const AdminLayout: React.FC = () => {
                 icon={<Search size={14} />}
                 className="ams-sidebar-search w-full justify-start gap-2 px-2.5"
               >
-                <span className="min-w-0 flex-1 whitespace-nowrap text-left text-[12px] font-medium">Search</span>
+                <span className="ams-sidebar-search-label min-w-0 flex-1 whitespace-nowrap text-left text-[12px] font-medium">Search</span>
                 <kbd className="rounded-control border border-line bg-panel px-1.5 py-0.5 text-[10px] text-muted">Ctrl K</kbd>
               </Button>
           <DynamicAdminSidebarNavigation role={amsRole} pathname={location.pathname} search={location.search} hash={location.hash} />
         </div>
         <div className="ams-sidebar-footer shrink-0 border-t border-line bg-panel px-3.5 pb-3.5 pt-3">
-          <AdminSystemSettingsNavigation role={amsRole} pathname={location.pathname} search={location.search} hash={location.hash} />
           <div className="ams-sidebar-profile">
-            <ProfileIdentity profile={workspaceProfile} size="sm" directOpen actionMenu menuPlacement="above"
-              secondaryLabel={`Tier ${agencyTier} · ${AGENCY_TIER_LABELS[agencyTier]}`} showMenuChevron
+            <ProfileIdentity profile={workspaceProfile} size="sm" compact={sidebarCollapsed} directOpen actionMenu menuPlacement="above"
+              secondaryLabel={`Tier ${agencyTier} · ${AGENCY_TIER_LABELS[agencyTier]}`} showMenuChevron={!sidebarCollapsed}
               theme={theme} onToggleTheme={toggleTheme}
               onEdit={() => setProfileView('edit')} onLogout={handleLogout} slug="workspace-profile-desktop"
               className="ams-sidebar-profile-trigger" />
@@ -370,16 +383,12 @@ export const AdminLayout: React.FC = () => {
                   {quickActions.map(({ to, label, icon: Icon }) => <Link key={to} to={to} onClick={() => setQuickActionsOpen(false)} className="ams-mobile-quick-action"><Icon size={20} aria-hidden="true" /><span>{label}</span></Link>)}
                 </div>
               ) : <>
-                <DynamicAdminSidebarNavigation role={amsRole} pathname={location.pathname} search={location.search} hash={location.hash} onNavigate={() => setMobileMenuOpen(false)} />
                 <div className="ams-mobile-more-utilities">
                   <button type="button" className="ams-mobile-quick-action" onClick={() => { setMobileMenuOpen(false); setCommandPaletteOpen(true); }}><Search size={20} aria-hidden="true"/><span>Search everything</span></button>
                 </div>
+                <DynamicAdminSidebarNavigation role={amsRole} pathname={location.pathname} search={location.search} hash={location.hash} onNavigate={() => setMobileMenuOpen(false)} />
               </> }
             </div>
-            {!quickActionsOpen && <div className="shrink-0 border-t border-line bg-bg px-2.5 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5">
-              <AdminSystemSettingsNavigation role={amsRole} pathname={location.pathname} search={location.search} hash={location.hash} onNavigate={() => setMobileMenuOpen(false)} />
-
-            </div>}
           </motion.div>
         </div>
       )}

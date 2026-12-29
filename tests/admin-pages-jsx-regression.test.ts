@@ -548,7 +548,7 @@ test('CRM stage timeline events are only emitted when the stage changes and conv
 });
 
 
-test('Flat sidebar visibility follows the nine-module role policy and keeps Settings separate', () => {
+test('Flat sidebar visibility follows the nine-module role policy and ends with Settings in Main menu', () => {
   const layout = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminLayout.tsx'), 'utf8');
   const routes = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf8');
   const navigation = fs.readFileSync(path.resolve(process.cwd(), 'src/lib/amsNavigationAccess.ts'), 'utf8');
@@ -568,7 +568,8 @@ test('Flat sidebar visibility follows the nine-module role policy and keeps Sett
 
   assert.ok(layout.includes('<DynamicAdminSidebarNavigation role={amsRole}'));
   assert.equal(layout.split('<DynamicAdminSidebarNavigation').length - 1, 2);
-  assert.equal(layout.split('<AdminSystemSettingsNavigation').length - 1, 2);
+  assert.equal(layout.split('<AdminSystemSettingsNavigation').length - 1, 0);
+  assert.equal(sidebar.split('<AdminSystemSettingsNavigation role=').length - 1, 1);
   assert.ok(sidebar.includes("if (role !== 'Admin') return null;"));
   assert.ok(sidebar.includes('getNavigationGroupsForRole(role)'));
   assert.ok(sidebar.includes('data-ams-navigation-layout="flat"'));

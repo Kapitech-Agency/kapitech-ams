@@ -45,7 +45,7 @@ Breadcrumbs are conditional. Use them for deep record/detail views when the pare
 | 8 | Website CMS | `/admin/cms/projects` for Admin; `/admin/cms/insights` for eligible editors | Public content and supported Careers workflows |
 | 9 | Settings | `/admin/settings?tab=overview` | Authorized account/application configuration, access, audit and integrations |
 
-Settings may remain pinned in the existing system area. It remains the ninth primary module. Role visibility continues to follow the actual route policy.
+Settings remains the ninth primary module, Admin-only. Per the 29 December 2026 16:46 WIB Taskly correction, render it at the end of the same Main menu (not in a separate footer); the data-layer navigation groups and actual route policy remain unchanged.
 
 ## 3. Module subnavigation
 

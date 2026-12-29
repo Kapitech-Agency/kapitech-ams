@@ -133,6 +133,24 @@ Explicitly distinguish: initial loading, refreshing with existing data, never-cr
 
 Check canonical responsive widths **1440, 1280, 1100, 1024, 900, 899, 768, 600, 599, 390, 320 CSS px** where applicable. Never claim compliance based solely on a token, screenshot, lint pass or automated scan.
 
+### Official standards release gate — user direction 29 December 2026, 16:56 WIB
+
+These sources are mandatory implementation/evaluation inputs, with different authority: WCAG 2.2 A/AA is the conformance gate; the public ISO 9241-110:2020 summary guides interaction quality; NN/g, Laws of UX, Material 3, Carbon and Apple HIG are applied as design guidance translated into one AMS web design system. Do not claim ISO certification or access to the full purchased standard. Do not combine incompatible platform-specific pixel, dp or pt measurements literally.
+
+| Check | AMS verification requirement |
+|---|---|
+| Contrast (1.4.3, 1.4.11) | Measure actual foreground/background/state: regular text 4.5:1, large text and essential non-text cues 3:1. Do not use color alone for meaning. |
+| User control (2.1, 2.4, 4.1) | Every workflow is keyboard operable, current state clearly named, focus indicator visible and focused control unobscured; menu/drawer focus returns to origin. Verify screen-reader names, roles and state changes. |
+| Text resize/reflow (1.4.4, 1.4.10, 1.4.12) | Check 200% resize and 320 CSS px width. User text override at line height 1.5, paragraph gap 2em, tracking .12em and word spacing .16em must not hide or break content. These are override tests, not a mandate to set every default to those values. |
+| Target size (2.5.8) | AA floor 24×24 CSS px or a documented exception; AMS phone/touch goal 48×48 CSS px, based on Material density and Apple's larger platform targets. Desktop ordinary controls 36–40px, compact only when accessible and justified. |
+| Status and errors (3.3, 4.1.3) | Use persistent labels, helpful inline errors, announced pending/success/error, safe cancel and recovery, undo or confirmation for consequential changes. Auth/transaction criteria must be assessed without changing protected logic. |
+| Layout and typography | Use the 4/8/12-column responsive intent, content/container-aware reflow, safe-area insets, readable role-based size/weight/line height. Test real phone and desktop widths plus text overrides; preserve data and essential actions. |
+| Interaction review | Evaluate the ten NN/g heuristics, user task suitability, discoverability, user control, predictability, efficient recovery, learnability and engagement; check proximity, similarity, familiar mental models and reachable targets in actual agency tasks. |
+| Tokens | Use one AMS semantic palette in both themes and the shared rem-based Carbon-compatible spacing scale; Material's 8px rhythm guides macro spacing. No parallel design systems or ad hoc values. |
+| Evidence | Compare actual ref and render, record measured sizes/contrast, keyboard and text-spacing/reflow results, role/state checks and blockers. CI, screenshots and automated checks alone do not establish WCAG or ISO conformance. |
+
+Apply this gate to every changed component, including light/dark, desktop/mobile, hover/focus/selected, empty, loading, failure and successful operations. If device, role or record state cannot be tested, explicitly report it as unverified and keep the corresponding acceptance gate open. User direction requires this across AMS; audit legacy pages module by module, preserving backend and existing workflows.
+
 ## 9. Domain-first priorities
 
 | Module | Job and primary surface | Design priority |
@@ -181,5 +199,20 @@ Suggested weighted UX review rubric (**internal recommendation, not certificatio
 - W3C WCAG 2.2: https://www.w3.org/TR/WCAG22/
 - W3C WAI-ARIA APG: https://www.w3.org/WAI/ARIA/apg/
 - ISO 9241-210 overview: https://www.iso.org/standard/77520.html
+- ISO 9241-110:2020 public scope and abstract: https://www.iso.org/standard/75258.html
+- Laws of UX: https://lawsofux.com/
+- Material Design 3: https://m3.material.io/
+- Material spacing: https://m3.material.io/styles/spacing
+- Material grid: https://m3.material.io/foundations/layout/grids-spacing/grids
+- Material color roles: https://m3.material.io/styles/color/system/overview
+- Material typography: https://m3.material.io/styles/typography/overview
+- Material density and touch: https://m3.material.io/foundations/layout/grids-spacing/density
+- IBM Carbon spacing: https://www.carbondesignsystem.com/building-blocks/foundations/spacing/overview
+- IBM Carbon grid: https://www.carbondesignsystem.com/building-blocks/foundations/2x-grid/overview
+- Apple HIG: https://developer.apple.com/design/human-interface-guidelines
+- Apple layout: https://developer.apple.com/design/human-interface-guidelines/layout
+- Apple accessibility: https://developer.apple.com/design/human-interface-guidelines/accessibility
+- W3C text spacing: https://www.w3.org/WAI/WCAG21/Understanding/text-spacing
+- W3C target size: https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html
 
 This standard documents decisions and acceptance criteria, **not** evidence that the current AMS frontend passes them.

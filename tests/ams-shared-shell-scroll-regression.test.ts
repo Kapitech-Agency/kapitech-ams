@@ -76,12 +76,12 @@ test('responsive page and dashboard geometry follows canonical design-system tok
   assert.doesNotMatch(css, /\.ams-shell \.ams-page-shell\s*\{\s*padding:\s*16px 14px 24px;\s*gap:\s*18px;\s*\}/s);
 });
 
-test('Taskly sidebar has a single account entry below Settings with no global timer', async () => {
+test('Taskly sidebar has a single account entry below Main menu with no global timer', async () => {
   const layout = await read('src/pages/admin/AdminLayout.tsx');
   const profile = await read('src/components/admin/ProfileIdentity.tsx');
   const css = await read('src/pages/admin/AmsV2Shell.css');
   const desktop = layout.slice(layout.indexOf('DESKTOP SIDEBAR'), layout.indexOf('</motion.aside>'));
-  assert.match(desktop, /AdminSystemSettingsNavigation[\s\S]*?ams-sidebar-profile[\s\S]*?profile=\{workspaceProfile\}[\s\S]*?menuPlacement="above"/);
+  assert.match(desktop, /DynamicAdminSidebarNavigation[\s\S]*?ams-sidebar-profile[\s\S]*?profile=\{workspaceProfile\}[\s\S]*?menuPlacement="above"/);
   assert.match(layout, /ams-mobile-profile-identity min-\[900px\]:hidden/);
   assert.match(profile, /menuPlacement === 'above' \? 'bottom-full left-0 mb-2 w-full/);
   assert.match(css, /\.ams-shell\.ams-v2 \.ams-sidebar-profile-trigger\{[^}]*min-height:48px/);
@@ -110,4 +110,40 @@ test('sidebar preserves readable contrast independently of muted page metadata',
   assert.match(css, /--ams-v2-quiet:#535d6b/);
   assert.match(css, /--ams-v2-quiet:#c2c8d3/);
   assert.match(css, /a\[data-ams-nav-item\]:not\(\[aria-current="page"\]\):not\(:hover\)\{color:var\(--ams-v2-quiet\)/);
+});
+
+test('reference Main menu is one flat visual list with Settings last rather than four legacy headings', async () => {
+  const layout = await read('src/pages/admin/AdminLayout.tsx');
+  const sidebar = await read('src/components/admin/DynamicAdminSidebar.tsx');
+  const css = await read('src/pages/admin/AmsV2Shell.css');
+  assert.match(sidebar, /getNavigationGroupsForRole\(role\)\.flatMap\(group => group.items\)/);
+  assert.match(sidebar, />Main menu<\/h2>/);
+  assert.doesNotMatch(sidebar, /<NavigationGroup|data-ams-nav-group=/);
+  assert.match(sidebar, /ams-sidebar-menu-items/);
+  assert.ok(sidebar.indexOf('items.map(item =>') < sidebar.indexOf('<AdminSystemSettingsNavigation'));
+  assert.doesNotMatch(layout, /<AdminSystemSettingsNavigation/);
+  assert.match(layout, /ams-sidebar-workspace__meta">Agency workspace<\/p>[\s\S]*?ams-sidebar-workspace__name">Kapitech Agency/);
+  assert.match(css, /ams-sidebar-menu-items\{display:flex;flex-direction:column;gap:var\(--ams-space-2\)/);
+});
+
+test('desktop collapse is a reversible layout preference, not a fake reference control', async () => {
+  const layout=await read('src/pages/admin/AdminLayout.tsx');
+  const sidebar=await read('src/components/admin/DynamicAdminSidebar.tsx');
+  const css=await read('src/pages/admin/AmsV2Shell.css');
+  assert.match(layout,/sidebarCollapsed \? 76 : 232/);
+  assert.match(layout,/aria-expanded=\{!sidebarCollapsed\}/);
+  assert.match(layout,/aria-controls="ams-desktop-sidebar-content"/);
+  assert.match(layout,/kapitech_ams_sidebar_collapsed_v2/);
+  assert.match(sidebar,/aria-label=\{item.label\}/);
+  assert.match(css,/ams-sidebar--collapsed .ams-sidebar-profile-menu\{[\s\S]*?width:220px/);
+});
+
+test('new sidebar follows shared spacing tokens, accessible touch sizes and reduced-motion preference', async () => {
+  const css=await read('src/pages/admin/AmsV2Shell.css');
+  const global=await read('src/index.css');
+  const layout=await read('src/pages/admin/AdminLayout.tsx');
+  for(const token of [2,4,8,12,16,24,32,40,48,64,80,96,160]) assert.ok(global.includes('--ams-space-'+token+':'));
+  assert.match(css,/ams-sidebar-nav-label\{white-space:normal;overflow-wrap:anywhere;line-height:1.5/);
+  assert.match(css,/ams-sidebar-navigation a\[data-ams-nav-item\]\)\{min-height:48px/);
+  assert.match(layout,/duration: reduceMotion \? 0 : 0.18/);
 });

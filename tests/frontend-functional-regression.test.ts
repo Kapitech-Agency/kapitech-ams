@@ -194,7 +194,8 @@ test('AMS navigation follows the nine-module structure and keeps actions in thei
   assert.ok(navigation.includes("return 'Freelancer';"), 'Unknown legacy role must fail closed.');
 
   assert.equal(layout.split('<DynamicAdminSidebarNavigation').length - 1, 2, 'Desktop and mobile use the same sidebar.');
-  assert.equal(layout.split('<AdminSystemSettingsNavigation').length - 1, 2, 'Desktop and mobile pin the single Settings entry.');
+  assert.equal(layout.split('<AdminSystemSettingsNavigation').length - 1, 0, 'Neither shell duplicates Settings in a separate footer.');
+  assert.equal(sidebar.split('<AdminSystemSettingsNavigation role=').length - 1, 1, 'Settings is rendered once inside the shared Main menu.');
   assert.ok(sidebar.includes("if (role !== 'Admin') return null;"));
   assert.ok(sidebar.includes('data-ams-feature-slug="role-based-sidebar"'));
   assert.ok(sidebar.includes('data-ams-navigation-layout="flat"'));

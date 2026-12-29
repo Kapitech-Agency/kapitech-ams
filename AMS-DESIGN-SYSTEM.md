@@ -210,11 +210,11 @@ This section turns the visual system into a deterministic implementation contrac
 
 ### Canonical spacing map
 
-Use the existing 4px-base scale: `4, 8, 12, 16, 20, 24, 32, 48px`. The scale is intentionally discrete. A value outside it is permitted only when it is part of a named component contract below, a required border/focus geometry, or a documented exceptional content requirement.
+**16:56 WIB user directive — mandatory for all new/refined UI:** use the Material 8px macro rhythm and Carbon detail scale, implemented as `--ams-space-{2,4,8,12,16,24,32,40,48,64,80,96,160}` rem-based tokens in src/index.css. Layout owners apply tokenized gap/padding rather than arbitrary px values. Existing named 20/6/14/30px variants are legacy remediation items, not examples to copy; keep compliant existing work stable until its staged audit. The 4/8/12 responsive column model describes layout capacity, not a demand to cram four cards on a phone. A named geometry (border, radius, hit area, icon, shell width, chart) may have its own justified contract.
 
 | Relationship | Canonical value or behavior |
 |---|---|
-| Page inline gutter | 24px at >=1100px; 20px at 900–1099px; 16px at 600–899px; 14px below 600px, per the page-shell table below |
+| Page inline gutter | Target 32px wide, 24px medium and 16px compact; use content width and safe area. Legacy 30/20/14px must be audited per module. |
 | Main page sibling sections | 24px vertical gap owned by `AdminPageShell`; do not add direct-child top/bottom margins |
 | Module title to description | 4px |
 | Module header to its contextual navigation | 12px; treat header + navigation as a grouped unit |
@@ -223,9 +223,9 @@ Use the existing 4px-base scale: `4, 8, 12, 16, 20, 24, 32, 48px`. The scale is 
 | Grid/card gutters | 12px unless the page recipe defines a different existing shared component variant |
 | Card/panel inner padding | 16px |
 | Card heading to its content | 12px |
-| Form group vertical gap | 20px |
+| Form group vertical gap | 24px (legacy 20px pending per-view audit) |
 | Form grid gap | 12px |
-| Label to input | 6px |
+| Label to input | 8px or compact 4px |
 | Input to helper/error text | 4px |
 | Button icon to label | 8px |
 | Badge icon to label | 4px |
@@ -240,7 +240,7 @@ Use CSS `gap` for sibling rhythm. Use internal component padding for content ins
 
 | Element | Canonical geometry | Permitted variants |
 |---|---|---|
-| Sidebar | 220px expanded; 64px collapsed | Below 900px use the approved drawer/sheet behavior |
+| Sidebar | 232px expanded; 76px collapsed (Taskly-specific named geometry) | Below 900px use approved mobile navigation and sheet |
 | Page header utilities | No separate global topbar | Build into page header and sidebar; mobile bottom navigation |
 | Main workspace | Fill available width; children use `min-width: 0` where required | No arbitrary max-width on data registers |
 | Reading/explanation text | Aim for 45–80 characters per line; use `max-width: 72ch` where a prose column can be constrained | Do not constrain data tables or dashboards to a reading width |
@@ -249,7 +249,7 @@ Use CSS `gap` for sibling rhythm. Use internal component padding for content ins
 | Standard body/table text | 13/18px, weight 400 | Compact density may change row height, not shrink essential text |
 | Standard input/select | 40px minimum height | 36px compact variant only in dense toolbars/table filters and only when usable; document the variant |
 | Textarea | 88px minimum height | 130px for explicitly marked long editorial content |
-| Button | 36px minimum effective target on desktop; 40px on touch/narrow layouts | Shared compact variant only if the effective hit area meets accessibility rules |
+| Button | 36–40px normal desktop target; 48px target for phone/touch | Compact desktop variant requires WCAG AA minimum 24px or documented exception; use larger touch targets whenever possible |
 | Desktop contextual tab | 32px visual height as defined by shared tab primitives | At touch layouts ensure the effective target area remains usable and non-overlapping |
 | Table row | 40px standard; 32px compact | 48px comfortable variant only through a named shared renderer (currently used by Finance) |
 | Table header | 40px | Align header labels and column data consistently |
@@ -263,6 +263,8 @@ Use CSS `gap` for sibling rhythm. Use internal component padding for content ins
 The button/input/tab rows above describe design intent and permitted named variants. During implementation, inspect current source before claiming conformance. If code differs, record an explicit remediation item; do not silently invent exceptions.
 
 ### Grid and responsive transformation contract
+
+Use semantic `--ams-type-*` display/headline/title/body/label roles in new CSS, with the compact title/body/label roles only where an enterprise work surface warrants it. Retain responsive text zoom and WCAG spacing overrides; sizes and line height should not clip content. The exact external source and test matrix is in [the canonical UX standard](docs/AMS-UXUI-VISUAL-HIERARCHY-CANONICAL-STANDARD.md#official-standards-release-gate--user-direction-29-december-2026-1656-wib). Use 4 columns at compact widths, 8 at medium widths, 12 at wide widths; spans express task priority and container space, with single-column full-width areas on narrow screens and no forced 4-card row. Keep actual registered components and 65/35 Taskly dashboard split when both lanes are usable.
 
 | Content | >=1100px | 900–1099px | 600–899px | <600px |
 |---|---|---|---|---|
@@ -339,7 +341,7 @@ For every component define default, hover, focus-visible, active, and disabled s
 - Nav item: 8px 10px padding, radius 8, `--muted` text, Untitled UI icon at 16px through the shared icon bridge. Hover → `--text`.
 - **Active item**: neutral `--panel-hover` background, subtle `--line` border, foreground label and restrained accent icon. Use actual query-aware current-route matching and `aria-current="page"`; no saturated selected fill or extra accent rail.
 - Sub-items indent 16px, size 12.
-- **Settings button** pinned to the bottom: ghost style, gear icon + "Settings" label, same size and states as a nav item. When collapsed it shows the icon only, with a tooltip.
+- **Settings** is the final Admin-only destination in the same Main menu (16:46 WIB user-directed Taskly correction); gear icon and the same geometry/states as other module links. Only the actual user account is anchored to the desktop footer.
 - Items the current role cannot access are **not rendered**.
 
 ### Page header and section tabs
@@ -469,7 +471,7 @@ See [WCAG 2.2](https://www.w3.org/TR/WCAG22/) and [WAI-ARIA APG](https://www.w3.
 
 ### Modules (align with the approved navigation architecture)
 
-The exact primary-module order and ownership are defined by `docs/architecture/ams-navigation-information-architecture.md` and `docs/AMS-MASTER-STRUCTURE-AND-AI-IMPLEMENTATION-GUIDE.md`. The sidebar has nine primary modules; do not add a standalone Tasks, CRM, Proposal, or generic Approval module. Settings may be pinned to the bottom but remains one of the nine modules.
+The exact primary-module order and ownership are defined by `docs/architecture/ams-navigation-information-architecture.md` and `docs/AMS-MASTER-STRUCTURE-AND-AI-IMPLEMENTATION-GUIDE.md`. The sidebar has nine primary modules; do not add a standalone Tasks, CRM, Proposal, or generic Approval module. Settings remains the ninth module and is visually the last item in the one Main menu.
 
 | Primary module | Primary content |
 |---|---|
