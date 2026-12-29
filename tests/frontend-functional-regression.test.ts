@@ -395,7 +395,7 @@ test('retainer mutations are only offered to accounts with client-management per
   const routes = await read('server/routes.ts');
 
   assert.match(page, /const canManageRetainers = hasAdminPermission\('canManageClients'\)/);
-  assert.match(page, /\{canManageRetainers && <Button[^>]*onClick=\{openRetainerForm\}/);
+  assert.match(page, /\{canManageRetainers && <DashboardControl[\s\S]{0,100}onClick=\{\(\) => openRetainerForm\(\)\}/);
   assert.doesNotMatch(page, /setHoursTarget|retainer-hours-drawer|Log hours/);
   assert.match(page, /onClick=\{\(\) => openRetainerForm\(item\)\}/);
   assert.match(routes, /apiRouter\.put\('\/clients\/:id', requireAuth, requirePermission\('canManageClients'\)/);
@@ -705,7 +705,7 @@ test('Contracts & SOW keeps its persisted lifecycle route under the role navigat
   const migration = await read('db/postgres/055_client_contracts_and_sow.sql');
 
   assert.ok(navigation.includes("path === '/admin/contracts'"), 'Contract access must be enforced by the role-aware route policy.');
-  assert.ok(app.includes('path="contracts"') && app.includes('<AdminContracts />'));
+  assert.ok(app.includes('path="contracts"') && app.includes('<ClientsWorkspace />'));
   assert.ok(api.includes("'/api/contracts'") && api.includes('/transition'));
   assert.ok(routes.includes("apiRouter.post('/contracts/:id/transition'"));
   assert.ok(routes.includes('CLIENT_CONTRACT_TRANSITIONS'));

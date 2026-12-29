@@ -1,0 +1,33 @@
+/* Clients consumes the same workspace geometry and shared controls as Projects. */
+@media(min-width:1120px){
+  .ams-shell.ams-v2 .ams-clients-module header.ams-module-header--workspace:has(> .ams-page-header-utilities){
+    grid-template-columns:minmax(0,1fr) auto auto;gap:10px 14px;align-items:center;
+  }
+  .ams-shell.ams-v2 .ams-clients-module header.ams-module-header--workspace > .ams-page-header-utilities{
+    display:flex;min-width:40px;min-height:40px;justify-content:flex-end;
+  }
+  .ams-shell.ams-v2 .ams-clients-module header.ams-module-header--workspace > .ams-page-header-utilities:empty{display:flex;}
+  .ams-shell.ams-v2 .ams-clients-module .ams-filter-toolbar-panel--compact>.ams-filter-toolbar-fields{display:contents;}
+  .ams-shell.ams-v2 .ams-clients-module .ams-filter-toolbar-panel--compact .ams-filter-toolbar-field>div{max-width:min(100%,var(--ams-v2-calendar-width));}
+  .ams-shell.ams-v2 .ams-clients-module .ams-v2-client-table :is(th,td){padding:var(--ams-space-12);vertical-align:middle;}
+  .ams-shell.ams-v2 .ams-clients-module .ams-v2-client-start-note{margin:0 var(--ams-v2-panel-inset) var(--ams-v2-panel-inset);padding-top:var(--ams-space-12);}
+  .ams-shell.ams-v2 .ams-clients-module .ams-v2-client-next .ams-v2-client-next-row{
+    --ams-dashboard-instance-padding:8px 12px;min-height:40px;border-color:transparent;background:transparent;gap:var(--ams-space-8);
+  }
+  .ams-shell.ams-v2 .ams-clients-module .ams-v2-client-next .ams-v2-client-next-row:hover{background:var(--bg);border-color:var(--line);}
+}
+.ams-drawer-body form.ams-client-editor{display:grid;gap:var(--ams-space-16,16px);}
+.ams-drawer-body .ams-client-editor .ams-drawer-form-section{gap:var(--ams-space-12,12px);}
+.ams-drawer-body .ams-client-editor .ams-drawer-form-section.border-t{padding-top:var(--ams-space-16,16px);}
+.ams-drawer-body .ams-client-editor .ams-drawer-field-grid{gap:var(--ams-space-12,12px);align-items:start;}
+.ams-drawer-body .ams-client-editor label:has(>input,>textarea,>.ams-stable-select,>.ams-stable-date-picker){display:flex;flex-direction:column;gap:var(--ams-space-8,8px);margin:0;min-width:0;}
+.ams-drawer-body .ams-client-editor label:has(>input,>textarea,>.ams-stable-select,>.ams-stable-date-picker)>*{margin:0;}
+.ams-drawer-body .ams-client-editor .ams-drawer-field-grid label{margin-bottom:var(--ams-space-8,8px);}
+.ams-drawer-body .ams-client-editor input:not([type="checkbox"]){height:40px;min-height:40px;width:100%;}
+.ams-drawer-body .ams-client-editor :is(input,textarea):focus{outline:none!important;box-shadow:none!important;border-color:var(--muted)!important;}
+.ams-drawer-body .ams-client-editor :is(input,textarea)[aria-invalid="true"]:focus{border-color:var(--danger)!important;}
+.ams-drawer-body .ams-client-editor .ams-stable-date-picker>button{height:40px;min-height:40px;border-radius:var(--radius-control,8px);font-size:13px;}
+.ams-drawer-body .ams-client-editor .ams-stable-date-picker>button:focus-visible{outline:none!important;box-shadow:none!important;border-color:var(--muted)!important;}
+.ams-shell .ams-popover-surface.ams-stable-date-popover{background:var(--panel);overflow-y:auto;overscroll-behavior:contain;}
+.ams-drawer-body .ams-client-editor .ams-stable-select>button:focus-visible,
+.ams-drawer-body .ams-client-editor .ams-stable-select>button[aria-expanded="true"]{outline:none!important;box-shadow:none!important;border-color:var(--muted)!important;}

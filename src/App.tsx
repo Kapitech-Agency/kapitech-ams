@@ -129,24 +129,10 @@ const AdminTimeLogs = lazyWithRetry(
   'admin-time-logs'
 );
 
-const AdminContracts = lazyWithRetry(
-  () => import('./pages/admin/AdminContracts').then((m) => ({ default: m.AdminContracts })),
-  'admin-contracts'
-);
-
-const AdminClients = lazyWithRetry(
-  () => import('./pages/admin/AdminClients').then((m) => ({ default: m.AdminClients })),
-  'admin-clients'
-);
-
-const AdminClientRetainers = lazyWithRetry(
-  () => import('./pages/admin/AdminClientRetainers').then((m) => ({ default: m.AdminClientRetainers })),
-  'admin-client-retainers'
-);
-
-const AdminClientSlaMonitoring = lazyWithRetry(
-  () => import('./pages/admin/AdminClientSlaMonitoring').then((m) => ({ default: m.AdminClientSlaMonitoring })),
-  'admin-client-sla-monitoring'
+// Clients sibling routes share a lazy bundle to keep module transitions stable.
+const ClientsWorkspace = lazyWithRetry(
+  () => import('./pages/admin/ClientsWorkspaceRoute').then((m) => ({ default: m.ClientsWorkspaceRoute })),
+  'clients-workspace'
 );
 
 const AdminCmsProjects = lazyWithRetry(
@@ -414,7 +400,7 @@ const App = () => {
                 <Route path="inbox" element={<ModuleRoute moduleKey="inbox" moduleLabel="the inbox"><InboxWorkspaceRoute /></ModuleRoute>} />
                 <Route path="crm" element={<Navigate to="/admin/clients/all-clients" replace />} />
                 <Route path="proposals" element={<LegacyQuotationRedirect />} />
-                <Route path="contracts" element={<ModuleRoute moduleKey="clients" moduleLabel="contracts"><AdminContracts /></ModuleRoute>} />
+                <Route path="contracts" element={<ModuleRoute moduleKey="clients" moduleLabel="contracts"><ClientsWorkspace /></ModuleRoute>} />
                 <Route path="finance" element={<ModuleRoute moduleKey="invoicing" moduleLabel="finance"><AdminFinanceWorkspace /></ModuleRoute>} />
                 <Route path="finance/quotations" element={<ModuleRoute moduleKey="invoicing" moduleLabel="quotations"><AdminInvoicing embeddedView="quotations" /></ModuleRoute>} />
                 <Route path="invoicing" element={<LegacyInvoicingRedirect />} />
@@ -425,9 +411,9 @@ const App = () => {
                 <Route path="time-logs" element={<ModuleRoute moduleKey="timelogs" moduleLabel="Time"><AdminTimeLogs /></ModuleRoute>} />
                 <Route path="vendors" element={<VendorWorkspaceRoute />} />
                 <Route path="clients" element={<Navigate to="/admin/clients/all-clients" replace />} />
-                <Route path="clients/all-clients" element={<ModuleRoute moduleKey="clients" moduleLabel="clients"><AdminClients /></ModuleRoute>} />
-                <Route path="clients/retainers" element={<ModuleRoute moduleKey="clients" moduleLabel="clients"><AdminClientRetainers /></ModuleRoute>} />
-                <Route path="clients/sla-monitoring" element={<ModuleRoute moduleKey="clients" moduleLabel="clients"><AdminClientSlaMonitoring /></ModuleRoute>} />
+                <Route path="clients/all-clients" element={<ModuleRoute moduleKey="clients" moduleLabel="clients"><ClientsWorkspace /></ModuleRoute>} />
+                <Route path="clients/retainers" element={<ModuleRoute moduleKey="clients" moduleLabel="clients"><ClientsWorkspace /></ModuleRoute>} />
+                <Route path="clients/sla-monitoring" element={<ModuleRoute moduleKey="clients" moduleLabel="clients"><ClientsWorkspace /></ModuleRoute>} />
                 <Route path="clients/lead-accounts" element={<Navigate to="/admin/clients/all-clients" replace />} />
                 <Route path="cms" element={<Navigate to="/admin/cms/projects" replace />} />
                 <Route path="cms/projects" element={<ModuleRoute moduleKey="cms_projects" moduleLabel="case studies"><AdminCmsProjects /></ModuleRoute>} />

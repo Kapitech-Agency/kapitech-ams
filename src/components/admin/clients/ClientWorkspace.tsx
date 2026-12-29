@@ -1,5 +1,5 @@
 import React from 'react';
-import { Activity, CalendarDays, FileText, MessageSquare, Users } from 'lucide-react';
+import { Activity, ArrowUpRight, CalendarDays, FileText, MessageSquare, Users } from 'lucide-react';
 import { AdminPanel, AdminSectionTabs } from '../AdminModulePrimitives';
 import { DashboardControl } from '../DashboardControls';
 import { DashboardEmptyState } from '../DashboardEmptyState';
@@ -39,8 +39,8 @@ export const ClientSourceWorkspace: React.FC<{ worksheet: ClientSourceWorksheet 
   const Icon = item.icon;
   return <div className="grid min-w-0 gap-4" data-ams-slug={'client-source-' + worksheet}>
     <AdminPanel title={item.title} className="ams-operational-panel ams-overview-panel" description={item.next}>
-      <DashboardEmptyState inset eyebrow={item.eyebrow} title={item.empty} description={item.description} icon={<Icon size={17} />} action={<DashboardControl variant="quiet" to={item.to} icon={<Icon size={14} />}>{item.action}</DashboardControl>} />
-      <p className="border-t border-line px-4 py-3 text-xs leading-5 text-muted" aria-label="Available evidence">{item.evidence}</p>
+      <DashboardEmptyState inset eyebrow={item.eyebrow} title={item.empty} description={item.description} icon={<Icon size={17} />} action={<DashboardControl variant="quiet" to={item.to} trailingIcon={<ArrowUpRight size={14} />}>{item.action}</DashboardControl>} />
+      <p className="mx-4 border-t border-line py-3 text-xs leading-5 text-muted" aria-label="Available evidence">{item.evidence}</p>
     </AdminPanel>
   </div>;
 };

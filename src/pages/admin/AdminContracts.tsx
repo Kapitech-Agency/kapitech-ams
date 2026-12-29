@@ -7,11 +7,12 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, CalendarDays, ClipboardCheck, ExternalLink, Plus, RefreshCw, ShieldAlert, Trash2, X } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import { Drawer } from '../../components/ui/Drawer';
+import { CustomDatePicker } from '../../components/ui/CustomDatePicker';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { api } from '../../lib/apiClient';
 import { hasAdminPermission } from '../../lib/adminAuth';
-import { AdminDataTableShell, AdminPanel, AdminModuleHeader, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminDataTableShell, AdminPanel, AdminModuleHeader, AdminPageShell, AdminTablePagination, AdminWorkspaceBreadcrumb } from '../../components/admin/AdminModulePrimitives';
 
 type ContractStatus = 'draft' | 'in_review' | 'sent' | 'signed' | 'active' | 'completed' | 'expired' | 'terminated';
 type ContractType = 'msa' | 'sow' | 'service_agreement' | 'nda' | 'change_order';
@@ -191,15 +192,22 @@ export const AdminContracts: React.FC = () => {
   const [selectedContract, setSelectedContract] = useState<ClientContract | null>(null);
   const [form, setForm] = useState<ContractForm>(emptyForm());
 
-  const load = async () => {
-    setLoading(true);
-    setError('');
+  const contractRead = React.useRef({epoch:0, active:false, mounted:false, lastAt:0});
+  const contractBusy = React.useRef(false);
+  contractBusy.current = Boolean(modalOpen || selectedContract || saving || transitioningId || pendingStatusChange || deleteDraftTarget);
+  const load = async (foreground = true) => {
+    const read=contractRead.current;
+    if(!foreground && (read.active || contractBusy.current || document.visibilityState!=='visible')) return;
+    const epoch=++read.epoch;read.active=true;read.lastAt=Date.now();
+    if(foreground){setLoading(true);setError('');}
+    const valid=()=>read.mounted && epoch===read.epoch && (foreground || !contractBusy.current);
     try {
       const [contractRes, clientRes, projectRes] = await Promise.all([
         api.contracts.getAll(),
         api.clients.getAll(),
         api.projects.getAll()
       ]);
+      if(!valid()) return;
       const contractsAvailable = contractRes.success && Array.isArray(contractRes.data?.contracts);
       setContractsSourceAvailable(contractsAvailable);
       if (!contractsAvailable) {
@@ -207,21 +215,29 @@ export const AdminContracts: React.FC = () => {
         setContracts([]);
       } else {
         setContracts(contractRes.data.contracts as ClientContract[]);
+        setError('');
       }
       const clientsAvailable = clientRes.success && Array.isArray(clientRes.data?.clients);
       setClientsSourceAvailable(clientsAvailable);
       setClients(clientsAvailable ? clientRes.data.clients as RelatedRecord[] : []);
       setProjects(projectRes.success && Array.isArray(projectRes.data?.projects) ? projectRes.data.projects : []);
     } catch (requestError) {
+      if(!valid()) return;
       setContractsSourceAvailable(false);
       setClientsSourceAvailable(false);
       setError(requestError instanceof Error ? requestError.message : 'Contracts could not be loaded.');
     } finally {
-      setLoading(false);
+      if(epoch===read.epoch){read.active=false;if(read.mounted && foreground)setLoading(false);}
     }
   };
-
-  useEffect(() => { void load(); }, []);
+  const latestContractRead=React.useRef(load);latestContractRead.current=load;
+  useEffect(()=>{
+    const read=contractRead.current;read.mounted=true;void latestContractRead.current();
+    const refresh=()=>{if(Date.now()-read.lastAt>=30000)void latestContractRead.current(false);};
+    const timer=window.setInterval(refresh,30000);
+    window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);
+    return ()=>{read.mounted=false;read.epoch++;read.active=false;window.clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};
+  },[]);
   useEffect(() => { setPage(1); }, [query, statusFilter, pageSize]);
 
   const filtered = useMemo(() => {
@@ -347,6 +363,7 @@ export const AdminContracts: React.FC = () => {
       return;
     }
 
+    contractRead.current.epoch++;contractRead.current.active=false;
     setSaving(true);
     setError('');
     const payload = {
@@ -376,6 +393,7 @@ export const AdminContracts: React.FC = () => {
 
   const transition = async (contract: ClientContract, status: ContractStatus) => {
     if (!canManage || transitioningId) return;
+    contractRead.current.epoch++;contractRead.current.active=false;
     setTransitioningId(contract.id);
     setError('');
     try {
@@ -395,6 +413,7 @@ export const AdminContracts: React.FC = () => {
 
   const deleteDraft = async (contract: ClientContract) => {
     if (!canManage || transitioningId || contract.status !== 'draft') return;
+    contractRead.current.epoch++;contractRead.current.active=false;
     setTransitioningId(contract.id);
     setError('');
     try {
@@ -438,16 +457,15 @@ export const AdminContracts: React.FC = () => {
   const contractEmpty = <DashboardEmptyState inset eyebrow={error ? 'Source unavailable' : 'Agreements'} title={error ? 'Contract source unavailable' : contracts.length ? 'No matching agreements' : 'No contracts or SOWs recorded'} description={error ? 'Reload the source before reviewing the agreement register.' : contracts.length ? 'Clear the search or choose another status.' : 'Create a draft to record the scope, deliverables and commercial terms.'} icon={<ClipboardCheck size={17} />} action={error || contracts.length ? <DashboardControl variant="quiet" onClick={error ? () => void load() : () => {setQuery('');setStatusFilter('all');}}>{error ? 'Retry loading' : 'Reset filters'}</DashboardControl> : canManage ? <DashboardControl variant="action" icon={<Plus size={14}/>} onClick={openCreate}>New Contract</DashboardControl> : undefined} />;
 
   return (
-    <AdminPageShell featureSlug="client-contracts-module">
+    <AdminPageShell featureSlug="client-contracts-module" className="ams-clients-module">
       <AdminModuleHeader
         className="mb-0"
         title="Client Agreements"
-        description={isContractHistory ? 'Inspect the provenance of the current agreement and its signed evidence.' : isRenewalSchedule
-          ? 'Review dates recorded on active contracts and retainers. This schedule is a view over existing records, not a separate renewal register.'
-          : 'Manage client agreements from draft and review through signature, activation, renewal, and closeout.'}
+        eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency','Clients','Agreements',isContractHistory?'Contract History':isRenewalSchedule?'Renewal Schedule':'Contracts & SOWs']}/>}
+        description={isContractHistory ? 'Review the current agreement and its signed evidence.' : isRenewalSchedule ? 'Review recorded renewal and end dates across agreements.' : 'Manage agreements from draft and signature through renewal and closeout.'}
         actions={isContractHistory ? undefined : isRenewalSchedule
           ? <DashboardControl to="/admin/clients/retainers" variant="action" icon={<CalendarDays size={14} />}>Open retainers</DashboardControl>
-          : <Button type="button" variant="primary" onClick={openCreate} disabled={!canManage} icon={<Plus size={14} />}>New Contract</Button>}
+          : <DashboardControl variant="primary" size="standard" onClick={openCreate} disabled={!canManage || loading} icon={<Plus size={14} />}>New contract</DashboardControl>}
       />
 
 <ClientAgreementTabs activeKey={isContractHistory ? 'history' : isRenewalSchedule ? 'renewals' : 'contracts'} />
@@ -462,8 +480,8 @@ export const AdminContracts: React.FC = () => {
           )}
 
           <AdminPanel title="Renewal and end-date schedule" description="Recorded dates on active contracts and retainers. Missing dates remain visible; available sources do not imply full coverage." className="ams-operational-panel ams-overview-panel" actions={<span aria-live="polite" className="text-[11px] text-muted">{loading ? 'Loading sources' : renewalScheduleSourcesComplete ? filteredRenewalScheduleRows.length + ' records' : 'Partial source coverage'}</span>}>
-        <AdminFilterToolbar slug="renewal-schedule-filters" searchLabel="Search renewal agreements" searchPlaceholder="Search agreement or client…" searchValue={renewalQuery} onSearchChange={setRenewalQuery} activeFilterCount={Number(renewalTimingFilter !== 'all')} onReset={() => {setRenewalQuery(''); setRenewalTimingFilter('all');}}>
-            <AdminFilterField label="Renewal timing">              <CustomSelect
+        {(!loading && renewalScheduleRows.length > 0) && <AdminFilterToolbar compactFields slug="renewal-schedule-filters" searchLabel="Search renewal agreements" searchPlaceholder="Search agreement or client…" searchValue={renewalQuery} onSearchChange={setRenewalQuery} activeFilterCount={Number(renewalTimingFilter !== 'all')} onReset={() => {setRenewalQuery(''); setRenewalTimingFilter('all');}}>
+            <AdminFilterField label="Renewal timing">              <CustomSelect stable fitMenuWidth
                 value={renewalTimingFilter}
                 onChange={(value) => setRenewalTimingFilter(value as RenewalTimingFilter)}
                 options={[
@@ -477,12 +495,10 @@ export const AdminContracts: React.FC = () => {
                 triggerClassName="w-full"
                 slug="renewal-timing-filter"
               /></AdminFilterField>
-          </AdminFilterToolbar>
+          </AdminFilterToolbar>}
 
             {loading ? (
-              <div className="space-y-2 p-4" role="status" aria-label="Loading renewal schedule">
-                {[1, 2, 3].map((item) => <div key={item} className="h-16 animate-pulse rounded-control border border-line bg-bg" />)}
-              </div>
+              <div role="status" aria-label="Loading renewal schedule"><DashboardEmptyState inset eyebrow="Checking source" title="Loading renewal schedule" description="Checking recorded agreement dates." icon={<CalendarDays size={17}/>} /></div>
             ) : filteredRenewalScheduleRows.length === 0 ? (
               <DashboardEmptyState inset eyebrow={renewalScheduleSourcesComplete ? 'Renewal schedule' : 'Incomplete sources'} title={renewalScheduleRows.length ? 'No matching renewal records' : renewalScheduleSourcesComplete ? 'No active agreements recorded' : 'Renewal coverage cannot be verified'} description={renewalScheduleRows.length ? 'Clear the search or select another timing filter.' : renewalScheduleSourcesComplete ? 'Record renewal or end dates on the canonical contract and retainer records.' : 'Refresh after both contract and client sources are available. Unavailable records are not zero renewals.'} icon={<CalendarDays size={17} />} action={!renewalScheduleSourcesComplete ? <DashboardControl variant="quiet" onClick={() => void load()}>Refresh sources</DashboardControl> : renewalScheduleRows.length > 0 ? <DashboardControl variant="quiet" onClick={() => {setRenewalQuery('');setRenewalTimingFilter('all');}}>Reset filters</DashboardControl> : <DashboardControl variant="quiet" to="/admin/contracts">Open contracts</DashboardControl>} />
             ) : (
@@ -533,8 +549,8 @@ export const AdminContracts: React.FC = () => {
 
 
       <AdminPanel title="Contracts & SOWs" description="Review scope and obligations, then inspect or advance the existing agreement workflow." className="ams-operational-panel ams-overview-panel" slug="client-agreements-register">
-        {(loading || error || contracts.length > 0) && <AdminFilterToolbar slug="contracts-filters" searchLabel="Search contracts" searchPlaceholder="Search agreement, client, project or scope…" searchValue={query} onSearchChange={setQuery} activeFilterCount={Number(statusFilter !== 'all')} onReset={() => {setQuery('');setStatusFilter('all');}} actions={<DashboardControl variant="quiet" onClick={() => void load()} disabled={loading} icon={<RefreshCw size={13} />}>Refresh</DashboardControl>}>
-        <AdminFilterField label="Agreement status">            <CustomSelect
+        {(!loading && !error && contracts.length > 0) && <AdminFilterToolbar compactFields slug="contracts-filters" searchLabel="Search contracts" searchPlaceholder="Search agreement, client, project or scope…" searchValue={query} onSearchChange={setQuery} activeFilterCount={Number(statusFilter !== 'all')} onReset={() => {setQuery('');setStatusFilter('all');}}>
+        <AdminFilterField label="Agreement status">            <CustomSelect stable fitMenuWidth
               value={statusFilter}
               onChange={(value) => setStatusFilter(value as 'all' | ContractStatus)}
               options={[
@@ -548,8 +564,8 @@ export const AdminContracts: React.FC = () => {
       </AdminFilterToolbar>}
 
         <AdminDataTableShell embedded className="ams-v2-client-table">
-        {!loading && visible.length === 0 ? contractEmpty : (
-        <div className="mt-4 min-w-0">
+        {loading ? <div role="status" aria-label="Loading contracts"><DashboardEmptyState inset eyebrow="Checking source" title="Loading agreements" description="Checking the contract register." icon={<ClipboardCheck size={17}/>} /></div> : visible.length === 0 ? contractEmpty : (
+        <div className="min-w-0">
           <div className="grid gap-3 min-[1280px]:hidden" data-ams-feature-slug="contracts-compact-cards" role="list" aria-label="Contract and statement of work cards">
             {loading ? Array.from({ length: 3 }).map((_, index) => (
               <div key={index} className="rounded-card border border-line bg-bg p-4" role="status" aria-label="Loading contract">
@@ -642,7 +658,7 @@ export const AdminContracts: React.FC = () => {
           </table>
           </div>
         </div>)}
-        <AdminTablePagination total={filtered.length} page={safePage} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} itemLabel="contracts" slug="contracts-pagination" />
+        <AdminTablePagination stablePageSizeMenu fitPageSizeMenuWidth total={filtered.length} page={safePage} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} itemLabel="contracts" slug="contracts-pagination" />
               </AdminDataTableShell>
       </AdminPanel>
 
@@ -688,20 +704,20 @@ export const AdminContracts: React.FC = () => {
         description="Set the commercial scope and keep each agreement linked to the right client and project."
         footer={<div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={() => setModalOpen(false)} disabled={saving}>Cancel</Button><Button type="submit" form="contract-editor-form" variant="primary" loading={saving}>{editing ? 'Save draft' : 'Create draft'}</Button></div>}
       >
-        <form id="contract-editor-form" onSubmit={save} className="space-y-4">
+        <form id="contract-editor-form" onSubmit={save} className="ams-client-editor">
           {error && <p role="alert" className="rounded-control border border-danger/25 bg-danger/5 px-3 py-2 text-xs text-danger">{error}</p>}
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1.5"><span className="text-[11px] text-muted">Contract title *</span><input className="ams-control w-full" value={form.title} onChange={(event) => updateForm('title', event.target.value)} maxLength={200} required placeholder="Website redesign statement of work" /></label>
-            <label className="space-y-1.5"><span className="text-[11px] text-muted">Contract type *</span><CustomSelect value={form.contractType} onChange={(value) => updateForm('contractType', value as ContractType)} options={(Object.keys(typeLabels) as ContractType[]).map((type) => ({ value: type, label: type === 'change_order' ? 'Change order (parent link unavailable)' : typeLabels[type], disabled: type === 'change_order' && form.contractType !== 'change_order' }))} aria-label="Contract type" className="w-full" triggerClassName="w-full" slug="contract-type-select" /></label>
+            <label className="space-y-1.5"><span className="text-[11px] text-muted">Contract type *</span><CustomSelect stable value={form.contractType} onChange={(value) => updateForm('contractType', value as ContractType)} options={(Object.keys(typeLabels) as ContractType[]).map((type) => ({ value: type, label: type === 'change_order' ? 'Change order (parent link unavailable)' : typeLabels[type], disabled: type === 'change_order' && form.contractType !== 'change_order' }))} aria-label="Contract type" className="w-full" triggerClassName="w-full" slug="contract-type-select" /></label>
             {form.contractType === 'change_order' && <p className="mt-1 text-[10px] leading-4 text-warning">This is a legacy change-order record without a verified parent-contract link. Creating new unlinked change orders is disabled.</p>}
-            <label className="space-y-1.5"><span className="text-[11px] text-muted">Link existing client</span><CustomSelect value={form.clientId} onChange={handleClientChange} options={[{ value: '', label: 'No client record selected' }, ...clients.map((client) => ({ value: client.id, label: String(client.company || client.companyName || client.name || client.id) }))]} aria-label="Link existing client" className="w-full" triggerClassName="w-full" slug="contract-client-select" /></label>
+            <label className="space-y-1.5"><span className="text-[11px] text-muted">Link existing client</span><CustomSelect stable value={form.clientId} onChange={handleClientChange} options={[{ value: '', label: 'No client record selected' }, ...clients.map((client) => ({ value: client.id, label: String(client.company || client.companyName || client.name || client.id) }))]} aria-label="Link existing client" className="w-full" triggerClassName="w-full" slug="contract-client-select" /></label>
             <label className="space-y-1.5"><span className="text-[11px] text-muted">Client / company name *</span><input className="ams-control w-full" value={form.clientName} onChange={(event) => updateForm('clientName', event.target.value)} maxLength={200} required placeholder="Client legal name" /></label>
-            <label className="space-y-1.5 sm:col-span-2"><span className="text-[11px] text-muted">Related project</span><CustomSelect value={form.projectId} onChange={handleProjectChange} options={[{ value: '', label: 'Not linked to a project' }, ...projects.map((project) => ({ value: project.id, label: String(project.name || project.title || project.id) }))]} aria-label="Related project" className="w-full" triggerClassName="w-full" slug="contract-project-select" /></label>
+            <label className="space-y-1.5 sm:col-span-2"><span className="text-[11px] text-muted">Related project</span><CustomSelect stable value={form.projectId} onChange={handleProjectChange} options={[{ value: '', label: 'Not linked to a project' }, ...projects.map((project) => ({ value: project.id, label: String(project.name || project.title || project.id) }))]} aria-label="Related project" className="w-full" triggerClassName="w-full" slug="contract-project-select" /></label>
             <label className="space-y-1.5"><span className="text-[11px] text-muted">Contract value</span><input type="number" min="0" step="0.01" className="ams-control w-full" value={form.contractValue} onChange={(event) => updateForm('contractValue', event.target.value)} /></label>
-            <label className="space-y-1.5"><span className="text-[11px] text-muted">Currency</span><CustomSelect value={form.currency} onChange={(value) => updateForm('currency', value as Currency)} options={[{ value: 'IDR', label: 'IDR · Indonesian Rupiah' }, { value: 'USD', label: 'USD · US Dollar' }]} aria-label="Currency" className="w-full" triggerClassName="w-full" slug="contract-currency-select" /></label>
-            <label className="space-y-1.5"><span className="text-[11px] text-muted">Start date</span><input type="date" className="ams-control w-full" value={form.startDate} onChange={(event) => updateForm('startDate', event.target.value)} /></label>
-            <label className="space-y-1.5"><span className="text-[11px] text-muted">End date</span><input type="date" className="ams-control w-full" value={form.endDate} min={form.startDate || undefined} onChange={(event) => updateForm('endDate', event.target.value)} /></label>
-            <label className="space-y-1.5"><span className="text-[11px] text-muted">Renewal / review date</span><input type="date" className="ams-control w-full" value={form.renewalDate} onChange={(event) => updateForm('renewalDate', event.target.value)} /></label>
+            <label className="space-y-1.5"><span className="text-[11px] text-muted">Currency</span><CustomSelect stable value={form.currency} onChange={(value) => updateForm('currency', value as Currency)} options={[{ value: 'IDR', label: 'IDR · Indonesian Rupiah' }, { value: 'USD', label: 'USD · US Dollar' }]} aria-label="Currency" className="w-full" triggerClassName="w-full" slug="contract-currency-select" /></label>
+            <label className="space-y-1.5"><span className="text-[11px] text-muted">Start date</span><CustomDatePicker stableDrawer value={form.startDate} onChange={value => updateForm('startDate', value)} aria-label="Start date" /></label>
+            <label className="space-y-1.5"><span className="text-[11px] text-muted">End date</span><CustomDatePicker stableDrawer value={form.endDate} min={form.startDate || undefined} onChange={value => updateForm('endDate', value)} aria-label="End date" /></label>
+            <label className="space-y-1.5"><span className="text-[11px] text-muted">Renewal / review date</span><CustomDatePicker stableDrawer value={form.renewalDate} onChange={value => updateForm('renewalDate', value)} aria-label="Renewal / review date" /></label>
             <label className="space-y-1.5"><span className="text-[11px] text-muted">Signed document link (HTTPS)</span><input type="url" className="ams-control w-full" value={form.documentUrl} onChange={(event) => updateForm('documentUrl', event.target.value)} placeholder="https://…" /></label>
           </div>
           <label className="block space-y-1.5"><span className="text-[11px] text-muted">Scope and responsibilities</span><textarea rows={3} className="ams-control w-full" value={form.scope} onChange={(event) => updateForm('scope', event.target.value)} maxLength={5000} placeholder="In-scope work, exclusions, client responsibilities…" /></label>

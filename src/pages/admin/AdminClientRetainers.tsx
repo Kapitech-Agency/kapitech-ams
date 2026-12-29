@@ -13,9 +13,10 @@ import { hasAdminPermission } from '../../lib/adminAuth';
 import { api } from '../../lib/apiClient';
 import type { AgencyClient } from '../../lib/clientStore';
 import { Button } from '../../components/ui/Button';
+import { CustomDatePicker } from '../../components/ui/CustomDatePicker';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import { Drawer } from '../../components/ui/Drawer';
-import { AdminDataTableShell, AdminPanel, AdminMetricStrip, AdminModuleHeader, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminDataTableShell, AdminPanel, AdminMetricStrip, AdminModuleHeader, AdminPageShell, AdminTablePagination, AdminWorkspaceBreadcrumb } from '../../components/admin/AdminModulePrimitives';
 
 type Health = 'healthy' | 'near-cap' | 'overage-risk' | 'not-configured';
 type Cycle = 'monthly' | 'quarterly' | 'annual';
@@ -156,36 +157,48 @@ export const AdminClientRetainers: React.FC = () => {
   const [message, setMessage] = useState<string | null>(null);
   const [pageSize, setPageSize] = useState(10);
 
+  const retainerEpoch=React.useRef(0);
+  const retainerBusy=React.useRef(false);
+  retainerBusy.current=retainerFormOpen || retainerSaving || Boolean(selectedRetainer);
   useEffect(() => {
     let mounted = true;
-    const loadRetainers = async () => {
-      setIsLoading(true);
+    let active=false;
+    let lastAt=0;
+    const loadRetainers = async (foreground=true) => {
+      if(!foreground&&(active||retainerBusy.current||document.visibilityState!=='visible')) return;
+      const epoch=++retainerEpoch.current;active=true;lastAt=Date.now();
+      const valid=()=>mounted&&epoch===retainerEpoch.current&&(foreground||!retainerBusy.current);
+      if(foreground)setIsLoading(true);
       try {
         const response = await api.clients.getAll();
         if (!response.success || !Array.isArray(response.data?.clients)) {
           throw new Error(response.error || 'Client records could not be loaded.');
         }
         const rows = response.data.clients as AgencyClient[];
-        if (mounted) {
+        if (valid()) {
           setSourceAvailable(true);
           setClients(rows);
           setRecords(rows.filter((client) => client.activeRetainer === true).map(mapClientRetainer));
-          setMessage(null);
+          if(foreground)setMessage(null);
         }
       } catch (error) {
-        if (mounted) {
+        if (valid()) {
           setSourceAvailable(false);
           setClients([]);
           setRecords([]);
           setMessage(error instanceof Error ? error.message : 'Client records could not be loaded.');
         }
       } finally {
-        if (mounted) setIsLoading(false);
+        active=false;
+        if (valid() && foreground) setIsLoading(false);
       }
     };
 
     void loadRetainers();
-    return () => { mounted = false; };
+    const refresh=()=>{if(Date.now()-lastAt>=30000)void loadRetainers(false);};
+    const timer=window.setInterval(refresh,30000);
+    window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);
+    return () => {mounted=false;retainerEpoch.current++;window.clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};
   }, [loadRevision]);
 
   const filtered = useMemo(() => {
@@ -204,7 +217,7 @@ export const AdminClientRetainers: React.FC = () => {
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const visible = filtered.slice((page - 1) * pageSize, page * pageSize);
-  useEffect(() => { setPage(1); }, [query, cycle, tier, health, sortKey, sortDirection, reportPeriodValue, reportPeriodEnabled]);
+  useEffect(() => { setPage(1); }, [query, cycle, tier, health, sortKey, sortDirection, reportPeriodValue, reportPeriodEnabled, pageSize]);
   useEffect(() => { if (page > pageCount) setPage(pageCount); }, [page, pageCount]);
 
   const mrrRecorded = records.every((item) => item.monthlyValueRecorded);
@@ -277,6 +290,7 @@ export const AdminClientRetainers: React.FC = () => {
 
 
     if (!targetClient) return;
+    retainerEpoch.current++;
     setRetainerSaving(true);
     try {
       const response = await api.clients.update(targetClient.id, {
@@ -330,11 +344,11 @@ export const AdminClientRetainers: React.FC = () => {
         className="mb-0"
         title="Client Agreements"
         description="Manage saved retainer terms, committed hours, and renewal dates."
-        eyebrow="Retainers & service commitments"
+        eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency','Clients','Agreements','Retainers & Service Commitments']}/>}
         actions={(
           <>
-            <Button type="button" variant="secondary" onClick={exportReport} disabled={isLoading || !sourceAvailable} icon={<Download size={14} />}>Export Report</Button>
-            {canManageRetainers && <Button type="button" variant="primary" onClick={openRetainerForm} disabled={isLoading || !sourceAvailable || !clients.length} icon={<Plus size={14} />}>New Retainer</Button>}
+            <DashboardControl variant="action" size="standard" onClick={exportReport} disabled={isLoading || !sourceAvailable || !filtered.length} icon={<Download size={14} />}>Export report</DashboardControl>
+            {canManageRetainers && <DashboardControl variant="primary" size="standard" onClick={() => openRetainerForm()} disabled={isLoading || !sourceAvailable || !clients.length} icon={<Plus size={14} />}>New retainer</DashboardControl>}
           </>
         )}
       />
@@ -355,14 +369,14 @@ export const AdminClientRetainers: React.FC = () => {
 
 
       <AdminPanel slug="retainers-directory" className="ams-operational-panel ams-overview-panel" title="Retainers & Service Commitments" description="Review saved commercial terms, recorded usage and the next renewal." >
-        {(isLoading || !sourceAvailable || records.length > 0) && <AdminFilterToolbar slug="client-retainers-filters" searchValue={query} onSearchChange={setQuery} searchLabel="Search retainers" searchPlaceholder="Search client, retainer or billing cycle…" activeFilterCount={[cycle,tier,health].filter(value => value !== 'all').length + Number(reportPeriodEnabled)} onReset={reset} actions={<AdminComponentPeriodControl scopeLabel="Renewal dates" />}>
-        <AdminFilterField label="Billing cycle"><CustomSelect value={cycle} onChange={(value) => setCycle(value as 'all' | Cycle)} options={[{ value: 'all', label: 'All cycles' }, { value: 'monthly', label: 'Monthly' }, { value: 'quarterly', label: 'Quarterly' }, { value: 'annual', label: 'Annual' }]} aria-label="Billing cycle" className="w-full" triggerClassName="w-full" /></AdminFilterField>
-        <AdminFilterField label="Retainer tier"><CustomSelect value={tier} onChange={(value) => setTier(value as 'all' | Tier)} options={[{ value: 'all', label: 'All tiers' }, { value: 'tier-1', label: 'Tier 1 Strategic' }, { value: 'tier-2', label: 'Tier 2 Enterprise' }, { value: 'tier-3', label: 'Tier 3 Growth' }]} aria-label="Retainer tier" className="w-full" triggerClassName="w-full" /></AdminFilterField>
-        <AdminFilterField label="Usage signal"><CustomSelect value={health} onChange={(value) => setHealth(value as 'all' | Health)} options={[{ value: 'all', label: 'All usage signals' }, { value: 'healthy', label: 'Within recorded hours' }, { value: 'near-cap', label: 'Near cap' }, { value: 'overage-risk', label: 'Overage risk' }, { value: 'not-configured', label: 'Usage unavailable' }]} aria-label="Retainer usage signal" className="w-full" triggerClassName="w-full" /></AdminFilterField>
+        {(!isLoading && sourceAvailable && records.length > 0) && <AdminFilterToolbar compactFields slug="client-retainers-filters" searchValue={query} onSearchChange={setQuery} searchLabel="Search retainers" searchPlaceholder="Search client, retainer or billing cycle…" activeFilterCount={[cycle,tier,health].filter(value => value !== 'all').length + Number(reportPeriodEnabled)} onReset={reset} actions={<AdminComponentPeriodControl scopeLabel="Renewal dates" matchDesktopWidth />}>
+        <AdminFilterField label="Billing cycle"><CustomSelect stable fitMenuWidth value={cycle} onChange={(value) => setCycle(value as 'all' | Cycle)} options={[{ value: 'all', label: 'All cycles' }, { value: 'monthly', label: 'Monthly' }, { value: 'quarterly', label: 'Quarterly' }, { value: 'annual', label: 'Annual' }]} aria-label="Billing cycle" className="w-full" triggerClassName="w-full" /></AdminFilterField>
+        <AdminFilterField label="Retainer tier"><CustomSelect stable fitMenuWidth value={tier} onChange={(value) => setTier(value as 'all' | Tier)} options={[{ value: 'all', label: 'All tiers' }, { value: 'tier-1', label: 'Tier 1 Strategic' }, { value: 'tier-2', label: 'Tier 2 Enterprise' }, { value: 'tier-3', label: 'Tier 3 Growth' }]} aria-label="Retainer tier" className="w-full" triggerClassName="w-full" /></AdminFilterField>
+        <AdminFilterField label="Usage signal"><CustomSelect stable fitMenuWidth value={health} onChange={(value) => setHealth(value as 'all' | Health)} options={[{ value: 'all', label: 'All usage signals' }, { value: 'healthy', label: 'Within recorded hours' }, { value: 'near-cap', label: 'Near cap' }, { value: 'overage-risk', label: 'Overage risk' }, { value: 'not-configured', label: 'Usage unavailable' }]} aria-label="Retainer usage signal" className="w-full" triggerClassName="w-full" /></AdminFilterField>
       </AdminFilterToolbar>}
 
         <AdminDataTableShell embedded className="ams-v2-client-table">
-        {!isLoading && visible.length === 0 ? retainerEmpty : (
+        {isLoading ? <div role="status" aria-label="Loading retainers"><DashboardEmptyState inset eyebrow="Checking source" title="Loading retainers" description="Checking recorded service commitments." icon={<CalendarDays size={17}/>} /></div> : visible.length === 0 ? retainerEmpty : (
         <div className="min-w-0">
           <div className="grid gap-3 p-3 min-[1280px]:hidden sm:p-4" data-ams-feature-slug="retainers-compact-cards" role="list" aria-label="Retainer agreement cards">
             {isLoading ? Array.from({ length: pageSize }).map((_, index) => (
@@ -448,7 +462,7 @@ export const AdminClientRetainers: React.FC = () => {
           </table>
           </div>
         </div>)}
-        {!isLoading && sourceAvailable && <AdminTablePagination total={filtered.length} page={page} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} itemLabel="retainers" slug="retainers-pagination" />}
+        {!isLoading && sourceAvailable && records.length > 0 && <AdminTablePagination stablePageSizeMenu fitPageSizeMenuWidth total={filtered.length} page={page} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} itemLabel="retainers" slug="retainers-pagination" />}
               </AdminDataTableShell>
       </AdminPanel>
 
@@ -495,7 +509,7 @@ export const AdminClientRetainers: React.FC = () => {
           </>
         )}
       >
-        <form id="retainer-create-form" onSubmit={createRetainer} className="space-y-4">
+        <form id="retainer-create-form" onSubmit={createRetainer} className="ams-client-editor">
           <fieldset disabled={retainerSaving} className="contents"><div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1.5 sm:col-span-2">
               <span className="text-[11px] font-medium text-muted">Client</span>
@@ -503,11 +517,11 @@ export const AdminClientRetainers: React.FC = () => {
             </label>
             <label className="space-y-1.5">
               <span className="text-[11px] font-medium text-muted">Tier</span>
-              <CustomSelect value={retainerTier} onChange={(value) => setRetainerTier(value as Tier)} options={[{ value: 'tier-1', label: 'Tier 1 Strategic' }, { value: 'tier-2', label: 'Tier 2 Enterprise' }, { value: 'tier-3', label: 'Tier 3 Growth' }]} className="w-full" triggerClassName="w-full" />
+              <CustomSelect stable value={retainerTier} onChange={(value) => setRetainerTier(value as Tier)} options={[{ value: 'tier-1', label: 'Tier 1 Strategic' }, { value: 'tier-2', label: 'Tier 2 Enterprise' }, { value: 'tier-3', label: 'Tier 3 Growth' }]} className="w-full" triggerClassName="w-full" />
             </label>
             <label className="space-y-1.5">
               <span className="text-[11px] font-medium text-muted">Billing cycle</span>
-              <CustomSelect value={retainerCycle} onChange={(value) => setRetainerCycle(value as Cycle)} options={[{ value: 'monthly', label: 'Monthly' }, { value: 'quarterly', label: 'Quarterly' }, { value: 'annual', label: 'Annual' }]} className="w-full" triggerClassName="w-full" />
+              <CustomSelect stable value={retainerCycle} onChange={(value) => setRetainerCycle(value as Cycle)} options={[{ value: 'monthly', label: 'Monthly' }, { value: 'quarterly', label: 'Quarterly' }, { value: 'annual', label: 'Annual' }]} className="w-full" triggerClassName="w-full" />
             </label>
             <label className="space-y-1.5">
               <span className="text-[11px] font-medium text-muted">Monthly value</span>
@@ -523,7 +537,7 @@ export const AdminClientRetainers: React.FC = () => {
             </label>
             <label className="space-y-1.5">
               <span className="text-[11px] font-medium text-muted">Renewal date</span>
-              <input required type="date" value={retainerRenewal} onChange={(event) => setRetainerRenewal(event.target.value)} className="h-9 w-full rounded-control border border-line bg-bg px-3 text-xs text-fg outline-none focus:border-accent" />
+              <CustomDatePicker stableDrawer required aria-label="Renewal date" value={retainerRenewal} onChange={setRetainerRenewal} disabled={retainerSaving} />
             </label>
           </div></fieldset>
         </form>

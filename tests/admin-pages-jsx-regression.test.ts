@@ -97,7 +97,7 @@ test('Finance views stay inside the Finance workspace and retired routes stay hi
 test('Retainer workspace uses neutral counts and sentence-case table hierarchy', () => {
   const retainers = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminClientRetainers.tsx'), 'utf8');
 
-  assert.ok(retainers.includes('eyebrow="Retainers & service commitments"'));
+  assert.ok(retainers.includes("'Agreements','Retainers & Service Commitments'") && retainers.includes('AdminWorkspaceBreadcrumb'));
   assert.ok(retainers.includes('!isLoading && sourceAvailable && records.length > 0 && <section'));
   assert.ok(retainers.includes('Monthly retainer value'));
   assert.ok(retainers.includes('Committed retainer hours'));
@@ -565,7 +565,7 @@ test('Flat sidebar visibility follows the nine-module role policy and ends with 
   assert.ok(navigation.includes("key: 'data-persistence-backup'"));
   assert.equal(navigation.includes("key: 'release-readiness'"), false);
   assert.ok(navigation.includes("path === '/admin/contracts'"));
-  assert.ok(routes.includes('<Route path="contracts" element={<ModuleRoute moduleKey="clients" moduleLabel="contracts"><AdminContracts /></ModuleRoute>} />'));
+  assert.ok(routes.includes('<Route path="contracts" element={<ModuleRoute moduleKey="clients" moduleLabel="contracts"><ClientsWorkspace /></ModuleRoute>} />'));
 
   assert.ok(layout.includes('<DynamicAdminSidebarNavigation role={amsRole}'));
   assert.equal(layout.split('<DynamicAdminSidebarNavigation').length - 1, 2);

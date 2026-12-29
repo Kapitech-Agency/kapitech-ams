@@ -6,11 +6,11 @@
     "Import reachability is conservative and does not prove each export/selector is used. Never auto-delete based on this report."
   ],
   "summary": {
-    "sourceFiles": 133,
-    "reachableFiles": 129,
+    "sourceFiles": 135,
+    "reachableFiles": 131,
     "componentFiles": 48,
     "sharedComponentFiles": 19,
-    "cssBytes": 809371
+    "cssBytes": 812799
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -696,6 +696,9 @@
         "default"
       ],
       "consumers": [
+        "src/pages/admin/AdminClientRetainers.tsx",
+        "src/pages/admin/AdminClients.tsx",
+        "src/pages/admin/AdminContracts.tsx",
         "src/pages/admin/AdminFinanceWorkspace.tsx",
         "src/pages/admin/AdminInvoicing.tsx",
         "src/pages/admin/AdminProjects.tsx",
@@ -882,6 +885,13 @@
       "reachable": true,
       "bytes": 2340,
       "rules": 12,
+      "exactDuplicateRules": 0
+    },
+    {
+      "file": "src/components/admin/clients/ClientsWorkspace.css",
+      "reachable": true,
+      "bytes": 3428,
+      "rules": 23,
       "exactDuplicateRules": 0
     },
     {
@@ -1108,15 +1118,17 @@
         "AdminPageShell": 1,
         "AdminPanel": 2,
         "AdminTablePagination": 1,
+        "AdminWorkspaceBreadcrumb": 1,
         "ArrowUp": 3,
         "ArrowUpDown": 1,
-        "Button": 6,
-        "CalendarDays": 2,
+        "Button": 4,
+        "CalendarDays": 3,
         "ClientAgreementTabs": 1,
         "Clock3": 1,
+        "CustomDatePicker": 1,
         "CustomSelect": 5,
-        "DashboardControl": 7,
-        "DashboardEmptyState": 1,
+        "DashboardControl": 9,
+        "DashboardEmptyState": 2,
         "Download": 1,
         "Drawer": 2,
         "FileText": 1,
@@ -1141,8 +1153,9 @@
         "AdminPanel": 6,
         "AdminSectionTabs": 1,
         "AdminTablePagination": 1,
+        "AdminWorkspaceBreadcrumb": 2,
         "ArrowDown": 1,
-        "Button": 14,
+        "Button": 12,
         "CalendarDays": 2,
         "Check": 1,
         "CheckCircle2": 2,
@@ -1152,8 +1165,9 @@
         "ClientDirectoryRegister": 1,
         "ClientOnboardingChecklistBoundary": 2,
         "ClientOnboardingWorkspace": 1,
+        "CustomDatePicker": 1,
         "CustomSelect": 7,
-        "DashboardControl": 3,
+        "DashboardControl": 5,
         "DashboardEmptyState": 3,
         "DashboardFilterGroup": 2,
         "Drawer": 3,
@@ -1179,6 +1193,7 @@
         "AdminModuleHeader": 1,
         "AdminPageShell": 1,
         "AdminSectionTabs": 1,
+        "AdminWorkspaceBreadcrumb": 1,
         "ClientSourceWorkspace": 1
       }
     },
@@ -1362,21 +1377,23 @@
         "AdminPageShell": 1,
         "AdminPanel": 2,
         "AdminTablePagination": 1,
+        "AdminWorkspaceBreadcrumb": 1,
         "ArrowRight": 2,
-        "Button": 19,
-        "CalendarDays": 3,
+        "Button": 18,
+        "CalendarDays": 4,
         "ClientAgreementTabs": 1,
         "ClientSourceWorkspace": 1,
-        "ClipboardCheck": 1,
+        "ClipboardCheck": 2,
         "ConfirmDialog": 2,
+        "CustomDatePicker": 3,
         "CustomSelect": 6,
         "DashboardControl": 7,
-        "DashboardEmptyState": 2,
+        "DashboardEmptyState": 4,
         "Drawer": 2,
         "ExternalLink": 4,
         "Link": 1,
         "Plus": 2,
-        "RefreshCw": 3,
+        "RefreshCw": 2,
         "ShieldAlert": 1,
         "Trash2": 2,
         "X": 1
@@ -1823,6 +1840,16 @@
         "VendorDirectorySurface": 1,
         "VendorWorkspaceContainer": 2,
         "X": 1
+      }
+    },
+    {
+      "file": "src/pages/admin/ClientsWorkspaceRoute.tsx",
+      "reachable": true,
+      "components": {
+        "AdminClientRetainers": 1,
+        "AdminClients": 1,
+        "AdminClientSlaMonitoring": 1,
+        "AdminContracts": 1
       }
     },
     {

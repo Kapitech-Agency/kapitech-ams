@@ -11,10 +11,11 @@ import { useLanguage } from '../../lib/LanguageContext';
 import { hasAdminPermission } from '../../lib/adminAuth';
 import { api } from '../../lib/apiClient';
 import { Button } from '../../components/ui/Button';
+import { CustomDatePicker } from '../../components/ui/CustomDatePicker';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import { Drawer } from '../../components/ui/Drawer';
 import { Modal } from '../../components/ui/Modal';
-import { AdminPanel, AdminModuleHeader, AdminPageShell, AdminSectionTabs, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminPanel, AdminModuleHeader, AdminPageShell, AdminSectionTabs, AdminTablePagination, AdminWorkspaceBreadcrumb } from '../../components/admin/AdminModulePrimitives';
 import { ProfileIdentity } from '../../components/admin/ProfileIdentity';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { DashboardControl, DashboardFilterGroup } from '../../components/admin/DashboardControls';
@@ -247,12 +248,12 @@ const formatDate = (value: string, language: string) => {
   }).format(date);
 };
 
-type Client360SurfaceProps = { open:boolean; expanded:boolean; title:string; description?:string; onClose:()=>void; footer:React.ReactNode; children:React.ReactNode };
+type Client360SurfaceProps = { open:boolean; expanded:boolean; title:string; description?:string; breadcrumbItems?:readonly string[]; onClose:()=>void; footer:React.ReactNode; children:React.ReactNode };
 /** One Client 360 presentation, either expanded in the workspace or in the existing review drawer. */
-export const Client360Surface: React.FC<Client360SurfaceProps> = ({open,expanded,title,description,onClose,footer,children}) => {
+export const Client360Surface: React.FC<Client360SurfaceProps> = ({open,expanded,title,description,breadcrumbItems,onClose,footer,children}) => {
   if (!open) return null;
   if (expanded) return <section data-ams-slug="client-360-full-workspace" aria-label="Client 360 full workspace" className="grid min-w-0 gap-4">
-    <AdminModuleHeader eyebrow="Client 360" title={title} description={description} actions={footer} />
+    <AdminModuleHeader eyebrow={<AdminWorkspaceBreadcrumb items={breadcrumbItems||['Kapitech Agency','Clients','Directory','Client 360']}/>} title={title} description={description} actions={footer} />
     {children}
   </section>;
   return <Drawer slug="client-directory-detail-drawer" open={open} onClose={onClose} size="3xl" title={title} description={description} footer={footer}>{children}</Drawer>;
@@ -276,7 +277,8 @@ export const AdminClients: React.FC = () => {
   const [industryFilter, setIndustryFilter] = useState('all');
   const [locationFilter, setLocationFilter] = useState('all');
   const [slaFilter, setSlaFilter] = useState<SlaFilter>('all');
-  const [statusScope, setStatusScope] = useState<StatusScope>(() => getStatusScopeFromSearchParams(searchParams));
+  const statusScope = getStatusScopeFromSearchParams(searchParams);
+  const previousScope = React.useRef(statusScope);
   const [sortKey, setSortKey] = useState<SortKey>('updatedAt');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const [page, setPage] = useState(1);
@@ -348,42 +350,61 @@ export const AdminClients: React.FC = () => {
     window.setTimeout(() => setStatusMessage(null), 3500);
   };
 
-  useEffect(() => {
-    const requestedScope = getStatusScopeFromSearchParams(searchParams);
-    if (requestedScope !== statusScope) {
-      setStatusScope(requestedScope);
-      setStatusFilter('all');
-      setSlaFilter('all');
-      if (requestedScope === 'lead') { setSortKey('updatedAt'); setSortDirection('desc'); }
-      setPage(1);
-    }
-  }, [searchParams, statusScope]);
+  React.useLayoutEffect(() => {
+    if (previousScope.current === statusScope) return;
+    previousScope.current = statusScope;
+    setStatusFilter('all');
+    setSlaFilter('all');
+    if (statusScope === 'lead') { setSortKey('updatedAt'); setSortDirection('desc'); }
+    setPage(1);
+  }, [statusScope]);
 
-  const loadData = async () => {
-    setIsLoading(true);
-    setErrorMessage(null);
+  const clientRead = React.useRef({epoch:0, active:false, mounted:false, lastAt:0});
+  const clientBusy = React.useRef(false);
+  clientBusy.current = Boolean(isClientModalOpen || selectedClient || deleteTarget || interactionDrawerOpen || isSaving || isDeleting || interactionSaving);
+  const loadData = async (foreground = true) => {
+    const read = clientRead.current;
+    if (!foreground && (read.active || clientBusy.current || document.visibilityState !== 'visible')) return;
+    const epoch = ++read.epoch;
+    read.active = true;
+    read.lastAt = Date.now();
+    if (foreground) {setIsLoading(true);setErrorMessage(null);}
+    const valid = () => read.mounted && epoch === read.epoch && (foreground || !clientBusy.current);
     try {
       const res = await api.clients.getAll();
+      if (!valid()) return;
       if (res.success && Array.isArray(res.data?.clients)) {
         setClients((res.data.clients as AgencyClient[]).map(normalizeAgencyClient));
+        setErrorMessage(null);
       } else {
         setErrorMessage(language === 'id' ? 'Daftar klien gagal dimuat.' : 'Client directory could not be loaded.');
       }
     } catch {
-      setErrorMessage(language === 'id' ? 'Daftar klien gagal dimuat.' : 'Client directory could not be loaded.');
+      if (valid()) setErrorMessage(language === 'id' ? 'Daftar klien gagal dimuat.' : 'Client directory could not be loaded.');
     } finally {
-      setIsLoading(false);
+      if (epoch === read.epoch) {read.active = false; if (read.mounted && foreground) setIsLoading(false);}
     }
   };
-
+  const latestClientRead = React.useRef(loadData);
+  latestClientRead.current = loadData;
   useEffect(() => {
-    void loadData();
+    const read = clientRead.current;
+    read.mounted = true;
+    void latestClientRead.current();
+    const refresh = () => {if(Date.now()-read.lastAt>=30000) void latestClientRead.current(false);};
+    const timer = window.setInterval(refresh, 30000);
+    window.addEventListener('focus',refresh);
+    document.addEventListener('visibilitychange',refresh);
     const handleCurrencyChange = (event: Event) => {
       const customEvent = event as CustomEvent<{ currency?: CurrencyCode }>;
       setCurrency(customEvent.detail?.currency || getActiveCurrency());
     };
     window.addEventListener(CURRENCY_EVENT, handleCurrencyChange);
-    return () => window.removeEventListener(CURRENCY_EVENT, handleCurrencyChange);
+    return () => {
+      read.mounted=false;read.epoch++;read.active=false;
+      window.clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);
+      window.removeEventListener(CURRENCY_EVENT, handleCurrencyChange);
+    };
   }, [language]);
 
   useEffect(() => {
@@ -467,7 +488,7 @@ export const AdminClients: React.FC = () => {
 
   useEffect(() => {
     setPage(1);
-  }, [searchQuery, statusFilter, industryFilter, locationFilter, slaFilter, statusScope, sortKey, sortDirection]);
+  }, [searchQuery, statusFilter, industryFilter, locationFilter, slaFilter, statusScope, sortKey, sortDirection, pageSize]);
   useEffect(() => {
     if (!selectedClient || !canViewClientContracts) {
       setClientContracts([]);
@@ -656,7 +677,7 @@ export const AdminClients: React.FC = () => {
   const pageCount = Math.max(1, Math.ceil(filteredClients.length / pageSize));
   const paginatedClients = useMemo(
     () => filteredClients.slice((page - 1) * pageSize, page * pageSize),
-    [filteredClients, page]
+    [filteredClients, page, pageSize]
   );
 
   useEffect(() => {
@@ -673,7 +694,6 @@ export const AdminClients: React.FC = () => {
   };
 
   const changeStatusScope = (scope: StatusScope) => {
-    setStatusScope(scope);
     setStatusFilter('all');
     setSlaFilter('all');
     setPage(1);
@@ -734,6 +754,7 @@ export const AdminClients: React.FC = () => {
       return;
     }
 
+    clientRead.current.epoch++; clientRead.current.active=false;
     setIsSaving(true);
     setFormError(null);
 
@@ -784,6 +805,7 @@ export const AdminClients: React.FC = () => {
 
   const confirmDelete = async () => {
     if (!deleteTarget || !canManageClients || isDeleting) return;
+    clientRead.current.epoch++; clientRead.current.active=false;
     setIsDeleting(true);
     try {
       const res = await api.clients.delete(deleteTarget.id);
@@ -891,6 +913,7 @@ export const AdminClients: React.FC = () => {
       return;
     }
 
+    clientRead.current.epoch++; clientRead.current.active=false;
     setInteractionSaving(true);
     setInteractionFormError(null);
     try {
@@ -945,16 +968,16 @@ export const AdminClients: React.FC = () => {
         <span className="sr-only" data-ams-feature-slug="clients-key-accounts-tab" data-ams-slug="clients-key-accounts-tab">Clients & Key Accounts</span>
         <AdminModuleHeader slug="clients-header"
           className="mb-0"
-          eyebrow={statusScope === 'lead' ? 'Onboarding workspace' : 'Client directory'}
+          eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency','Clients',statusScope==='lead'?'Onboarding':'Directory',statusScope==='lead'?(CLIENT_ONBOARDING_TABS.find(tab=>tab.key===onboardingWorksheet)?.label||'Onboarding Checklist'):contactsView?'Primary contacts':'Companies']}/>}
           title={statusScope === 'lead' ? 'Client Onboarding' : 'Client Directory'}
           description={statusScope === 'lead'
             ? 'Review prospective client accounts and recorded profile details.'
-            : 'Find the account, connect with the right contact and review Kapitech’s delivery commitments.'}
+            : 'Find client accounts, primary contacts and recorded delivery commitments.'}
         actions={(
           <>
-            <Button type="button" variant="secondary" onClick={handleExport} disabled={isLoading || Boolean(errorMessage) || filteredClients.length === 0} icon={<ArrowDown size={14} aria-hidden="true" />}>{statusScope === 'lead' ? 'Export Onboarding Accounts' : 'Export Directory'}</Button>
+            <DashboardControl variant="action" size="standard" onClick={handleExport} disabled={isLoading || Boolean(errorMessage) || filteredClients.length === 0} icon={<ArrowDown size={14} aria-hidden="true" />}>{statusScope === 'lead' ? 'Export accounts' : 'Export directory'}</DashboardControl>
             {canManageClients && (
-              <Button type="button" variant="primary" onClick={openCreate} icon={<Plus size={14} aria-hidden="true" />}>{statusScope === 'lead' ? 'New Lead' : 'New Client'}</Button>
+              <DashboardControl variant="primary" size="standard" onClick={openCreate} disabled={isLoading} icon={<Plus size={14} aria-hidden="true" />}>{statusScope === 'lead' ? 'New lead' : 'New client'}</DashboardControl>
             )}
           </>
           )}
@@ -999,27 +1022,28 @@ export const AdminClients: React.FC = () => {
         onCreate={canManageClients ? openCreate : undefined}
         controls={<>
           {statusScope !== 'lead' && <DashboardFilterGroup ariaLabel="Client scopes" value={statusScope} onChange={value => changeStatusScope(value as StatusScope)} options={[{value:'all',label:'All accounts'},{value:'active',label:'Active'},{value:'at-risk',label:'Spend cap exceptions'}]} />}
-      <AdminFilterToolbar slug="client-directory-filters" searchValue={searchQuery} onSearchChange={setSearchQuery}
+      <AdminFilterToolbar slug="client-directory-filters" compactFields searchValue={searchQuery} onSearchChange={setSearchQuery}
         searchLabel={statusScope === 'lead' ? 'Search onboarding accounts' : 'Search clients'}
         searchPlaceholder="Search company, primary contact, email or industry…"
         activeFilterCount={[statusFilter, industryFilter, locationFilter, slaFilter].filter(value => value !== 'all').length + Number(clientPeriodEnabled)}
-        onReset={resetFilters} columns={statusScope === 'lead' ? 3 : 4} actions={<><AdminComponentPeriodControl scopeLabel="Account dates" /><CustomSelect value={sortKey + ':' + sortDirection} onChange={value => {const [key, direction] = value.split(':'); setSortKey(key as SortKey);setSortDirection(direction as SortDirection);}} aria-label="Sort client accounts" options={[{value:'company:asc',label:'Company A–Z'},{value:'company:desc',label:'Company Z–A'},{value:'name:asc',label:'Contact A–Z'},{value:'name:desc',label:'Contact Z–A'},{value:'updatedAt:desc',label:'Recently updated'},{value:'updatedAt:asc',label:'Oldest update'},{value:'industry:asc',label:'Industry A–Z'},...(statusScope !== 'lead' ? [{value:'totalSpend:desc',label:'Billed value: highest'},{value:'projectsCount:desc',label:'Project count: highest'}] : [])]} /></>} >
-        {statusScope !== 'lead' && <AdminFilterField label="Relationship status"><CustomSelect value={statusFilter} onChange={value => setStatusFilter(value as 'all' | AgencyClient['status'])} options={[{value:'all',label:'All statuses'}, ...STATUS_OPTIONS]} aria-label="Filter client status" /></AdminFilterField>}
-        <AdminFilterField label="Industry"><CustomSelect value={industryFilter} onChange={setIndustryFilter} options={[{value:'all',label:'All industries'}, ...industryOptions.map(value => ({value,label:value}))]} aria-label="Filter industry" /></AdminFilterField>
-        <AdminFilterField label="Location"><CustomSelect value={locationFilter} onChange={setLocationFilter} options={[{value:'all',label:'All locations'}, ...locationOptions.map(value => ({value,label:value}))]} aria-label="Filter location" /></AdminFilterField>
-        {statusScope !== 'lead' && <AdminFilterField label="Advertising spend cap"><CustomSelect value={slaFilter} onChange={value => setSlaFilter(value as SlaFilter)} options={[{value:'all',label:'All spend cap states'},{value:'healthy',label:'Within cap'},{value:'near',label:'Near cap'},{value:'over',label:'Over cap'},{value:'not-configured',label:'Not configured'},{value:'spend-not-recorded',label:'Spend not recorded'}]} aria-label="Filter spend cap health" /></AdminFilterField>}
+        onReset={resetFilters} columns={statusScope === 'lead' ? 3 : 4} actions={<><AdminComponentPeriodControl scopeLabel="Account dates" matchDesktopWidth/><CustomSelect stable fitMenuWidth value={sortKey + ':' + sortDirection} onChange={value => {const [key, direction] = value.split(':'); setSortKey(key as SortKey);setSortDirection(direction as SortDirection);}} aria-label="Sort client accounts" options={[{value:'company:asc',label:'Company A–Z'},{value:'company:desc',label:'Company Z–A'},{value:'name:asc',label:'Contact A–Z'},{value:'name:desc',label:'Contact Z–A'},{value:'updatedAt:desc',label:'Recently updated'},{value:'updatedAt:asc',label:'Oldest update'},{value:'industry:asc',label:'Industry A–Z'},...(statusScope !== 'lead' ? [{value:'totalSpend:desc',label:'Billed value: highest'},{value:'projectsCount:desc',label:'Project count: highest'}] : [])]} /></>} >
+        {statusScope !== 'lead' && <AdminFilterField label="Relationship status"><CustomSelect stable fitMenuWidth value={statusFilter} onChange={value => setStatusFilter(value as 'all' | AgencyClient['status'])} options={[{value:'all',label:'All statuses'}, ...STATUS_OPTIONS]} aria-label="Filter client status" /></AdminFilterField>}
+        <AdminFilterField label="Industry"><CustomSelect stable fitMenuWidth value={industryFilter} onChange={setIndustryFilter} options={[{value:'all',label:'All industries'}, ...industryOptions.map(value => ({value,label:value}))]} aria-label="Filter industry" /></AdminFilterField>
+        <AdminFilterField label="Location"><CustomSelect stable fitMenuWidth value={locationFilter} onChange={setLocationFilter} options={[{value:'all',label:'All locations'}, ...locationOptions.map(value => ({value,label:value}))]} aria-label="Filter location" /></AdminFilterField>
+        {statusScope !== 'lead' && <AdminFilterField label="Advertising spend cap"><CustomSelect stable fitMenuWidth value={slaFilter} onChange={value => setSlaFilter(value as SlaFilter)} options={[{value:'all',label:'All spend cap states'},{value:'healthy',label:'Within cap'},{value:'near',label:'Near cap'},{value:'over',label:'Over cap'},{value:'not-configured',label:'Not configured'},{value:'spend-not-recorded',label:'Spend not recorded'}]} aria-label="Filter spend cap health" /></AdminFilterField>}
       </AdminFilterToolbar>
         </>}
         onSort={toggleSort} onInspect={client=>{setSelectedClient(client);setExpandedClient360(statusScope!=='lead');}} onEdit={openEdit} onReset={resetFilters} onRetry={() => void loadData()}
         profileContext={client => {const fields = getClientProfileReadiness(client); return 'Profile fields: ' + fields.filter(field => field.complete).length + '/' + fields.length + ' recorded';}}
         formatDate={value => formatDate(value, language)} serviceContext={client => getClientServiceContext(client, language)} spendContext={spendCapContext}
-        pagination={<AdminTablePagination total={filteredClients.length} page={page} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} itemLabel="accounts" slug="client-directory-pagination" />} />
+        pagination={<AdminTablePagination total={filteredClients.length} page={page} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} itemLabel="accounts" slug="client-directory-pagination" stablePageSizeMenu fitPageSizeMenuWidth />} />
       {statusScope === 'lead' && (isLoading || Boolean(errorMessage) || clients.some(client => client.status === 'lead')) && <ClientOnboardingChecklistBoundary />}
       </>}
       </>}
 
       <Client360Surface
         open={!!selectedClient}
+        breadcrumbItems={['Kapitech Agency','Clients',statusScope==='lead'?'Onboarding':'Directory','Client 360']}
         expanded={expandedClient360}
         onClose={closeClient360}
         title={selectedClient?.company || 'Client details'}
@@ -1376,7 +1400,7 @@ export const AdminClients: React.FC = () => {
           </>
         }
       >
-        <form id="client-form" data-ams-feature-slug="client-editor-form" data-ams-slug="client-editor-form" onSubmit={handleSaveClient} className="space-y-5">
+        <form id="client-form" data-ams-feature-slug="client-editor-form" data-ams-slug="client-editor-form" onSubmit={handleSaveClient} className="ams-client-editor">
           {formError && (
             <div role="alert" className="flex items-start gap-2 rounded-control border border-danger/30 bg-danger/10 p-3 text-xs leading-5 text-danger">
               <ShieldAlert size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
@@ -1408,7 +1432,7 @@ export const AdminClients: React.FC = () => {
             </div>
             <div className="max-w-sm">
               <label htmlFor="client-status" className="mb-1.5 block">Account status</label>
-              <CustomSelect value={clientStatus} onChange={(value) => setClientStatus(value as AgencyClient['status'])} options={STATUS_OPTIONS} aria-label="Client account status" className="w-full" triggerClassName="w-full" />
+              <CustomSelect stable id="client-status" value={clientStatus} onChange={(value) => setClientStatus(value as AgencyClient['status'])} options={STATUS_OPTIONS} aria-label="Client account status" className="w-full" triggerClassName="w-full" />
             </div>
           </section>
 
@@ -1459,17 +1483,17 @@ export const AdminClients: React.FC = () => {
         description={interactionClient ? 'Record a persistent relationship update for ' + interactionClient.company + '.' : 'Record a persistent client relationship update.'}
         footer={<div className="flex justify-end gap-2"><Button type="button" variant="secondary" disabled={interactionSaving} onClick={closeInteractionDrawer}>Cancel</Button><Button type="submit" form="client-interaction-form" variant="primary" loading={interactionSaving} disabled={interactionSaving} icon={<CheckCircle2 size={14} aria-hidden="true" />}>Save interaction</Button></div>}
       >
-        <form id="client-interaction-form" onSubmit={saveClientInteraction} className="space-y-5" noValidate>
+        <form id="client-interaction-form" onSubmit={saveClientInteraction} className="ams-client-editor" noValidate>
           {interactionFormError && <div role="alert" className="rounded-control border border-danger/30 bg-danger/10 p-3 text-xs leading-5 text-danger">{interactionFormError}</div>}
           {interactionClient && <div className="rounded-control border border-line bg-bg px-3 py-2.5"><p className="text-xs font-medium text-muted">Client</p><p className="mt-1 text-xs font-semibold text-fg">{interactionClient.company}</p><p className="mt-0.5 text-[10px] text-muted">{interactionClient.id}</p></div>}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="client-interaction-type" className="mb-1.5 block">Interaction type</label>
-              <CustomSelect value={interactionForm.type} onChange={value => setInteractionForm(current => ({ ...current, type: value as ClientInteractionType }))} options={CLIENT_INTERACTION_OPTIONS} aria-label="Interaction type" className="w-full" triggerClassName="w-full" />
+              <CustomSelect stable id="client-interaction-type" value={interactionForm.type} onChange={value => setInteractionForm(current => ({ ...current, type: value as ClientInteractionType }))} options={CLIENT_INTERACTION_OPTIONS} aria-label="Interaction type" className="w-full" triggerClassName="w-full" />
             </div>
             <div>
               <label htmlFor="client-interaction-date" className="mb-1.5 block">Date and time</label>
-              <input id="client-interaction-date" type="datetime-local" required value={interactionForm.occurredAt} disabled={interactionSaving} onChange={event => setInteractionForm(current => ({ ...current, occurredAt: event.target.value }))} className="w-full" />
+              <div className="grid grid-cols-[minmax(0,1fr)_100px] gap-2"><CustomDatePicker id="client-interaction-date" stableDrawer required value={interactionForm.occurredAt.split('T')[0]} disabled={interactionSaving} onChange={value => setInteractionForm(current => ({...current, occurredAt:value+'T'+(current.occurredAt.split('T')[1]||'')}))} /><input aria-label="Interaction time (24-hour)" inputMode="numeric" placeholder="HH:mm" maxLength={5} value={interactionForm.occurredAt.split('T')[1]||''} disabled={interactionSaving} onChange={event => setInteractionForm(current => ({...current, occurredAt:current.occurredAt.split('T')[0]+'T'+event.target.value}))} /></div>
             </div>
           </div>
           <div>

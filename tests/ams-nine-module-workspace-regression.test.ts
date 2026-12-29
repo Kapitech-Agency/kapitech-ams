@@ -68,7 +68,7 @@ test('Client Directory makes the register primary and includes recorded service 
   const clients = await read('src/pages/admin/AdminClients.tsx');
   const header = clients.indexOf('<AdminModuleHeader slug="clients-header"');
   const metrics = clients.indexOf('data-ams-feature-slug="clients-metrics"');
-  const filters = clients.indexOf('<AdminFilterToolbar slug="client-directory-filters"');
+  const filters = clients.indexOf('<AdminFilterToolbar slug="client-directory-filters" compactFields');
   const directory = clients.indexOf('<ClientDirectoryRegister records=');
   const directoryEnd = clients.indexOf('slug="client-directory-pagination"', directory);
   assert.ok(header >= 0 && directory > header && filters > directory && directoryEnd > filters);
@@ -95,7 +95,7 @@ test('Client exports use one scope-aware CSV handler and preserve missing billed
   assert.ok(handlerStart >= 0 && handlerEnd > handlerStart, 'The canonical client export handler must be identifiable.');
   const exportHandler = clients.slice(handlerStart, handlerEnd);
 
-  assert.match(clients, /onClick=\{handleExport\}[\s\S]{0,220}Export Onboarding Accounts/);
+  assert.match(clients, /onClick=\{handleExport\}[\s\S]{0,220}Export accounts/);
   assert.match(exportHandler, /const headers = statusScope === 'lead'/);
   assert.ok(exportHandler.includes("['Client ID', 'Slug', 'Contact', 'Company', 'Email', 'Phone', 'Industry', 'Status', 'Location', 'Website']"));
   assert.ok(exportHandler.includes("'kapitech-client-onboarding-accounts.csv'"));
@@ -234,7 +234,7 @@ test('Clients surface account health after the directory and keep data gaps expl
   assert.match(clients, /featureSlug="clients-module"/);
   const header = clients.indexOf('<AdminModuleHeader slug="clients-header"');
   const metrics = clients.indexOf('data-ams-feature-slug="clients-metrics"');
-  const filters = clients.indexOf('<AdminFilterToolbar slug="client-directory-filters"');
+  const filters = clients.indexOf('<AdminFilterToolbar slug="client-directory-filters" compactFields');
   const directory = clients.indexOf('<ClientDirectoryRegister records=');
   const directoryEnd = clients.indexOf('slug="client-directory-pagination"', directory);
   assert.ok(header >= 0 && directory > header && filters > directory && directoryEnd > filters);
@@ -378,7 +378,7 @@ test('Document Library links open the canonical selected Client or Project only 
   assert.match(clients, /const requestedClientId = searchParams\.get\('client'\)/);
   assert.match(clients, /clients\.find\(\(client\) => String\(client\.id\) === requestedClientId\)/);
   assert.match(clients, /setSelectedClient\(linkedClient\)/);
-  assert.match(app, /<Route path="clients\/all-clients" element=\{<ModuleRoute moduleKey="clients" moduleLabel="clients"><AdminClients \/><\/ModuleRoute>\} \/>/);
+  assert.match(app, /<Route path="clients\/all-clients" element=\{<ModuleRoute moduleKey="clients" moduleLabel="clients"><ClientsWorkspace \/><\/ModuleRoute>\} \/>/);
 
   assert.match(projects, /project\.id === selectedProjectSlug \|\| project\.slug === selectedProjectSlug/);
   assert.match(projects, /open=\{Boolean\(selectedProjectDetail\)\}/,
@@ -416,7 +416,7 @@ test('Project detail links to Client Directory only through a loaded canonical c
   assert.match(projects, /No matching client record was found\./);
   assert.match(clients, /const requestedClientId = searchParams\.get\('client'\)/);
   assert.match(clients, /clients\.find\(\(client\) => String\(client\.id\) === requestedClientId\)/);
-  assert.match(app, /<Route path="clients\/all-clients" element=\{<ModuleRoute moduleKey="clients" moduleLabel="clients"><AdminClients \/><\/ModuleRoute>\} \/>/);
+  assert.match(app, /<Route path="clients\/all-clients" element=\{<ModuleRoute moduleKey="clients" moduleLabel="clients"><ClientsWorkspace \/><\/ModuleRoute>\} \/>/);
   assert.match(access, /if \(path === '\/admin\/clients' \|\| path === '\/admin\/clients\/all-clients'[\s\S]*?return \['Finance', 'PM'\]\.includes\(role\)/);
   assert.match(access, /if \(role === 'Admin'\) return true/);
 });
@@ -705,7 +705,7 @@ test('Client Renewal Schedule prioritizes a searchable deadline register and rep
 
 test('Client Onboarding has a distinct header when the onboarding scope is selected', async () => {
   const clients = await read('src/pages/admin/AdminClients.tsx');
-  assert.match(clients, /eyebrow=\{statusScope === 'lead' \? 'Onboarding workspace' : 'Client directory'\}/);
+  assert.match(clients, /eyebrow=\{<AdminWorkspaceBreadcrumb items=\{\['Kapitech Agency','Clients',statusScope==='lead'\?'Onboarding':'Directory'/);
   assert.match(clients, /title=\{statusScope === 'lead' \? 'Client Onboarding' : 'Client Directory'\}/);
   assert.match(clients, /Review prospective client accounts and recorded profile details/);
   assert.match(clients, /ClientOnboardingWorkspace worksheet=\{onboardingWorksheet\}/);
@@ -893,14 +893,14 @@ test('Client Onboarding keeps account scope controls separate from spend-cap fil
   assert.match(clients, /statusScope !== 'lead' && <AdminFilterField/);
   const reset = clients.slice(clients.indexOf('const resetFilters'), clients.indexOf('const changeStatusScope'));
   assert.doesNotMatch(reset, /setStatusScope|setSearchParams/, 'Reset must not navigate out of Onboarding.');
-  assert.match(clients, /if \(requestedScope !== statusScope\) \{[\s\S]{0,160}setSlaFilter\('all'\)/);
+  assert.match(clients, /if \(previousScope.current === statusScope\) return;[\s\S]{0,160}setSlaFilter\('all'\)/);
 
 });
 
 
 test('Client Directory exposes canonical status, industry and location filters', async () => {
   const clients = await read('src/pages/admin/AdminClients.tsx');
-  const filters = clients.indexOf('<AdminFilterToolbar slug="client-directory-filters"');
+  const filters = clients.indexOf('<AdminFilterToolbar slug="client-directory-filters" compactFields');
   const directory = clients.indexOf('<ClientDirectoryRegister records=');
   const directoryEnd = clients.indexOf('slug="client-directory-pagination"', directory);
   assert.ok(directory >= 0 && filters > directory && directoryEnd > filters);
@@ -908,7 +908,7 @@ test('Client Directory exposes canonical status, industry and location filters',
   for (const state of ['statusFilter','industryFilter','locationFilter','slaFilter']) assert.ok(toolbar.includes('value={' + state + '}'));
   assert.match(toolbar, /industryOptions\.map/); assert.match(toolbar, /locationOptions\.map/);
   assert.match(toolbar, /activeFilterCount=\{/);
-  assert.match(clients, /\[searchQuery, statusFilter, industryFilter, locationFilter, slaFilter, statusScope, sortKey, sortDirection\]/);
+  assert.match(clients, /\[searchQuery, statusFilter, industryFilter, locationFilter, slaFilter, statusScope, sortKey, sortDirection, pageSize\]/);
 
 });
 
@@ -917,8 +917,8 @@ test('Client Onboarding actions and new-record defaults follow the Lead scope', 
   const clients = await read('src/pages/admin/AdminClients.tsx');
   assert.match(clients, /setClientStatus\(statusScope === 'lead' \? 'lead' : 'active'\)/);
   assert.match(clients, /anchor\.download = statusScope === 'lead' \? 'kapitech-client-onboarding-accounts\.csv' : 'kapitech-client-directory\.csv'/);
-  assert.match(clients, /statusScope === 'lead' \? 'Export Onboarding Accounts' : 'Export Directory'/);
-  assert.match(clients, /statusScope === 'lead' \? 'New Lead' : 'New Client'/);
+  assert.match(clients, /statusScope === 'lead' \? 'Export accounts' : 'Export directory'/);
+  assert.match(clients, /statusScope === 'lead' \? 'New lead' : 'New client'/);
   assert.match(clients, /title=\{editingClient \? 'Edit client' : statusScope === 'lead' \? 'Add lead' : 'Add client'\}/);
   assert.match(clients, /statusScope === 'lead'[\s\S]{0,120}'Add a prospective client to the Lead queue for onboarding review\.'/);
   assert.match(clients, /\{editingClient \? 'Save changes' : statusScope === 'lead' \? 'Create lead' : 'Create client'\}/);
