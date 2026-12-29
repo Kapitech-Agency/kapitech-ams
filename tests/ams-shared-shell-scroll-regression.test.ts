@@ -85,6 +85,7 @@ test('Taskly sidebar has a single account entry below Settings with no global ti
   assert.match(layout, /ams-mobile-profile-identity min-\[900px\]:hidden/);
   assert.match(profile, /menuPlacement === 'above' \? 'bottom-full left-0 mb-2 w-full/);
   assert.match(css, /\.ams-shell\.ams-v2 \.ams-sidebar-profile-trigger\{[^}]*min-height:48px/);
+  assert.match(css, /ams-sidebar-profile-trigger \.ams-profile-identity-label>span:first-child\{[^}]*-webkit-line-clamp:2[^}]*white-space:normal/);
   assert.match(css, /\.ams-shell\.ams-v2 \.ams-page-global-identity \.ams-mobile-profile-identity\{display:none;?\}/);
 });
 

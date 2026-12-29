@@ -358,8 +358,8 @@
   .ams-shell.ams-v2 .ams-sidebar-system-navigation + .ams-sidebar-profile{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);}
   .ams-shell.ams-v2 .ams-sidebar-profile>div.relative{display:flex;width:100%;min-width:0;}
   .ams-shell.ams-v2 .ams-sidebar-profile-trigger{width:100%;min-height:48px;padding:7px 8px;border-radius:10px;gap:9px;text-align:left;border:1px solid transparent;}
-  .ams-shell.ams-v2 .ams-sidebar-profile-trigger .ams-profile-identity-label>span:first-child{font-size:13px;font-weight:650;line-height:18px;}
-  .ams-shell.ams-v2 .ams-sidebar-profile-trigger .ams-profile-identity-label>span:last-child{font-size:11px;line-height:15px;}
+  .ams-shell.ams-v2 .ams-sidebar-profile-trigger .ams-profile-identity-label>span:first-child{font-size:13px;font-weight:650;line-height:18px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere;overflow:hidden;}
+  .ams-shell.ams-v2 .ams-sidebar-profile-trigger .ams-profile-identity-label>span:last-child{font-size:11px;line-height:15px;white-space:normal;overflow-wrap:anywhere;}
   .ams-shell.ams-v2 .ams-sidebar-profile-trigger:is(:hover,[aria-expanded="true"]){background:var(--panel);border-color:var(--line);}
   .ams-shell.ams-v2 .ams-sidebar-profile-menu{box-shadow:0 7px 24px #18233a14;max-height:min(64dvh,340px);overflow-y:auto;}
   .ams-shell.ams-v2 .ams-page-global-identity .ams-mobile-profile-identity{display:none;}

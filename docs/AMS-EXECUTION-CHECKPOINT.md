@@ -1,3 +1,9 @@
+## Sidebar and account-flow refinement — 29 December 2026, 16:06 WIB user direction
+
+- Main [5d7f20b](https://github.com/Kapitech-Agency/kapitech-ams/commit/5d7f20b865f5a68832f138e2d51c90fd21a8a541) deployed exact `assets/index-DjxQ0em0.js`. 1,065 tests passed, 20 opt-in skipped; zero failed; build, TypeScript, UI inventory, docs and three remote CI workflows passed. No backend/API/auth/RBAC/time-log data changes.
+- No global timer UI on desktop or phone. Legacy timer source deliberately unmounted and unbundled; existing recorded time logs and manual time logging remain. Account menu below Settings consolidates My profile, Edit profile, light/dark mode, and sign-out confirmation. Actual session name is used rather than a hardcoded person; role/tier readable, keyboard focus and navigation supported. Nine-module order and role-filtered destinations unchanged.
+- Actual authenticated desktop at 1363×936: Sidebar no timer, menu expands upward with full account information; opened My profile/read-only and Edit profile/Cancel, toggled dark/light (restored light), opened sign-out confirmation and canceled; Projects remained highlighted while viewing Tasks & Execution. No data changed. A long display name truncated in the compact account row, so the follow-up CSS wraps it up to two lines. The Edit profile drawer is still visually crowded; separately recommend reworking it only after user approves next scope. Mobile visual QA remains unverified, as previously documented.
+
 ## Taskly reference refinement — 29 December 2026, afternoon WIB
 
 **Deployed source revision:** [a783b4c](https://github.com/Kapitech-Agency/kapitech-ams/commit/a783b4ce9457c74ec1dc1a9778e178977eab991c), live `assets/index-CHxBiWPO.js`; all three remote workflows passed; 1,063 executed tests passed, 20 opt-in skipped, TypeScript, build, shared UI inventory and docs checks passed. Supersedes the older global reporting-period design below.
