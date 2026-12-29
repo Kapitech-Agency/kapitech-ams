@@ -214,7 +214,7 @@ test('AMS navigation follows the nine-module structure and keeps actions in thei
   assert.ok(sidebar.includes('aria-label="Primary navigation"'));
   assert.ok(sidebar.includes('data-ams-navigation-layout="flat"'));
   assert.ok(layout.includes('aria-label="Search everything in AMS"'));
-  assert.ok(layout.includes('GlobalTimerControl'));
+  assert.doesNotMatch(layout, /GlobalTimerControl/, 'Global timer is removed from desktop and mobile shell.');
   assert.ok(layout.includes('AdminNotificationCenter'));
   assert.ok(layout.includes('onLogout={handleLogout}'));
   assert.ok(layout.includes('actionMenu'));

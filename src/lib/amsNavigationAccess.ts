@@ -305,7 +305,8 @@ export function isNavigationItemActive(
   item: Pick<AmsNavigationItem, 'key' | 'to'>,
   pathname: string,
   search = '',
-  hash = ''
+  hash = '',
+  role?: AmsRole
 ): boolean {
   const path = pathOnly(pathname);
   const params = new URLSearchParams(search);
@@ -324,7 +325,10 @@ export function isNavigationItemActive(
       return path === '/admin/inbox';
     case 'projects':
     case 'project-hub':
-      return path === '/admin/projects';
+      // Tasks & Execution is owned by Projects. Personal My Hub remains separate.
+      return path === '/admin/projects' || (path === '/admin/tasks' &&
+        (params.get('taskscope') !== 'my' || params.get('workspace') === 'project' ||
+          role === 'Admin' || role === 'Finance' || role === 'PM'));
     case 'assigned-tasks':
       return path === '/admin/tasks' && params.get('taskscope') === 'my' && params.get('workspace') === 'project';
     case 'clients':

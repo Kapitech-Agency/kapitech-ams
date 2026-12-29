@@ -4,11 +4,15 @@ import {
   Building2,
   CalendarDays,
   Check,
+  ChevronDown,
   Copy,
   ExternalLink,
   Mail,
   LogOut,
+  Moon,
   Phone,
+  Settings,
+  Sun,
   UserRound,
 } from '../../lib/untitled-ui-icon-bridge';
 import Button from '../ui/Button';
@@ -44,6 +48,10 @@ interface ProfileIdentityProps {
   directOpen?: boolean;
   actionMenu?: boolean;
   menuPlacement?: 'below' | 'above';
+  secondaryLabel?: string;
+  showMenuChevron?: boolean;
+  theme?: 'light' | 'dark';
+  onToggleTheme?: () => void;
   slug?: string;
 }
 
@@ -105,11 +113,16 @@ export const ProfileIdentity: React.FC<ProfileIdentityProps> = ({
   directOpen = false,
   actionMenu = false,
   menuPlacement = 'below',
+  secondaryLabel,
+  showMenuChevron = false,
+  theme,
+  onToggleTheme,
   slug = 'profile',
 }) => {
   const [quickOpen, setQuickOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
   const [fullOpen, setFullOpen] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -150,18 +163,49 @@ export const ProfileIdentity: React.FC<ProfileIdentityProps> = ({
     setFullOpen(false);
   };
 
+  const closeActionMenu = () => {
+    setMenuOpen(false);
+    triggerRef.current?.focus();
+  };
+
   useEffect(() => {
     if (!menuOpen) return;
+    const getItems = (): HTMLButtonElement[] => {
+      const container: HTMLDivElement | null = menuRef.current;
+      return container ? Array.from(container.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')) : [];
+    };
+    const focusFrame = window.requestAnimationFrame(() => getItems()[0]?.focus());
     const handlePointerDown = (event: PointerEvent) => {
       if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
     };
+    const handleFocusIn = (event: FocusEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
+    };
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenuOpen(false);
+      if (!menuRef.current?.contains(document.activeElement)) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMenuOpen(false);
+        triggerRef.current?.focus();
+        return;
+      }
+      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+      const items = getItems();
+      if (!items.length) return;
+      event.preventDefault();
+      const index = items.indexOf(document.activeElement as HTMLButtonElement);
+      if (event.key === 'Home') items[0].focus();
+      else if (event.key === 'End') items[items.length - 1].focus();
+      else if (event.key === 'ArrowDown') items[(index + 1 + items.length) % items.length].focus();
+      else items[index <= 0 ? items.length - 1 : index - 1].focus();
     };
     document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('focusin', handleFocusIn);
     document.addEventListener('keydown', handleKeyDown);
     return () => {
+      window.cancelAnimationFrame(focusFrame);
       document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('focusin', handleFocusIn);
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [menuOpen]);
@@ -169,10 +213,17 @@ export const ProfileIdentity: React.FC<ProfileIdentityProps> = ({
   return (
     <div ref={menuRef} className="relative inline-flex">
       <button
+        ref={triggerRef}
         type="button"
         data-ams-feature-slug={slug}
         data-ams-slug={slug}
         onClick={handleProfileClick}
+        onKeyDown={event => {
+          if (actionMenu && (event.key === 'ArrowDown' || event.key === 'ArrowUp') && !menuOpen) {
+            event.preventDefault();
+            setMenuOpen(true);
+          }
+        }}
         className={[
           'group/profile inline-flex min-w-0 items-center text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
           compact
@@ -192,15 +243,16 @@ export const ProfileIdentity: React.FC<ProfileIdentityProps> = ({
           online={status === 'active'}
         />
         {!compact && (
-          <span className="min-w-0">
-            <span className="block truncate text-xs font-medium text-fg group-hover/profile:underline group-hover/profile:decoration-line group-hover/profile:underline-offset-2">
+          <span className="ams-profile-identity-label min-w-0 flex-1">
+            <span className="block truncate text-xs font-medium text-fg" title={profile.name}>
               {profile.name}
             </span>
-            {showRole && profile.role && (
-              <span className="mt-0.5 block truncate text-[10px] text-muted">{profile.role}</span>
+            {showRole && (secondaryLabel || profile.role) && (
+              <span className="mt-0.5 block truncate text-[10px] text-muted" title={profile.role}>{secondaryLabel || profile.role}</span>
             )}
           </span>
         )}
+        {actionMenu && showMenuChevron && <ChevronDown size={15} className={`ams-profile-menu-chevron shrink-0 text-muted ${menuOpen ? 'rotate-180' : ''}`} aria-hidden="true"/>}
       </button>
 
       {actionMenu && menuOpen && (
@@ -209,30 +261,40 @@ export const ProfileIdentity: React.FC<ProfileIdentityProps> = ({
           role="menu"
           aria-label="Profile actions"
           data-ams-feature-slug={slug + '-action-menu'}
-          className={'absolute z-[70] overflow-hidden rounded-card border border-line bg-panel ' + (menuPlacement === 'above' ? 'bottom-full left-0 mb-2 w-full ams-sidebar-profile-menu' : 'right-0 top-full mt-2 w-52')}
+          className={'absolute z-[70] overflow-hidden rounded-card border border-line bg-panel ' + (menuPlacement === 'above' ? 'bottom-full left-0 mb-2 w-full ams-sidebar-profile-menu' : 'right-0 top-full mt-2 w-56 ams-account-menu-mobile')}
         >
           <div className="border-b border-line px-3.5 py-3">
-            <p className="truncate text-xs font-semibold text-fg">{profile.name}</p>
-            <p className="mt-0.5 truncate text-[10px] text-muted">{profile.role || 'AMS user'}</p>
+            <p className="break-words text-xs font-semibold text-fg">{profile.name}</p>
+            <p className="mt-0.5 break-words text-[11px] leading-4 text-muted">{profile.role || 'AMS user'}</p>
           </div>
           <button
             type="button"
             role="menuitem"
-            onClick={() => { setMenuOpen(false); setFullOpen(true); }}
+            onClick={() => { closeActionMenu(); setFullOpen(true); }}
             className="flex min-h-10 w-full items-center gap-2.5 px-3.5 text-left text-xs text-fg transition-colors hover:bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
           >
             <UserRound size={14} aria-hidden="true" />
-            My Profile
+            My profile
           </button>
+          {onEdit && <button type="button" role="menuitem" onClick={() => { closeActionMenu(); onEdit(); }}
+            className="flex min-h-10 w-full items-center gap-2.5 px-3.5 text-left text-xs text-fg transition-colors hover:bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
+            <Settings size={14} aria-hidden="true" />
+            Edit profile
+          </button>}
+          {onToggleTheme && <button type="button" role="menuitem" onClick={() => { closeActionMenu(); onToggleTheme(); }}
+            className="flex min-h-10 w-full items-center gap-2.5 border-t border-line px-3.5 text-left text-xs text-fg transition-colors hover:bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
+            {theme === 'dark' ? <Sun size={14} aria-hidden="true"/> : <Moon size={14} aria-hidden="true"/>}
+            <span>{theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}</span>
+          </button>}
           {onLogout && (
             <button
               type="button"
               role="menuitem"
-              onClick={() => { setMenuOpen(false); onLogout(); }}
+              onClick={() => { closeActionMenu(); onLogout(); }}
               className="flex min-h-10 w-full items-center gap-2.5 border-t border-line px-3.5 text-left text-xs text-muted transition-colors hover:bg-danger/10 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
             >
               <LogOut size={14} aria-hidden="true" />
-              Logout
+              Sign out
             </button>
           )}
         </div>

@@ -74,7 +74,7 @@ const NavigationLink: React.FC<NavigationLinkProps> = ({
   onNavigate,
 }) => {
   const Icon = NAVIGATION_ICONS[item.icon];
-  const active = isNavigationItemActive(item, pathname, search, hash);
+  const active = isNavigationItemActive(item, pathname, search, hash, role);
   const note = item.accessNote?.[role];
 
   return (
@@ -93,12 +93,10 @@ const NavigationLink: React.FC<NavigationLinkProps> = ({
       <span className={['flex h-7 w-7 shrink-0 items-center justify-center', active ? 'text-accent-text' : 'text-muted group-hover:text-fg'].join(' ')}>
         <Icon size={16} strokeWidth={active ? 2.1 : 1.8} aria-hidden="true" />
       </span>
-      <span className="min-w-0 flex-1 truncate">{item.label}</span>
-      {note && (
-        <span className="shrink-0 rounded-badge border border-line bg-bg px-1.5 py-0.5 text-[10px] font-medium text-muted">
-          {note}
-        </span>
-      )}
+      <span className="ams-sidebar-nav-text min-w-0 flex-1">
+        <span className="block truncate">{item.label}</span>
+        {note && <span className="ams-sidebar-nav-note block text-[10px] leading-4 text-muted">{note}</span>}
+      </span>
     </Link>
   );
 };
@@ -219,9 +217,6 @@ export const AdminSystemSettingsNavigation: React.FC<AdminSystemSettingsNavigati
       data-ams-feature-slug="ams-system-settings-nav"
       className="ams-sidebar-system-navigation"
     >
-      <h2 className="px-2.5 pb-1.5 text-[10px] font-semibold text-muted">
-        System settings
-      </h2>
       <NavigationLink
         item={AMS_PRIMARY_SETTINGS_ITEM}
         role={role}

@@ -7,13 +7,14 @@
   ],
   "summary": {
     "sourceFiles": 128,
-    "reachableFiles": 125,
+    "reachableFiles": 124,
     "componentFiles": 46,
     "sharedComponentFiles": 18,
-    "cssBytes": 706541
+    "cssBytes": 706317
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
+    "src/components/admin/GlobalTimerControl.tsx",
     "src/lib/crmStore.ts",
     "src/lib/runtimeMode.ts",
     "src/vite-env.d.ts"
@@ -375,14 +376,12 @@
     {
       "file": "src/components/admin/GlobalTimerControl.tsx",
       "kind": "domain",
-      "reachable": true,
+      "reachable": false,
       "exports": [
         "GlobalTimerControl",
         "default"
       ],
-      "consumers": [
-        "src/pages/admin/AdminLayout.tsx"
-      ]
+      "consumers": []
     },
     {
       "file": "src/components/admin/inbox/CannedResponsesModal.tsx",
@@ -614,7 +613,6 @@
         "src/components/admin/AdminNotificationCenter.tsx",
         "src/components/admin/AdminReportingPeriodBar.tsx",
         "src/components/admin/CommandPalette.tsx",
-        "src/components/admin/GlobalTimerControl.tsx",
         "src/components/admin/ProfileIdentity.tsx",
         "src/components/admin/TasksWorkspace.tsx",
         "src/components/admin/UserProfileSettingsModal.tsx",
@@ -734,7 +732,6 @@
         "default"
       ],
       "consumers": [
-        "src/components/admin/GlobalTimerControl.tsx",
         "src/components/admin/ProfileIdentity.tsx",
         "src/components/admin/TasksWorkspace.tsx",
         "src/components/admin/UserProfileSettingsModal.tsx",
@@ -800,7 +797,6 @@
       "consumers": [
         "src/components/EmailForwardingGuideModal.tsx",
         "src/components/admin/CommandPalette.tsx",
-        "src/components/admin/GlobalTimerControl.tsx",
         "src/components/admin/ProfileIdentity.tsx",
         "src/components/admin/TasksWorkspace.tsx",
         "src/components/admin/inbox/CannedResponsesModal.tsx",
@@ -965,8 +961,8 @@
     {
       "file": "src/pages/admin/AmsV2Shell.css",
       "reachable": true,
-      "bytes": 37318,
-      "rules": 279,
+      "bytes": 37094,
+      "rules": 278,
       "exactDuplicateRules": 0
     }
   ],
@@ -1510,25 +1506,22 @@
         "AdminWorkspaceNavigationContext.Provider": 1,
         "AmsBrandLogo": 3,
         "Briefcase": 1,
-        "Button": 5,
-        "ClipboardCheck": 3,
+        "Button": 4,
+        "ClipboardCheck": 2,
         "CommandPalette": 1,
         "DynamicAdminSidebarNavigation": 2,
-        "GlobalTimerControl": 2,
         "Icon": 1,
         "Inbox": 1,
         "LayoutDashboard": 1,
-        "Link": 9,
+        "Link": 8,
         "LogOut": 2,
         "Modal": 1,
-        "Moon": 2,
         "MoreHorizontal": 1,
         "Outlet": 1,
         "Plus": 1,
         "ProfileIdentity": 2,
         "ReportingPeriodProvider": 1,
         "Search": 4,
-        "Sun": 2,
         "UserProfileSettingsModal": 1,
         "X": 1
       }

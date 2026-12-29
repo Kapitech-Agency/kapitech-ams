@@ -7,8 +7,6 @@ import {
   LayoutDashboard, Inbox, Briefcase, ClipboardCheck, Plus, MoreHorizontal, ReceiptText,
   X,
   LogOut,
-  Sun,
-  Moon,
   Search,
 } from '../../lib/untitled-ui-icon-bridge';
 import { getAdminSession, logoutAdmin, hasAdminPermission } from '../../lib/adminAuth';
@@ -24,14 +22,11 @@ import { AdminWorkspaceNavigationContext } from '../../components/admin/AdminMod
 import { AmsBrandLogo } from '../../components/admin/AmsBrandLogo';
 import UserProfileSettingsModal from '../../components/admin/UserProfileSettingsModal';
 import { ProfileIdentity } from '../../components/admin/ProfileIdentity';
-import { GlobalTimerControl } from '../../components/admin/GlobalTimerControl';
 import { AdminSystemSettingsNavigation, DynamicAdminSidebarNavigation } from '../../components/admin/DynamicAdminSidebar';
 import Button from '../../components/ui/Button';
 import { ReportingPeriodProvider } from '../../lib/ReportingPeriodContext';
 import { getReportingComponentScope } from '../../lib/reportingPeriods';
 
-const DEFAULT_PROFILE_NAME = 'Fikri Nurlete';
-const DEFAULT_PROFILE_TITLE = 'Stakeholder account';
 
 export const AdminLayout: React.FC = () => {
   const { language } = useLanguage();
@@ -49,7 +44,7 @@ export const AdminLayout: React.FC = () => {
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [profileView, setProfileView] = useState<'edit' | null>(null);
   const [profileName, setProfileName] = useState(
-    session?.user.profileDisplayName || DEFAULT_PROFILE_NAME
+    session?.user.profileDisplayName?.trim() || session?.user.name?.trim() || session?.user.username || 'My account'
   );
   const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(
     () => session?.user.avatarUrl || null
@@ -179,7 +174,8 @@ export const AdminLayout: React.FC = () => {
     session?.user?.division,
     session?.user?.role
   );
-  const profileTitle = session?.user?.role || DEFAULT_PROFILE_TITLE;
+  const profileTitle = session?.user?.role || 'AMS user';
+  const toggleTheme = () => setTheme(current => current === 'dark' ? 'light' : 'dark');
   const workspaceProfile = {
                   id: session?.user?.id,
                   name: profileName,
@@ -187,13 +183,12 @@ export const AdminLayout: React.FC = () => {
                   division: session?.user?.division,
                   username: session?.user?.username,
                   companyEmail: session?.user?.email,
-                  personalEmail: session?.user?.personalEmail,
-                  phone: session?.user?.phone,
-                  additionalPhone: session?.user?.additionalPhone,
-                  bio: session?.user?.bio,
+                  personalEmail: profilePersonalEmail,
+                  phone: profilePhone,
+                  additionalPhone: profileAdditionalPhone,
+                  bio: profileBio,
                   avatarUrl: profileAvatarUrl,
-                  lastActive: session?.user?.lastLogin,
-                  status: 'active'
+                  lastActive: session?.user?.lastLogin
   } as const;
   const workspaceNavigationModule = getAmsWorkspaceNavigationModule(location.pathname, location.search, amsRole);
 
@@ -216,11 +211,12 @@ export const AdminLayout: React.FC = () => {
   const projectsNav = visibleNavigation.find(item => item.key === 'project-hub' || item.key === 'assigned-tasks');
   const homePath = getAmsHomePath(amsRole);
   const alternateMobileNav = !inboxNav && homePath.startsWith('/admin/tasks') ? visibleNavigation.find(item => item.key === 'website-cms') : undefined;
-  const homeActive = homePath.startsWith('/admin/dashboard') ? location.pathname === '/admin/dashboard' : location.pathname === '/admin/tasks' && !new URLSearchParams(location.search).has('workspace');
+  const homeNav = visibleNavigation.find(item => item.key === 'dashboard-hub');
+  const homeActive = Boolean(homeNav && isNavigationItemActive(homeNav, location.pathname, location.search, location.hash, amsRole));
   const routeAllowed = (to: string) => { const url = new URL(to, 'https://ams.kapitech.local'); return canAccessAmsRoute(amsRole, url.pathname, url.search); };
-  const inboxActive = Boolean(inboxNav && isNavigationItemActive(inboxNav, location.pathname, location.search, location.hash));
-  const projectsActive = Boolean(projectsNav && !homeActive && isNavigationItemActive(projectsNav, location.pathname, location.search, location.hash));
-  const alternateMobileActive = Boolean(alternateMobileNav && isNavigationItemActive(alternateMobileNav, location.pathname, location.search, location.hash));
+  const inboxActive = Boolean(inboxNav && isNavigationItemActive(inboxNav, location.pathname, location.search, location.hash, amsRole));
+  const projectsActive = Boolean(projectsNav && !homeActive && isNavigationItemActive(projectsNav, location.pathname, location.search, location.hash, amsRole));
+  const alternateMobileActive = Boolean(alternateMobileNav && isNavigationItemActive(alternateMobileNav, location.pathname, location.search, location.hash, amsRole));
   const moreActive = !homeActive && !inboxActive && !projectsActive && !alternateMobileActive;
   const quickActions = [
     { to: '/admin/projects?create=1', label: 'New project', icon: Briefcase, allowed: hasAdminPermission('canManageProjects') },
@@ -245,7 +241,7 @@ export const AdminLayout: React.FC = () => {
         className="hidden min-[900px]:flex w-[232px] shrink-0 flex-col relative bg-panel border-r border-line h-full z-30 overflow-hidden ams-sidebar-expanded"
       >
         <div className="relative flex h-[52px] min-h-[52px] shrink-0 items-center border-b border-line px-3.5">
-          <Link to={homePath} aria-label="Kapitech AMS dashboard" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-control px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <Link to={homePath} aria-label="Kapitech AMS home" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-control px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
             <AmsBrandLogo className="h-7 w-7 shrink-0" />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 leading-none">
@@ -261,7 +257,7 @@ export const AdminLayout: React.FC = () => {
             <span className="ams-sidebar-workspace__mark" aria-hidden="true"><AmsBrandLogo compact className="h-5 w-5"/></span>
             <div className="min-w-0">
               <p className="ams-sidebar-workspace__name">Kapitech Agency</p>
-              <p className="ams-sidebar-workspace__meta">{AGENCY_TIER_LABELS[agencyTier]} · Tier {agencyTier}</p>
+              <p className="ams-sidebar-workspace__meta">Agency workspace</p>
             </div>
           </div>
               <Button
@@ -278,14 +274,12 @@ export const AdminLayout: React.FC = () => {
               </Button>
           <DynamicAdminSidebarNavigation role={amsRole} pathname={location.pathname} search={location.search} hash={location.hash} />
         </div>
-        <div className="shrink-0 border-t border-line bg-panel px-3.5 pb-3.5 pt-3">
+        <div className="ams-sidebar-footer shrink-0 border-t border-line bg-panel px-3.5 pb-3.5 pt-3">
           <AdminSystemSettingsNavigation role={amsRole} pathname={location.pathname} search={location.search} hash={location.hash} />
-          <div className="ams-sidebar-tools">
-            <GlobalTimerControl userId={session?.user?.id} />
-            <Button type="button" variant="ghost" aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} title={theme === 'dark' ? 'Light theme' : 'Dark theme'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} icon={theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>} className="ams-page-icon-button"/>
-          </div>
           <div className="ams-sidebar-profile">
             <ProfileIdentity profile={workspaceProfile} size="sm" directOpen actionMenu menuPlacement="above"
+              secondaryLabel={`Tier ${agencyTier} · ${AGENCY_TIER_LABELS[agencyTier]}`} showMenuChevron
+              theme={theme} onToggleTheme={toggleTheme}
               onEdit={() => setProfileView('edit')} onLogout={handleLogout} slug="workspace-profile-desktop"
               className="ams-sidebar-profile-trigger" />
           </div>
@@ -379,17 +373,12 @@ export const AdminLayout: React.FC = () => {
                 <DynamicAdminSidebarNavigation role={amsRole} pathname={location.pathname} search={location.search} hash={location.hash} onNavigate={() => setMobileMenuOpen(false)} />
                 <div className="ams-mobile-more-utilities">
                   <button type="button" className="ams-mobile-quick-action" onClick={() => { setMobileMenuOpen(false); setCommandPaletteOpen(true); }}><Search size={20} aria-hidden="true"/><span>Search everything</span></button>
-                  {routeAllowed("/admin/tasks") && <Link to="/admin/tasks" onClick={() => setMobileMenuOpen(false)} className="ams-mobile-quick-action"><ClipboardCheck size={20} aria-hidden="true"/> <span>Tasks</span></Link>}
-                  <button type="button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="ams-mobile-quick-action">{theme === 'dark' ? <Sun size={20}/> : <Moon size={20}/>}<span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span></button>
                 </div>
               </> }
             </div>
             {!quickActionsOpen && <div className="shrink-0 border-t border-line bg-bg px-2.5 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5">
               <AdminSystemSettingsNavigation role={amsRole} pathname={location.pathname} search={location.search} hash={location.hash} onNavigate={() => setMobileMenuOpen(false)} />
-              <div className="mt-2 flex items-center justify-between gap-2 px-2.5 pb-1 text-[10px] text-muted">
-                <span className="truncate">{AGENCY_TIER_LABELS[agencyTier]}</span>
-                <span className="shrink-0">Tier {agencyTier}</span>
-              </div>
+
             </div>}
           </motion.div>
         </div>
@@ -430,14 +419,12 @@ export const AdminLayout: React.FC = () => {
                 size="sm"
                 directOpen
                 actionMenu
+                theme={theme} onToggleTheme={toggleTheme}
                 onEdit={() => setProfileView('edit')}
                 onLogout={handleLogout}
                 slug="workspace-profile"
               />
               </div>
-          </div>
-          <div className="ams-page-global-scope">
-            <div className="min-[900px]:hidden ams-mobile-timer"><GlobalTimerControl userId={session?.user?.id} /></div>
           </div>
         </>, headerHost
       )}

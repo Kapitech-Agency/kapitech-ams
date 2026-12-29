@@ -591,7 +591,7 @@ test('Flat sidebar visibility follows the nine-module role policy and keeps Sett
     assert.equal(navigation.includes(removed), false, 'Retired primary entry remains: ' + removed);
   }
   assert.ok(sidebar.includes('AMS_PRIMARY_SETTINGS_ITEM'));
-  assert.ok(layout.includes('GlobalTimerControl'));
+  assert.doesNotMatch(layout, /GlobalTimerControl/, 'Global timer is removed from desktop and mobile shell.');
   assert.ok(layout.includes('aria-label="Search everything in AMS"'));
   assert.ok(layout.includes('onLogout={handleLogout}'));
 });

@@ -61,7 +61,7 @@ Do not add a new UI framework, icon set, chart package, store, CSS-reset layer o
 | Brand / icons | AmsBrandLogo + untitled-ui-icon-bridge | Existing. One approved icon family; no decorative WebGL effects in the operating workspace. |
 | Files / uploads / document preview | Existing Documents and attachment compositions + Drawer | Domain composition. Access and MIME/size validation remain authoritative. Extract presentation only; never invent a file store, upload success or public URL. |
 | Currency / numeric / status presentation | Existing currency helpers + AdminStatusBadge | Compose. Preserve currency, unit, rounding and source-owned meanings. Paid, posted, accepted, submitted and confirmed are different. |
-| Command / timer / export / bulk action | CommandPalette, GlobalTimerControl, canonical domain callbacks | Existing domain/application flows. Reuse shared controls; preserve scope, selection, permission, concurrency and error behavior. |
+| Command / timer / export / bulk action | CommandPalette, canonical domain callbacks; GlobalTimerControl retained as unmounted legacy source (16:06 WIB: shell timer removed) | Existing domain/application flows. Reuse shared controls; preserve scope, selection, permission, concurrency and error behavior. |
 | Editor / rich content / publishing | Existing CMS editor + shared controls/Drawer | Domain composition. Reuse safe rendering/sanitization and actual publish outcome. No new editor dependency during UI preparation. |
 | Activity / audit / timeline | Existing Dashboard/Settings/domain records | Domain composition. Source actor/time/outcome, real dates and filtered scope; no fabricated history or scheduling. |
 

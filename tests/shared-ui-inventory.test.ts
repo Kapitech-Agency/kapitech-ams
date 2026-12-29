@@ -13,7 +13,12 @@ test('Shared UI inventory is regenerated from actual source and all shipped comp
   const saved = JSON.parse(fs.readFileSync(path.join(root,'docs/ui/shared-ui-inventory.json'),'utf8'));
   assert.deepEqual(saved,inventory,'Run npm run ui:audit and review the consumer/coverage diff.');
   assert.deepEqual(inventory.unresolvedDynamicImports,[],'A dynamic import needs explicit audit support before assuming reachability.');
-  assert.deepEqual(inventory.components.filter(item=>!item.reachable),[],'Do not ship unconsumed UI or a second unused legacy implementation.');
+  // The user removed the global timer UI on 29 Dec 2026. Retain its source for
+  // the existing time-log workflow boundary, but require it to stay unbundled.
+  const intentionallyUnmounted = 'src/components/admin/GlobalTimerControl.tsx';
+  assert.deepEqual(inventory.components.filter(item=>!item.reachable).map(item=>item.file),
+    [intentionallyUnmounted], 'No new unconsumed components; only the explicitly removed shell timer remains unmounted.');
+  assert.equal(inventory.components.find(item=>item.file===intentionallyUnmounted)?.consumers.length, 0);
   assert.ok(inventory.components.some(item=>item.file.endsWith('/DashboardControls.tsx') && item.consumers.length>1));
   assert.ok(inventory.components.some(item=>item.file.endsWith('/AdminFilterToolbar.tsx') && item.consumers.length>1));
 });

@@ -4,6 +4,7 @@ import {
   AMS_PRIMARY_SETTINGS_ITEM,
   canAccessAmsRoute,
   getPrimaryNavigationForRole,
+  getNavigationGroupsForRole,
   getAmsRole,
   isNavigationItemActive,
 } from '../src/lib/amsNavigationAccess';
@@ -66,4 +67,19 @@ test('primary active state remains stable across subviews and canonical Finance 
   assert.equal(isNavigationItemActive(key('PM', 'finance'), '/admin/finance', '?tab=accounts-receivable'), false);
   assert.equal(isNavigationItemActive(AMS_PRIMARY_SETTINGS_ITEM, '/admin/settings', '?tab=audit'), true);
   assert.equal(isNavigationItemActive(AMS_PRIMARY_SETTINGS_ITEM, '/admin/navigation/release-readiness'), true);
+});
+
+test('sidebar owning module remains selected on Tasks & Execution, separate from personal My Hub', () => {
+  const active = (role: Parameters<typeof getNavigationGroupsForRole>[0], search: string) =>
+    getNavigationGroupsForRole(role).flatMap(group => group.items).filter(item =>
+      isNavigationItemActive(item, '/admin/tasks', search, '', role)).map(item => item.label);
+  for (const role of ['Admin', 'PM', 'Finance'] as const) {
+    assert.deepEqual(active(role, ''), ['Projects']);
+    assert.deepEqual(active(role, '?taskscope=my&workspace=project'), ['Projects']);
+    assert.deepEqual(active(role, '?taskscope=my'), ['Projects']);
+  }
+  assert.deepEqual(active('Creative', '?taskscope=my'), ['My Hub']);
+  assert.deepEqual(active('Creative', '?taskscope=my&workspace=project'), ['Projects']);
+  assert.deepEqual(active('Freelancer', '?taskscope=my'), ['My Hub']);
+  assert.deepEqual(active('Freelancer', '?taskscope=my&workspace=project'), ['Assigned Tasks']);
 });

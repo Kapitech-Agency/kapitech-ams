@@ -194,7 +194,7 @@ test('Taskly mobile shell has direct access to page utilities, role-aware bottom
   assert.match(layout, /headerHost && createPortal/);
   assert.match(layout, /AdminNotificationCenter/);
   assert.doesNotMatch(layout, /AdminReportingPeriodBar|AdminComponentPeriodControl/);
-  assert.match(layout, /GlobalTimerControl/);
+  assert.doesNotMatch(layout, /GlobalTimerControl|ams-mobile-timer/);
   assert.match(css, /ams-mobile-bottom-nav\{[\s\S]*?minmax\(0,1fr\)/);
   assert.match(css, /ams-mobile-nav-item\{[\s\S]*?min-height:56px/);
 });
@@ -328,7 +328,9 @@ test('Taskly shared shell exposes the actual command palette in the sidebar and 
   const global = await read('src/index.css');
   const start=layout.indexOf('ams-sidebar-workspace'), end=layout.indexOf('<DynamicAdminSidebarNavigation',start);
   const shell=layout.slice(start,end);
-  assert.ok(shell.includes('AGENCY_TIER_LABELS[agencyTier]'));
+  assert.ok(shell.includes('Agency workspace'));
+  assert.ok(layout.includes('secondaryLabel={`Tier'));
+  assert.ok(layout.includes('AGENCY_TIER_LABELS[agencyTier]'));
   assert.ok(shell.includes('setCommandPaletteOpen(true)'));
   assert.ok(shell.includes('aria-keyshortcuts="Control+K Meta+K"'));
   assert.ok(sidebar.includes('ams-sidebar-link--current'));
