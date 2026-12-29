@@ -6,11 +6,11 @@
     "Import reachability is conservative and does not prove each export/selector is used. Never auto-delete based on this report."
   ],
   "summary": {
-    "sourceFiles": 139,
-    "reachableFiles": 135,
-    "componentFiles": 49,
+    "sourceFiles": 140,
+    "reachableFiles": 136,
+    "componentFiles": 50,
     "sharedComponentFiles": 19,
-    "cssBytes": 827007
+    "cssBytes": 828199
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -344,6 +344,17 @@
       ]
     },
     {
+      "file": "src/components/admin/DocumentFileDropzone.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "DocumentFileDropzone"
+      ],
+      "consumers": [
+        "src/pages/admin/AdminDocuments.tsx"
+      ]
+    },
+    {
       "file": "src/components/admin/DynamicAdminSidebar.tsx",
       "kind": "domain",
       "reachable": true,
@@ -644,6 +655,7 @@
         "src/components/admin/AdminNotificationCenter.tsx",
         "src/components/admin/AdminReportingPeriodBar.tsx",
         "src/components/admin/CommandPalette.tsx",
+        "src/components/admin/DocumentFileDropzone.tsx",
         "src/components/admin/ProfileIdentity.tsx",
         "src/components/admin/TasksWorkspace.tsx",
         "src/components/admin/UserProfileSettingsModal.tsx",
@@ -1036,8 +1048,8 @@
     {
       "file": "src/pages/admin/AmsV2Shell.css",
       "reachable": true,
-      "bytes": 64646,
-      "rules": 451,
+      "bytes": 65838,
+      "rules": 461,
       "exactDuplicateRules": 0
     }
   ],
@@ -1432,13 +1444,14 @@
         "AdminStatusBadge": 1,
         "AdminTablePagination": 1,
         "AdminWorkspaceBreadcrumb": 1,
-        "Button": 10,
+        "Button": 8,
         "CheckCircle2": 1,
         "ConfirmDialog": 1,
         "CustomSelect": 7,
         "DashboardControl": 1,
         "DashboardEmptyState": 2,
         "DashboardFilterGroup": 1,
+        "DocumentFileDropzone": 2,
         "Download": 3,
         "Drawer": 2,
         "Eye": 2,
@@ -1452,8 +1465,7 @@
         "RefreshCw": 1,
         "Skeleton": 7,
         "Trash2": 2,
-        "UploadCloud": 5,
-        "X": 1
+        "UploadCloud": 2
       }
     },
     {

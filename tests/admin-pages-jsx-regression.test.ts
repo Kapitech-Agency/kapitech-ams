@@ -666,8 +666,8 @@ test('Document vault prioritizes search and the register while preserving the up
   assert.doesNotMatch(documents, /<AdminMetricStrip\\b/);
   assert.ok(documents.indexOf('<AdminFilterToolbar') < documents.indexOf('data-ams-slug="documents-directory"'));
   assert.ok(documents.indexOf('data-ams-slug="documents-directory"') < documents.indexOf('<AdminPanel slug="documents-upload-dropzone"'));
-  assert.ok(documents.includes('onDrop={(event) => {'));
-  assert.ok(documents.includes('data-ams-slug="documents-upload-browse"'));
+  assert.ok(fs.readFileSync(path.resolve(process.cwd(), 'src/components/admin/DocumentFileDropzone.tsx'), 'utf8').includes('onDrop={(event) => {'));
+  assert.ok(documents.includes('browseSlug="documents-upload-browse"'));
   assert.ok(documents.includes('<Drawer') && documents.includes('documents-upload-form'));
 });
 
@@ -1157,7 +1157,7 @@ test('Supporting modules use explicit media, vault and backup source states', ()
   assert.match(cases, /Cover unavailable.*No cover uploaded/);
   assert.match(cases, /<CaseStudyCover src=\{project.image\}/);
   assert.match(docs, /documents-upload-browse/);
-  assert.match(docs, /onDrop=\{\(event\)/);
+  assert.match(fs.readFileSync(path.resolve(process.cwd(), 'src/components/admin/DocumentFileDropzone.tsx'), 'utf8'), /onDrop=\{\(event\)/);
   assert.doesNotMatch(docs, /documents-empty-upload/);
   assert.match(docs, /className="ams-drawer-field-grid"/);
   assert.match(settings, /backupLoadError && backups.length === 0[\s\S]*?settings-backup-unavailable[\s\S]*?backups.length === 0[\s\S]*?No production backups found/);

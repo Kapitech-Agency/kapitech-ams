@@ -187,15 +187,28 @@
 @media(min-width:1100px){.ams-shell.ams-v2 .documents-module .ams-v2-documents-start{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);}}
 .ams-shell.ams-v2 .documents-module .ams-v2-documents-start>*{min-width:0;align-self:stretch;}
 .ams-shell.ams-v2 .documents-module .ams-v2-document-dropzone{display:flex;flex-direction:column;min-width:0;}
-.ams-shell.ams-v2 .documents-module .ams-document-upload-body{display:flex;flex:1;flex-direction:column;padding:var(--ams-v2-panel-inset);}
-.ams-shell.ams-v2 .documents-module .ams-v2-document-dropzone-content{flex:1;gap:var(--ams-v2-content-gap);}
-.ams-shell.ams-v2 .documents-module .ams-v2-document-dropzone-content>div:first-child{align-items:flex-start;gap:var(--ams-v2-content-gap);}
-.ams-shell.ams-v2 .documents-module .ams-v2-document-dropzone-content>div:last-child{margin-top:auto;justify-content:flex-end;flex-wrap:wrap;}
-.ams-shell.ams-v2 .documents-module .ams-v2-document-dropzone-content>div:last-child>button{min-height:var(--dashboard-control-height,36px);}
+.ams-shell.ams-v2 .documents-module .ams-document-upload-body{display:flex;flex:1;flex-direction:column;gap:var(--ams-v2-content-gap);padding:var(--ams-v2-panel-inset);}
+.ams-shell.ams-v2 .documents-module .ams-document-upload-intro{display:grid;gap:4px;}
 .ams-shell.ams-v2 .documents-module .ams-document-table :is(th,td){padding:var(--ams-space-12) var(--ams-v2-panel-inset);}
-.ams-shell.ams-v2 .ams-v2-documents-file-control{display:flex;align-items:center;justify-content:space-between;gap:var(--ams-space-12);border:1px solid var(--line);border-radius:var(--radius-control);padding:var(--ams-space-8) var(--ams-space-12);min-height:40px;background:var(--bg);}
-.ams-shell.ams-v2 .ams-v2-documents-file-control>span{font-size:12px;color:var(--muted);}
-.ams-shell.ams-v2 .ams-v2-documents-file-control>button{flex-shrink:0;white-space:nowrap;}
+
+/* Shared file-selection field, identical on the library and drawer. */
+.ams-file-drop-field{display:flex;flex-direction:column;gap:var(--ams-space-8,8px);min-width:0;}
+.ams-file-dropzone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--ams-space-8,8px);min-height:142px;min-width:0;border:1px dashed var(--muted);border-radius:var(--radius-card,12px);background:var(--bg);padding:var(--ams-space-16,16px);text-align:center;transition:background-color .15s,border-color .15s;}
+.ams-file-dropzone:hover:not([aria-disabled="true"]),.ams-file-dropzone[data-drag-active="true"]{background:var(--panel-hover);border-color:var(--accent);}
+.ams-file-dropzone[data-drag-active="true"]{background:color-mix(in srgb,var(--accent) 6%,var(--panel));}
+.ams-file-dropzone[data-invalid="true"]{border-color:var(--danger);}
+.ams-file-dropzone[aria-disabled="true"]{opacity:.65;}
+.ams-file-dropzone-icon{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:var(--radius-control);background:var(--panel);border:1px solid var(--line);color:var(--muted);}
+.ams-file-dropzone-copy{display:grid;gap:4px;min-width:0;}
+.ams-file-dropzone-copy strong{font-size:13px;line-height:18px;color:var(--text);font-weight:650;}
+.ams-file-dropzone-copy p{font-size:11px;line-height:17px;color:var(--muted);}
+.ams-file-dropzone-selection{display:flex;align-items:center;gap:var(--ams-space-12,12px);padding:var(--ams-space-12,12px);border:1px solid var(--line);border-radius:var(--radius-control);background:var(--panel);}
+.ams-file-dropzone-selected-icon{flex:none;color:var(--muted);}
+.ams-file-dropzone-selection>button{flex:none;}
+.ams-shell.ams-v2 .documents-module .ams-document-upload-body>.ams-file-drop-field{flex:1;}
+.ams-shell.ams-v2 .documents-module .ams-document-upload-body .ams-file-dropzone{flex:1;}
+/* The file form retains a single neutral border focus indicator, matching other drawers. */
+.ams-shell.ams-v2 .ams-drawer-body #documents-upload-form input.ams-control:focus{border-color:var(--muted);outline:none;box-shadow:none;}
 
 /* Website CMS V2 publication-first registers with canonical data and restrained row actions. */
 .ams-shell.ams-v2 .ams-cms-module .ams-v2-cms-register-scope{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:0 20px 4px;min-width:0;}

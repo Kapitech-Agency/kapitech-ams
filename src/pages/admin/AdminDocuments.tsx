@@ -21,6 +21,7 @@ import { CustomSelect } from '../../components/ui/CustomSelect';
 import { Drawer } from '../../components/ui/Drawer';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Button from '../../components/ui/Button';
+import { DocumentFileDropzone } from '../../components/admin/DocumentFileDropzone';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState';
 import { DashboardControl, DashboardFilterGroup } from '../../components/admin/DashboardControls';
@@ -244,15 +245,11 @@ export const AdminDocuments: React.FC = () => {
   const [relatedProjectsLoading, setRelatedProjectsLoading] = useState(false);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
 
-  const [uploadDragActive, setUploadDragActive] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [selectedDocument, setSelectedDocument] = useState<DocumentItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DocumentItem | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
-  const [inputKey, setInputKey] = useState(0);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const categoryBarRef = useRef<HTMLDivElement>(null);
-  const uploadDrawerInputRef = useRef<HTMLInputElement>(null);
 
   const notify = (message: string) => {
     setNotice(message);
@@ -578,7 +575,6 @@ export const AdminDocuments: React.FC = () => {
       setUploadRelatedType('General');
       setUploadRelatedId('');
       setUploadFile(null);
-      setInputKey((current) => current + 1);
       notify('Document stored in the private vault.');
     } catch {
       if (uploadAttempted && createdId) {
@@ -939,60 +935,15 @@ export const AdminDocuments: React.FC = () => {
           )}
         </section>
 
-      {canManageDocuments ? <AdminPanel slug="documents-upload-dropzone" className="border-dashed ams-v2-document-dropzone" bodyClassName="ams-document-upload-body">
-        <div
-          className={(confirmedVaultEmpty ? 'ams-v2-document-dropzone-content flex flex-col gap-3 ' : 'flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between ') + (uploadDragActive ? 'rounded-card bg-accent/5 ring-1 ring-accent/30' : '')}
-          onDragEnter={(event) => { event.preventDefault(); setUploadDragActive(true); }}
-          onDragOver={(event) => { event.preventDefault(); setUploadDragActive(true); }}
-          onDragLeave={() => setUploadDragActive(false)}
-          onDrop={(event) => {
-            event.preventDefault();
-            setUploadDragActive(false);
-            const file = event.dataTransfer.files?.[0] || null;
-            pickFile(file);
-            if (file && canManageDocuments && !validateFile(file)) openUploadForScope();
-          }}
-          data-ams-feature-slug="documents-dropzone"
-        >
-          <div className="flex min-w-0 items-center gap-3.5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control border border-line bg-bg text-muted">
-              <UploadCloud size={19} />
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm font-semibold text-fg">Drop a file into the vault</h2>
-
-              </div>
-              <p className="mt-1 max-w-3xl text-xs leading-5 text-muted">Drop or browse a supported office file, ZIP, image, or text document. Maximum 25 MB.</p>
-            </div>
-          </div>
-          <input
-            key={inputKey}
-            ref={fileInputRef}
-            type="file"
-            accept={ACCEPTED_TYPES}
-            className="sr-only"
-            onChange={(event) => {
-              const file = event.target.files?.[0] || null;
-              pickFile(file);
-              if (file && canManageDocuments && !validateFile(file)) openUploadForScope();
-            }}
-            data-ams-slug="documents-upload-input"
-          />
-          <div className="flex shrink-0 items-center gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              icon={<UploadCloud size={14} />}
-              onClick={() => fileInputRef.current?.click()}
-              disabled={!canManageDocuments}
-              data-ams-slug="documents-upload-browse"
-            >
-              Browse files
-            </Button>
-            {uploadFile && <span className="max-w-[220px] truncate text-[11px] text-muted" title={uploadFile.name}>Selected: {uploadFile.name}</span>}
-          </div>
+      {canManageDocuments ? <AdminPanel slug="documents-upload-dropzone" className="ams-v2-document-dropzone" bodyClassName="ams-document-upload-body">
+        <div className="ams-document-upload-intro">
+          <h2 className="text-sm font-semibold text-fg">Upload a file</h2>
+          <p className="text-xs leading-5 text-muted">Select a file to prepare its document record.</p>
         </div>
+        <DocumentFileDropzone slug="documents-dropzone" inputSlug="documents-upload-input" browseSlug="documents-upload-browse" accept={ACCEPTED_TYPES}
+          file={uploadFile} fileSizeLabel={uploadFile?formatBytes(uploadFile.size):undefined} error={uploadFile?validateFile(uploadFile):null} disabled={uploading}
+          onPick={file=>{pickFile(file);if(canManageDocuments&&!validateFile(file))openUploadForScope();}}
+          onRemove={()=>setUploadFile(null)}/>
       </AdminPanel> : confirmedVaultEmpty ? <AdminPanel title="Private document access" description="Files are visible only through your authorized workspace." className="ams-operational-panel" bodyClassName="p-4"><p className="text-xs leading-5 text-muted">Document uploads are available only to authorized users.</p></AdminPanel> : null}
       </div>
       </div>
@@ -1041,13 +992,12 @@ export const AdminDocuments: React.FC = () => {
           </section>
           <section className="ams-drawer-form-section border-t border-line" aria-labelledby="documents-upload-file-heading" data-ams-drawer-layout="sections">
             <div><h3 id="documents-upload-file-heading" className="text-sm font-semibold text-fg">File attachment</h3><p className="mt-1 text-xs text-muted">A supported file up to 25 MB.</p></div>
-          <div data-ams-slug="documents-upload-file">
-            <label htmlFor="documents-file-input" className="block text-xs font-medium text-muted">Document file *</label>
-            <input id="documents-file-input" ref={uploadDrawerInputRef} key={inputKey} type="file" accept={ACCEPTED_TYPES} onChange={(event) => pickFile(event.target.files?.[0] || null)} className="sr-only" tabIndex={-1}/>
-            <div className="ams-v2-documents-file-control"><span>{uploadFile ? 'File selected' : 'No file selected'}</span><Button type="button" variant="secondary" icon={<UploadCloud size={14}/>} onClick={()=>uploadDrawerInputRef.current?.click()}>{uploadFile ? 'Replace file' : 'Choose file'}</Button></div>
-            {uploadFile && validateFile(uploadFile) && <p className="mt-1 text-xs text-danger" role="alert">{validateFile(uploadFile)}</p>}
+          <div className="ams-accounting-field" data-ams-slug="documents-upload-file">
+            <label htmlFor="documents-file-input" className="text-xs font-medium text-muted">Document file *</label>
+            <DocumentFileDropzone slug="documents-drawer-dropzone" inputSlug="documents-file-input" browseSlug="documents-drawer-browse" accept={ACCEPTED_TYPES}
+              file={uploadFile} fileSizeLabel={uploadFile?formatBytes(uploadFile.size):undefined} error={uploadFile?validateFile(uploadFile):null} disabled={uploading||!canManageDocuments}
+              onPick={pickFile} onRemove={()=>setUploadFile(null)}/>
           </div>
-          {uploadFile && <div className="flex items-center justify-between gap-3 rounded-control border border-line bg-bg px-3 py-2.5"><div className="min-w-0"><div className="truncate text-xs font-medium text-fg">{uploadFile.name}</div><div className="mt-1 text-[10px] text-muted">{formatBytes(uploadFile.size)} · {uploadFile.type || 'unknown type'}</div></div><button type="button" onClick={() => { setUploadFile(null); setInputKey((current) => current + 1); }} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-muted hover:bg-danger/10 hover:text-danger" aria-label="Remove selected file"><X size={14} /></button></div>}
           <AdminModuleNotice tone="info">Files are stored in the private vault. Access follows existing AMS permissions.</AdminModuleNotice>
           </section>
         </form>
