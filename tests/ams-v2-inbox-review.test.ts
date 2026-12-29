@@ -36,10 +36,10 @@ test('Dashboard displays source-bound inbound records and Inbox resolves the rea
  const begin=i.indexOf('const handleSelectSubmission'),end=i.indexOf('const handleConvertToClient',begin);
  assert.doesNotMatch(i.slice(begin,end),/api\.|update\(|mark.*read/i);
 });
-test('V2 reader puts authorized triage fields before the long brief and sizes response footer to remaining viewport',async()=>{
+test('V2 reader puts the actual brief and scope before authorized triage fields and sizes response footer to remaining viewport',async()=>{
  const s=await readFile('src/components/admin/inbox/MessageWorkspace.tsx','utf8');
  const css=await readFile('src/components/admin/inbox/MessageWorkspace.css','utf8');
- assert.ok(s.indexOf('className="ams-message-handling"') < s.indexOf('className="ams-message-brief"'));
+ assert.ok(s.indexOf('className="ams-message-brief"') < s.indexOf('className="ams-message-scope"') && s.indexOf('className="ams-message-scope"') < s.indexOf('className="ams-message-handling"'));
  assert.match(s,/window.innerHeight - Math.max\(inset, pane.getBoundingClientRect\(\).top\) - 16/);
  assert.match(s,/--ams-v2-reader-available/);
  assert.match(css,/max-height:min\(var\(--ams-v2-reader-available,calc\(100dvh - 385px\)\),calc\(100dvh - var\(--ams-v2-page-top\) - var\(--ams-v2-panel-inset\)\)\)/);

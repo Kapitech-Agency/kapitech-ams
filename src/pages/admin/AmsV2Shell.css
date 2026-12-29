@@ -484,6 +484,10 @@
 
 .ams-portal-root .ams-component-period-popover{overflow-y:auto;}
 .ams-shell.ams-v2 .ams-component-period-control .ams-v2-component-period-value{flex:1 1 auto;}
+@media(min-width:1120px){
+  .ams-shell.ams-v2 .ams-component-period-control--match-desktop{width:min(var(--ams-v2-calendar-width),100%);max-width:100%;min-width:0;}
+  .ams-shell.ams-v2 .ams-component-period-control--match-desktop>button{width:100%;min-width:0;justify-content:space-between;}
+}
 
 /* Account actions share one quiet menu. The visible expanded identity is not
    repeated; compact/mobile triggers include the real identity in the popup. */

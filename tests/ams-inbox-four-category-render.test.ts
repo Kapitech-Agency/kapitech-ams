@@ -86,6 +86,10 @@ test('existing source records retain real reply actions and permission-gated edi
   assert.match(html, /Reply by email|Response templates/);
   assert.match(html, /<textarea[^>]*disabled/);
   assert.match(html, /class="ams-message-star is-saved" disabled/);
+  const briefHeading = html.indexOf('id="message-brief-heading"');
+  const scopeDetails = html.indexOf('class="ams-message-scope"');
+  const triageHeading = html.indexOf('id="message-handling-heading"');
+  assert.ok(briefHeading >= 0 && briefHeading < scopeDetails && scopeDetails < triageHeading, 'Review actual brief and scope before editable triage');
   assert.doesNotMatch(html, /Convert to client|Delete message|Sample content|Preview a response/);
   const table = renderToStaticMarkup(element(MemoryRouter, null, element(MessageWorkspace, { ...props, selected: null, table: true })));
   assert.match(table, /Scrollable message table/);
@@ -229,4 +233,11 @@ test('Inbox breadcrumbs expose the actual active main tab and worksheet/category
   assert.match(renderPage('/admin/inbox?view=client'), /aria-label="Kapitech Agency › Inbox › Messages › Sales Inquiries"/);
   assert.match(renderPage('/admin/inbox?view=follow-ups&followup=overdue'), /aria-label="Kapitech Agency › Inbox › Follow-ups › Overdue"/);
   assert.match(renderPage('/admin/inbox?view=routing-templates&section=templates'), /aria-label="Kapitech Agency › Inbox › Routing &amp; Templates › Response Templates"/);
+});
+
+test('Inbox uses the opt-in shared desktop matched calendar without removing search', () => {
+  const html = renderPage('/admin/inbox?view=messages');
+  assert.match(html, /ams-component-period-control--match-desktop/);
+  assert.match(html, /aria-label="Choose period: Received dates"/);
+  assert.match(html, /aria-label="Search inbound messages"/);
 });

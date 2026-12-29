@@ -10,7 +10,7 @@
     "reachableFiles": 126,
     "componentFiles": 47,
     "sharedComponentFiles": 18,
-    "cssBytes": 790828
+    "cssBytes": 791507
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -921,8 +921,8 @@
     {
       "file": "src/components/admin/inbox/MessageWorkspace.css",
       "reachable": true,
-      "bytes": 37994,
-      "rules": 277,
+      "bytes": 38379,
+      "rules": 279,
       "exactDuplicateRules": 0
     },
     {
@@ -984,8 +984,8 @@
     {
       "file": "src/pages/admin/AmsV2Shell.css",
       "reachable": true,
-      "bytes": 52809,
-      "rules": 371,
+      "bytes": 53103,
+      "rules": 373,
       "exactDuplicateRules": 0
     }
   ],

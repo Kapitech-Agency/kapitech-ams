@@ -54,9 +54,9 @@ export const InboxMessageToolbar: React.FC<Props> = (p) => {
   const { enabled: periodEnabled } = useReportingPeriod();
   const activeFilters = [p.status, p.priority, p.owner, p.channel].filter((value) => value !== 'all').length + Number(periodEnabled);
   return <AdminFilterToolbar slug="inbox-message-controls" actionsSlug="inbox-message-actions" ariaLabel="Message controls" columns={4}
-    searchValue={p.search} onSearchChange={p.onSearch} searchLabel="Search inbound messages" searchPlaceholder="Search messages, people or briefs…"
+    searchValue={p.search} onSearchChange={p.onSearch} searchLabel="Search inbound messages" searchPlaceholder="Search messages…"
     activeFilterCount={activeFilters} onReset={p.onReset} actions={<>
-        <AdminComponentPeriodControl scopeLabel="Received dates" />
+        <AdminComponentPeriodControl scopeLabel="Received dates" matchDesktopWidth />
         <CustomSelect aria-label="Sort messages" value={p.sort} onChange={value=>p.onSort(value as InboxSort)} options={[{value:'newest',label:'Newest first'},{value:'oldest',label:'Oldest first'},{value:'priority',label:'Priority first'}]} size="sm" className="min-w-0" />
         <DashboardFilterGroup ariaLabel="Message register view" className="ams-inbox2-view-switch" value={p.table ? 'table' : 'split'} options={[
           { value: 'split', label: <><LayoutGrid size={14} /><span>Review</span></> },

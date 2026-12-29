@@ -20,9 +20,9 @@ const record = { id: 'qa-record', fullName: 'QA sender', email: 'qa@example.inva
 const defaults = { items: [record], selected: null, loading: false, unavailable: false, sourceEmpty: false, language: 'en', table: false, page: 1, pageSize: 10, onPage: noop, onPageSize: noop, onSelect: noop, onBack: noop, onReset: noop, onRetry: noop, onStar: noop, canManage: false, canConvert: false, converting: false, onConvert: noop, onDelete: noop, onTemplates: noop, note: '', onNote: noop, savingNote: false, onSaveNote: noop, statusControl: React.createElement('span', null, 'New'), priorityControl: React.createElement('span', null, 'High'), ownerControl: React.createElement('span', null, 'Unassigned') };
 const render = (overrides = {}) => renderToStaticMarkup(React.createElement(MemoryRouter, null, React.createElement(Workspace, { ...defaults, ...overrides })));
 
-test('V2 Message reader places triage ownership before the long creative/IT brief, scope and notes', () => {
+test('V2 Message reader places creative/IT brief and scope before triage ownership and notes', () => {
   const html = render({ selected: record });
-  const order = ['message-handling-heading', 'message-brief-heading', 'Requested services', 'message-notes-heading'];
+  const order = ['message-brief-heading', 'Requested services', 'message-handling-heading', 'message-notes-heading'];
   for (let index = 1; index < order.length; index++) assert.ok(html.indexOf(order[index - 1]) < html.indexOf(order[index]));
   assert.match(html, /Brand identity/);
   assert.match(html, /Web development/);

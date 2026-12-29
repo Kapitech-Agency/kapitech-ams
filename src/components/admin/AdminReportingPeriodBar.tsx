@@ -1,5 +1,5 @@
-import React, { useRef, useState, useId } from 'react';
-import { CalendarDays, RotateCcw, X } from 'lucide-react';
+import React, { useRef, useState, useId, useEffect } from 'react';
+import { CalendarDays, ChevronDown, RotateCcw, X } from 'lucide-react';
 import Button from '../ui/Button';
 import { DropdownPortal } from '../ui/DropdownPortal';
 import { CustomReportPeriodPicker } from '../ui/CustomReportPeriodPicker';
@@ -8,12 +8,22 @@ import { useLanguage } from '../../lib/LanguageContext';
 import { formatReportingPeriodLabel, getCurrentReportingPeriodValue } from '../../lib/reportingPeriods';
 
 /** Visible period control owned by a single register/report, never app chrome. */
-export const AdminComponentPeriodControl: React.FC<{ scopeLabel: string; report?: boolean; yearOnly?: boolean }> = ({ scopeLabel, report = false, yearOnly = false }) => {
+export const AdminComponentPeriodControl: React.FC<{ scopeLabel: string; report?: boolean; yearOnly?: boolean; matchDesktopWidth?: boolean }> = ({ scopeLabel, report = false, yearOnly = false, matchDesktopWidth = false }) => {
   const { language } = useLanguage();
   const isId = language === 'id';
   const locale = isId ? 'id-ID' : 'en-US';
   const { mode, value, enabled, setMode, setValue, clearFilter } = useReportingPeriod();
   const [open, setOpen] = useState(false);
+  const [desktop, setDesktop] = useState(() => matchDesktopWidth && typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 1120px)').matches);
+  useEffect(() => {
+    if (!matchDesktopWidth || typeof window.matchMedia !== 'function') return;
+    const media = window.matchMedia('(min-width: 1120px)');
+    const sync = () => setDesktop(media.matches);
+    sync();
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, [matchDesktopWidth]);
+  const matched = matchDesktopWidth && desktop;
   const anchorRef = useRef<HTMLButtonElement>(null);
   const popoverId = 'component-reporting-period-' + useId();
   const label = formatReportingPeriodLabel(value, mode, locale);
@@ -27,7 +37,7 @@ export const AdminComponentPeriodControl: React.FC<{ scopeLabel: string; report?
       : value;
 
   return (
-    <div className="ams-component-period-control relative shrink-0" data-ams-slug="component-reporting-period-filter">
+    <div className={"ams-component-period-control relative shrink-0" + (matchDesktopWidth ? " ams-component-period-control--match-desktop" : "")} data-ams-slug="component-reporting-period-filter">
       <Button
         ref={anchorRef}
         type="button"
@@ -46,9 +56,10 @@ export const AdminComponentPeriodControl: React.FC<{ scopeLabel: string; report?
       >
         <span className="ams-v2-component-period-value"><span>{report || enabled ? selectedLabel : (isId ? 'Semua tanggal' : 'All dates')}</span><small>{scopeLabel}</small></span>
         {enabled && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted" aria-hidden="true" />}
+        {matched && <ChevronDown size={14} aria-hidden="true" className="shrink-0 text-muted" />}
       </Button>
 
-      <DropdownPortal open={open} anchorRef={anchorRef} onClose={() => setOpen(false)} align="right" allowNestedPopovers
+      <DropdownPortal open={open} anchorRef={anchorRef} onClose={() => setOpen(false)} align="right" allowNestedPopovers matchAnchorWidth={matched}
         className="ams-popover-surface ams-component-period-popover w-[min(360px,calc(100vw-24px))] p-3">
         <section
           id={popoverId}
