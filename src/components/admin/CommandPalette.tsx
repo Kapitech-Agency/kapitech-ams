@@ -62,6 +62,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
   const [query, setQuery] = useState('');
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [searchUnavailable, setSearchUnavailable] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const selectableItemsRef = useRef<Array<
@@ -72,6 +73,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
     if (!isOpen) {
       setQuery('');
       setSearchResults([]);
+      setSearchUnavailable(false);
       setActiveIndex(0);
     }
   }, [isOpen]);
@@ -80,17 +82,20 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
     if (!query.trim()) {
       searchRequestId.current += 1;
       setSearchResults([]);
+      setSearchUnavailable(false);
       setIsSearching(false);
       return;
     }
 
     const requestId = ++searchRequestId.current;
+    setSearchResults([]);
+    setSearchUnavailable(false);
+    setIsSearching(true);
     const timer = window.setTimeout(async () => {
-      setIsSearching(true);
       try {
         const res = await api.search.query(query);
         if (requestId !== searchRequestId.current) return;
-        if (res.success && res.data?.results) {
+        if (res.success && Array.isArray(res.data?.results)) {
           setSearchResults((res.data.results as SearchResult[]).filter((result) => {
             const resultPath = result.url.startsWith('http')
               ? new URL(result.url, window.location.origin).pathname
@@ -100,9 +105,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
           }));
         } else {
           setSearchResults([]);
+          setSearchUnavailable(true);
         }
       } catch {
-        if (requestId === searchRequestId.current) setSearchResults([]);
+        if (requestId === searchRequestId.current) { setSearchResults([]); setSearchUnavailable(true); }
       } finally {
         if (requestId === searchRequestId.current) setIsSearching(false);
       }
@@ -306,7 +312,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
     <Modal
       open={isOpen}
       onClose={onClose}
-      size="2xl"
+      size="xl"
+      slug="ams-global-command-palette"
+      dialogClassName="ams-v2-command-palette"
       title={language === 'id' ? 'Pencarian AMS' : 'Search AMS'}
       description={language === 'id' ? 'Cari data AMS atau lompat langsung ke modul kerja.' : 'Search AMS records or jump directly to a work module.'}
       initialFocusRef={inputRef}
@@ -317,7 +325,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
               <span key={hint} className="rounded-badge border border-line bg-bg px-2 py-1">{hint}</span>
             ))}
           </div>
-          <div className="hidden items-center gap-1 rounded-badge border border-accent/20 bg-accent/6 px-2 py-1 font-semibold text-accent-text sm:flex">
+          <div className="hidden items-center gap-1 rounded-badge border border-line bg-bg px-2 py-1 font-semibold text-muted sm:flex">
             <Command size={11} />
             <span>KAPITECH AMS</span>
           </div>
@@ -325,8 +333,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       )}
     >
       <div className="space-y-4">
-        <div className="rounded-card border border-line bg-bg p-2">
-          <div className="flex min-h-12 items-center gap-3 rounded-control border border-line bg-panel px-3">
+        <div className="ams-v2-command-search-field rounded-control border border-line bg-bg">
+          <div className="flex min-h-12 items-center gap-3 px-3">
             {isSearching ? (
               <Loader2 size={17} className="shrink-0 animate-spin text-accent-text" />
             ) : (
@@ -342,7 +350,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
                   ? 'Cari invoice, proyek, klien, atau modul...'
                   : 'Search invoices, projects, clients, or modules...'
               }
-              className="min-h-10 min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-fg outline-none shadow-none focus:border-0 focus:shadow-none"
+              className="ams-v2-command-search-input min-h-10 min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-fg outline-none shadow-none focus:border-0 focus:shadow-none"
               aria-label={language === 'id' ? 'Pencarian AMS' : 'AMS search'}
               autoComplete="off"
             />
@@ -357,11 +365,16 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
                 className="h-8 w-8 shrink-0 p-0"
               />
             )}
-            <kbd className="hidden shrink-0 rounded-badge border border-line bg-bg px-2 py-1 text-[10px] font-semibold text-muted sm:inline-flex">⌘ K</kbd>
+            <kbd className="hidden shrink-0 rounded-badge border border-line bg-bg px-2 py-1 text-[10px] font-semibold text-muted sm:inline-flex">Ctrl / ⌘ K</kbd>
           </div>
         </div>
 
-        <div className="max-h-[min(54vh,480px)] overflow-y-auto custom-scrollbar" role="listbox" aria-label="Command results">
+        {searchUnavailable && (
+          <div className="rounded-control border border-warning/20 bg-warning/5 px-3 py-2.5 text-xs leading-5 text-muted" role="status">
+            {language === 'id' ? 'Pencarian data tidak tersedia. Menu navigasi tetap dapat digunakan.' : 'Record search is unavailable. Navigation commands are still available.'}
+          </div>
+        )}
+        <div className="max-h-[min(46vh,420px)] overflow-y-auto custom-scrollbar" role="listbox" aria-label="Command results">
           {searchResults.length > 0 && (
             <div>
               <div className="mb-2 flex items-center justify-between px-1">
@@ -381,7 +394,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
                       aria-selected={isActive}
                       onMouseEnter={() => setActiveIndex(index)}
                       onClick={() => runSelected(index)}
-                      className={`group flex w-full items-center justify-between rounded-control border p-3 text-left transition-[background-color,border-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${isActive ? 'border-accent/20 bg-accent/6' : 'border-transparent bg-panel hover:border-line hover:bg-panel-hover'}`}
+                      className={`group flex w-full items-center justify-between rounded-control border p-3 text-left transition-[background-color,border-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${isActive ? 'border-line bg-panel-hover' : 'border-transparent bg-panel hover:border-line hover:bg-panel-hover'}`}
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-line bg-bg text-muted">
@@ -398,7 +411,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
                           </div>
                         </div>
                       </div>
-                      <ArrowRight size={12} className={`shrink-0 transition-colors ${isActive ? 'text-accent-text' : 'text-muted'}`} />
+                      <ArrowRight size={12} className={`shrink-0 transition-colors ${isActive ? 'text-fg' : 'text-muted'}`} />
                     </button>
                   );
                 })}
@@ -417,7 +430,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
               <div className="flex min-h-40 flex-col items-center justify-center rounded-card border border-dashed border-line bg-bg/40 px-6 text-center">
                 <SearchX size={20} className="text-muted" />
                 <p className="mt-3 text-xs font-medium text-fg">
-                  {language === 'id' ? 'Tidak ada hasil' : 'No results'}
+                  {searchUnavailable ? (language === 'id' ? 'Data tidak tersedia' : 'Record search unavailable') : isSearching ? (language === 'id' ? 'Sedang mencari…' : 'Searching…') : (language === 'id' ? 'Tidak ada hasil' : 'No results')}
                 </p>
                 <p className="mt-1 max-w-sm text-[11px] leading-5 text-muted">
                   {language === 'id' ? 'Coba kata kunci lain atau gunakan menu navigasi.' : 'Try a different keyword or use the navigation commands.'}
@@ -452,7 +465,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
                       <span className="rounded-badge border border-line bg-bg px-2 py-0.5 text-[10px] text-muted">
                         {item.shortcut}
                       </span>
-                      <ArrowRight size={12} className={`transition-all ${isActive ? 'text-accent-text' : 'text-muted'}`} />
+                      <ArrowRight size={12} className={`transition-all ${isActive ? 'text-fg' : 'text-muted'}`} />
                     </div>
                   </button>
                 );

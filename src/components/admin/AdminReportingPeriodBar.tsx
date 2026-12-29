@@ -56,15 +56,15 @@ export const AdminReportingPeriodBar: React.FC = () => {
         aria-label={isId ? 'Pilih periode laporan' : 'Choose reporting period'}
         aria-expanded={open}
         aria-controls="global-reporting-period-popover"
-        title={enabled ? label : (isId ? 'Periode terpilih, belum diterapkan' : 'Selected period, not applied')}
+        title={enabled ? label : (isId ? 'Semua tanggal pada daftar · ' : 'All dates in lists · ') + label}
         className={[
           'h-9 min-h-9 gap-1.5 px-3 text-xs sm:w-[124px] sm:justify-between',
-          enabled ? 'border-accent/35 bg-accent/10 text-fg' : ''
+          enabled ? 'border-line bg-panel-hover text-fg' : ''
         ].join(' ')}
         slug="global-reporting-period-trigger"
       >
-        <span>{selectedLabel}</span>
-        {enabled && <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />}
+        <span className="ams-v2-global-period-value"><span>{selectedLabel}</span><small>{enabled ? (isId ? 'Difilter' : 'Filtered') : (isId ? 'Semua tanggal' : 'All dates')}</small></span>
+        {enabled && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted" aria-hidden="true" />}
       </Button>
 
       {open && (

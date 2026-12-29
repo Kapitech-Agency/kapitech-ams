@@ -950,7 +950,7 @@ export const AdminClients: React.FC = () => {
             : 'Find the account, connect with the right contact and review Kapitech’s delivery commitments.'}
         actions={(
           <>
-            <Button type="button" variant="secondary" onClick={handleExport} disabled={isLoading || Boolean(errorMessage)} icon={<ArrowDown size={14} aria-hidden="true" />}>{statusScope === 'lead' ? 'Export Onboarding Accounts' : 'Export Directory'}</Button>
+            <Button type="button" variant="secondary" onClick={handleExport} disabled={isLoading || Boolean(errorMessage) || filteredClients.length === 0} icon={<ArrowDown size={14} aria-hidden="true" />}>{statusScope === 'lead' ? 'Export Onboarding Accounts' : 'Export Directory'}</Button>
             {canManageClients && (
               <Button type="button" variant="primary" onClick={openCreate} icon={<Plus size={14} aria-hidden="true" />}>{statusScope === 'lead' ? 'New Lead' : 'New Client'}</Button>
             )}
@@ -1417,7 +1417,7 @@ export const AdminClients: React.FC = () => {
             </div>
             <textarea id="client-notes" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Client preferences, requirements, billing notes..." className="w-full min-w-0 resize-y" />
           </section>
-                  <details className="rounded-card border border-line bg-bg p-4" data-ams-slug="client-advanced-recorded-values">
+                  <details className="ams-v2-disclosure rounded-card border border-line bg-bg p-4" data-ams-slug="client-advanced-recorded-values">
             <summary className="cursor-pointer text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Optional recorded values & service terms</summary>
             <p className="mt-2 text-muted">Relationship and ad-spend fields are optional context; they are not a universal creative or IT service commitment.</p>
             <div className="mt-4 space-y-5">

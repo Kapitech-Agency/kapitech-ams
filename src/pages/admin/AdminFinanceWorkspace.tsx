@@ -2071,7 +2071,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
                 ? (idrInvoices.length > 0 ? 'Invoice source refresh failed. Displayed records may be stale.' : 'Invoice source unavailable; an empty register is not confirmed.')
                 : !dashboardRange ? 'Choose a valid reporting period to review issued invoices.' : 'No issued invoices fall within the selected reporting period.'}
             />}
-            <details className="rounded-card border border-line bg-panel p-4" data-ams-feature-slug="finance-executive-summary-definitions">
+            <details className="ams-v2-disclosure rounded-card border border-line bg-panel p-4" data-ams-feature-slug="finance-executive-summary-definitions">
               <summary className="cursor-pointer text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Metric definitions & reporting basis</summary>
               <div className="mt-3 space-y-2 text-xs leading-5 text-muted">
                 <ul className="space-y-1 list-disc pl-4"><li>IDR issued invoices by invoice date for the selected period.</li><li>Recorded invoice payment dates in the selected period; not invoice value issued.</li><li>Current IDR invoice balances; this is a snapshot, not a period movement.</li><li>IDR expense records by expense date for the selected period; not posted expense-account activity.</li></ul>

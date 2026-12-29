@@ -16,33 +16,6 @@ type ServerNotification = {
   readAt?: string | null;
 };
 
-const sampleNotifications: ServerNotification[] = [
-  {
-    id: 'sample-1',
-    title: 'Project milestone due',
-    message: 'Meridian Commerce checkout UI review is due tomorrow.',
-    type: 'Project',
-    createdAt: new Date().toISOString(),
-    isRead: false,
-  },
-  {
-    id: 'sample-2',
-    title: 'Invoice follow-up',
-    message: 'An outstanding invoice is ready for follow-up.',
-    type: 'Finance',
-    createdAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
-    isRead: false,
-  },
-  {
-    id: 'sample-3',
-    title: 'Team capacity alert',
-    message: 'Raka is approaching maximum planned utilization.',
-    type: 'Capacity',
-    createdAt: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
-    isRead: true,
-  },
-];
-
 export const AdminNotificationCenter: React.FC = () => {
   const { language } = useLanguage();
   const [items, setItems] = useState<ServerNotification[]>([]);
@@ -50,7 +23,6 @@ export const AdminNotificationCenter: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
-  const [usingSampleData, setUsingSampleData] = useState(false);
   const [markingAllRead, setMarkingAllRead] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -67,18 +39,13 @@ export const AdminNotificationCenter: React.FC = () => {
               : Boolean(notification.read),
             createdAt: notification.createdAt || notification.timestamp
           })));
-        setUsingSampleData(false);
         setError(null);
         return;
       }
 
-      setItems((current) => current.length > 0 ? current : sampleNotifications);
-      setUsingSampleData(true);
-      setError(null);
+      setError(language === 'id' ? 'Notifikasi tidak dapat dimuat.' : 'Notifications could not be loaded.');
     } catch {
-      setItems((current) => current.length > 0 ? current : sampleNotifications);
-      setUsingSampleData(true);
-      setError(null);
+      setError(language === 'id' ? 'Notifikasi tidak dapat dimuat.' : 'Notifications could not be loaded.');
     } finally {
       if (!silent) setLoading(false);
     }
@@ -95,11 +62,6 @@ export const AdminNotificationCenter: React.FC = () => {
   const markRead = async (id: string) => {
     const now = new Date().toISOString();
     setItems(prev => prev.map(item => item.id === id ? { ...item, isRead: true, readAt: now } : item));
-    if (usingSampleData) {
-      setActionMessage(null);
-      return;
-    }
-
     try {
       const res = await api.notifications.markRead(id);
       if (!res.success) {
@@ -117,11 +79,6 @@ export const AdminNotificationCenter: React.FC = () => {
     setMarkingAllRead(true);
     const now = new Date().toISOString();
     setItems(prev => prev.map(item => ({ ...item, isRead: true, readAt: now })));
-
-    if (usingSampleData) {
-      setMarkingAllRead(false);
-      return;
-    }
 
     try {
       const res = await api.notifications.markAllRead();
@@ -152,7 +109,7 @@ export const AdminNotificationCenter: React.FC = () => {
           icon={<Bell size={16} />}
           className={`h-9 w-9 p-0 ${open ? 'bg-bg text-fg' : ''}`}
         />
-        {unread > 0 && (
+        {!error && unread > 0 && (
           <span className="pointer-events-none absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-badge border-2 border-panel bg-accent px-1 text-[9px] font-semibold text-white">
             {unread > 99 ? '99+' : unread}
           </span>
@@ -172,22 +129,18 @@ export const AdminNotificationCenter: React.FC = () => {
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <p className="text-[13px] font-semibold text-fg">{language === 'id' ? 'Notifikasi' : 'Notifications'}</p>
-                {usingSampleData && (
-                  <span className="rounded-badge border border-warning/20 bg-warning/10 px-1.5 py-0.5 text-[9px] font-semibold text-warning">
-                    Sample
-                  </span>
-                )}
+
               </div>
-              <p className="mt-0.5 text-[11px] text-muted">{unread} {language === 'id' ? 'belum dibaca' : 'unread'}</p>
+              <p className="mt-0.5 text-[11px] text-muted">{error ? (language === 'id' ? 'Tidak tersedia' : 'Unavailable') : loading ? (language === 'id' ? 'Memuat…' : 'Loading…') : unread + (language === 'id' ? ' belum dibaca' : ' unread')}</p>
             </div>
-            {unread > 0 && (
+            {!error && unread > 0 && (
               <Button
                 type="button"
                 variant="ghost"
                 loading={markingAllRead}
                 onClick={() => void markAllRead()}
                 icon={<CheckCheck size={14} />}
-                className="min-h-9 px-2 text-[11px] text-accent-text"
+                className="min-h-9 px-2 text-[11px] text-muted"
               >
                 {language === 'id' ? 'Tandai semua' : 'Mark all read'}
               </Button>

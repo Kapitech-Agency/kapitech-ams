@@ -164,7 +164,7 @@ export const MessageWorkspace: React.FC<Props> = (p) => {
             <div className="ams-v2-inbox-review-header"><div><h2>{t('Review your inbox','Tinjau inbox Anda')}</h2><p>{t('Start with unassigned or high-priority messages.','Mulai dengan pesan tanpa PIC atau prioritas tinggi.')}</p></div><span className="ams-v2-review-total">{p.items.length}</span></div>
             <div className="ams-v2-inbox-review-metrics">
               {[{label:t('Unassigned','Belum ditugaskan'),count:reviewCounts.unassigned,icon:<UserRound size={18}/>,tone:'warning',view:'unassigned'}, {label:t('New messages','Pesan baru'),count:reviewCounts.new,icon:<Mail size={18}/>,tone:'info',view:'unread'}, {label:t('High priority','Prioritas tinggi'),count:reviewCounts.high,icon:<AlertCircle size={18}/>,tone:'danger',view:null}].map(metric=>{
-                const body = <><span className={'ams-v2-inbox-review-icon is-'+metric.tone}>{metric.icon}</span><span>{metric.label}</span><strong>{metric.count}</strong></>;
+                const body = <><span className={'ams-v2-inbox-review-icon'+(metric.count > 0 ? ' is-'+metric.tone : '')}>{metric.icon}</span><span>{metric.label}</span><strong>{metric.count}</strong></>;
                 return metric.view ? <Link key={metric.label} to={'/admin/inbox?view='+encodeURIComponent(category)+'&saved='+metric.view} className="ams-v2-inbox-review-metric is-action" aria-label={metric.label+': '+metric.count+'. Open queue'}>{body}<ArrowUpRight size={14}/></Link> : <div key={metric.label} className="ams-v2-inbox-review-metric">{body}</div>;
               })}
             </div>

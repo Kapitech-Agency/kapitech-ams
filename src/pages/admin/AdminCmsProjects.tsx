@@ -36,7 +36,7 @@ import { AdminPanel, AdminDataTableShell, AdminRegisterLoading, AdminModuleHeade
 /** Keep missing and failed source media explicit without replacing CMS data. */
 function CaseStudyCover({src}: {src?: string}) {
   const [failedSrc,setFailedSrc] = useState<string | null>(null);
-  if (!src || failedSrc === src) return <div className="flex h-full w-full items-center justify-center text-muted" role="img" aria-label={src ? 'Cover unavailable' : 'No cover uploaded'} title={src ? 'Cover unavailable' : 'No cover uploaded'}><ImageIcon size={14} /></div>;
+  if (!src || failedSrc === src) return <div className="ams-v2-cms-cover-empty flex h-full w-full flex-col items-center justify-center gap-0.5 text-muted" role="img" aria-label={src ? 'Cover unavailable' : 'No cover uploaded'} title={src ? 'Cover unavailable' : 'No cover uploaded'}><ImageIcon size={12} aria-hidden="true" /><span>{src ? 'No preview' : 'No cover'}</span></div>;
   return <img src={src} alt="" className="h-full w-full object-cover" onError={() => setFailedSrc(src)} />;
 }
 
@@ -814,7 +814,7 @@ export const AdminCmsProjects: React.FC = () => {
                         inputMode="numeric"
                         value={editingProject.year}
                         onChange={(e) => setEditingProject({ ...editingProject, year: e.target.value.replace(/\D/g, '').slice(0, 4) })}
-                        placeholder="2026"
+                        placeholder="YYYY"
                         className="ams-control w-full text-xs font-mono"
                       />
                     </div>

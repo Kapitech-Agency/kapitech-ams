@@ -215,3 +215,17 @@
 .ams-shell.ams-v2 .ams-v2-settings-meta-actions{grid-column:1/-1;}
 .ams-shell.ams-v2 .ams-v2-settings-meta-form>[role="alert"],.ams-shell.ams-v2 .ams-v2-settings-meta-form>[role="status"]{grid-column:1/-1;}
 @media(min-width:1100px){.ams-shell.ams-v2 .ams-v2-settings-meta-form{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);}}
+
+/* Final cross-module polish: scope clarity, quieter keyboard-first search, and explicit missing media. */
+.ams-shell.ams-v2 .ams-v2-global-period-value{display:flex;flex-direction:column;align-items:flex-start;line-height:13px;text-align:left;min-width:0;}
+.ams-shell.ams-v2 .ams-v2-global-period-value>span{font-size:12px;font-weight:600;white-space:nowrap;}
+.ams-shell.ams-v2 .ams-v2-global-period-value>small{font-size:10px;font-weight:500;color:var(--muted);line-height:12px;white-space:nowrap;}
+.ams-v2-command-palette .ams-v2-command-search-field:focus-within{outline:2px solid var(--muted);outline-offset:2px;}
+.ams-v2-command-palette .ams-v2-command-search-input:is(:focus,:focus-visible){outline:none!important;box-shadow:none!important;border:0!important;}
+.ams-shell.ams-v2 .ams-v2-cms-cover-empty>span{font-size:9px;line-height:10px;font-weight:550;text-align:center;color:var(--muted);}
+.ams-shell.ams-v2 .ams-v2-cms-cover-empty svg{display:block;flex-shrink:0;color:var(--muted);}
+.ams-shell.ams-v2 .ams-v2-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;min-height:22px;}
+.ams-shell.ams-v2 .ams-v2-disclosure>summary::-webkit-details-marker{display:none;}
+.ams-shell.ams-v2 .ams-v2-disclosure>summary::after{content:"";width:8px;height:8px;flex:0 0 8px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);margin-inline-end:3px;}
+.ams-shell.ams-v2 .ams-v2-disclosure[open]>summary::after{transform:rotate(225deg);}
+.ams-shell.ams-v2 .ams-v2-disclosure>summary:focus-visible{outline:2px solid var(--muted);outline-offset:4px;border-radius:var(--radius-control);}

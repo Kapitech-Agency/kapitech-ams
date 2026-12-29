@@ -357,13 +357,13 @@ const InsightEditor: React.FC<{
       <section className="rounded-card border border-line bg-bg p-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Language">
-            <CustomSelect size="sm" value={value.language} onChange={(next) => update({ language: next as InsightLanguage })} options={[
+            <CustomSelect className="w-full" triggerClassName="w-full" size="md" value={value.language} onChange={(next) => update({ language: next as InsightLanguage })} options={[
               { value: 'id', label: 'Bahasa Indonesia' },
               { value: 'en', label: 'English' }
             ]} />
           </Field>
           <Field label="Status">
-            <CustomSelect size="sm" value={value.status} onChange={(next) => update({ status: next as InsightStatus })} options={[
+            <CustomSelect className="w-full" triggerClassName="w-full" size="md" value={value.status} onChange={(next) => update({ status: next as InsightStatus })} options={[
               { value: 'draft', label: 'Draft', badge: 'DRAFT', badgeColor: 'border border-warning/20 bg-warning/10 text-warning' },
               { value: 'published', label: 'Published', badge: 'LIVE', badgeColor: 'border border-success/20 bg-success/10 text-success' },
               { value: 'archived', label: 'Archived', badge: 'ARCHIVED', badgeColor: 'border border-danger/20 bg-danger/10 text-danger' }
@@ -404,7 +404,7 @@ const InsightEditor: React.FC<{
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <Field label="Category">
             <CustomSelect
-              size="sm"
+              className="w-full" triggerClassName="w-full" size="md"
               value={value.categoryId || ''}
               onChange={(next) => update({ categoryId: next || null })}
               placeholder="No category"
@@ -416,7 +416,7 @@ const InsightEditor: React.FC<{
           </Field>
           <Field label="Author">
             <CustomSelect
-              size="sm"
+              className="w-full" triggerClassName="w-full" size="md"
               value={value.authorId || ''}
               onChange={(next) => update({ authorId: next || null })}
               placeholder="No author"

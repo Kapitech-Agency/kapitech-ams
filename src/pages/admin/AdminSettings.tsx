@@ -1052,9 +1052,9 @@ export const AdminSettings: React.FC = () => {
               context={overviewLoading
                 ? 'Loading identity protection status'
                 : securityStatus
-                  ? 'MFA enrollment across ' + securityStatus.activeUserCount + ' active users'
+                  ? 'MFA enrollment across ' + securityStatus.activeUserCount + (securityStatus.activeUserCount === 1 ? ' active user' : ' active users')
                   : 'Security status could not be verified'}
-              status={overviewLoading ? 'Checking' : !securityStatus ? 'Unavailable' : securityStatus.mfaCoveragePercent === 100 ? 'Enforced' : 'Review'}
+              status={overviewLoading ? 'Checking' : !securityStatus ? 'Unavailable' : securityStatus.mfaCoveragePercent === 100 ? 'All enrolled' : 'Review'}
               tone={overviewLoading ? 'neutral' : !securityStatus ? 'warning' : securityStatus.mfaCoveragePercent === 100 ? 'success' : 'warning'}
             />
             <SummaryCard
@@ -2120,6 +2120,7 @@ export const AdminSettings: React.FC = () => {
                         { value: 'id', label: 'Bahasa Indonesia' }
                       ]}
                       aria-label="Default language"
+                      size="md"
                       className="w-full"
                       triggerClassName="w-full"
                     />
