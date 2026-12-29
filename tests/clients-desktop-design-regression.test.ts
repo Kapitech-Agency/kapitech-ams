@@ -52,3 +52,15 @@ test('Directory first-use cards stretch equally and anchor the CTA independently
   assert.match(css,/\.ams-v2-client-start-body\{display:flex;flex:1 1 auto;flex-direction:column/);
   assert.match(css,/\.ams-v2-client-start--directory \.ams-dashboard-empty__action\{grid-area:action;align-self:start;margin:0;/);
 });
+
+test('Optional client form disclosure reveals itself only inside the drawer on expansion',async()=>{
+  const source=await read('src/pages/admin/AdminClients.tsx');
+  assert.match(source,/data-ams-slug="client-advanced-recorded-values" onToggle=\{revealClientOptionalValues\}/);
+  const helper=source.slice(source.indexOf('const revealClientOptionalValues'),source.indexOf('export const AdminClients'));
+  assert.match(helper,/if \(!details.open\) return/);
+  assert.match(helper,/if \(!details.isConnected \|\| !details.open\) return/);
+  assert.match(helper,/details.closest<HTMLElement>\('\.ams-drawer-body'\)/);
+  assert.match(helper,/drawerBody.scrollTo\(/);
+  assert.match(helper,/prefers-reduced-motion/);
+  assert.doesNotMatch(helper,/scrollIntoView|window.scrollTo/);
+});

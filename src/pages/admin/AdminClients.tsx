@@ -259,6 +259,29 @@ export const Client360Surface: React.FC<Client360SurfaceProps> = ({open,expanded
   return <Drawer slug="client-directory-detail-drawer" open={open} onClose={onClose} size="3xl" title={title} description={description} footer={footer}>{children}</Drawer>;
 };
 
+/** Reveal the final optional section only inside its owning drawer. */
+const revealClientOptionalValues = (event: React.SyntheticEvent<HTMLDetailsElement>) => {
+  const details = event.currentTarget;
+  if (!details.open) return;
+  window.requestAnimationFrame(() => {
+    if (!details.isConnected || !details.open) return;
+    const drawerBody = details.closest<HTMLElement>('.ams-drawer-body');
+    if (!drawerBody) return;
+    const bodyBounds = drawerBody.getBoundingClientRect();
+    const detailsBounds = details.getBoundingClientRect();
+    const maxTop = Math.max(0, drawerBody.scrollHeight - drawerBody.clientHeight);
+    // If the section is taller than the viewport, reveal its beginning rather
+    // than skipping the first fields. The rest remains reachable in the drawer.
+    const targetTop = detailsBounds.height > drawerBody.clientHeight
+      ? Math.min(maxTop, Math.max(0, drawerBody.scrollTop + detailsBounds.top - bodyBounds.top))
+      : maxTop;
+    drawerBody.scrollTo({
+      top: targetTop,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
+  });
+};
+
 export const AdminClients: React.FC = () => {
   const { matchesDate, enabled: clientPeriodEnabled, clearFilter: clearClientPeriod } = useReportingPeriod();
   const canManageClients = hasAdminPermission('canManageClients');
@@ -1445,7 +1468,7 @@ export const AdminClients: React.FC = () => {
             </div>
             <textarea id="client-notes" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Client preferences, requirements, billing notes..." className="w-full min-w-0 resize-y" />
           </section>
-                  <details className="ams-v2-disclosure rounded-card border border-line bg-bg p-4" data-ams-slug="client-advanced-recorded-values">
+          <details className="ams-v2-disclosure rounded-card border border-line bg-bg p-4" data-ams-slug="client-advanced-recorded-values" onToggle={revealClientOptionalValues}>
             <summary className="cursor-pointer text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Optional recorded values & service terms</summary>
             <p className="mt-2 text-muted">Relationship and ad-spend fields are optional context; they are not a universal creative or IT service commitment.</p>
             <div className="mt-4 space-y-5">
