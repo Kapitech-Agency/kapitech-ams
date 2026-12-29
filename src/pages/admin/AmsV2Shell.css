@@ -19,6 +19,7 @@
   --ams-v2-panel-heading-gap:var(--ams-space-12);
   --ams-v2-content-gap:var(--ams-space-12);
   --ams-v2-control-gap:var(--ams-space-8);
+  --ams-v2-calendar-width:22rem;
   --ams-v2-tab-gap:var(--ams-space-16);
   --ams-v2-tab-hover:var(--muted);
 }

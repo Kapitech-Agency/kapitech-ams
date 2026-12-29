@@ -688,7 +688,7 @@
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-calendar-period-filter,
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-calendar-filter{
-  width:min(22rem,100%);max-width:100%;min-width:0;flex:0 1 22rem;
+  width:min(var(--ams-v2-calendar-width),100%);max-width:100%;min-width:0;flex:0 1 var(--ams-v2-calendar-width);
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 :is(.ams-calendar-period-filter__trigger,.ams-dashboard-activity-calendar-trigger){
   width:100%;min-width:0;max-width:100%;
@@ -747,7 +747,7 @@
   .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-date-input input{min-height:var(--ams-space-48);}
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 :is(.ams-dashboard-finance-header-actions,.ams-dashboard-analytics-financial-actions,.ams-dashboard-team-time__header-actions)>.ams-card-period-controls{
-  width:min(22rem,100%);flex:0 1 22rem;min-width:0;
+  width:min(var(--ams-v2-calendar-width),100%);flex:0 1 var(--ams-v2-calendar-width);min-width:0;
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-time__header-actions .ams-calendar-period-filter{
   width:100%;max-width:100%;flex:1 1 auto;
@@ -780,16 +780,16 @@
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 :is(.ams-dashboard-finance-header-actions,.ams-dashboard-analytics-financial-actions)>.ams-card-period-controls,
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-panel .ams-dashboard-activity-header-actions>.ams-dashboard-activity-calendar-filter{
-  width:22rem;flex:0 0 auto;max-width:100%;
+  width:var(--ams-v2-calendar-width);flex:0 0 auto;max-width:100%;
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-time__header{
   flex-wrap:wrap;align-items:flex-start;
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-time__header-actions{
-  flex:0 0 auto;width:22rem;max-width:100%;
+  flex:0 0 auto;width:var(--ams-v2-calendar-width);max-width:100%;
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-inquiry-volume .ams-dashboard-inquiry-period-actions{
-  flex:0 0 auto;width:22rem;max-width:100%;
+  flex:0 0 auto;width:var(--ams-v2-calendar-width);max-width:100%;
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-inquiry-volume .ams-dashboard-inquiry-period-actions .ams-calendar-period-filter{
   width:100%;max-width:100%;flex:0 0 auto;
@@ -1029,10 +1029,10 @@
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header-actions{
   display:flex;align-items:center;justify-content:flex-end;flex:0 1 auto;
-  gap:var(--ams-space-8);width:calc(22rem + var(--ams-space-8) + var(--ams-space-36,2.25rem));max-width:100%;margin-inline-start:auto;
+  gap:var(--ams-space-8);width:calc(var(--ams-v2-calendar-width) + var(--ams-space-8) + var(--ams-space-36,2.25rem));max-width:100%;margin-inline-start:auto;
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header-actions>.ams-card-period-controls{
-  flex:1 1 22rem;min-width:0;max-width:100%;
+  flex:1 1 var(--ams-v2-calendar-width);min-width:0;max-width:100%;
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel>.ams-team-review-grid>:is(.ams-dashboard-team-tasks,.ams-dashboard-team-time)>:is(.ams-dashboard-empty,.ams-dashboard-state){
   background:color-mix(in srgb,var(--bg) 60%,var(--panel));border-radius:8px;
@@ -1179,10 +1179,14 @@
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-inquiry-section p{font-size:var(--ams-type-label);line-height:1.5;color:var(--ams-v2-quiet);margin:0;}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-inquiry-section .ams-dashboard-inquiry-period-actions{
-  gap:var(--ams-v2-control-gap);max-width:100%;width:auto;flex:0 1 auto;
+  gap:var(--ams-v2-control-gap);max-width:100%;
+  width:min(var(--ams-v2-calendar-width),100%);flex:0 1 var(--ams-v2-calendar-width);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-inquiry-section .ams-dashboard-inquiry-period-actions:has(>.ams-dashboard-control){
+  width:min(calc(var(--ams-v2-calendar-width) + 7rem),100%);flex:0 1 calc(var(--ams-v2-calendar-width) + 7rem);
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-inquiry-section .ams-dashboard-inquiry-period-actions .ams-calendar-period-filter{
-  flex:0 1 22rem;width:min(22rem,100%);max-width:100%;
+  flex:0 1 var(--ams-v2-calendar-width);width:min(var(--ams-v2-calendar-width),100%);max-width:100%;
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-inquiry-section .ams-trend-chart__plot{
   height:clamp(10rem,18vw,15rem);min-height:0;
@@ -1201,7 +1205,9 @@
   }
 }
 @media(max-width:599px){
-  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-inquiry-section .ams-dashboard-inquiry-period-actions{width:100%;flex:1 1 100%;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-inquiry-section .ams-dashboard-inquiry-period-actions,
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-inquiry-section .ams-dashboard-inquiry-period-actions:has(>.ams-dashboard-control){width:100%;flex:1 1 100%;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-inquiry-section .ams-dashboard-inquiry-period-actions .ams-calendar-period-filter{width:100%;flex:1 1 100%;}
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-inquiry-section .ams-donut-chart{
   display:flex;flex-direction:column;justify-content:flex-start;gap:var(--ams-v2-content-gap);

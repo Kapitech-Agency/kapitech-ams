@@ -10,7 +10,7 @@
     "reachableFiles": 126,
     "componentFiles": 47,
     "sharedComponentFiles": 18,
-    "cssBytes": 780430
+    "cssBytes": 781304
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -885,8 +885,8 @@
     {
       "file": "src/components/admin/DashboardTasklyWorkspace.css",
       "reachable": true,
-      "bytes": 82567,
-      "rules": 440,
+      "bytes": 83408,
+      "rules": 442,
       "exactDuplicateRules": 0
     },
     {
@@ -983,7 +983,7 @@
     {
       "file": "src/pages/admin/AmsV2Shell.css",
       "reachable": true,
-      "bytes": 52776,
+      "bytes": 52809,
       "rules": 371,
       "exactDuplicateRules": 0
     }

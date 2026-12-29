@@ -98,3 +98,12 @@ test('Analytics presents one actionable inquiry summary and one source-backed co
   assert.match(css, /grid-template-areas:"volume volume" "status services" "source source"/);
   assert.match(css, /is-zero-window \[data-ams-chart-axis="html"\] span.bottom-2\{\s*bottom:var\(--ams-space-2\)/);
 });
+
+test('Dashboard calendars consume a single shared width, including the inquiry reset control', async () => {
+  const css = await fs.readFile('src/components/admin/DashboardTasklyWorkspace.css','utf8');
+  const shared = await fs.readFile('src/pages/admin/AmsV2Shell.css','utf8');
+  assert.match(shared,/--ams-v2-calendar-width:22rem/);
+  assert.doesNotMatch(css,/22rem/);
+  assert.match(css,/ams-dashboard-inquiry-period-actions\{[\s\S]*?width:min\(var\(--ams-v2-calendar-width\),100%\)/);
+  assert.match(css,/ams-dashboard-inquiry-period-actions:has\(>\.ams-dashboard-control\)\{[\s\S]*?width:min\(calc\(var\(--ams-v2-calendar-width\) \+ 7rem\),100%\)/);
+});
