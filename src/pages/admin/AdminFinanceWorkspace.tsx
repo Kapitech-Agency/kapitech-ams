@@ -568,12 +568,12 @@ const REGISTER_FORMS: Record<string, { title: string; description: string; field
     ]
   },
   'vendor-bill': {
-    title:'Vendor Bill / Payable',
-    description:'Create the payable record before recording its 30% / 20% / 50% payment instalments.',
+    title:'Supplier bill',
+    description:'Record a supplier invoice and its due dates. The existing default installment schedule is 30% / 20% / 50%.',
     fields:[
       {key:'billNo',label:'Bill number',type:'text',required:true},
-      {key:'vendorId',label:'AMS vendor (optional)',type:'select',optionSource:'vendors'},
-      {key:'vendorName',label:'Vendor / freelancer',type:'text',required:true},
+      {key:'vendorId',label:'Link existing supplier (optional)',type:'select',optionSource:'vendors'},
+      {key:'vendorName',label:'Supplier name',type:'text',required:true},
       {key:'projectId',label:'AMS project (optional)',type:'select',optionSource:'projects'},
       {key:'projectName',label:'Project name',type:'text'},
       {key:'expenseAccountCode',label:'Expense account',type:'select',required:true,optionSource:'expenseAccounts'},
@@ -588,8 +588,8 @@ const REGISTER_FORMS: Record<string, { title: string; description: string; field
     ]
   },
   'vendor-bill-payment': {
-    title:'Record Vendor Payment',
-    description:'Link the payment to a vendor bill and, where known, its 30% / 20% / 50% installment. Unassigned payments are allocated FIFO.',
+    title:'Record supplier bill payment',
+    description:'Record an existing payment against its supplier bill. Unassigned payments apply to the earliest unpaid installment first. No bank transfer is initiated.',
     fields:[
       {key:'billId',label:'Vendor bill',type:'select',required:true,optionSource:'vendorBills'},
       {key:'installmentNumber',label:'Scheduled payment',type:'select',required:true,options:['Unassigned · FIFO','1 · 30%','2 · 20%','3 · 50%'],defaultValue:'Unassigned'},
@@ -877,12 +877,12 @@ const FinanceWorkbookWorkspace: React.FC = () => {
   }, [loadData]);
 
   useEffect(() => {
-    if (!canViewFinancials || activeGroup.key !== 'overview') return;
-    const refreshWhenVisible = () => { if (document.visibilityState === 'visible') void loadData(true); };
+    if (!canViewFinancials || activeGroup.key !== 'overview' && !['accounts-payable','vendors'].includes(activeTab.key)) return;
+    const refreshWhenVisible = () => { if (document.visibilityState === 'visible' && (activeGroup.key === 'overview' || (!editor && !vendorContractEditor && !pendingConfirmation && !refreshing && !loading))) void loadData(true); };
     const interval = window.setInterval(refreshWhenVisible, 60_000);
     document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => { window.clearInterval(interval); document.removeEventListener('visibilitychange', refreshWhenVisible); };
-  }, [canViewFinancials, activeGroup.key, loadData]);
+  }, [canViewFinancials, activeGroup.key, activeTab.key, loadData, editor, vendorContractEditor, pendingConfirmation, refreshing, loading]);
 
   useEffect(() => {
     setSearchText('');
@@ -1655,6 +1655,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
 
   const renderRegisterEditor = () => {
     if (!editor) return null;
+    const supplierEditor = ['vendor-bill','vendor-bill-payment'].includes(editor.type);
     const definition = REGISTER_FORMS[editor.type];
     if (!definition) return null;
     return (
@@ -1674,7 +1675,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         size="2xl"
         slug="finance-workbook-register-editor"
       >
-        <form id="finance-workbook-register-editor-form" onSubmit={(event) => void submitRegisterForm(event)} className="space-y-5 p-1">
+        <form id="finance-workbook-register-editor-form" onSubmit={(event) => void submitRegisterForm(event)} className={supplierEditor ? "ams-billing-editor space-y-4" : "space-y-5 p-1"}>
           {registerActionError && (
             <div className="rounded-control border border-danger/25 bg-danger/5 p-3 text-xs leading-5 text-fg" role="alert">{registerActionError}</div>
           )}
@@ -1719,6 +1720,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
                     />
                   ) : field.type === 'date' || field.type === 'month' ? (
                     <CustomDatePicker
+                      stableDrawer={supplierEditor}
                       value={value}
                       onChange={(nextValue) => changeRegisterField(field.key, nextValue)}
                       type={field.type}
@@ -1732,6 +1734,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
                     />
                   ) : field.type === 'select' ? (
                     <CustomSelect
+                      stable={supplierEditor}
                       value={value}
                       onChange={(nextValue) => changeRegisterField(field.key, nextValue)}
                       options={getRegisterFieldOptions(field)}
@@ -2245,9 +2248,9 @@ const FinanceWorkbookWorkspace: React.FC = () => {
       <Drawer
         open
         onClose={() => { if (!vendorContractSaving) { if (vendorContractDirty) setPendingConfirmation({ kind: 'discard-vendor-contract' }); else { setVendorContractEditor(null); setVendorContractError(null); } } }}
-        title={draft.id ? 'Edit vendor contract' : 'Add vendor contract'}
-        description="Maintain contract commitments here. Bills and payment installments are managed in Accounts Payable."
-        size="xl"
+        title={draft.id ? 'Edit supplier contract' : 'Add supplier contract'}
+        description="Record the agreed contract scope and rate. Supplier invoices and payments are separate."
+        size="2xl"
         slug="finance-vendor-contract-editor"
         footer={(
           <div className="flex items-center justify-end gap-2">
@@ -2256,11 +2259,11 @@ const FinanceWorkbookWorkspace: React.FC = () => {
           </div>
         )}
       >
-        <form id="finance-vendor-contract-form" onSubmit={(event) => void saveVendorContract(event)} className="space-y-4 p-1">
+        <form id="finance-vendor-contract-form" onSubmit={(event) => void saveVendorContract(event)} className="ams-billing-editor space-y-4">
           {vendorContractError && <WorkbookNote tone="danger" title="Contract not saved">{vendorContractError}</WorkbookNote>}
           <div>
             <label className="mb-1.5 block text-xs font-medium text-muted">Vendor / freelancer *</label>
-            <CustomSelect value={draft.vendorId} onChange={(value) => update({ vendorId: value })} options={vendorOptions} className="w-full" triggerClassName="h-10 min-h-10 w-full" />
+            <CustomSelect stable value={draft.vendorId} onChange={(value) => update({ vendorId: value })} options={vendorOptions} className="w-full" triggerClassName="h-10 min-h-10 w-full" />
           </div>
           <div>
             <label htmlFor="finance-vendor-contract-title" className="mb-1.5 block text-xs font-medium text-muted">Contract title *</label>
@@ -2269,21 +2272,21 @@ const FinanceWorkbookWorkspace: React.FC = () => {
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label htmlFor="finance-vendor-contract-start" className="mb-1.5 block text-xs font-medium text-muted">Start date *</label>
-              <CustomDatePicker id="finance-vendor-contract-start" value={draft.startDate} onChange={(startDate) => update({ startDate })} type="date" required locale={locale} className="w-full" triggerClassName="h-10" aria-label="Contract start date" slug="finance-vendor-contract-start" />
+              <CustomDatePicker stableDrawer id="finance-vendor-contract-start" value={draft.startDate} onChange={(startDate) => update({ startDate })} type="date" required locale={locale} className="w-full" triggerClassName="h-10" aria-label="Contract start date" slug="finance-vendor-contract-start" />
             </div>
             <div>
               <label htmlFor="finance-vendor-contract-end" className="mb-1.5 block text-xs font-medium text-muted">End date</label>
-              <CustomDatePicker id="finance-vendor-contract-end" value={draft.endDate} onChange={(endDate) => update({ endDate })} type="date" min={draft.startDate} locale={locale} className="w-full" triggerClassName="h-10" aria-label="Contract end date" slug="finance-vendor-contract-end" />
+              <CustomDatePicker stableDrawer id="finance-vendor-contract-end" value={draft.endDate} onChange={(endDate) => update({ endDate })} type="date" min={draft.startDate} locale={locale} className="w-full" triggerClassName="h-10" aria-label="Contract end date" slug="finance-vendor-contract-end" />
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-xs font-medium text-muted">Rate basis *</label>
-              <CustomSelect value={draft.rateType} onChange={(value) => update({ rateType: value as VendorContract['rateType'] })} options={[{ value: 'hourly', label: 'Hourly' }, { value: 'project', label: 'Per project' }, { value: 'monthly_retainer', label: 'Monthly retainer' }]} className="w-full" triggerClassName="h-10 min-h-10 w-full" />
+              <CustomSelect stable value={draft.rateType} onChange={(value) => update({ rateType: value as VendorContract['rateType'] })} options={[{ value: 'hourly', label: 'Hourly' }, { value: 'project', label: 'Per project' }, { value: 'monthly_retainer', label: 'Monthly retainer' }]} className="w-full" triggerClassName="h-10 min-h-10 w-full" />
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-medium text-muted">Currency *</label>
-              <CustomSelect value={draft.currency} onChange={(value) => update({ currency: value as VendorContract['currency'] })} options={[{ value: 'IDR', label: 'IDR' }, { value: 'USD', label: 'USD' }]} className="w-full" triggerClassName="h-10 min-h-10 w-full" />
+              <CustomSelect stable value={draft.currency} onChange={(value) => update({ currency: value as VendorContract['currency'] })} options={[{ value: 'IDR', label: 'IDR' }, { value: 'USD', label: 'USD' }]} className="w-full" triggerClassName="h-10 min-h-10 w-full" />
             </div>
           </div>
           <div>
@@ -2292,7 +2295,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
           </div>
           <div>
             <label className="mb-1.5 block text-xs font-medium text-muted">Contract status</label>
-            <CustomSelect value={draft.status} onChange={(value) => update({ status: value as VendorContract['status'] })} options={[{ value: 'active', label: 'Active' }, { value: 'expired', label: 'Expired' }, { value: 'terminated', label: 'Terminated' }]} className="w-full" triggerClassName="h-10 min-h-10 w-full" />
+            <CustomSelect stable value={draft.status} onChange={(value) => update({ status: value as VendorContract['status'] })} options={[{ value: 'active', label: 'Active' }, { value: 'expired', label: 'Expired' }, { value: 'terminated', label: 'Terminated' }]} className="w-full" triggerClassName="h-10 min-h-10 w-full" />
           </div>
         </form>
       </Drawer>
@@ -2501,7 +2504,9 @@ const FinanceWorkbookWorkspace: React.FC = () => {
       case 'accounts-receivable':
         return <AdminInvoicing key={tab.key} embeddedView="receivables" />;
       case 'accounts-payable': {
-        const bills = getRegisterRecords('vendor-bill').filter((record) => matchesDate(record.payload.billDate || record.payload.dueDate || record.createdAt) && matching([
+        const billsUnavailable = registerErrors.some(error => error.startsWith('Finance register vendor-bill:'));
+        const paymentsUnavailable = registerErrors.some(error => error.startsWith('Finance register vendor-bill-payment:'));
+        const bills =  getRegisterRecords('vendor-bill').filter((record) => matchesDate(record.payload.billDate || record.payload.dueDate || record.createdAt) && matching([
           record.recordKey, record.payload.billNo, record.payload.vendorName, record.payload.projectName, record.payload.dueDate, record.payload.paymentStatus
         ]));
         const payableTotalIDR = sumAmounts<WorkbookRecord>(
@@ -2560,14 +2565,13 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         });
         return (
           <div className="space-y-4">
-            <WorkbookNote title="Vendor bills and linked payments determine payable balances">
-              Vendor contracts describe commitments. Accounts Payable is now kept in a separate persistent register; each bill can carry its own due date and payment schedule. Linked expenses remain source records and are not silently converted into bills.
-            </WorkbookNote>
-<FinanceWorksheetSections label="Supplier obligations" sections={[
+<FinanceWorksheetSections label="Supplier obligations" controls={section => section === 'bills' ? <AdminComponentPeriodControl scopeLabel="Bill dates" matchDesktopWidth /> : null} sections={[
 { key: 'bills', label: 'Bills & installments', content: <>
+
+<AdminFilterToolbar slug="finance-supplier-bills-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search supplier bills" searchPlaceholder="Bill number, supplier, or project" activeFilterCount={0} onReset={() => setSearchText('')} />
 <FinanceDataTable
-              title="Accounts Payable register"
-              description="Outstanding uses the saved bill balance when available, with the stored paid amount as a legacy fallback. The installment schedule uses linked payment records."
+              title="Supplier bill register"
+              description="Track supplier invoices, due dates and remaining balances. Record payments against the original bill."
               columns={[{label:'Bill no.'},{label:'Vendor'},{label:'Project'},{label:'Bill date'},{label:'Due date'},{label:'Bill amount',align:'right'},{label:'Paid',align:'right'},{label:'Outstanding',align:'right'},{label:'Status'},{label:'Actions'}]}
               rows={bills.map((record)=> {
                 const total = Number(record.payload.total)||0;
@@ -2585,35 +2589,35 @@ const FinanceWorkbookWorkspace: React.FC = () => {
                     formatMoney(paid,String(record.payload.currency||'IDR')),
                     formatMoney(outstanding,String(record.payload.currency||'IDR')),
                     <StatusBadge value={record.payload.paymentStatus||record.status}/>,
-                    registerRecordActions('vendor-bill',record, outstanding>0 && canManageFinanceRecords ? <Button variant="primary" type="button" icon={<Plus size={14} />} onClick={()=>openRegisterForm('vendor-bill-payment',undefined,{billId:record.id,paidDate:getLocalDateInputValue(),amount:outstanding})}>Record payment</Button> : undefined)
+                    registerRecordActions('vendor-bill',record, outstanding>0 && canManageFinanceRecords && !billsUnavailable && !paymentsUnavailable ? <Button variant="primary" type="button" icon={<Plus size={14} />} onClick={()=>openRegisterForm('vendor-bill-payment',undefined,{billId:record.id,paidDate:getLocalDateInputValue(),amount:outstanding})}>Record payment</Button> : undefined)
                   ]
                 };
               })}
-              emptyMessage="No vendor bills have been recorded yet."
-              actions={registerAddButton('vendor-bill','Add vendor bill')}
+              emptyTitle={billsUnavailable ? "Supplier bills unavailable" : "No matching supplier bills"}
+              emptyMessage={billsUnavailable ? "Retry the source before relying on bill balances." : "Record a supplier bill when you receive an invoice to pay."}
               compactCardLayout={{titleIndex:0,subtitleIndexes:[1,2],statusIndexes:[8],groups:[{label:'Bill details',indexes:[3,4,5,6,7]}],actionIndex:9}}
             />
 <FinanceDataTable
-                title="Vendor payment schedule"
-                description="Installments use each bill's saved payment schedule and linked payment records. Review the overall due date in the Accounts Payable register."
+                title="Payment installments"
+                description="Saved installments and linked payments. Overall due dates remain in the bill register."
                 columns={[
                   { label: 'Bill no.' }, { label: 'Vendor' }, { label: 'Project' }, { label: 'Bill amount', align: 'right' },
                   { label: 'Payment 1' }, { label: 'Payment 2' }, { label: 'Payment 3' },
                   { label: 'Total paid', align: 'right' }, { label: 'Outstanding', align: 'right' }, { label: 'Next payment' }, { label: 'Status' }
                 ]}
-                rows={scheduleRows}
-                emptyMessage="No vendor bills have been entered. Create a bill to see its payment schedule."
+                rows={billsUnavailable || paymentsUnavailable ? [] : scheduleRows}
+                emptyTitle={billsUnavailable || paymentsUnavailable ? "Installment data unavailable" : "No installments to review"}
+                emptyMessage={billsUnavailable || paymentsUnavailable ? "Retry the supplier bill and payment sources to confirm the schedule." : "Payment installments appear when supplier bills are recorded."}
                 compactCardLayout={{titleIndex:0,subtitleIndexes:[1,2],statusIndexes:[10],groups:[{label:'Bill amount',indexes:[3]},{label:'Installments',indexes:[4,5,6]},{label:'Settlement',indexes:[7,8,9]}]}}
               />
+
 <AdminMetricStrip metrics={[
-              {id:'ap-bills',label:'Vendor bills',value:String(bills.length),context:'Saved finance register',icon:<FileText size={15}/>},
-              {id:'ap-total',label:'IDR outstanding',value:formatMoney(payableTotalIDR),context:foreignCurrencyBillCount+' non-IDR bills listed separately',icon:<WalletCards size={15} />}
+              {id:'ap-bills',label:'Supplier bills',value:billsUnavailable ? '—' : String(bills.length),context:'Matching bills',icon:<FileText size={15}/>},
+              {id:'ap-total',label:'IDR outstanding',value:billsUnavailable || paymentsUnavailable ? '—' : formatMoney(payableTotalIDR),context:foreignCurrencyBillCount+' non-IDR bills shown separately',icon:<WalletCards size={15} />}
             ]}/>
 </> },
 { key: 'contract-payments', label: 'Contract payments', content: <>
-<WorkbookNote title="Contract-linked vendor payments">
-              Use this register for payments planned against vendor contracts. These records remain linked to their contract and expense evidence; they do not settle a vendor bill in the Accounts Payable register above. Record bill settlements against the bill itself so the bill balance and installment schedule stay accurate.
-            </WorkbookNote>
+
 <AdminInvoicing embeddedView="vendor-payments" />
 </> }
 ]} />
@@ -2653,18 +2657,20 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         return (
           <div className="space-y-4">
 
-<FinanceWorksheetSections label="Supplier workspace" sections={[
+<FinanceWorksheetSections label="Supplier workspace" controls={section => section === 'contracts' ? <AdminComponentPeriodControl scopeLabel="Contract dates" matchDesktopWidth /> : null} sections={[
 { key: 'directory', label: 'Supplier directory', content: <>
 <AdminVendors embedded searchTerm={searchText} onSearchChange={setSearchText} />
 </> },
 { key: 'contracts', label: 'Contract register', content: <>
+<AdminFilterToolbar slug="finance-supplier-contract-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search supplier contracts" searchPlaceholder="Supplier or contract name" activeFilterCount={0} onReset={() => setSearchText('')} />
 <FinanceDataTable
-              title="Vendor contract register"
-              description="Manage contract scope, dates, rate basis, value, and lifecycle here. Vendor bills and their installment schedule remain in Accounts Payable."
+              title="Supplier contract register"
+              description="Manage commitments and agreed rates. Record supplier invoices and their settlement separately in Supplier Bills."
               columns={[{ label: 'Vendor' }, { label: 'Contract' }, { label: 'Contract period' }, { label: 'Rate basis' }, { label: 'Rate / value', align: 'right' }, { label: 'Linked expense records' }, { label: 'Status' }, { label: 'Actions' }]}
               rows={contractRows}
-              emptyMessage="No vendor contracts match the current search. Add a contract to keep commitments visible."
-              actions={canManageVendorContracts ? <Button variant="primary" type="button" icon={<Plus size={14} />} onClick={() => openVendorContractEditor()}>Add contract</Button> : undefined}
+              emptyTitle={sourceErrors.some(error => error.startsWith('Vendors:')) ? "Supplier source unavailable" : "No supplier contracts"}
+              emptyMessage={sourceErrors.some(error => error.startsWith('Vendors:')) ? "Retry the supplier source before treating this register as empty." : "Add a supplier and then a contract to track commitments."}
+              actions={canManageVendorContracts && vendors.length > 0 ? <Button variant="primary" type="button" icon={<Plus size={14} />} onClick={() => openVendorContractEditor()}>Add contract</Button> : undefined}
             />
 </> }
 ]} />
@@ -3732,8 +3738,9 @@ const FinanceWorkbookWorkspace: React.FC = () => {
             {activeTab.key==='quotations' && (hasAdminPermission('canManageCrm') || canManageFinanceRecords) && <DashboardControl variant="primary" icon={<Plus size={14}/>} to="/admin/finance?tab=quotations&action=create-quotation">New quotation</DashboardControl>}
             {activeTab.key==='revenue' && canManageFinanceRecords && <DashboardControl variant="primary" icon={<Plus size={14}/>} to="/admin/finance?tab=revenue&action=create-invoice">New invoice</DashboardControl>}
             {activeTab.key==='executive-summary' && canManageFinanceRecords && <DashboardControl variant="primary" icon={<Plus size={14}/>} to="/admin/finance?tab=accounts-receivable&action=create-invoice">Create invoice</DashboardControl>}
+            {activeTab.key==='accounts-payable' && registerAddButton('vendor-bill','New supplier bill')}
             {activeTab.key==='project-finance' && registerAddButton('project-finance','Add project finance record')}
-            {!['quotations', 'revenue', 'accounts-receivable', 'expenses', 'executive-summary', 'dashboard'].includes(activeTab.key) && <Button variant="secondary" type="button" icon={<RefreshCw size={14}/>} onClick={() => void loadData(true)} loading={refreshing}>Refresh data</Button>}
+            {!['quotations', 'revenue', 'accounts-receivable', 'expenses', 'accounts-payable', 'vendors', 'executive-summary', 'dashboard'].includes(activeTab.key) && <Button variant="secondary" type="button" icon={<RefreshCw size={14}/>} onClick={() => void loadData(true)} loading={refreshing}>Refresh data</Button>}
           </div>
         )}
         className="mb-0"
@@ -3743,8 +3750,8 @@ const FinanceWorkbookWorkspace: React.FC = () => {
       </div>
       <div className="min-w-0 space-y-4" key={worksheetKey}>
       {displayCurrency === 'USD' && <AdminModuleNotice tone="info">USD display conversion is unavailable until a verified exchange rate and timestamp are configured. Amounts remain in their original currency; accounting records are unchanged.</AdminModuleNotice>}
-      {activeGroup.key !== 'receivables' && !['chart-of-accounts','monthly-closing','executive-summary','dashboard'].includes(activeTab.key) && (activeTab.key !== 'cash-bank' || bankView === 'movements' || bankView === 'reconciliation') && (!SEARCHABLE_FINANCE_TABS.has(activeTab.key) || activeTab.key === 'vendors' || (activeTab.key === 'cash-bank' && bankView === 'reconciliation')) && <div className="ams-local-period-row" data-ams-slug="finance-worksheet-period"><AdminComponentPeriodControl scopeLabel={activeTab.key==='annual-summary' ? 'Report year' : 'Worksheet period'} yearOnly={activeTab.key==='annual-summary'} report={['dashboard','monthly-pnl','cash-flow','balance-sheet','annual-summary'].includes(activeTab.key)} matchDesktopWidth /></div>}
-      {(activeTab.key !== 'cash-bank' || bankView === 'movements') && SEARCHABLE_FINANCE_TABS.has(activeTab.key) && activeTab.key !== 'vendors' && <AdminFilterToolbar slug="finance-worksheet-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search this view" searchPlaceholder="Search this worksheet…" activeFilterCount={Number(reportPeriodEnabled)} onReset={() => setSearchText('')} actions={activeTab.key !== 'chart-of-accounts' ? <AdminComponentPeriodControl scopeLabel="Worksheet period" report={activeTab.key==='balance-sheet'} matchDesktopWidth /> : undefined} />}
+      {activeGroup.key !== 'receivables' && !['expenses','accounts-payable','vendors'].includes(activeTab.key) && !['chart-of-accounts','monthly-closing','executive-summary','dashboard'].includes(activeTab.key) && (activeTab.key !== 'cash-bank' || bankView === 'movements' || bankView === 'reconciliation') && (!SEARCHABLE_FINANCE_TABS.has(activeTab.key) || activeTab.key === 'vendors' || (activeTab.key === 'cash-bank' && bankView === 'reconciliation')) && <div className="ams-local-period-row" data-ams-slug="finance-worksheet-period"><AdminComponentPeriodControl scopeLabel={activeTab.key==='annual-summary' ? 'Report year' : 'Worksheet period'} yearOnly={activeTab.key==='annual-summary'} report={['dashboard','monthly-pnl','cash-flow','balance-sheet','annual-summary'].includes(activeTab.key)} matchDesktopWidth /></div>}
+      {(activeTab.key !== 'cash-bank' || bankView === 'movements') && SEARCHABLE_FINANCE_TABS.has(activeTab.key) && !['vendors','accounts-payable'].includes(activeTab.key) && <AdminFilterToolbar slug="finance-worksheet-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search this view" searchPlaceholder="Search this worksheet…" activeFilterCount={Number(reportPeriodEnabled)} onReset={() => setSearchText('')} actions={activeTab.key !== 'chart-of-accounts' ? <AdminComponentPeriodControl scopeLabel="Worksheet period" report={activeTab.key==='balance-sheet'} matchDesktopWidth /> : undefined} />}
       <div className="min-w-0 space-y-4" data-ams-feature-slug={activeTab.key} data-ams-slug="finance-active-worksheet">
         {(Boolean(registerActionError && !editor) || registerErrors.length > 0 || sourceErrors.length > 0) && (
           <AdminModuleNotice

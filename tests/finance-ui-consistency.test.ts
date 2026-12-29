@@ -95,7 +95,7 @@ test('The Finance worksheet search controls the embedded vendor directory withou
   assert.match(vendors, /embedded\?: boolean; searchTerm\?: string/);
   assert.match(vendors, /const effectiveSearchQuery = searchTerm \?\? searchQuery/);
   assert.match(vendors, /v\.name\.toLowerCase\(\)\.includes\(effectiveSearchQuery\.toLowerCase\(\)\)/);
-  assert.match(workspace, /activeTab.key !== 'vendors' && <AdminFilterToolbar/);
+  assert.match(workspace, /!\['vendors','accounts-payable'\]\.includes\(activeTab.key\) && <AdminFilterToolbar/);
   assert.match(vendors, /searchValue=\{effectiveSearchQuery\} onSearchChange=\{onSearchChange \|\| setSearchQuery\}/);
 });
 
@@ -336,15 +336,15 @@ test('Finance groups and vendor workflows are separated by user task', async () 
   assert.ok(apStart >= 0 && vendorsStart > apStart && projectStart > vendorsStart);
   const apView = workspace.slice(apStart, vendorsStart);
   const vendorsView = workspace.slice(vendorsStart, projectStart);
-  assert.match(apView, /title="Accounts Payable register"/);
-  assert.match(apView, /title="Vendor payment schedule"/);
-  assert.match(apView, /emptyMessage="No vendor bills have been entered/);
+  assert.match(apView, /title="Supplier bill register"/);
+  assert.match(apView, /title="Payment installments"/);
+  assert.match(apView, /emptyTitle=\{billsUnavailable \|\| paymentsUnavailable/);
   assert.match(workspace, /const financeWorksheetDestination = \(key: string\) => '\/admin\/finance\?tab=' \+ key/);
   assert.match(workspace, /const canShowFinanceWorksheet = \(key: string\) =>/);
   assert.doesNotMatch(workspace, /sidebarDestinations/);
   assert.doesNotMatch(apView, /title="Vendor contract references"/);
   assert.match(vendorsView, /<AdminVendors embedded searchTerm=\{searchText\} onSearchChange=\{setSearchText\} \/>/);
-  assert.match(vendorsView, /Vendor contract register/);
+  assert.match(vendorsView, /Supplier contract register/);
   assert.match(vendorsView, /openVendorContractEditor\(vendor, contract\)/);
   assert.doesNotMatch(vendorsView, /Vendor & Freelancer payment schedule/);
   assert.match(apView, /installment\.percentage/);
@@ -498,7 +498,7 @@ test('Embedded Finance preserves last successful source records and distinguishe
   assert.ok(invoicing.includes('} else if (metricsRes.success && metricsRes.data?.metrics) {'));
   assert.ok(invoicing.includes("invoiceSourceUnavailable ? 'Invoice data unavailable' : embeddedReceivablesOnly"));
   assert.ok(invoicing.includes('!invoiceSourceBlocked && canManageInvoices && !embeddedReceivablesOnly'));
-  assert.ok(invoicing.includes("expenseSourceUnavailable ? 'Expense data unavailable' : 'No expenses found'"));
+  assert.ok(invoicing.includes("expenseSourceUnavailable ? 'Expense data unavailable' : currencyExpenses.length === 0 ? 'No expenses in ' + currency"));
   assert.ok(invoicing.includes("showNotice('danger', sourceUnavailableMessage('invoice'));"));
   assert.ok(invoicing.includes("showNotice('danger', sourceUnavailableMessage('expense'));"));
   assert.ok(invoicing.includes('disabled={invoiceSourceBlocked || !filteredInvoices.length}'));
@@ -812,8 +812,8 @@ test('Cash, petty cash, and payables put their working registers before supporti
   const payableEnd = workspace.indexOf("case 'vendors':", payableStart);
   const payables = workspace.slice(payableStart, payableEnd);
   assert.ok(payableStart >= 0 && payableEnd > payableStart);
-  const payableRegister = payables.indexOf('title="Accounts Payable register"');
-  const payableSchedule = payables.indexOf('title="Vendor payment schedule"');
+  const payableRegister = payables.indexOf('title="Supplier bill register"');
+  const payableSchedule = payables.indexOf('title="Payment installments"');
   const payableMetrics = payables.indexOf('<AdminMetricStrip metrics={[');
   assert.ok(payableRegister >= 0 && payableSchedule > payableRegister && payableMetrics > payableSchedule,
     'The payable register and linked installment schedule must precede summary metrics.');
@@ -840,18 +840,19 @@ test('Accounts Payable and vendor payment schedule use compact cards for dense r
   const apEnd = workspace.indexOf("case 'vendors':", apStart);
   assert.ok(apStart >= 0 && apEnd > apStart, 'Accounts Payable worksheet should be present.');
   const ap = workspace.slice(apStart, apEnd);
-  const billRegister = ap.indexOf('title="Accounts Payable register"');
+  const billRegister = ap.indexOf('title="Supplier bill register"');
   const billMetrics = ap.indexOf('<AdminMetricStrip metrics={[', billRegister);
-  const schedule = ap.indexOf('title="Vendor payment schedule"');
-  const contractLinkedNote = ap.indexOf('title="Contract-linked vendor payments"');
+  const schedule = ap.indexOf('title="Payment installments"');
+  const contractLinkedNote = ap.indexOf('embeddedView="vendor-payments"');
 
   assert.ok(billRegister >= 0 && schedule > billRegister && billMetrics > schedule,
     'The primary payable register and installment schedule should precede supporting metrics.');
   assert.ok(contractLinkedNote > schedule, 'The contract-payment clarification must remain after the bill schedule.');
-  assert.match(ap, /actions=\{registerAddButton\('vendor-bill','Add vendor bill'\)\}[\s\S]*?compactCardLayout=\{\{titleIndex:0,subtitleIndexes:\[1,2\],statusIndexes:\[8\]/);
+  assert.match(workspace, /activeTab.key==='accounts-payable' && registerAddButton\('vendor-bill','New supplier bill'\)/);
+  assert.match(ap, /compactCardLayout=\{\{titleIndex:0,subtitleIndexes:\[1,2\],statusIndexes:\[8\]/);
   assert.match(ap, /label:'Bill details',indexes:\[3,4,5,6,7\]/);
   assert.match(ap, /actionIndex:9\}\}/);
-  assert.match(ap, /emptyMessage="No vendor bills have been entered\. Create a bill to see its payment schedule\."[\s\S]*?compactCardLayout=\{\{titleIndex:0,subtitleIndexes:\[1,2\],statusIndexes:\[10\]/);
+  assert.match(ap, /emptyTitle=\{billsUnavailable \|\| paymentsUnavailable[\s\S]*?compactCardLayout=\{\{titleIndex:0,subtitleIndexes:\[1,2\],statusIndexes:\[10\]/);
   assert.match(ap, /label:'Installments',indexes:\[4,5,6\]/);
   assert.match(ap, /label:'Settlement',indexes:\[7,8,9\]/);
   assert.match(ap, /getVendorBillInstallmentSchedule/);

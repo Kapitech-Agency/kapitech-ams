@@ -139,9 +139,9 @@ test('V2 Finance overview uses compact real metric labels and source-aware next 
   const ledger=await read('src/pages/admin/AdminInvoicing.tsx');
   assert.match(ledger,/quotationLoading \|\| quotationError \|\| quotations.length>0/);
   assert.match(ledger,/invoiceSourceBlocked \|\| invoices.length>0 \|\| Boolean\(clientContextId\)/);
-  assert.match(ledger,/expenseSourceBlocked \|\| expenses.length>0/);
+  assert.match(ledger,/slug="finance-income-expenses-ledger-filters"/);
   assert.match(ledger,/!quotationLoading && !quotationError && quotations.length===0 && canManageProposals/);
-  assert.match(ledger,/!expenseSourceBlocked && expenses.length===0 && canManageInvoices/);
+  assert.match(ledger,/canManageInvoices && <DashboardControl onClick=\{openExpenseModal\} disabled=\{expenseSourceBlocked\}/);
   assert.match(ledger,/!invoiceSourceBlocked && embeddedReceivablesOnly && invoices.length===0/);
 });
 

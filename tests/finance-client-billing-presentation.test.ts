@@ -9,9 +9,10 @@ test('Client Billing owns its register period and currency controls without chan
   assert.match(source, /FinanceWorksheetSections label="Quotation workspace" controls=\{billingControls\}/);
   assert.match(source, /FinanceWorksheetSections label="Client billing workspace" controls=\{billingControls\}/);
   assert.match(source, /aria-label="Transaction currency" value=\{currency\} onChange=\{selectBillingRecordCurrency\}/);
-  assert.match(source, /sessionStorage\.setItem\('ams-billing-record-currency', next\)/);
-  assert.match(source, /if \(billingWorkspace\) return;\s*const handleCurrencyChange/);
-  assert.match(workspace, /activeGroup\.key !== 'receivables' && !\['chart-of-accounts'/);
+  assert.match(source, /recordCurrencyKey = billingWorkspace \? 'ams-billing-record-currency'/);
+  assert.match(source, /sessionStorage\.setItem\(recordCurrencyKey, next\)/);
+  assert.match(source, /if \(localRecordCurrency\) return;\s*const handleCurrencyChange/);
+  assert.match(workspace, /activeGroup\.key !== 'receivables' && !\['expenses','accounts-payable','vendors'/);
   assert.match(source, /scopeLabel=\{isProposalWorkspace \? 'Created dates' : section === 'review' \? 'Retainer issue dates' : 'Invoice issue dates'\}/);
 });
 
@@ -43,11 +44,11 @@ test('Billing review distinguishes unavailable, zero and no denominator; Billing
   assert.match(css, /ams-billing-editor :is\(input,textarea\):focus\{outline:none!important;box-shadow:none!important;border-color:var\(--muted\)!important/);
 });
 
-test('Invoice refresh is failure-specific while Expense register retains the established refresh control', async () => {
+test('Invoice refresh is failure-specific and Expense register refresh is automatic', async () => {
   const source = await read('src/pages/admin/AdminInvoicing.tsx');
   const invoice = source.slice(source.indexOf('<FinanceWorksheetSections label="Client billing workspace"'), source.indexOf('slug="finance-invoice-ledger"'));
   assert.match(invoice, /invoiceSourceUnavailable && <DashboardControl[^>]*[\s\S]*?Retry invoices/);
   const expenses = source.slice(source.indexOf("financeView === 'income-expenses' ? ("), source.indexOf('slug="finance-income-expenses-ledger"'));
-  assert.match(expenses, /refreshing \? 'Refreshing' : 'Refresh'/);
+  assert.doesNotMatch(expenses, /refreshing \? 'Refreshing' : 'Refresh'/);
   assert.doesNotMatch(expenses, /Retry invoices/);
 });
