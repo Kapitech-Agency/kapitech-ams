@@ -272,7 +272,7 @@ test('Dashboard Performance and Analytics use AMS operational and finance record
   assert.ok(analyticsView.includes('className=\"min-w-0\" data-ams-feature-slug=\"dashboard-analytics-project-status-report\"'));
   assert.ok(analyticsView.includes('className=\"min-w-0\" data-ams-feature-slug=\"dashboard-analytics-inquiry-pipeline-report\"'));
   assert.ok(analyticsView.includes('className="h-full ams-overview-panel"'));
-  assert.ok(analyticsView.includes('<DashboardControl to="/admin/finance?tab=executive-summary"'));
+  assert.ok(analyticsView.includes('<DashboardCardAction to="/admin/finance?tab=executive-summary"'));
   assert.ok(analyticsView.includes('aria-label="Exact invoice and expense values by period"'), 'The chart must have an exact-value table alternative.');
   assert.doesNotMatch(analyticsView, /dashboard-analytics-kpis/, 'Mixed-scope KPI cards must not be introduced.');
   assert.ok(analyticsView.includes('Open Finance') && analyticsView.includes('Open Accounts Receivable') && analyticsView.includes('Open Projects'), 'Each report must drill down to its owning module.');
@@ -657,7 +657,7 @@ test('AMS UI defaults no longer override component focus, form sizing, or compac
   const select = await read('src/components/ui/CustomSelect.tsx');
   assert.match(select, /xs: 'h-8 min-h-8/);
   const primitives = await read('src/components/admin/AdminModulePrimitives.tsx');
-  assert.match(primitives, /pageSizeOptions\.map[\s\S]{0,160}size="xs"[\s\S]{0,100}aria-label=\{pageSizeAriaLabel\}/);
+  assert.match(primitives, /pageSizeOptions\.map[\s\S]{0,160}size="xs"[\s\S]{0,250}aria-label=\{pageSizeAriaLabel\}/);
   assert.match(primitives, /pageSizeAriaLabel = 'Rows per page'/);
 });
 

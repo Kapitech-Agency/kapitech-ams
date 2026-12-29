@@ -26,8 +26,10 @@ test('Dashboard displays source-bound inbound records and Inbox resolves the rea
  const d=await readFile('src/components/admin/GlobalExecutiveDashboard.tsx','utf8');
  const i=await readFile('src/pages/admin/AdminInbox.tsx','utf8');
  assert.match(d,/label="Unassigned messages"/);
- assert.match(d,/inboxTriageSummary.actionable.filter\(isInboxUnassigned\).slice\(0,2\)/);
- assert.match(d,/saved=unassigned&message='\+encodeURIComponent\(message.id\)/);
+ assert.match(d,/inboxTriageSummary.actionable.slice\(0, 2\).map/);
+ assert.match(d,/isInboxUnassigned\(lead\)\?'&saved=unassigned'/);
+ assert.match(d,/['"]&message=['"]\+encodeURIComponent\(lead.id\)/);
+ assert.equal((d.match(/data-ams-feature-slug="dashboard-inbox-triage"/g)||[]).length,1);
  assert.match(i,/resolveInboxMessageSelection<ContactSubmission>\(inboxListItems, requestedMessageId, pageSize\)/);
  assert.match(i,/handleSelectSubmission\(selection.record\)/);
  assert.match(i,/next.delete\('message'\)/);

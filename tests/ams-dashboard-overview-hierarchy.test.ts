@@ -153,7 +153,7 @@ test('Overview uses per-card period controls, compact project filters, aligned h
   assert.doesNotMatch(adminLayout, /AdminComponentPeriodControl|AdminReportingPeriodBar/);
   assert.equal(overview.includes('aria-label="Reporting date range"'), false, 'Overview should rely on card-local date controls.');
   assert.ok(!dashboard.includes('ams-dashboard-view-tabs flex min-w-0 items-center gap-1 overflow-x-auto'));
-  assert.ok(overview.includes('className="ams-project-registry-action'));
+  assert.ok(overview.includes('<DashboardCardAction to="/admin/projects?projects=all" label="Project registry"'));
   assert.ok(dashboard.includes('ariaLabel="Finance reporting period"'));
   assert.ok(dashboard.includes('ariaLabel="Finance reporting period"'));
   assert.ok(dashboard.includes('ariaLabel="Recorded time reporting period"'));
@@ -397,13 +397,13 @@ test('Project registry sits in the card header above independent service-line fi
   const headerEnd = dashboard.indexOf('<section className="ams-dashboard-toolbar', headerStart);
   const projectProgress = dashboard.indexOf('data-ams-feature-slug="dashboard-project-progress"');
   const projectProgressEnd = dashboard.indexOf('data-ams-feature-slug="dashboard-team-workload"', projectProgress);
-  const projectRegistry = dashboard.indexOf('className="ams-project-registry-action');
+  const projectRegistry = dashboard.indexOf('<DashboardCardAction to="/admin/projects?projects=all" label="Project registry"');
   const portfolioStart = dashboard.indexOf('data-ams-feature-slug="dashboard-project-portfolio"');
   const portfolioEnd = dashboard.indexOf('data-ams-feature-slug="dashboard-team-workload"', portfolioStart);
   assert.ok(headerStart >= 0 && headerEnd > headerStart);
   assert.equal(dashboard.slice(headerStart, headerEnd).includes('Project registry'), false, 'Registry should not crowd the global quick-action group.');
   assert.ok(projectProgress >= 0 && projectRegistry > projectProgress && projectRegistry < projectProgressEnd, 'Registry belongs to the Project Progress card.');
-  assert.ok(dashboard.slice(projectProgress,projectProgressEnd).includes('actions={<DashboardControl to="/admin/projects?projects=all"'));
+  assert.ok(dashboard.slice(projectProgress,projectProgressEnd).includes('actions={<DashboardCardAction to="/admin/projects?projects=all"'));
   assert.ok(dashboard.indexOf('data-ams-card-filter-strip="true"',projectRegistry) > projectRegistry, 'Project filters belong in an independent strip under the header.');
   assert.ok(dashboard.slice(projectProgress, projectProgressEnd).includes('<DashboardFilterGroup'));
   assert.ok(dashboard.slice(portfolioStart, portfolioEnd).includes('bodyClassName="ams-dashboard-projects-body p-4 sm:p-5"'), 'Projects must use the flex-fill body.');
@@ -468,7 +468,7 @@ test('Project service-line filters are a single shared segmented control aligned
   assert.ok(projectCard.includes("{value:'creative',label:'Creative',count:operationalSnapshot.projects === null ? '—' : activeDashboardProjectFilterCounts.creative}"));
   assert.ok(projectCard.includes("{value:'technology',label:'IT',count:operationalSnapshot.projects === null ? '—' : activeDashboardProjectFilterCounts.technology}"));
   assert.doesNotMatch(projectCard, /<button\b/, 'Service-line options must not be recreated as separate custom buttons.');
-  assert.ok(projectCard.includes('size="compact" icon={<FolderKanban'), 'Project Registry establishes the shared compact action size.');
+  assert.ok(projectCard.includes('<DashboardCardAction to="/admin/projects?projects=all" label="Project registry"'), 'Project Registry establishes the shared compact action size.');
   const groupRuleStart = contract.lastIndexOf('.ams-shell .ams-dashboard .ams-project-progress-header-actions .ams-dashboard-project-service-filter,');
   const groupRuleEnd = contract.indexOf('\n}', groupRuleStart) + 2;
   const groupRule = contract.slice(groupRuleStart, groupRuleEnd);
@@ -846,14 +846,18 @@ test('Taskly Overview establishes an independent primary work lane and supportin
   const styles = await read('src/components/admin/DashboardTasklyWorkspace.css');
   const start = dashboard.indexOf('data-ams-feature-slug="dashboard-taskly-workspace"');
   const primary = dashboard.indexOf('aria-label="Daily delivery and actions"', start);
-  const context = dashboard.indexOf('aria-label="Financial and project context"', primary);
-  const end = dashboard.indexOf('aria-label="Team and client delivery"', context);
-  assert.ok(start>=0 && primary>start && context>primary && end>context);
-  const main=dashboard.slice(primary,context), rail=dashboard.slice(context,end);
-  for (const slug of ['dashboard-delivery-desk','dashboard-delivery-commitments','dashboard-attention-center']) assert.ok(main.includes(slug));
-  for (const slug of ['dashboard-inbox-triage','dashboard-finance-overview','dashboard-project-portfolio','dashboard-project-progress']) assert.ok(rail.includes(slug));
-  assert.match(styles,/grid-template-columns:minmax\(0,1.9fr\) minmax\(0,1fr\)/);
-  assert.ok(main.includes('title="No active exceptions"'));
+  const context = dashboard.indexOf('aria-label="Delivery and operational context"', primary);
+  const finance = dashboard.indexOf('data-ams-feature-slug="dashboard-finance-overview"',context);
+  const portfolio = dashboard.indexOf('data-ams-feature-slug="dashboard-portfolio-disclosure"',finance);
+  const end = dashboard.indexOf('aria-label="Team and client delivery"', portfolio);
+  assert.ok(start>=0 && primary>start && context>primary && finance>context && portfolio>finance && end>portfolio);
+  const main=dashboard.slice(primary,context), rail=dashboard.slice(context,finance), reports=dashboard.slice(finance,end);
+  for (const slug of ['dashboard-delivery-desk','dashboard-inbox-triage','dashboard-delivery-commitments']) assert.ok(main.includes(slug));
+  for (const slug of ['dashboard-attention-center','dashboard-v2-work-progress','dashboard-project-progress']) assert.ok(rail.includes(slug));
+  assert.ok(rail.includes('</aside>'));
+  assert.ok(reports.includes('dashboard-project-portfolio'));
+  assert.match(styles,/grid-template-columns:repeat\(12,minmax\(0,1fr\)\)/);
+  assert.ok(rail.includes('title="No active exceptions"'));
   assert.ok(rail.includes('ams-dashboard-project-progress-panel'));
 });
 
@@ -1319,7 +1323,7 @@ test('Dashboard Analytics reuses approved Overview rows, proportions, panels and
     'Outstanding Receivables retains shared panel styling.');
   assert.doesNotMatch(styles, /\.ams-overview-card-row\[aria-label="Financial movement and receivables"\] > section\[data-ams-feature-slug="dashboard-analytics-receivables-report"\] \.ams-overview-panel\s*\{\s*height:\s*auto;/,
     'No CSS override may shrink Outstanding Receivables back to natural height.');
-  assert.ok((analytics.match(/<DashboardControl to="\/admin\//g) || []).length >= 4,
+  assert.ok((analytics.match(/<Dashboard(?:Control|CardAction) to="\/admin\//g) || []).length >= 4,
     'Report drill-down actions must use shared DashboardControl styling.');
   assert.ok(analytics.includes('buildFinancialTrendForReportingPeriod(financialPeriodMode, financialPeriodValue'));
   assert.ok(analytics.includes('aria-label="Exact invoice and expense values by period"'));
@@ -1427,7 +1431,7 @@ test('Dashboard Analytics exposes the canonical inquiry pipeline only when Inbox
 test('Dashboard priority exception drill-downs select the first route allowed for the current role', async () => {
   const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   const start = dashboard.indexOf('data-ams-feature-slug="dashboard-priority-exceptions"');
-  const end = dashboard.indexOf('data-ams-feature-slug="dashboard-inbox-triage"', start);
+  const end = dashboard.indexOf('data-ams-feature-slug="dashboard-v2-work-progress"', start);
   assert.ok(start >= 0 && end > start);
   const exceptions = dashboard.slice(start, end);
   assert.ok(exceptions.includes("att_projects_risk: ['/admin/projects?projects=all', '/admin/projects?projects=planning-delivery', '/admin/projects?projects=sprint']"));
@@ -1452,8 +1456,8 @@ test('Dashboard Overview adds a permission-gated Inbox triage card from the cano
   const triage = overview.indexOf('data-ams-feature-slug="dashboard-inbox-triage"');
   const queue = overview.indexOf('data-ams-feature-slug="dashboard-delivery-desk"');
   const deadlines = overview.indexOf('data-ams-feature-slug="dashboard-delivery-commitments"');
-  assert.ok(queue >= 0 && deadlines > queue && exceptions > deadlines && progress > exceptions && finance > progress && projects > finance && triage > projects);
-  assert.ok(triage > exceptions && deadlines > queue);
+  assert.ok(queue >= 0 && triage > queue && deadlines > triage && exceptions > deadlines && progress > exceptions && finance > progress && projects > finance);
+  assert.equal((overview.match(/data-ams-feature-slug="dashboard-inbox-triage"/g)||[]).length,1);
   assert.ok(dashboard.includes("const canOpenInbox = canOpenDashboardRoute('/admin/inbox')"));
   assert.ok(dashboard.includes("canOpenInbox ? api.leads.getAll() : Promise.resolve"));
   assert.ok(dashboard.includes("inboxLeadRows.map((lead) => normalizeContactSubmission(lead as ContactSubmission)).filter((lead) => lead.type !== 'career')"));
@@ -1463,7 +1467,7 @@ test('Dashboard Overview adds a permission-gated Inbox triage card from the cano
   assert.ok(dashboard.includes('.filter(isInboxActionable)'));
   assert.ok(dashboard.includes('.filter(isInboxUnassigned)'));
   assert.ok(dashboard.includes('.filter(isInboxHighPriority)'));
-  assert.ok(dashboard.includes('Inbox data unavailable; triage counts are not inferred.'));
+  assert.ok(dashboard.includes('title="Inbox data unavailable" description="Triage counts cannot be confirmed without the Inbox source."'));
   assert.ok(dashboard.includes('title="Inbox is clear"'));
   assert.match(dashboard, /const allowedItems = canOpenInbox\s+\? items\.filter\(\(item\) => String\(item\.category \|\| ''\)\.toLowerCase\(\) !== 'sales' && item\.id !== 'att_leads_new'\)/);
   assert.match(dashboard, /return \[\.\.\.allowedItems\]\.sort\(\(left, right\) =>\s*dashboardAttentionSeverityRank\(left\.severity\) - dashboardAttentionSeverityRank\(right\.severity\)/);
@@ -1477,7 +1481,7 @@ test('Dashboard Overview adds a permission-gated Inbox triage card from the cano
 test('Dashboard Needs attention card shows severity and authorised Inbox triage without artificial numbering', async () => {
   const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   const start = dashboard.indexOf('data-ams-feature-slug="dashboard-attention-center"');
-  const end = dashboard.indexOf('aria-label="Financial and project context"', start);
+  const end = dashboard.indexOf('data-ams-feature-slug="dashboard-v2-work-progress"', start);
   assert.ok(start >= 0 && end > start);
   const attention = dashboard.slice(start, end);
   assert.ok(attention.includes('title="Needs attention"'));
@@ -1486,9 +1490,11 @@ test('Dashboard Needs attention card shows severity and authorised Inbox triage 
   assert.ok(attention.includes('filteredOverviewAttentionItems.slice(0, 4).map((item, index) => {'));
   assert.ok(attention.includes('aria-label="Filter attention by severity"'));
   assert.ok(attention.includes('data-ams-feature-slug="dashboard-priority-exceptions"'));
-  const triage = dashboard.slice(dashboard.indexOf('data-ams-feature-slug="dashboard-inbox-triage"'),dashboard.indexOf('aria-label="Team and client delivery"'));
+  const triage = dashboard.slice(dashboard.indexOf('data-ams-feature-slug="dashboard-inbox-triage"'),dashboard.indexOf('data-ams-feature-slug="dashboard-delivery-commitments"'));
   assert.ok(triage.includes('title="Inbox triage"'));
-  assert.ok(triage.includes('ams-dashboard-inbox-bar'));
+  assert.ok(triage.includes('ams-dashboard-inbox-metric-action'));
+  assert.ok(triage.includes('getInboxMessageSubject(lead)'));
+  assert.ok(!triage.includes('ams-dashboard-inbox-bar'));
   assert.ok(triage.includes("label: 'New', value: inboxTriageSummary.newCount"));
   assert.ok(triage.includes("label: 'Unassigned', value: inboxTriageSummary.unassignedCount"));
   assert.ok(triage.includes("label: 'High priority', value: inboxTriageSummary.highPriorityCount"));
@@ -1501,13 +1507,13 @@ test('Dashboard Needs Attention shows one clean-state message and keeps the leve
   const styles = await read('src/components/admin/GlobalExecutiveDashboard.css');
   const start = dashboard.indexOf('data-ams-feature-slug="dashboard-attention-center"');
   const bodyStart = dashboard.indexOf('<div className="ams-dashboard-attention-list"', start);
-  const end = dashboard.indexOf('aria-label="Financial and project context"', bodyStart);
+  const end = dashboard.indexOf('data-ams-feature-slug="dashboard-v2-work-progress"', bodyStart);
   assert.ok(start >= 0 && bodyStart > start && end > bodyStart);
   const header = dashboard.slice(start, bodyStart);
   const body = dashboard.slice(bodyStart, end);
   assert.ok(!header.includes('No active exceptions'));
   assert.ok(body.includes('title="No active exceptions"'));
-  assert.ok(header.includes('attentionSeveritySummary.total > 0'));
+  assert.ok(header.includes('dashboardOverview.attentionItemsDataAvailable && attentionSeveritySummary.total > 0'));
   assert.ok(header.includes("label: 'All levels'"));
   assert.equal(header.includes('>Severity</span>'), false, 'Do not repeat a visible Severity label beside the level selector.');
   assert.equal(body.includes('ams-dashboard-attention-toolbar'), false, 'The filter should live in the card header, not inside the body.');
@@ -1528,13 +1534,14 @@ test('Dashboard Overview orders operational glance, delivery queues, and context
   const order = [
     'dashboard-operational-glance',
     'dashboard-delivery-desk',
+    'dashboard-inbox-triage',
     'dashboard-delivery-commitments',
     'dashboard-attention-center',
     'dashboard-v2-work-progress',
     'dashboard-project-progress',
     'dashboard-finance-overview',
+    'dashboard-portfolio-disclosure',
     'dashboard-project-portfolio',
-    'dashboard-inbox-triage',
     'dashboard-team-workload',
     'dashboard-client-delivery-focus',
     'dashboard-recent-activity'
@@ -1582,7 +1589,7 @@ test('Dashboard exceptions sort by severity without artificial priority numberin
   const overviewEnd = dashboard.indexOf(") : (\n        <AnalyticsView", overviewStart);
   const overview = dashboard.slice(overviewStart, overviewEnd);
   const attentionStart = overview.indexOf('data-ams-feature-slug="dashboard-attention-center"');
-  const attentionEnd = overview.indexOf('aria-label="Financial and project context"', attentionStart);
+  const attentionEnd = overview.indexOf('data-ams-feature-slug="dashboard-v2-work-progress"', attentionStart);
   const attention = overview.slice(attentionStart, attentionEnd);
   assert.ok(attentionStart >= 0 && attentionEnd > attentionStart);
   assert.ok(attention.includes('attentionSeveritySummary.urgent > 0'));
@@ -1817,8 +1824,8 @@ test('Dashboard header provides aligned quick actions and tabs without a duplica
   assert.ok(header.includes("title={canCreateInvoice?'Create a new invoice':'Open the invoice register'}"));
   assert.ok(header.includes("title={canCreateProject?'Create a new project':'Open the Projects workspace'}"));
   assert.ok(header.includes('ams-dashboard-header-action--project'));
-  assert.ok(header.includes('ams-dashboard-header-action--refresh'));
-  assert.ok(header.includes('ams-dashboard-header-utility-actions'));
+  assert.ok(!header.includes('ams-dashboard-header-action--refresh'));
+  assert.ok(!header.includes('ams-dashboard-header-utility-actions'));
   assert.ok(styles.includes('.ams-dashboard-page-header .ams-dashboard-header-actions .ams-dashboard-control'));
   const finalLayer = styles.slice(styles.lastIndexOf('/* Dashboard final layout contract — 27 October 2026. */'));
   assert.ok(finalLayer.includes('.ams-dashboard-page-header .ams-dashboard-header-actions .ams-dashboard-control'));
@@ -1828,7 +1835,7 @@ test('Dashboard header provides aligned quick actions and tabs without a duplica
   assert.ok(header.includes("canCreateInvoice?'Create invoice':'Invoices'"));
   assert.equal(header.includes('New task'), false);
   assert.ok(header.includes("canCreateProject?'New project':'Projects'"));
-  assert.ok(header.includes('ariaLabel="Refresh dashboard data"'));
+  assert.ok(!header.includes('ariaLabel="Refresh dashboard data"'));
 
   assert.ok(invoicing.includes("const requestedInvoiceAction = searchParams.get('action')"));
   assert.ok(invoicing.includes("requestedInvoiceAction !== 'create-invoice'"));
@@ -2111,7 +2118,7 @@ test('Overview action buttons, panel headers, dropdown states, and filter rows s
   ]) {
     const index = overview.indexOf(action);
     assert.ok(index >= 0, 'Missing expected dashboard action: ' + action);
-    assert.ok(overview.slice(Math.max(0, index - 700), index).includes('ams-dashboard-card-action'),
+    assert.ok(/ams-dashboard-card-action|DashboardCardAction/.test(overview.slice(Math.max(0, index - 700), index)),
       'Action should use the shared card-action style: ' + action);
   }
 
@@ -2164,7 +2171,7 @@ test('All Dashboard buttons, filters, and calendar controls share the same compo
 
   for (const marker of [
     'ams-dashboard-header-action', 'ams-dashboard-header-shortcut',
-    'ams-project-registry-action', 'ams-dashboard-card-action',
+    'DashboardCardAction', 'ams-dashboard-card-action',
     'ams-calendar-period-filter__trigger', 'ams-calendar-period-filter__tile',
     'ams-dashboard-activity-calendar-trigger'
   ]) assert.ok(dashboard.includes(marker), 'Missing shared Dashboard control usage: ' + marker);
@@ -2245,7 +2252,7 @@ test('Dashboard cards remove interior divider lines without removing card/contro
   assert.ok(finalLayer.includes('retain each card outline'));
 });
 
-test('Dashboard Overview uses one spacing token for all horizontal and vertical card gutters', async () => {
+test('Dashboard Overview uses approved shared spacing tokens for sections and independent lane gutters', async () => {
   const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   const styles = await read('src/components/admin/GlobalExecutiveDashboard.css');
   const marker = '/* Dashboard unified grid gutter contract — 27 October 2026.';
@@ -2257,13 +2264,16 @@ test('Dashboard Overview uses one spacing token for all horizontal and vertical 
   for (const row of [
     'Agency at a glance',
     'Daily delivery and actions',
-    'Financial and project context',
+    'Delivery and operational context',
     'Team and client delivery',
     'Recent activity'
   ]) {
     assert.ok(dashboard.includes('aria-label="' + row + '"'), 'Missing Overview grid row: ' + row);
   }
   assert.ok(finalLayer.includes('.ams-overview-card-row > section'));
+  const current = await read('src/components/admin/DashboardTasklyWorkspace.css');
+  assert.match(current,/ams-page-shell\.ams-dashboard-v2:has\(\.ams-dashboard-work-layout\)\{[^}]*gap:var\(--ams-space-24\)/);
+  assert.match(current,/ams-dashboard-v2 \.ams-dashboard-work-lane\{[^}]*gap:var\(--ams-space-16\)/);
 });
 
 
@@ -2320,13 +2330,13 @@ test('Dashboard card actions use the same compact visual contract as Project reg
   const taskOwnerHeader = overview.slice(tasksStart, recordedTimeStart);
 
   assert.ok(overviewStart >= 0 && overviewEnd > overviewStart);
-  assert.ok(overview.includes('className="ams-project-registry-action ams-dashboard-card-action"'));
+  assert.ok(overview.includes('<DashboardCardAction to="/admin/projects?projects=all" label="Project registry" />'));
   for (const action of [
-    'size="compact" icon={<CalendarDays size={14}/>} className="ams-dashboard-card-action">Open planning</DashboardControl>',
-    'size="compact" icon={<FolderKanban size={14}/>} className="ams-dashboard-card-action">Open Projects</DashboardControl>',
-    'size="compact" icon={<FolderKanban size={14}/>} className="ams-dashboard-card-action">Open project delivery</DashboardControl>'
+    'label="Open planning" />',
+    'label="Open Projects" />',
+    'label="Open project delivery" />'
   ]) assert.ok(overview.includes(action), 'Card action should match the Project registry contract: ' + action);
-  assert.ok(taskOwnerHeader.includes('<DashboardControl to="/admin/tasks" variant="action" size="compact" icon={<CheckCircle2 size={14}/>} className="ams-dashboard-card-action" ariaLabel="Open Tasks" title="Open the Tasks workspace">View tasks</DashboardControl>'));
+  assert.ok(taskOwnerHeader.includes('<DashboardCardAction to="/admin/tasks" label="View tasks" />'));
   assert.equal(taskOwnerHeader.includes('<Link to="/admin/tasks"'), false);
 
   const marker = controls.lastIndexOf('/* Dashboard card-action baseline: Project registry is the visual reference. */');

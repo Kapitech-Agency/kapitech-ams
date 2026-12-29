@@ -280,13 +280,14 @@ test('Taskly Dashboard has four source-bound glance metrics and independent work
   assert.match(glance,/tasksDueToday/);
   assert.match(glance,/completedTaskCount/);
   assert.match(glance,/outstandingValueAvailable/);
-  assert.match(glance,/taskQueueCounts.overdue/);
+  assert.match(glance,/allTaskOverdueCount/);
   assert.match(glance,/openProjectCount/);
   assert.match(inboxGlance,/inboxTriageSummary.unassignedCount/);
   assert.match(styles,/grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,200px\),1fr\)\)/);
   assert.match(styles,/grid-template-columns:minmax\(0,1.9fr\) minmax\(0,1fr\)/);
   assert.match(dashboard,/aria-label="Daily delivery and actions"/);
-  assert.match(dashboard,/aria-label="Financial and project context"/);
+  assert.match(dashboard,/aria-label="Delivery and operational context"/);
+  assert.match(styles,/grid-template-columns:repeat\(12,minmax\(0,1fr\)\)/);
 });
 
 test('active workspace retains accent on hover and CMS action labels are visible on keyboard focus', async () => {

@@ -34,7 +34,7 @@ test('Dashboard Analytics uses a dedicated readable analytical grid without nest
     'Receivables keeps shared panel styling.');
   assert.doesNotMatch(styles, /\.ams-overview-card-row\[aria-label="Financial movement and receivables"\] > section\[data-ams-feature-slug="dashboard-analytics-receivables-report"\] \.ams-overview-panel\s*\{\s*height:\s*auto;/,
     'Avoid legacy per-card forced sizing.');
-  assert.ok(analytics.includes('<DashboardControl to="/admin/finance?tab=executive-summary"'));
+  assert.ok(analytics.includes('<DashboardCardAction to="/admin/finance?tab=executive-summary"'));
   assert.match(styles, /grid-template-areas:"financial financial" "receivables status" "pipeline pipeline"/);
   assert.ok(styles.includes('.ams-dashboard-analytics-workspace > .ams-overview-card-row'));
   assert.ok(analytics.includes('data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report"'));

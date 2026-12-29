@@ -20,18 +20,22 @@ test('V2 default theme is light, preserves explicit V2 selection and does not re
  assert.match(theme,/setItem\('kapitech_ams_theme_v2', theme\)/);
  assert.doesNotMatch(theme,/getItem\('kapitech_ams_theme'\)/);
 });
-test('V2 Today exposes priority inbox work before the task filter, then source-backed work progress',async()=>{
+test('V2 daily workspace separates task priorities from a single actionable Inbox triage and source-backed progress',async()=>{
  const overview=await readFile('src/components/admin/GlobalExecutiveDashboard.tsx','utf8');
  const focus=overview.indexOf('data-ams-feature-slug="dashboard-delivery-desk"');
- const inbox=overview.indexOf('aria-label="Priority inbox work"',focus);
- const taskFilters=overview.indexOf('ariaLabel="Task queue filters"',inbox);
- const progress=overview.indexOf('data-ams-feature-slug="dashboard-v2-work-progress"',taskFilters);
+ const taskFilters=overview.indexOf('ariaLabel="Task queue filters"',focus);
+ const inbox=overview.indexOf('data-ams-feature-slug="dashboard-inbox-triage"',taskFilters);
+ const deadlines=overview.indexOf('data-ams-feature-slug="dashboard-delivery-commitments"',inbox);
+ const progress=overview.indexOf('data-ams-feature-slug="dashboard-v2-work-progress"',deadlines);
  const projects=overview.indexOf('data-ams-feature-slug="dashboard-project-progress"',progress);
- assert.ok(focus>=0&&inbox>focus&&taskFilters>inbox&&progress>taskFilters&&projects>progress);
- assert.match(overview.slice(focus,inbox),/canOpenInbox && inboxTriageSummary.state === 'ready'/);
- assert.match(overview.slice(inbox,taskFilters),/saved=unassigned/);
- assert.match(overview.slice(inbox,taskFilters),/saved=unread/);
- assert.match(overview.slice(inbox,taskFilters),/hidden=\{operationalSnapshot.tasks !== null && dashboardWorkTasks.length === 0\}/);
+ assert.ok(focus>=0&&taskFilters>focus&&inbox>taskFilters&&deadlines>inbox&&progress>deadlines&&projects>progress);
+ assert.doesNotMatch(overview.slice(focus,inbox),/inboxTriageSummary|Priority inbox work/);
+ assert.match(overview.slice(inbox,deadlines),/saved=unassigned/);
+ assert.match(overview.slice(inbox,deadlines),/saved=unread/);
+ assert.match(overview.slice(inbox,deadlines),/getInboxMessageSubject\(lead\)/);
+ assert.match(overview.slice(focus,inbox),/hidden=\{operationalSnapshot.tasks !== null && activeDashboardTasks.length === 0\}/);
+ assert.match(overview.slice(progress,projects),/dashboardTaskSourceCount === 0/);
+ assert.match(overview.slice(progress,projects),/ams-dashboard-task-state-track/);
 });
 test('V2 Analytics reveals actual pipeline detail on demand, keeps independent lanes and gates reports by authorization',async()=>{
  const source=await readFile('src/components/admin/GlobalExecutiveDashboard.tsx','utf8');

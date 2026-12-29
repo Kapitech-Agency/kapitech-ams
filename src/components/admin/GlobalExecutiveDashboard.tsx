@@ -800,7 +800,7 @@ const PerformanceView: React.FC<{
             className="h-full ams-overview-panel ams-dashboard-performance-summary"
             bodyClassName="p-4 sm:p-5"
             actions={canOpenTasks ? (
-              <DashboardControl to="/admin/tasks" variant="action" size="compact" icon={<CheckCircle2 size={14} />} className="ams-dashboard-card-action" ariaLabel="Open Tasks" title="Open the Tasks workspace">Open tasks</DashboardControl>
+              <DashboardCardAction to="/admin/tasks" label="Open tasks" />
             ) : null}
           >
             <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-5" data-ams-feature-slug="dashboard-performance-indicators" aria-label="Performance indicators">
@@ -877,7 +877,7 @@ const PerformanceView: React.FC<{
             className="h-full ams-overview-panel ams-dashboard-performance-status-panel"
             bodyClassName="p-4 sm:p-5"
             actions={canOpenTasks ? (
-              <DashboardControl to="/admin/tasks" variant="action" size="compact" icon={<CheckCircle2 size={14} />} className="ams-dashboard-card-action" ariaLabel="Open Tasks" title="Open the Tasks workspace">View tasks</DashboardControl>
+              <DashboardCardAction to="/admin/tasks" label="View tasks" />
             ) : null}
           >
             {snapshot.loading ? (
@@ -936,7 +936,7 @@ const PerformanceView: React.FC<{
             className="h-full ams-overview-panel ams-dashboard-performance-project-panel"
             bodyClassName="p-0"
             actions={canOpenProjects ? (
-              <DashboardControl to="/admin/projects" variant="action" size="compact" icon={<FolderKanban size={14} />} className="ams-dashboard-card-action" ariaLabel="Open Projects" title="Open the Projects workspace">Open projects</DashboardControl>
+              <DashboardCardAction to="/admin/projects" label="Open projects" />
             ) : null}
           >
             {snapshot.loading ? (
@@ -1307,7 +1307,7 @@ const AnalyticsView: React.FC<{
                     onValueChange={setFinancialPeriodValue}
                   />
                 </div>
-                <DashboardControl to="/admin/finance?tab=executive-summary" variant="action" size="compact" icon={<CircleDollarSign size={14}/>} className="ams-dashboard-card-action">Open Finance</DashboardControl>
+                <DashboardCardAction to="/admin/finance?tab=executive-summary" label="Open Finance" />
               </div>
             )}
             bodyClassName="p-4 sm:p-5"
@@ -1394,7 +1394,7 @@ const AnalyticsView: React.FC<{
             className="h-full ams-overview-panel"
             description="Current status distribution from the canonical project register."
             actions={(
-              <DashboardControl to="/admin/projects" variant="action" size="compact" icon={<FolderKanban size={14}/>} className="ams-dashboard-card-action">Open Projects</DashboardControl>
+              <DashboardCardAction to="/admin/projects" label="Open Projects" />
             )}
             bodyClassName="p-4 sm:p-5"
           >
@@ -1461,7 +1461,7 @@ const AnalyticsView: React.FC<{
         <aside className="ams-overview-card-row ams-v2-analytics-context" aria-label="Sales and receivables analysis">
           {canOpenInbox ? (
             <section className="min-w-0" data-ams-feature-slug="dashboard-v2-inquiry-summary">
-              <AdminPanel headerDivider={false} title="Inquiry pipeline" description="Current sales inquiries" className="ams-overview-panel" bodyClassName="px-4 pb-4" actions={<DashboardControl to="/admin/inbox?view=client" variant="quiet" size="compact" icon={<ArrowUpRight size={14}/>}>Open Inbox</DashboardControl>}>
+              <AdminPanel headerDivider={false} title="Inquiry pipeline" description="Current sales inquiries" className="ams-overview-panel" bodyClassName="px-4 pb-4" actions={<DashboardCardAction to="/admin/inbox?view=client" label="Open Inbox" />}>
                 {snapshot.inboxLeads === null ? <DashboardUnavailable title="Inquiry source unavailable" description="No sales counts can be confirmed." compact/> : (
                   <div className="ams-v2-pipeline-summary">
                     <div className="ams-v2-progress-total"><strong>{inquiryRecords.length}</strong><span>sales inquiries</span></div>
@@ -1481,7 +1481,7 @@ const AnalyticsView: React.FC<{
             className="h-full ams-overview-panel"
             description="Current outstanding balance from issued invoices."
             actions={(
-              <DashboardControl to="/admin/finance?tab=accounts-receivable" variant="action" size="compact" icon={<ReceiptText size={14}/>} className="ams-dashboard-card-action">Open Accounts Receivable</DashboardControl>
+              <DashboardCardAction to="/admin/finance?tab=accounts-receivable" label="Open Accounts Receivable" />
             )}
             bodyClassName="p-4 sm:p-5"
           >
@@ -1537,7 +1537,7 @@ const AnalyticsView: React.FC<{
             className="h-full ams-overview-panel"
             description="Sales inquiries · volume by reporting period; status and service demand reflect the current records."
             actions={(
-              <DashboardControl to="/admin/inbox" variant="action" size="compact" icon={<Users size={14}/>} className="ams-dashboard-card-action">Open Inbox</DashboardControl>
+              <DashboardCardAction to="/admin/inbox" label="Open Inbox" />
             )}
             bodyClassName="p-4 sm:p-5"
           >
@@ -1704,6 +1704,10 @@ type DashboardCalendarPeriodFilterProps = {
   onValueChange: (value: string) => void;
 };
 
+function DashboardCardAction({ to, label }: { to: string; label: string }) {
+  return <DashboardControl to={to} variant="icon" size="standard" icon={<ArrowUpRight size={16}/>} showArrow={false} className="ams-dashboard-card-action ams-dashboard-card-action--icon" ariaLabel={label} title={label}/>;
+}
+
 const DashboardCalendarPeriodFilter: React.FC<DashboardCalendarPeriodFilterProps> = ({
   ariaLabel, caption, mode, value, periodLabel, options, onModeChange, onValueChange
 }) => {
@@ -1788,7 +1792,8 @@ const DashboardCalendarPeriodFilter: React.FC<DashboardCalendarPeriodFilterProps
         anchorRef={triggerRef}
         onClose={() => setOpen(false)}
         align="right"
-        className="ams-popover-surface ams-calendar-period-filter__panel"
+        matchAnchorWidth
+        className="ams-popover-surface ams-calendar-period-filter__panel ams-dashboard-matched-popover"
       >
         <div id={panelId} className="ams-calendar-period-filter__panel-content" role="group" aria-label={ariaLabel + ' calendar'}>
           <div className="ams-calendar-period-filter__panel-heading">
@@ -1906,6 +1911,8 @@ export const GlobalExecutiveDashboard: React.FC = () => {
   const overviewTimePeriodLabel = overviewTimePeriodRange?.label || 'Selected period';
 
   const [overviewTaskFilter, setOverviewTaskFilter] = useState<DashboardTaskFilter>('action');
+  const [overviewTaskDate, setOverviewTaskDate] = useState('today');
+  const [overviewTaskCustomDate, setOverviewTaskCustomDate] = useState('');
   const [overviewProjectFilter, setOverviewProjectFilter] = useState<DashboardProjectFilter>('all');
   const [overviewDeadlineFilter, setOverviewDeadlineFilter] = useState<DashboardDeadlineFilter>('all');
   const [deadlineStartDate, setDeadlineStartDate] = useState('');
@@ -1931,9 +1938,29 @@ export const GlobalExecutiveDashboard: React.FC = () => {
   const [refreshRequest, setRefreshRequest] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshNotice, setRefreshNotice] = useState<string | null>(null);
+  const refreshBusy = React.useRef(false);
+  const lastRefreshStarted = React.useRef(0);
+
+  useEffect(() => {
+    const requestVisibleRefresh = () => {
+      if (document.visibilityState !== 'visible' || refreshBusy.current || Date.now() - lastRefreshStarted.current < 5000) return;
+      refreshBusy.current = true;
+      setRefreshRequest((current) => current + 1);
+    };
+    const interval = window.setInterval(requestVisibleRefresh, 30000);
+    window.addEventListener('focus', requestVisibleRefresh);
+    document.addEventListener('visibilitychange', requestVisibleRefresh);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', requestVisibleRefresh);
+      document.removeEventListener('visibilitychange', requestVisibleRefresh);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
+    refreshBusy.current = true;
+    lastRefreshStarted.current = Date.now();
     setIsRefreshing(true);
 
     const requests: Array<Promise<any>> = [
@@ -2017,16 +2044,18 @@ export const GlobalExecutiveDashboard: React.FC = () => {
       setRefreshNotice(failedSources.length
         ? 'Could not refresh ' + failedSources.join(', ') + '. Previously loaded values are retained where available; unavailable sources are not treated as zero.'
         : null);
+      refreshBusy.current = false;
       setIsRefreshing(false);
     }).catch(() => {
       if (!active) return;
       setDashboardOverview((previous) => ({ ...previous, loading: false }));
       setOperationalSnapshot((previous) => ({ ...previous, loading: false }));
       setRefreshNotice('Dashboard refresh failed. Previously loaded values are retained where available; unavailable sources are not treated as zero.');
+      refreshBusy.current = false;
       setIsRefreshing(false);
     });
 
-    return () => { active = false; };
+    return () => { active = false; refreshBusy.current = false; };
   }, [refreshRequest, canOpenClientDirectory, canOpenInbox, canOpenQuotationRegister]);
 
   const financeCurrency = String(dashboardOverview.financials?.currency || dashboardOverview.metrics?.currency || 'IDR').toUpperCase();
@@ -2324,21 +2353,25 @@ export const GlobalExecutiveDashboard: React.FC = () => {
   const { dueToday: tasksDueToday, completed: completedTaskCount, total: dashboardTaskSourceCount, otherClosed: otherClosedTaskCount } =
     getDashboardDailySignals(operationalSnapshot.tasks === null ? null : dashboardWorkTasks, currentDayKey);
 
+  const selectedTaskDueDate = overviewTaskDate === 'all' ? null : overviewTaskDate === 'custom' ? overviewTaskCustomDate : shiftDashboardDate(currentDayKey, overviewTaskDate === 'yesterday' ? -1 : overviewTaskDate === 'tomorrow' ? 1 : 0);
+  const datedOverviewTasks = activeDashboardTasks.filter((task) => selectedTaskDueDate === null || task.dueDate === selectedTaskDueDate);
+  const allTaskOverdueCount = activeDashboardTasks.filter((task) => dashboardTaskIsOverdue(task, currentDayKey)).length;
+
   const taskQueueCounts = useMemo(() => ({
-    action: activeDashboardTasks.filter((task) => dashboardTaskNeedsAction(task, currentDayKey, nextThreeDaysKey)).length,
-    review: activeDashboardTasks.filter((task) => task.status === 'review' || task.status === 'in_review').length,
-    overdue: activeDashboardTasks.filter((task) => dashboardTaskIsOverdue(task, currentDayKey)).length,
-    blocked: activeDashboardTasks.filter((task) => task.blocked).length,
-    unassigned: activeDashboardTasks.filter((task) => !task.assigned).length
-  }), [activeDashboardTasks, currentDayKey, nextThreeDaysKey]);
+    action: datedOverviewTasks.filter((task) => (overviewTaskDate !== 'all' || dashboardTaskNeedsAction(task, currentDayKey, nextThreeDaysKey))).length,
+    review: datedOverviewTasks.filter((task) => task.status === 'review' || task.status === 'in_review').length,
+    overdue: datedOverviewTasks.filter((task) => dashboardTaskIsOverdue(task, currentDayKey)).length,
+    blocked: datedOverviewTasks.filter((task) => task.blocked).length,
+    unassigned: datedOverviewTasks.filter((task) => !task.assigned).length
+  }), [datedOverviewTasks, currentDayKey, nextThreeDaysKey, overviewTaskDate]);
 
   const visibleOverviewTasks = useMemo(() => {
-    const filtered = activeDashboardTasks.filter((task) => {
+    const filtered = datedOverviewTasks.filter((task) => {
       if (overviewTaskFilter === 'review') return task.status === 'review' || task.status === 'in_review';
       if (overviewTaskFilter === 'overdue') return dashboardTaskIsOverdue(task, currentDayKey);
       if (overviewTaskFilter === 'blocked') return task.blocked;
       if (overviewTaskFilter === 'unassigned') return !task.assigned;
-      return dashboardTaskNeedsAction(task, currentDayKey, nextThreeDaysKey);
+      return (overviewTaskDate !== 'all' || dashboardTaskNeedsAction(task, currentDayKey, nextThreeDaysKey));
     });
     return filtered.sort((left, right) => {
       const leftUrgency = (dashboardTaskIsOverdue(left, currentDayKey) ? 100 : 0) +
@@ -2357,7 +2390,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
       if (right.dueDate) return 1;
       return left.title.localeCompare(right.title);
     }).slice(0, 7);
-  }, [activeDashboardTasks, currentDayKey, nextThreeDaysKey, overviewTaskFilter]);
+  }, [datedOverviewTasks, currentDayKey, nextThreeDaysKey, overviewTaskFilter, overviewTaskDate]);
 
   const overviewTaskQueueHref = overviewTaskFilter === 'review'
     ? '/admin/tasks?taskscope=review'
@@ -2775,7 +2808,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
       <AdminModuleHeader slug="dashboard-header" variant="workspace"
         className="mb-0 ams-dashboard-page-header"
         title={view === 'analytics' ? 'Analytics' : dashboardGreeting + (dashboardFirstName ? ', ' + dashboardFirstName : '')}
-        eyebrow={<span className="ams-dashboard-breadcrumb">Kapitech Agency <ChevronRight size={12} aria-hidden="true"/> Dashboard{view === 'analytics' ? <> <ChevronRight size={12} aria-hidden="true"/> Analytics</> : null}</span>}
+        eyebrow={<span className="ams-dashboard-breadcrumb">Kapitech Agency <ChevronRight size={12} aria-hidden="true"/> Dashboard <ChevronRight size={12} aria-hidden="true"/> {view === 'analytics' ? 'Analytics' : 'Overview'}</span>}
         description={view === 'analytics' ? "Financial activity, delivery status and sales demand." : overviewContext}
         actions={(
           <div
@@ -2797,9 +2830,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
             </>}
             </div>
 
-            <div className="ams-dashboard-header-utility-actions" role="group" aria-label="Dashboard utility actions">
-              <DashboardControl type="button" onClick={() => setRefreshRequest((current)=>current+1)} disabled={isRefreshing} variant="action" size="standard" icon={<RefreshCw size={14} className={isRefreshing?'animate-spin':''}/>} className="ams-dashboard-header-action ams-dashboard-header-action--refresh" ariaLabel="Refresh dashboard data" title="Refresh dashboard data" showArrow={false}>{isRefreshing?'Refreshing…':'Refresh'}</DashboardControl>
-            </div>
+
           </div>
         )}
       />
@@ -2839,7 +2870,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
       </section>
 
       {isRefreshing && !dashboardOverview.loading && !operationalSnapshot.loading ? (
-        <p className="rounded-control border border-line bg-panel px-3 py-2 text-xs text-muted" role="status" data-ams-feature-slug="dashboard-refreshing-status">
+        <p className="sr-only" role="status" data-ams-feature-slug="dashboard-refreshing-status">
           Refreshing dashboard sources. Previously loaded values remain visible.
         </p>
       ) : null}
@@ -2873,7 +2904,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
             {mobileLeadSignal && inboxGlance}
             {canOpenTasks ? <DashboardGlanceMetric label="Due today"
               value={tasksDueToday ?? '—'}
-              detail={tasksDueToday === null ? (operationalSnapshot.loading ? 'Loading tasks' : 'Task source unavailable') : taskQueueCounts.overdue > 0 ? taskQueueCounts.overdue + ' overdue' : 'Tasks with a recorded due date'}
+              detail={tasksDueToday === null ? (operationalSnapshot.loading ? 'Loading tasks' : 'Task source unavailable') : allTaskOverdueCount > 0 ? allTaskOverdueCount + ' overdue' : 'Tasks with a recorded due date'}
               href="/admin/tasks?taskscope=due" icon={<CalendarDays size={17}/>} tone="finance" /> : null}
             {canOpenTasks ? <DashboardGlanceMetric label="Completed tasks"
               value={completedTaskCount ?? '—'}
@@ -2892,33 +2923,22 @@ export const GlobalExecutiveDashboard: React.FC = () => {
           </section>
           <div className="ams-dashboard-work-layout" data-ams-feature-slug="dashboard-taskly-workspace">
             <section className="ams-dashboard-work-lane ams-dashboard-work-main" aria-label="Daily delivery and actions">
+              {canOpenTasks ? (
 <section className="min-w-0" data-ams-feature-slug="dashboard-delivery-desk" aria-label="Task delivery queue">
               <AdminPanel headerDivider={false}
-                title="Today"
-                description="Your daily action queue"
+                title="Today &amp; priorities"
+                description={selectedTaskDueDate === null ? "Open priorities across current projects" : "Open tasks due " + (selectedTaskDueDate ? formatDashboardDate(selectedTaskDueDate) : "on the selected date")}
                 className="h-full ams-overview-panel ams-overview-panel--list ams-dashboard-task-queue-panel"
                 bodyClassName="ams-dashboard-task-queue-body p-0"
-                actions={canOpenTasks ? <DashboardControl to={overviewTaskQueueHref} variant="action" size="compact" icon={<CheckCircle2 size={14}/>} className="ams-dashboard-card-action">Open Tasks</DashboardControl> : null}
+                actions={canOpenTasks ? <div className="ams-dashboard-card-header-actions ams-dashboard-today-controls">
+                  <CustomSelect fitMenuWidth aria-label="Filter tasks by due date" value={overviewTaskDate} onChange={(value) => { setOverviewTaskDate(value); if (value === 'custom' && !overviewTaskCustomDate) setOverviewTaskCustomDate(currentDayKey); }} options={[{value:'today',label:'Today'},{value:'yesterday',label:'Yesterday'},{value:'tomorrow',label:'Tomorrow'},{value:'all',label:'All dates'},{value:'custom',label:'Choose date'}]} size="xs" className="ams-dashboard-custom-select" triggerClassName="ams-dashboard-select-trigger" menuClassName="ams-dashboard-dropdown-menu" prefixIcon={<CalendarDays size={14}/>} />
+                  <DashboardCardAction to={overviewTaskQueueHref} label="Open Tasks" />
+                </div> : null}
               >
-                {canOpenInbox && inboxTriageSummary.state === 'ready' && ((inboxTriageSummary.unassignedCount ?? 0) > 0 || (inboxTriageSummary.newCount ?? 0) > 0) ? (
-                  <div className="ams-v2-action-queue" aria-label="Priority inbox work">
-                    {(inboxTriageSummary.unassignedCount ?? 0) > 0 ? <Link to="/admin/inbox?view=messages&saved=unassigned" className="ams-v2-action-row">
-                      <span className="ams-v2-action-icon is-urgent"><Inbox size={18}/></span><span className="ams-v2-action-copy"><strong>Unassigned messages</strong><small>Assign an owner and review incoming requests.</small></span><span className="ams-v2-action-count is-urgent">{inboxTriageSummary.unassignedCount}</span><ChevronRight size={16}/></Link> : null}
-                    {(inboxTriageSummary.newCount ?? 0) > 0 ? <Link to="/admin/inbox?view=messages&saved=unread" className="ams-v2-action-row">
-                      <span className="ams-v2-action-icon is-info"><Send size={18}/></span><span className="ams-v2-action-copy"><strong>New messages</strong><small>Review submissions awaiting initial triage.</small></span><span className="ams-v2-action-count">{inboxTriageSummary.newCount}</span><ChevronRight size={16}/></Link> : null}
-                    {inboxTriageSummary.actionable.filter(isInboxUnassigned).slice(0,2).map(message => (
-                      <Link key={message.id} to={'/admin/inbox?view=messages&saved=unassigned&message='+encodeURIComponent(message.id)} className="ams-v2-priority-message">
-                        <span className="ams-v2-message-avatar" aria-hidden="true">{(message.fullName || message.company || 'M').slice(0,1).toUpperCase()}</span>
-                        <span className="ams-v2-action-copy"><strong>{getInboxMessageSubject(message)}</strong><small>{message.fullName || message.company || 'Inbound message'}</small></span>
-                        <span className="ams-v2-message-status">{String(message.status || 'Status unavailable').replace(/-/g,' ')}</span><ChevronRight size={15}/>
-                      </Link>
-                    ))}
-                  </div>
-                ) : null}
-                <div className="ams-v2-task-label">Task queue</div>
-                <div className="ams-dashboard-card-header-actions ams-dashboard-task-filter-toolbar" data-ams-card-filter-strip="true" hidden={operationalSnapshot.tasks !== null && dashboardWorkTasks.length === 0}>
+                {overviewTaskDate === 'custom' ? <label className="ams-dashboard-task-date-input"><span>Due date</span><input type="date" required value={overviewTaskCustomDate} onChange={(event) => { if (event.target.value) setOverviewTaskCustomDate(event.target.value); }} /></label> : null}
+                <div className="ams-dashboard-card-header-actions ams-dashboard-task-filter-toolbar" data-ams-card-filter-strip="true" hidden={operationalSnapshot.tasks !== null && activeDashboardTasks.length === 0}>
                   <DashboardFilterGroup ariaLabel="Task queue filters" value={overviewTaskFilter} onChange={(value)=>setOverviewTaskFilter(value as DashboardTaskFilter)} density="compact" disabled={!canOpenTasks} className="ams-dashboard-task-queue-filter" options={[
-                    {value:'action',label:'Action needed',count:canOpenTasks&&operationalSnapshot.tasks!==null?taskQueueCounts.action:'—'},
+                    {value:'action',label:overviewTaskDate === 'all' ? 'Action needed' : 'Due',count:canOpenTasks&&operationalSnapshot.tasks!==null?taskQueueCounts.action:'—'},
                     {value:'review',label:'Review',count:canOpenTasks&&operationalSnapshot.tasks!==null?taskQueueCounts.review:'—'},
                     {value:'overdue',label:'Overdue',count:canOpenTasks&&operationalSnapshot.tasks!==null?taskQueueCounts.overdue:'—'},
                     {value:'blocked',label:'Blocked',count:canOpenTasks&&operationalSnapshot.tasks!==null?taskQueueCounts.blocked:'—'},
@@ -2932,9 +2952,9 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                     <DashboardEmptyState eyebrow="TASK QUEUE" icon={<CheckCircle2 size={17} aria-hidden="true" />} title="No tasks yet" description="Open Tasks to plan your next delivery." />
                   </div>
                 ) : activeDashboardTasks.length === 0 ? (
-                  <div className="px-4 py-4"><DashboardEmptyState eyebrow="TASK QUEUE" tone="success" icon={<CheckCircle2 size={17} aria-hidden="true" />} title="Queue cleared" description="Every task in the current scope is complete. Switch to another queue to review other work." /></div>
+                  <div className="px-4 py-4"><DashboardEmptyState eyebrow="TASK QUEUE" tone="success" icon={<CheckCircle2 size={17} aria-hidden="true" />} title="Queue cleared" description="No open tasks remain in the current register." /></div>
                 ) : visibleOverviewTasks.length === 0 ? (
-                  <div className="px-4 py-4"><DashboardEmptyState eyebrow="QUEUE FILTER" icon={<CheckCircle2 size={17} aria-hidden="true" />} title="No tasks in this queue" description="There are no matching tasks for this filter. Choose another queue to inspect different work." /></div>
+                  <div className="px-4 py-4"><DashboardEmptyState eyebrow="QUEUE FILTER" icon={<CheckCircle2 size={17} aria-hidden="true" />} title={selectedTaskDueDate ? "No matching tasks due on this date" : "No tasks in this queue"} description="Choose another date or queue to inspect different work." /></div>
                 ) : (
                   <div className="ams-dashboard-task-queue-list">
                     {visibleOverviewTasks.slice(0, 5).map((task) => {
@@ -2982,18 +3002,69 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                         </article>
                       );
                     })}
-                    {activeDashboardTasks.length > 5 ? <p className="ams-dashboard-list-footnote px-4 py-2 text-[10px] text-muted">Showing 5 of {activeDashboardTasks.length} open tasks.</p> : null}
+                    {taskQueueCounts[overviewTaskFilter] > 5 ? <p className="ams-dashboard-list-footnote px-4 py-2 text-xs text-muted">Showing 5 of {taskQueueCounts[overviewTaskFilter]} matching tasks.</p> : null}
                   </div>
                 )}
               </AdminPanel>
             </section>
+              ) : null}
+              {canOpenInbox ? (
+                  <section className="min-w-0" data-ams-feature-slug="dashboard-inbox-triage" aria-label="Inbound inquiry triage">
+                    <AdminPanel headerDivider={false} title="Inbox triage" description="Incoming requests that need review or assignment" className="ams-overview-panel ams-dashboard-inbox-panel" bodyClassName="p-0" actions={<DashboardCardAction to="/admin/inbox?view=messages" label="Open Inbox" />}>
+                    {inboxTriageSummary.state === 'loading' ? (
+                      <div className="px-4 pb-4"><DashboardUnavailable loading title="Loading Inbox" description="Retrieving current inbound records." compact /></div>
+                    ) : inboxTriageSummary.state === 'unavailable' ? (
+                      <div className="px-4 pb-4"><DashboardUnavailable title="Inbox data unavailable" description="Triage counts cannot be confirmed without the Inbox source." compact /></div>
+                    ) : (
+                      <>
+                        <div className="ams-dashboard-inbox-metrics ams-dashboard-inbox-metrics--daily">
+                          {[
+                            { label: 'New', value: inboxTriageSummary.newCount, href: '/admin/inbox?view=messages&saved=unread' },
+                            { label: 'Unassigned', value: inboxTriageSummary.unassignedCount, href: '/admin/inbox?view=messages&saved=unassigned' },
+                            { label: 'High priority', value: inboxTriageSummary.highPriorityCount }
+                          ].map((metric) => (
+                            <div key={metric.label} className="ams-dashboard-inbox-metric min-w-0">
+                              {metric.href ? (
+                                <Link to={metric.href} aria-label={metric.label + ' messages: ' + metric.value} className="ams-dashboard-inbox-metric-action">
+                                  <span className="ams-dashboard-inbox-metric-label">{metric.label}</span>
+                                  <strong>{metric.value}<ArrowUpRight size={13} aria-hidden="true" /></strong>
+                                </Link>
+                              ) : (
+                                <div className="ams-dashboard-inbox-metric-action is-static">
+                                  <span className="ams-dashboard-inbox-metric-label">{metric.label}</span>
+                                  <strong>{metric.value}</strong>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                        {inboxTriageSummary.actionable.length ? (
+                          <div className="ams-dashboard-inbox-list">
+                            {inboxTriageSummary.actionable.slice(0, 2).map((lead) => (
+                              <Link key={lead.id} to={'/admin/inbox?view=messages'+(isInboxUnassigned(lead)?'&saved=unassigned':lead.status==='new'?'&saved=unread':'')+'&message='+encodeURIComponent(lead.id)} className="ams-dashboard-inbox-item ams-v2-priority-message">
+                                <span className="ams-v2-message-avatar" aria-hidden="true">{(lead.fullName || lead.company || 'M').slice(0,1).toUpperCase()}</span>
+                                <span className="ams-v2-action-copy"><strong>{getInboxMessageSubject(lead)}</strong><small>{lead.fullName || lead.company || 'Inbound contact'}{lead.company && lead.fullName ? ' · '+lead.company : ''}</small></span>
+                                <span className={['ams-v2-message-status',isInboxUnassigned(lead)?'is-unassigned':''].join(' ')}>{isInboxUnassigned(lead)?'Unassigned':String(lead.status || 'Status unavailable').replace(/-/g,' ')}</span>
+                                <ChevronRight size={15} aria-hidden="true"/>
+                              </Link>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="px-4 py-3"><DashboardEmptyState eyebrow="INBOX TRIAGE" tone="success" icon={<FileText size={16} aria-hidden="true" />} title="Inbox is clear" description="No inbound records currently need immediate triage." compact /></div>
+                        )}
+                      </>
+                    )}
+                    </AdminPanel>
+                  </section>
+                ) : null}
+              {canOpenProjects ? (
 <section className="min-w-0" data-ams-feature-slug="dashboard-delivery-commitments" aria-label="Upcoming delivery deadlines">
               <AdminPanel headerDivider={false}
                 title="Upcoming deadlines"
                 className="h-full ams-overview-panel ams-overview-panel--list ams-dashboard-deadlines-panel"
                 bodyClassName="ams-dashboard-deadlines-body p-0"
                 actions={canOpenProjects ? (
-                  <DashboardControl to="/admin/projects?projects=planning-delivery&planningView=milestones" variant="action" size="compact" icon={<CalendarDays size={14}/>} className="ams-dashboard-card-action">Open planning</DashboardControl>
+                  <DashboardCardAction to="/admin/projects?projects=planning-delivery&planningView=milestones" label="Open planning" />
                 ) : undefined}
               >
                 {operationalSnapshot.projects === null ? (
@@ -3108,12 +3179,15 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                 )}
               </AdminPanel>
             </section>
+              ) : null}
+            </section>
+            <aside className="ams-dashboard-work-lane ams-dashboard-work-context" aria-label="Delivery and operational context">
 <section className="ams-dashboard-attention-section min-w-0" data-ams-feature-slug="dashboard-attention-center" aria-label="Needs attention">
               <AdminPanel headerDivider={false}
                 title="Needs attention"
                 className="h-full flex flex-col ams-overview-panel ams-overview-panel--attention ams-dashboard-attention-panel"
                 bodyClassName="p-0"
-                actions={dashboardOverview.attentionItemsDataAvailable ? (
+                actions={dashboardOverview.attentionItemsDataAvailable && attentionSeveritySummary.total > 0 ? (
                   <div className="ams-dashboard-attention-header-actions">
                     {attentionSeveritySummary.total > 0 ? (
                       <div className="ams-dashboard-attention-counts">
@@ -3121,7 +3195,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                         {attentionSeveritySummary.attention > 0 ? <span className="rounded-badge border border-warning/25 bg-warning/10 px-2 py-1 text-[10px] font-medium text-warning">{attentionSeveritySummary.attention} attention</span> : null}
                       </div>
                     ) : null}
-                    <CustomSelect aria-label="Filter attention by severity" value={attentionSeverityFilter} onChange={(value) => setAttentionSeverityFilter(value as DashboardAttentionSeverityFilter)} options={[{ value: 'all', label: 'All levels' }, { value: 'urgent', label: 'Urgent' }, { value: 'attention', label: 'Attention' }, { value: 'info', label: 'Info' }]} size="xs" className="ams-dashboard-custom-select ams-dashboard-attention-header-filter" triggerClassName="ams-dashboard-select-trigger w-[118px]" menuClassName="ams-dashboard-dropdown-menu" />
+                    <CustomSelect fitMenuWidth aria-label="Filter attention by severity" value={attentionSeverityFilter} onChange={(value) => setAttentionSeverityFilter(value as DashboardAttentionSeverityFilter)} options={[{ value: 'all', label: 'All levels' }, { value: 'urgent', label: 'Urgent' }, { value: 'attention', label: 'Attention' }, { value: 'info', label: 'Info' }]} size="xs" className="ams-dashboard-custom-select ams-dashboard-attention-header-filter" triggerClassName="ams-dashboard-select-trigger" menuClassName="ams-dashboard-dropdown-menu" />
                   </div>
                 ) : undefined}
               >
@@ -3137,7 +3211,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                         tone="success"
                         icon={<CheckCircle2 size={17} aria-hidden="true" />}
                         title="No active exceptions"
-                        description="No active issues from available sources. Review inbox triage separately."
+                        description="No delivery or financial exceptions reported. Inbox triage is separate."
                         compact
                       />
                     </div>
@@ -3189,22 +3263,36 @@ export const GlobalExecutiveDashboard: React.FC = () => {
 
               </AdminPanel>
             </section>
-            </section>
-            {(canOpenFinanceOverview || canOpenProjects || canOpenInbox || canOpenTasks) ? <aside className="ams-dashboard-work-lane ams-dashboard-work-context" aria-label="Financial and project context">
               {canOpenTasks ? <section className="min-w-0" data-ams-feature-slug="dashboard-v2-work-progress">
-                <AdminPanel headerDivider={false} title="Work progress" description="Current task register" className="ams-overview-panel" actions={<DashboardControl to="/admin/tasks" variant="quiet" size="compact" icon={<ArrowUpRight size={14}/>}>View Tasks</DashboardControl>} bodyClassName="px-4 pb-4">
-                  <div className="ams-v2-progress-total"><strong>{completedTaskCount ?? '—'}</strong><span>completed {dashboardTaskSourceCount ? 'of ' + dashboardTaskSourceCount : 'tasks'}</span></div>
-                  {dashboardTaskSourceCount !== null && dashboardTaskSourceCount > 0 ? <div className="ams-v2-progress-track" role="img" aria-label={(completedTaskCount ?? 0) + ' completed out of ' + dashboardTaskSourceCount + ' task records'}><span style={{width:((completedTaskCount ?? 0)/dashboardTaskSourceCount*100)+'%'}}/></div> : <div className="ams-v2-progress-note">{dashboardTaskSourceCount === null ? (operationalSnapshot.loading ? 'Loading tasks' : 'Task source unavailable') : 'No recorded tasks yet'}</div>}
-                  <div className="ams-v2-progress-legend"><span><i className="ams-v2-progress-dot"/>Completed <b>{completedTaskCount ?? '—'}</b></span><span><i/>Open <b>{operationalSnapshot.tasks === null ? '—' : activeDashboardTasks.length}</b></span>{otherClosedTaskCount !== null && otherClosedTaskCount > 0 ? <span><i/>Other closed <b>{otherClosedTaskCount}</b></span> : null}</div>
+                <AdminPanel headerDivider={false} title="Work progress" description="Current task register" className="ams-overview-panel" actions={<DashboardCardAction to="/admin/tasks" label="View Tasks" />} bodyClassName="px-4 pb-4">
+                  {dashboardTaskSourceCount === null ? (
+                    <DashboardUnavailable loading={operationalSnapshot.loading} title={operationalSnapshot.loading ? 'Loading task progress' : 'Task progress unavailable'} description="Current task records are required to calculate progress." compact />
+                  ) : dashboardTaskSourceCount === 0 ? (
+                    <DashboardEmptyState eyebrow="WORK PROGRESS" icon={<CheckCircle2 size={17}/>} title="No task records yet" description="Work progress appears when tasks are recorded." compact />
+                  ) : (
+                    <div className="ams-dashboard-work-progress-presentation">
+                      <div className="ams-v2-progress-total"><strong>{completedTaskCount ?? '—'}</strong><span>of {dashboardTaskSourceCount} completed</span></div>
+                      <div className="ams-dashboard-task-state-track" role="img" aria-label={(completedTaskCount ?? 0) + ' completed, ' + activeDashboardTasks.length + ' open, ' + (otherClosedTaskCount ?? 0) + ' other closed, out of ' + dashboardTaskSourceCount + ' task records'}>
+                        <span className="is-complete" style={{width:((completedTaskCount ?? 0)/dashboardTaskSourceCount*100)+'%'}}/>
+                        <span className="is-open" style={{width:(activeDashboardTasks.length/dashboardTaskSourceCount*100)+'%'}}/>
+                        <span className="is-closed" style={{width:((otherClosedTaskCount ?? 0)/dashboardTaskSourceCount*100)+'%'}}/>
+                      </div>
+                      <div className="ams-dashboard-task-state-legend">
+                        <div><span><i className="is-complete"/>Completed</span><b>{completedTaskCount ?? '—'}</b></div>
+                        <div><span><i className="is-open"/>Open</span><b>{activeDashboardTasks.length}</b></div>
+                        {(otherClosedTaskCount ?? 0) > 0 ? <div><span><i className="is-closed"/>Other closed</span><b>{otherClosedTaskCount}</b></div> : null}
+                      </div>
+                    </div>
+                  )}
                 </AdminPanel>
               </section> : null}
-{canOpenProjects ? (
+              {canOpenProjects ? (
               <section className="ams-dashboard-project-progress-section min-w-0" data-ams-feature-slug="dashboard-project-progress" aria-label="Projects in progress">
                 <AdminPanel headerDivider={false}
                   title="Projects in progress"
                   className="h-full flex flex-col ams-overview-panel ams-overview-panel--list ams-dashboard-project-progress-panel"
                   bodyClassName="p-0"
-                  actions={<DashboardControl to="/admin/projects?projects=all" variant="action" size="compact" icon={<FolderKanban size={14}/>} className="ams-project-registry-action ams-dashboard-card-action" ariaLabel="Open Project registry" title="Open the full Project registry">Project registry</DashboardControl>}
+                  actions={<DashboardCardAction to="/admin/projects?projects=all" label="Project registry" />}
                 >
                   <div className="ams-project-progress-header-actions" data-ams-card-filter-strip="true" data-ams-feature-slug="dashboard-project-filters" aria-label="Project delivery filters" hidden={operationalSnapshot.projects !== null && activeProjectRows.length === 0}>
                     <DashboardFilterGroup ariaLabel="Filter projects by service line" value={overviewProjectFilter} onChange={(value)=>setOverviewProjectFilter(value as DashboardProjectFilter)} density="compact" className="ams-dashboard-project-service-filter ams-dashboard-segmented-filter" options={[
@@ -3216,11 +3304,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                   {operationalSnapshot.projects === null ? (
                     <div className="p-4"><DashboardUnavailable loading={operationalSnapshot.loading} title={operationalSnapshot.loading ? 'Loading project progress' : 'Project progress unavailable'} description={operationalSnapshot.loading ? 'Retrieving current records from AMS.' : 'The Projects source did not return current records.'} compact /></div>
                   ) : activeProjectRows.length === 0 ? (
-                    <div className="ams-v2-service-progress" role="status">
-                      <div><span><Palette size={16}/> Creative</span><strong>0</strong></div><div className="ams-v2-progress-track is-empty"/>
-                      <div><span><Code2 size={16}/> IT Development</span><strong>0</strong></div><div className="ams-v2-progress-track is-empty"/>
-                      <p>No active projects yet</p>
-                    </div>
+                    <div className="px-4 pb-4"><DashboardEmptyState eyebrow="PROJECT DELIVERY" icon={<FolderKanban size={17}/>} title="No active projects yet" description="Creative and IT delivery progress will appear here when projects are active." compact /></div>
                   ) : featuredDashboardProjects.length === 0 ? (
                     <div className="px-4 py-4"><DashboardEmptyState eyebrow="PROJECT DELIVERY" icon={<FolderKanban size={17} aria-hidden="true" />} title={activeProjectRows.length === 0 ? 'No active projects yet' : 'No projects match this filter'} description={activeProjectRows.length === 0 ? 'Projects in progress appear here.' : 'Try All or choose the other service line to see matching projects.'} compact /></div>
                   ) : (
@@ -3272,9 +3356,11 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                 </AdminPanel>
               </section>
             ) : null}
-{canOpenFinanceOverview ? (
+            </aside>
+          </div>
+          {canOpenFinanceOverview ? (
               <section
-                className="min-w-0"
+                className="min-w-0 ams-dashboard-overview-finance-wide"
                 data-ams-feature-slug="dashboard-finance-overview"
                 aria-label="Finance overview"
               >
@@ -3287,7 +3373,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                       <div className="ams-card-period-controls" data-ams-feature-slug="dashboard-finance-period-controls">
                         <DashboardCalendarPeriodFilter caption="Period" ariaLabel="Finance reporting period" mode={overviewFinancePeriodMode} value={overviewFinancePeriodValue} periodLabel={overviewFinancePeriodLabel} options={overviewFinancePeriodOptions} onModeChange={(mode, value) => { setOverviewFinancePeriodMode(mode); setOverviewFinancePeriodValue(value); }} onValueChange={setOverviewFinancePeriodValue} />
                       </div>
-                      <DashboardControl to={canOpenInvoiceRegister?'/admin/finance?tab=accounts-receivable':'/admin/finance?tab=expenses'} variant="action" size="compact" icon={<CircleDollarSign size={14}/>} className="ams-dashboard-card-action">Open Finance</DashboardControl>
+                      <DashboardCardAction to={canOpenInvoiceRegister?'/admin/finance?tab=accounts-receivable':'/admin/finance?tab=expenses'} label="Open Finance" />
                     </div>
                   )}
                 >
@@ -3544,7 +3630,9 @@ export const GlobalExecutiveDashboard: React.FC = () => {
 </AdminPanel>
               </section>
             ) : null}
-{canOpenProjects ? (
+          {canOpenProjects ? (
+              <details className="ams-dashboard-portfolio-disclosure" data-ams-feature-slug="dashboard-portfolio-disclosure">
+                <summary><span>Project portfolio insights</span><span className="ams-dashboard-portfolio-disclosure__context">{operationalSnapshot.projects === null ? (operationalSnapshot.loading ? 'Loading' : 'Data unavailable') : rawProjectRows.length === 0 ? 'No project records yet' : rawProjectRows.length + ' records'} <ChevronDown size={15} aria-hidden="true"/></span></summary>
               <section
                 className="min-w-0"
                 data-ams-feature-slug="dashboard-project-portfolio"
@@ -3555,7 +3643,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                   className="h-full ams-overview-panel ams-overview-panel--projects ams-dashboard-projects-panel"
                   bodyClassName="ams-dashboard-projects-body p-4 sm:p-5"
                   actions={(
-                    <DashboardControl to="/admin/projects?projects=all" variant="action" size="compact" icon={<FolderKanban size={14}/>} className="ams-dashboard-card-action">Open Projects</DashboardControl>
+                    <DashboardCardAction to="/admin/projects?projects=all" label="Open Projects" />
                   )}
                 >
                   {operationalSnapshot.projects === null ? (
@@ -3654,51 +3742,8 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                   )}
                 </AdminPanel>
               </section>
+              </details>
             ) : null}
-                {canOpenInbox ? (
-                  <section className="min-w-0" data-ams-feature-slug="dashboard-inbox-triage" aria-label="Inbound inquiry triage">
-                    <AdminPanel headerDivider={false} title="Inbox triage" description="Current inbound submissions" className="ams-overview-panel ams-dashboard-inbox-panel" bodyClassName="p-0" actions={<DashboardControl to="/admin/inbox?view=messages" variant="action" size="compact" icon={<Users size={13}/>} className="ams-dashboard-card-action">Open Inbox</DashboardControl>}>
-                    {inboxTriageSummary.state === 'loading' ? (
-                      <p className="px-4 pb-4 text-[11px] text-muted" role="status">Loading inbound records.</p>
-                    ) : inboxTriageSummary.state === 'unavailable' ? (
-                      <p className="px-4 pb-4 text-[11px] text-muted" role="status">Inbox data unavailable; triage counts are not inferred.</p>
-                    ) : (
-                      <>
-                        <div className="ams-dashboard-inbox-metrics grid grid-cols-3 gap-3 px-4 py-3">
-                          {[
-                            { label: 'New', value: inboxTriageSummary.newCount, href: '/admin/inbox?view=messages&saved=unread' },
-                            { label: 'Unassigned', value: inboxTriageSummary.unassignedCount, href: '/admin/inbox?view=messages&saved=unassigned' },
-                            { label: 'High priority', value: inboxTriageSummary.highPriorityCount }
-                          ].map((metric) => (
-                            <div key={metric.label} className="ams-dashboard-inbox-metric min-w-0">
-                              <p className="text-[10px] leading-4 text-muted">{metric.label}</p>
-                              {metric.href ? <Link to={metric.href} aria-label={metric.label + ' messages: ' + metric.value} className="mt-0.5 inline-flex text-base font-semibold tabular-nums text-fg hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{metric.value}<ArrowUpRight size={11} aria-hidden="true" /></Link> : <p className="mt-0.5 text-base font-semibold tabular-nums text-fg">{metric.value}</p>}
-                              <span className="ams-dashboard-inbox-bar" aria-hidden="true"><span style={{width:100*(metric.value ?? 0)/Math.max(1,inboxTriageSummary.newCount ?? 0,inboxTriageSummary.unassignedCount ?? 0,inboxTriageSummary.highPriorityCount ?? 0)+'%'}}/></span>
-                            </div>
-                          ))}
-                        </div>
-                        {inboxTriageSummary.actionable.length ? (
-                          <div className="ams-dashboard-inbox-list">
-                            {inboxTriageSummary.actionable.slice(0, 2).map((lead) => (
-                              <article key={lead.id} className="ams-dashboard-inbox-item flex min-w-0 items-center justify-between gap-3 px-4 py-2.5">
-                                <div className="min-w-0">
-                                  <p className="truncate text-xs font-medium text-fg">{lead.fullName || 'Inbound contact'}</p>
-                                  <p className="mt-0.5 truncate text-[10px] text-muted">{lead.company || 'Company not provided'} · {lead.status || 'Status unavailable'}</p>
-                                </div>
-                                <span className={['shrink-0 text-[10px] font-medium', isInboxUnassigned(lead) ? 'text-warning' : 'text-muted'].join(' ')}>{String(lead.assignedTo || '').trim() || 'Unassigned'}</span>
-                              </article>
-                            ))}
-                          </div>
-                        ) : (
-                          <div className="px-4 py-3"><DashboardEmptyState eyebrow="INBOX TRIAGE" tone="success" icon={<FileText size={16} aria-hidden="true" />} title="Inbox is clear" description="No inbound records currently need immediate triage." compact /></div>
-                        )}
-                      </>
-                    )}
-                    </AdminPanel>
-                  </section>
-                ) : null}
-            </aside> : null}
-          </div>
 <section className="ams-overview-card-row grid min-w-0 gap-4 min-[1100px]:grid-cols-12" aria-label="Team and client delivery" data-ams-client-focus-empty={operationalSnapshot.projects !== null && clientDeliveryFocus.length === 0 ? "true" : undefined}>
             <section className="min-w-0 min-[1100px]:col-span-7" data-ams-feature-slug="dashboard-team-workload" aria-label="Team workload">
               <AdminPanel headerDivider={false}
@@ -3712,7 +3757,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                       <h3 className="text-xs font-semibold text-fg">Open tasks by owner</h3>
                       <p className="ams-dashboard-team-section-caption">Ranked by overdue, blocked and open task count</p>
                     </div>
-                    {canOpenTasks ? <DashboardControl to="/admin/tasks" variant="action" size="compact" icon={<CheckCircle2 size={14}/>} className="ams-dashboard-card-action" ariaLabel="Open Tasks" title="Open the Tasks workspace">View tasks</DashboardControl> : null}
+                    {canOpenTasks ? <DashboardCardAction to="/admin/tasks" label="View tasks" /> : null}
                   </div>
                   {!canOpenTasks || operationalSnapshot.tasks === null ? (
                     <DashboardUnavailable loading={canOpenTasks && operationalSnapshot.loading} title={canOpenTasks && operationalSnapshot.loading ? 'Loading task assignments' : 'Task assignment data unavailable'} description={canOpenTasks && operationalSnapshot.loading ? 'Retrieving current assignments from AMS.' : 'Owner workload cannot be shown until the task source returns.'} compact />
@@ -3793,7 +3838,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                   className="h-full ams-overview-panel ams-overview-panel--list"
                   bodyClassName="p-0"
                   actions={(
-                    <DashboardControl to="/admin/projects?projects=all" variant="action" size="compact" icon={<FolderKanban size={14}/>} className="ams-dashboard-card-action">Open project delivery</DashboardControl>
+                    <DashboardCardAction to="/admin/projects?projects=all" label="Open project delivery" />
                   )}
                 >
                   {operationalSnapshot.projects === null ? (
@@ -3887,7 +3932,8 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                                                     anchorRef={activityCalendarTriggerRef}
                                                     onClose={() => setActivityCalendarOpen(false)}
                                                     align="right"
-                                                    className="ams-popover-surface ams-dashboard-activity-calendar-panel"
+                                                    matchAnchorWidth
+                                                    className="ams-popover-surface ams-dashboard-activity-calendar-panel ams-dashboard-matched-popover"
                                                   >
                                                     <div id={activityCalendarPanelId} className="ams-dashboard-activity-calendar-panel__content" role="group" aria-label="Activity calendar filter options">
                                                       <div className="ams-dashboard-activity-calendar-panel__heading">
@@ -3921,7 +3967,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                       >
                         Export CSV
                       </DashboardControl>
-                      <DashboardControl to="/admin/settings?tab=audit" variant="action" size="compact" icon={<Eye size={14}/>} className="ams-dashboard-card-action">View audit log</DashboardControl>
+                      <DashboardCardAction to="/admin/settings?tab=audit" label="View audit log" />
                     </div>
                   )}
                 >
@@ -3951,13 +3997,13 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                         <div className="ams-dashboard-activity-filter-panel" role="group" aria-label="Recent activity filters and sorting">
                           <div className="ams-dashboard-activity-filter-group" role="group" aria-label="Severity, actor and sort controls">
                             <div className="ams-dashboard-activity-filter ams-dashboard-activity-filter--severity">
-                              <CustomSelect aria-label="Filter activity by severity" value={activitySeverityFilter} onChange={(value) => { setActivitySeverityFilter(value as DashboardActivitySeverityFilter); setActivityPage(1); }} options={[{ value: 'all', label: 'All levels' }, { value: 'critical', label: 'Critical' }, { value: 'warning', label: 'Warning' }, { value: 'info', label: 'Info' }]} size="xs" className="ams-dashboard-custom-select w-full" triggerClassName="ams-dashboard-select-trigger w-full" menuClassName="ams-dashboard-dropdown-menu" />
+                              <CustomSelect fitMenuWidth aria-label="Filter activity by severity" value={activitySeverityFilter} onChange={(value) => { setActivitySeverityFilter(value as DashboardActivitySeverityFilter); setActivityPage(1); }} options={[{ value: 'all', label: 'All levels' }, { value: 'critical', label: 'Critical' }, { value: 'warning', label: 'Warning' }, { value: 'info', label: 'Info' }]} size="xs" className="ams-dashboard-custom-select" triggerClassName="ams-dashboard-select-trigger" menuClassName="ams-dashboard-dropdown-menu" />
                             </div>
                             <div className="ams-dashboard-activity-filter ams-dashboard-activity-filter--actor">
-                              <CustomSelect aria-label="Filter activity by actor" value={activityActorFilter} onChange={(value) => { setActivityActorFilter(value); setActivityPage(1); }} options={dashboardActivityActorOptions} size="xs" className="ams-dashboard-custom-select w-full" triggerClassName="ams-dashboard-select-trigger w-full" menuClassName="ams-dashboard-dropdown-menu" />
+                              <CustomSelect fitMenuWidth aria-label="Filter activity by actor" value={activityActorFilter} onChange={(value) => { setActivityActorFilter(value); setActivityPage(1); }} options={dashboardActivityActorOptions} size="xs" className="ams-dashboard-custom-select" triggerClassName="ams-dashboard-select-trigger" menuClassName="ams-dashboard-dropdown-menu" />
                             </div>
                             <div className="ams-dashboard-activity-filter ams-dashboard-activity-filter--order">
-                              <CustomSelect aria-label="Sort recent activity" value={activitySortOrder} onChange={(value) => { setActivitySortOrder(value as DashboardActivitySortOrder); setActivityPage(1); }} options={[{ value: 'newest', label: 'Newest first' }, { value: 'oldest', label: 'Oldest first' }, { value: 'severity', label: 'Highest severity' }, { value: 'actor', label: 'Actor A–Z' }]} size="xs" className="ams-dashboard-custom-select w-full" triggerClassName="ams-dashboard-select-trigger w-full" menuClassName="ams-dashboard-dropdown-menu" />
+                              <CustomSelect fitMenuWidth aria-label="Sort recent activity" value={activitySortOrder} onChange={(value) => { setActivitySortOrder(value as DashboardActivitySortOrder); setActivityPage(1); }} options={[{ value: 'newest', label: 'Newest first' }, { value: 'oldest', label: 'Oldest first' }, { value: 'severity', label: 'Highest severity' }, { value: 'actor', label: 'Actor A–Z' }]} size="xs" className="ams-dashboard-custom-select" triggerClassName="ams-dashboard-select-trigger" menuClassName="ams-dashboard-dropdown-menu" />
                             </div>
                           </div>
                         </div>
@@ -4070,6 +4116,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                           itemLabel="matching loaded events"
                           pageSizeOptions={[5, 10, 20]}
                           pageSizeAriaLabel="Recent activity rows per page"
+                          fitPageSizeMenuWidth
                           showTopDivider={false}
                           slug="dashboard-recent-activity-pagination"
                         />

@@ -25,6 +25,7 @@ interface CustomSelectProps {
   size?: 'xs' | 'sm' | 'md';
   disabled?: boolean;
   prefixIcon?: React.ReactNode;
+  fitMenuWidth?: boolean;
   slug?: string;
   'aria-label'?: string;
 }
@@ -42,6 +43,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   size = 'sm',
   disabled = false,
   prefixIcon,
+  fitMenuWidth = false,
   slug,
   'aria-label': ariaLabel
 }) => {
@@ -77,7 +79,8 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   };
 
   return (
-    <div data-ams-slug={slug} className={`relative inline-block text-left ${className}`}>
+    <div data-ams-slug={slug} className={`relative inline-block text-left ${className} ${fitMenuWidth ? 'ams-dashboard-fit-select' : ''}`}>
+      {fitMenuWidth ? <span aria-hidden="true" className="ams-dashboard-select-sizer">{[placeholder === 'Select option...' ? '' : placeholder, ...options.map(option => option.label)].map((label, index) => <span key={index}>{label}</span>)}</span> : null}
       <button
         id={id}
         type="button"
@@ -159,7 +162,8 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
         anchorRef={triggerRef}
         onClose={() => setIsOpen(false)}
         align={align}
-        className={`ams-popover-surface w-max min-w-[140px] sm:min-w-[180px] max-w-[calc(100vw-16px)] max-h-[min(320px,calc(100dvh-16px))] overflow-y-auto overscroll-contain p-1 custom-scrollbar font-sans text-xs ${menuClassName}`}
+        matchAnchorWidth={fitMenuWidth}
+        className={`ams-popover-surface w-max min-w-[140px] sm:min-w-[180px] max-w-[calc(100vw-16px)] max-h-[min(320px,calc(100dvh-16px))] overflow-y-auto overscroll-contain p-1 custom-scrollbar font-sans text-xs ${menuClassName} ${fitMenuWidth ? 'ams-dashboard-matched-popover' : ''}`}
       >
         <div id={listboxId} role="listbox" aria-label={placeholder}>
           {options.length === 0 ? (

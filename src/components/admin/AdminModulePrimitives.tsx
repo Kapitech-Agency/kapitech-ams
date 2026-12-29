@@ -653,6 +653,7 @@ export interface AdminTablePaginationProps {
   secondaryLabel?: React.ReactNode;
   pageSizeAriaLabel?: string;
   showTopDivider?: boolean;
+  fitPageSizeMenuWidth?: boolean;
 }
 
 export const AdminTablePagination: React.FC<AdminTablePaginationProps> = ({
@@ -666,7 +667,8 @@ export const AdminTablePagination: React.FC<AdminTablePaginationProps> = ({
   slug,
   secondaryLabel,
   pageSizeAriaLabel = 'Rows per page',
-  showTopDivider = true
+  showTopDivider = true,
+  fitPageSizeMenuWidth = false
 }) => {
   const normalizedPageSize = Math.max(1, pageSize);
   const totalPages = Math.max(1, Math.ceil(Math.max(0, total) / normalizedPageSize));
@@ -724,7 +726,8 @@ export const AdminTablePagination: React.FC<AdminTablePaginationProps> = ({
               onChange={handlePageSizeChange}
               options={pageSizeOptions.map((value) => ({ value: String(value), label: String(value) }))}
               size="xs"
-              triggerClassName="w-[76px] shrink-0 h-9 min-h-9"
+              fitMenuWidth={fitPageSizeMenuWidth}
+              triggerClassName={fitPageSizeMenuWidth ? "shrink-0 h-9 min-h-9" : "w-[76px] shrink-0 h-9 min-h-9"}
               aria-label={pageSizeAriaLabel}
             />
           </div>}

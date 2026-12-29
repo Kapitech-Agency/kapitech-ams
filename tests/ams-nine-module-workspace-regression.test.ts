@@ -22,10 +22,13 @@ test('Dashboard Overview keeps finance and portfolio as distinct decision cards 
   assert.ok(progress >= 0 && finance > progress && projects > finance);
   const glance = overview.indexOf('dashboard-operational-glance');
   const primary = overview.indexOf('aria-label="Daily delivery and actions"');
-  const context = overview.indexOf('aria-label="Financial and project context"');
+  const context = overview.indexOf('aria-label="Delivery and operational context"');
   assert.ok(glance>=0 && primary>glance && context>primary);
-  assert.ok(overview.slice(primary,context).includes('dashboard-attention-center'));
-  assert.ok(overview.slice(context).includes('dashboard-project-progress'));
+  assert.ok(overview.slice(primary,context).includes('dashboard-inbox-triage'));
+  assert.ok(overview.slice(context,finance).includes('dashboard-attention-center'));
+  assert.ok(overview.slice(context,finance).includes('dashboard-project-progress'));
+  assert.ok(overview.slice(context,finance).includes('</aside>'));
+  assert.ok(overview.slice(finance,projects).includes('dashboard-portfolio-disclosure'));
   assert.match(overview, /min-\[1100px\]:col-span-7/);
   assert.match(overview, /min-\[1100px\]:col-span-5/);
   assert.ok(overview.includes('Financial movement'));

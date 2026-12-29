@@ -10,6 +10,7 @@ interface DropdownPortalProps {
   align?: 'left' | 'right';
   offset?: number;
   allowNestedPopovers?: boolean;
+  matchAnchorWidth?: boolean;
 }
 
 const AMS_PORTAL_TOKENS = [
@@ -52,7 +53,7 @@ const getPortalRoot = () => {
 };
 
 export const DropdownPortal: React.FC<DropdownPortalProps> = ({
-  open, anchorRef, onClose, children, className = '', align = 'left', offset = 6, allowNestedPopovers = false
+  open, anchorRef, onClose, children, className = '', align = 'left', offset = 6, allowNestedPopovers = false, matchAnchorWidth = false
 }) => {
   const menuRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -89,16 +90,18 @@ export const DropdownPortal: React.FC<DropdownPortalProps> = ({
               Math.max(viewportPadding, viewportHeight - constrainedHeight - viewportPadding),
               rect.bottom + offset
             );
-        const rawLeft = align === 'right' ? rect.right - menuRect.width : rect.left;
+        const menuWidth = matchAnchorWidth ? Math.min(rect.width, Math.max(0, viewportWidth - viewportPadding * 2)) : menuRect.width;
+        const rawLeft = align === 'right' ? rect.right - menuWidth : rect.left;
         const left = Math.max(
           viewportPadding,
-          Math.min(rawLeft, viewportWidth - menuRect.width - viewportPadding)
+          Math.min(rawLeft, viewportWidth - menuWidth - viewportPadding)
         );
 
         setStyle({
           position: 'fixed',
           top,
           left,
+          ...(matchAnchorWidth ? { width: menuWidth, minWidth: 0, boxSizing: 'border-box' as const } : {}),
           maxWidth: Math.max(0, viewportWidth - viewportPadding * 2),
           maxHeight,
           zIndex: 1000,
@@ -154,7 +157,7 @@ export const DropdownPortal: React.FC<DropdownPortalProps> = ({
       document.removeEventListener('pointerdown', handlePointerDown, true);
       document.removeEventListener('keydown', handleKeyDown, true);
     };
-  }, [open, anchorRef, align, offset, allowNestedPopovers]);
+  }, [open, anchorRef, align, offset, allowNestedPopovers, matchAnchorWidth]);
 
   if (!open) return null;
 
