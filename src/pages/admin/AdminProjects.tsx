@@ -2164,7 +2164,7 @@ export const AdminProjects: React.FC = () => {
             : view === 'planning-delivery'
               ? 'Review the selected project brief, planned dates, recorded milestones, and delivery schedule.'
               : view === 'resources'
-                ? 'Review the selected project team, recorded allocation entries, and task assignments from canonical project records.'
+                ? 'Review team allocations, task ownership, and project resources.'
                 : view === 'content-campaigns' ? 'Coordinate production work, project references and publication-source readiness.'
                 : view === 'controls' ? 'Inspect delivery exceptions, Finance-linked costs and recorded handover evidence.'
                 : view === 'all'
@@ -3334,7 +3334,7 @@ export const AdminProjects: React.FC = () => {
           <section className="ams-drawer-form-section" data-ams-drawer-layout="sections">
             <div><h3>Project identity</h3><p className="mt-1 text-muted">Name the project and identify its delivery service. Fields marked * are required.</p></div>
             <div className="ams-drawer-field-grid">
-            <label className="text-xs text-muted">Project name <span aria-hidden="true" className="text-fg">*</span><input required value={projectForm.name} onChange={event => setProjectForm({ ...projectForm, name: event.target.value })} className={fieldClass} /></label>
+            <label className="text-xs text-muted"><span>Project name <span aria-hidden="true" className="text-fg">*</span></span><input required value={projectForm.name} onChange={event => setProjectForm({ ...projectForm, name: event.target.value })} className={fieldClass} /></label>
             <label className="text-xs text-muted">Service category<input value={projectForm.serviceCategory} onChange={event => setProjectForm({ ...projectForm, serviceCategory: event.target.value })} className={fieldClass} list="project-service-categories" placeholder="Creative / IT Development" /><datalist id="project-service-categories">{Array.from(new Set(['Creative','IT Development',...projectFilterOptions.services])).map(service=><option key={service} value={service}/>)}</datalist></label>
             </div>
           </section>
@@ -3369,7 +3369,7 @@ export const AdminProjects: React.FC = () => {
                 {clientOptionsError && <p className="mt-1 text-[11px] text-danger" role="status">{clientOptionsError} {language === 'id' ? 'Data kontak tetap bisa diisi manual; tautan klien tidak diubah.' : 'Contact details can still be entered manually; the client link is not changed.'}</p>}
               </div>
             )}
-            <label className="text-xs text-muted">Client company <span aria-hidden="true" className="text-fg">*</span><input required value={projectForm.clientCompany} onChange={event => setProjectForm({ ...projectForm, clientId: projectForm.clientId && event.target.value !== (clientOptions.find((client) => client.id === projectForm.clientId)?.company || '') ? '' : projectForm.clientId, clientCompany: event.target.value })} className={fieldClass} /></label>
+            <label className="text-xs text-muted"><span>Client company <span aria-hidden="true" className="text-fg">*</span></span><input required value={projectForm.clientCompany} onChange={event => setProjectForm({ ...projectForm, clientId: projectForm.clientId && event.target.value !== (clientOptions.find((client) => client.id === projectForm.clientId)?.company || '') ? '' : projectForm.clientId, clientCompany: event.target.value })} className={fieldClass} /></label>
             <label className="text-xs text-muted">Client contact<input value={projectForm.clientName} onChange={event => setProjectForm({ ...projectForm, clientId: projectForm.clientId && event.target.value !== (clientOptions.find((client) => client.id === projectForm.clientId)?.name || '') ? '' : projectForm.clientId, clientName: event.target.value })} className={fieldClass} /></label>
             <label className="text-xs text-muted">Client email<input type="email" value={projectForm.clientEmail} onChange={event => setProjectForm({ ...projectForm, clientId: projectForm.clientId && event.target.value !== (clientOptions.find((client) => client.id === projectForm.clientId)?.email || '') ? '' : projectForm.clientId, clientEmail: event.target.value })} className={fieldClass} /></label>
             </div>

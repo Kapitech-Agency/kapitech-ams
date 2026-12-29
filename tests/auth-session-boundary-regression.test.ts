@@ -27,3 +27,17 @@ test('Admin logout clears legacy client-side authentication artifacts', async ()
   assert.ok(auth.includes("localStorage.removeItem('kapitech_admin_session_v1')"));
   assert.ok(auth.includes("sessionStorage.removeItem('kapitech_admin_session_v1')"));
 });
+
+test('Projects sibling navigation retains only a previously verified, inert shell while revalidating', async () => {
+  const guard = await fs.readFile(path.join(root, 'src/components/admin/RequireAdminAuth.tsx'), 'utf8');
+  assert.match(guard, /status === 'authenticated'\s*&& getAdminSession\(\)\?\.user\?\.mfaEnabled === true\s*&& isProjectsSiblingTransition/);
+  assert.match(guard, /if \(pathnameChanged\) setStatus\('checking'\)/);
+  assert.match(guard, /const preserveShell = projectsPath && keepVerifiedProjectsShell && status === 'checking'/);
+  assert.match(guard, /if \(status === 'checking' && !preserveShell\)/);
+  assert.match(guard, /inert=\{preserveShell\} aria-busy=\{preserveShell \|\| undefined\}/);
+  assert.match(guard, /api\.auth\.me\(\)\.then/);
+  assert.match(guard, /\}, \[location\.pathname, location\.search\]\);/);
+  assert.match(guard, /setStatus\('unauthenticated'\)/);
+  assert.match(guard, /window\.location\.replace\('\/admin\/settings\?tab=security&mfaRequired=1'\)/);
+  assert.match(guard, /if \(status === 'unauthenticated'\)/);
+});

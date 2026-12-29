@@ -1,9 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { api } from '../../lib/apiClient';
-import { cacheAdminSession } from '../../lib/adminAuth';
+import { cacheAdminSession, getAdminSession } from '../../lib/adminAuth';
 
 import Skeleton from '../ui/Skeleton';
+/** Presentation only: these two routes belong to the same Projects shell. */
+export const isProjectsSiblingTransition = (previous: string, next: string): boolean => {
+  const workspacePath = (path: string) => ['/admin/projects', '/admin/tasks'].includes(path.replace(/\/+$/, '').toLowerCase());
+  return previous !== next && workspacePath(previous) && workspacePath(next);
+};
+
 interface RequireAdminAuthProps {
   children: React.ReactNode;
 }
@@ -12,9 +18,19 @@ export const RequireAdminAuth: React.FC<RequireAdminAuthProps> = ({ children }) 
   const location = useLocation();
   const lastPathname = useRef(location.pathname);
   const [status, setStatus] = useState<'checking' | 'authenticated' | 'unauthenticated'>('checking');
+  const [keepVerifiedProjectsShell, setKeepVerifiedProjectsShell] = useState(false);
 
   useEffect(() => {
     const pathnameChanged = lastPathname.current !== location.pathname;
+    // Keep the already verified workspace mounted during a Projects sibling
+    // navigation, but inert while the exact same server verification is pending.
+    // Initial entry, expired sessions, MFA, failed reads and other modules retain
+    // the existing authentication gate and redirect behavior.
+    if (pathnameChanged) {
+      setKeepVerifiedProjectsShell(status === 'authenticated'
+        && getAdminSession()?.user?.mfaEnabled === true
+        && isProjectsSiblingTransition(lastPathname.current, location.pathname));
+    }
     lastPathname.current = location.pathname;
     if (pathnameChanged) setStatus('checking');
     let mounted = true;
@@ -36,6 +52,7 @@ export const RequireAdminAuth: React.FC<RequireAdminAuthProps> = ({ children }) 
 
     api.auth.me().then((res) => {
       if (!mounted) return;
+      setKeepVerifiedProjectsShell(false);
       if (res.success && res.data?.success && res.data.user) {
         cacheAdminSession(res.data.user, rememberMe);
 
@@ -55,7 +72,10 @@ export const RequireAdminAuth: React.FC<RequireAdminAuthProps> = ({ children }) 
         setStatus('unauthenticated');
       }
     }).catch(() => {
-      if (mounted) setStatus('unauthenticated');
+      if (mounted) {
+        setKeepVerifiedProjectsShell(false);
+        setStatus('unauthenticated');
+      }
     });
 
     return () => {
@@ -64,7 +84,10 @@ export const RequireAdminAuth: React.FC<RequireAdminAuthProps> = ({ children }) 
     };
   }, [location.pathname, location.search]);
 
-  if (status === 'checking') {
+  const projectsPath = ['/admin/projects', '/admin/tasks'].includes(location.pathname.replace(/\/+$/, '').toLowerCase());
+  const preserveShell = projectsPath && keepVerifiedProjectsShell && status === 'checking';
+
+  if (status === 'checking' && !preserveShell) {
     return (
       <div className="min-h-screen bg-bg text-fg flex items-center justify-center p-6 font-sans">
         <div className="w-full max-w-[640px] space-y-3" role="status" aria-label="Verifying server session">
@@ -84,6 +107,10 @@ export const RequireAdminAuth: React.FC<RequireAdminAuthProps> = ({ children }) 
     return <Navigate to={`/admin/login?redirect=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   }
 
+  // The same wrapper is rendered before and after revalidation. The shell is
+  // never remounted for a successful sibling transition, and cannot accept
+  // interactive input until verification succeeds.
+  if (projectsPath) return <div className="contents" inert={preserveShell} aria-busy={preserveShell || undefined}>{children}</div>;
   return <>{children}</>;
 };
 

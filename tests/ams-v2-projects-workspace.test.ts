@@ -85,3 +85,10 @@ test('Projects loading and notification slot use stable workspace geometry',asyn
  assert.match(css,/ams-page-header-utilities:empty\{display:flex;\}/);
  assert.match(css,/min-width:40px;min-height:40px/);
 });
+
+test('Projects final polish keeps required labels inline and Resources header concise',async()=>{
+ const s=await readFile('src/pages/admin/AdminProjects.tsx','utf8');
+ assert.match(s,/<span>Project name <span aria-hidden="true" className="text-fg">\*<\/span><\/span><input required/);
+ assert.match(s,/<span>Client company <span aria-hidden="true" className="text-fg">\*<\/span><\/span><input required/);
+ assert.match(s,/Review team allocations, task ownership, and project resources\./);
+});
