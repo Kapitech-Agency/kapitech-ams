@@ -51,3 +51,7 @@ The roster uses a single canonical member detail action in each list or card. Sh
 ### Documents V2 private file workspace
 
 Category navigation stays outside the directory so the active collection remains obvious. A verified-empty source displays contextual agency guidance and the actual upload/dropzone in independent lanes; populated, filtered, stale and unavailable collections retain their canonical controls. Category selection is intentional, with a suggestion from the current worksheet if applicable and exact related record IDs verified from loaded sources. No content indexing, document records, or access rights are invented.
+
+### Website CMS V2 publishing workspace
+
+Status scopes sit above the canonical searchable directory, not hidden only in advanced filters. Show complete loaded record counts only when the owning source is available; server-paginated views use status selectors without inferred totals. Saved CMS status is distinct from public-site visibility. Record title opens the supported editor or inspector; status badges and accessible action buttons are distinct. Preserve publication, translation, applicant and mutation handlers, and verify without changing production content.

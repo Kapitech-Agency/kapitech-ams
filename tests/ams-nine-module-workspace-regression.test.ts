@@ -470,16 +470,17 @@ test('Testimonials directory filters publication state before the canonical regi
   const notice = testimonials.indexOf('{statusMessage && (', header);
   const register = testimonials.indexOf('slug="cms-testimonials-directory"');
 
-  assert.ok(header >= 0 && filters > header && publicationFilter > filters && notice > filters && register > notice,
+  assert.ok(header >= 0 && publicationFilter > header && filters > publicationFilter && notice > filters && register > notice,
     'Publication-state scope must sit with search filters before the canonical testimonial register.');
   assert.match(testimonials, /publicationFilter === 'all'\s*\|\|\s*\(publicationFilter === 'published' \? item\.isPublished === true : item\.isPublished !== true\)/);
   assert.match(testimonials, /isPublished: item\?\.isPublished !== false/);
   assert.match(testimonials, /setPublicationFilter\('all'\)/);
-  assert.match(testimonials, /activeFilterCount=\{Number\(publicationFilter !== 'all'\)\}/);
-  assert.match(testimonials, /onChange=\{\(value\) => \{\s*setPublicationFilter\(value as 'all' \| 'published' \| 'draft'\);\s*setPage\(1\);/);
+  assert.match(testimonials, /activeFilterCount=\{0\}/);
+  assert.match(testimonials, /cmsPublicationOptions\(testimonials.length,testimonials.filter\(item=>item.isPublished === true\).length,!isLoading&&!loadError/);
+  assert.match(testimonials, /onChange=\{value=>\{setPublicationFilter\(value as 'all'\|'published'\|'draft'\);setPage\(1\);/);
   assert.match(testimonials, /\}, \[searchQuery, publicationFilter, pageSize\]\);/);
-  assert.match(testimonials, /value: 'published', label: language === 'id' \? 'Dipublikasikan' : 'Published'/);
-  assert.match(testimonials, /value: 'draft', label: language === 'id' \? 'Draf' : 'Drafts'/);
+  assert.match(testimonials, /published:'Dipublikasikan'/);
+  assert.match(testimonials, /draft:'Draf'/);
 });
 
 test('Careers publish feedback confirms saved CMS state, not unverified public visibility', async () => {
@@ -1043,12 +1044,13 @@ test('Case Studies filters saved publication state without hiding legacy publish
   const notice = projects.indexOf('{statusMessage && (', header);
   const directory = projects.indexOf('data-ams-slug="cms-projects-directory"');
 
-  assert.ok(header >= 0 && filters > header && publicationFilter > filters && notice > filters && directory > notice,
+  assert.ok(header >= 0 && publicationFilter > header && filters > publicationFilter && notice > filters && directory > notice,
     'Publication filtering must follow the main content filter bar and precede the case-study register.');
   assert.match(projects, /isPublished: project\.isPublished !== false/);
   assert.match(projects, /publicationFilter === 'all' \|\|\s*\(publicationFilter === 'published' \? project\.isPublished !== false : project\.isPublished === false\)/);
   assert.match(projects, /setPublicationFilter\('all'\)/);
-  assert.match(projects, /activeFilterCount=\{Number\(publicationFilter !== 'all'\) \+ Number\(filterPillar !== 'All'\)\}/);
+  assert.match(projects, /activeFilterCount=\{Number\(filterPillar !== 'All'\)\}/);
+  assert.match(projects, /cmsPublicationOptions\(projects.length,projects.filter\(project=>project.isPublished !== false\).length,!isLoading&&!loadError/);
   assert.match(projects, /Adjust the search, pillar, or publication filter/);
 });
 
@@ -1063,7 +1065,8 @@ test('Insights exposes a full editorial-filter reset before the canonical regist
   assert.ok(header >= 0 && filters > header && reset > filters && notice > filters && register > notice,
     'Editorial filters and reset must remain above transient notices and the primary register.');
   assert.match(insights, /setSearch\(''\);\s*setLanguageFilter\(''\);\s*setStatusFilter\(''\);\s*setCategoryFilter\(''\);\s*setAuthorFilter\(''\);\s*setFeaturedFilter\(''\);\s*setPage\(1\);/);
-  assert.match(insights, /activeFilterCount=\{\[languageFilter,statusFilter,categoryFilter,authorFilter,featuredFilter\]\.filter\(Boolean\)\.length\}/);
+  assert.match(insights, /activeFilterCount=\{\[languageFilter,categoryFilter,authorFilter,featuredFilter\]\.filter\(Boolean\)\.length\}/);
+  assert.match(insights, /CmsRegisterScope slug="cms-insights-publication-filter"/);
   assert.match(insights, /statusOptions = useMemo\(\(\) => \[\s*\{ value: '', label: 'All statuses' \}/);
   assert.match(insights, /api\.cms\.getInsights\(\{/);
 });
@@ -1141,4 +1144,25 @@ test('V2 Document Library keeps verified empty scope actionable and requires rea
   assert.match(docs,/some\(record=>record.id===relatedContext.id\)/);
   assert.doesNotMatch(docs,/Auto-indexed/);
   assert.match(docs,/canManageDocuments \? <AdminPanel slug="documents-upload-dropzone"/);
+});
+
+test('V2 CMS register scopes show saved source state before search with valid counts, not inferred live status',async()=>{
+  const scope=await read('src/components/admin/cms/CmsRegisterScope.tsx');
+  assert.match(scope,/count:verified\?total:undefined/);
+  assert.match(scope,/count:verified\?published:undefined/);
+  assert.match(scope,/count:verified\?Math.max\(0,total-published\):undefined/);
+  assert.match(scope,/DashboardFilterGroup ariaLabel=\{ariaLabel\}/);
+  const projects=await read('src/pages/admin/AdminCmsProjects.tsx');
+  const services=await read('src/pages/admin/AdminCmsServices.tsx');
+  const insights=await read('src/pages/admin/AdminCmsInsights.tsx');
+  const testimonials=await read('src/pages/admin/AdminCmsTestimonials.tsx');
+  const careers=await read('src/pages/admin/AdminCmsCareers.tsx');
+  assert.match(projects,/cmsPublicationOptions\(projects.length,projects.filter\(project=>project.isPublished !== false\).length,!isLoading&&!loadError/);
+  assert.match(services,/cmsPublicationOptions\(servicesList.length,servicesList.filter\(service=>service.isPublished === true\).length,!isLoading&&!loadError/);
+  assert.match(testimonials,/cmsPublicationOptions\(testimonials.length,testimonials.filter\(item=>item.isPublished === true\).length,!isLoading&&!loadError/);
+  assert.match(insights,/CmsRegisterScope slug="cms-insights-publication-filter"[\s\S]*options=\{statusOptions.map/);
+  assert.doesNotMatch(insights,/cmsPublicationOptions\(items.length/);
+  assert.match(careers,/countsNote=\{applicantsLoaded&&!applicantsLoading&&!applicantsError\}/);
+  assert.match(projects,/className="ams-v2-cms-record-title"[\s\S]*onClick=\{\(\)=>handleOpenEdit\(project\)\}/);
+  assert.match(services,/className="ams-v2-cms-record-title"[\s\S]*onClick=\{\(\)=>setSelectedServiceForDetail\(item\)\}/);
 });

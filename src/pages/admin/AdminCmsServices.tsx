@@ -1,3 +1,4 @@
+import { CmsRegisterScope, cmsPublicationOptions } from '../../components/admin/cms/CmsRegisterScope';
 import React, { useEffect, useState } from 'react';
 import { 
   Layers, 
@@ -383,31 +384,17 @@ export const AdminCmsServices: React.FC = () => {
         }
       />
       <AdminPanel title="Service directory" className="ams-operational-panel ams-overview-panel ams-cms-register" actions={<span role="status" className="text-xs text-muted tabular-nums">{isLoading ? 'Loading services…' : loadError ? 'Register unavailable' : <>{filtered.length} of {servicesList.length} services</>}</span>}>
+      <CmsRegisterScope slug="cms-services-publication-filter" ariaLabel="Service publication status" value={publicationFilter} onChange={value=>{setPublicationFilter(value as 'all'|'published'|'draft');setPage(1);}} options={cmsPublicationOptions(servicesList.length,servicesList.filter(service=>service.isPublished === true).length,!isLoading&&!loadError)} countsNote={!isLoading&&!loadError}/>
       <AdminFilterToolbar
         slug="cms-services-filters"
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="Search service name, slug, or capability..."
         searchLabel="Search services"
-        activeFilterCount={Number(publicationFilter !== 'all') + Number(selectedCategory !== 'All')}
+        activeFilterCount={Number(selectedCategory !== 'All')}
         onReset={() => { setSearchQuery(''); setSelectedCategory('All'); setPublicationFilter('all'); setPage(1); }}
       >
         <AdminFilterField label="Category"><CustomSelect aria-label="Filter by category" value={selectedCategory} onChange={setSelectedCategory} options={categories.map(value => ({value,label:value==='All'?'All categories':value}))} /></AdminFilterField>
-        <AdminFilterField label="Publication status">
-          <CustomSelect
-            value={publicationFilter}
-            onChange={(value) => setPublicationFilter(value as 'all' | 'published' | 'draft')}
-            size="sm"
-            aria-label="Filter service publication status"
-            slug="cms-services-publication-filter"
-            options={[
-              { value: 'all', label: 'All publication states' },
-              { value: 'published', label: 'Published' },
-              { value: 'draft', label: 'Drafts' },
-            ]}
-            triggerClassName="h-9 min-h-9 w-full"
-          />
-        </AdminFilterField>
       </AdminFilterToolbar>
 
 {statusMessage && (
@@ -526,7 +513,7 @@ export const AdminCmsServices: React.FC = () => {
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control border border-line bg-bg">{getCategoryIcon(item.category)}</span>
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-semibold text-fg">{item.title}</p>
+                        <button type="button" className="ams-v2-cms-record-title" aria-label={'Open service details ' + item.title} onClick={()=>setSelectedServiceForDetail(item)}>{item.title}</button>
                         <p className="mt-0.5 max-w-[220px] truncate text-[10px] text-muted">{item.heroSubtitle || item.heroSubtitleId || 'No description provided.'}</p>
                       </div>
                     </div>
@@ -542,7 +529,7 @@ export const AdminCmsServices: React.FC = () => {
                       {item.capabilities.length > 2 && <span className="rounded-badge border border-line bg-bg px-1.5 py-0.5 text-[10px] text-muted">+{item.capabilities.length - 2}</span>}
                     </div>
                   </td>
-                  <td className="px-4 py-2.5"><span className="font-mono text-[10px] text-muted">/{item.slug}</span></td>
+                  <td className="px-4 py-2.5"><span title={item.slug} className="ams-v2-cms-slug font-mono text-[11px] text-muted">/{item.slug}</span></td>
                   <td className="ams-register-actions-cell px-4 py-2.5">
                     <div className="ams-register-action-group">
                       <button type="button" onClick={() => setSelectedServiceForDetail(item)} className="ams-register-action" aria-label={'Inspect ' + item.title} title="Inspect service"><Eye size={15} /></button>

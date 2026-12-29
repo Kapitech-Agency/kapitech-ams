@@ -6,11 +6,11 @@
     "Import reachability is conservative and does not prove each export/selector is used. Never auto-delete based on this report."
   ],
   "summary": {
-    "sourceFiles": 126,
-    "reachableFiles": 123,
-    "componentFiles": 45,
+    "sourceFiles": 127,
+    "reachableFiles": 124,
+    "componentFiles": 46,
     "sharedComponentFiles": 18,
-    "cssBytes": 665564
+    "cssBytes": 667819
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -211,6 +211,21 @@
       ]
     },
     {
+      "file": "src/components/admin/cms/CmsRegisterScope.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "CmsRegisterScope"
+      ],
+      "consumers": [
+        "src/pages/admin/AdminCmsCareers.tsx",
+        "src/pages/admin/AdminCmsInsights.tsx",
+        "src/pages/admin/AdminCmsProjects.tsx",
+        "src/pages/admin/AdminCmsServices.tsx",
+        "src/pages/admin/AdminCmsTestimonials.tsx"
+      ]
+    },
+    {
       "file": "src/components/admin/CommandPalette.tsx",
       "kind": "domain",
       "reachable": true,
@@ -237,6 +252,7 @@
         "src/components/admin/clients/ClientDirectoryRegister.tsx",
         "src/components/admin/clients/ClientOnboardingWorkspace.tsx",
         "src/components/admin/clients/ClientWorkspace.tsx",
+        "src/components/admin/cms/CmsRegisterScope.tsx",
         "src/components/admin/finance/FinanceRecordSurface.tsx",
         "src/components/admin/finance/FinanceWorksheetSections.tsx",
         "src/components/admin/inbox/InboxFollowUps.tsx",
@@ -932,8 +948,8 @@
     {
       "file": "src/pages/admin/AmsV2Shell.css",
       "reachable": true,
-      "bytes": 16890,
-      "rules": 127,
+      "bytes": 19145,
+      "rules": 141,
       "exactDuplicateRules": 0
     }
   ],
@@ -1109,7 +1125,6 @@
       "reachable": true,
       "components": {
         "AdminDataTableShell": 4,
-        "AdminFilterField": 2,
         "AdminFilterToolbar": 2,
         "AdminModuleHeader": 1,
         "AdminModuleNotice": 1,
@@ -1120,8 +1135,9 @@
         "Briefcase": 3,
         "Button": 8,
         "CheckCircle2": 2,
+        "CmsRegisterScope": 2,
         "ConfirmDialog": 2,
-        "CustomSelect": 4,
+        "CustomSelect": 2,
         "DashboardEmptyState": 2,
         "Drawer": 2,
         "ExternalLink": 5,
@@ -1143,7 +1159,7 @@
       "reachable": true,
       "components": {
         "AdminDataTableShell": 2,
-        "AdminFilterField": 5,
+        "AdminFilterField": 4,
         "AdminFilterToolbar": 1,
         "AdminModuleHeader": 1,
         "AdminModuleNotice": 1,
@@ -1157,8 +1173,9 @@
         "ArrowUpRight": 3,
         "BlockEditor": 1,
         "Button": 11,
+        "CmsRegisterScope": 1,
         "ConfirmDialog": 1,
-        "CustomSelect": 14,
+        "CustomSelect": 13,
         "DashboardEmptyState": 1,
         "Drawer": 1,
         "Field": 17,
@@ -1180,7 +1197,7 @@
       "reachable": true,
       "components": {
         "AdminDataTableShell": 2,
-        "AdminFilterField": 2,
+        "AdminFilterField": 1,
         "AdminFilterToolbar": 1,
         "AdminModuleHeader": 1,
         "AdminModuleNotice": 1,
@@ -1191,8 +1208,9 @@
         "AdminTablePagination": 1,
         "Button": 9,
         "CaseStudyCover": 2,
+        "CmsRegisterScope": 1,
         "ConfirmDialog": 1,
-        "CustomSelect": 3,
+        "CustomSelect": 2,
         "DashboardEmptyState": 1,
         "Drawer": 1,
         "Edit3": 2,
@@ -1212,7 +1230,7 @@
       "reachable": true,
       "components": {
         "AdminDataTableShell": 2,
-        "AdminFilterField": 2,
+        "AdminFilterField": 1,
         "AdminFilterToolbar": 1,
         "AdminModuleHeader": 1,
         "AdminModuleNotice": 1,
@@ -1223,10 +1241,11 @@
         "AdminTablePagination": 1,
         "Button": 8,
         "CheckCircle2": 1,
+        "CmsRegisterScope": 1,
         "Code": 1,
         "ConfirmDialog": 1,
         "Cpu": 1,
-        "CustomSelect": 3,
+        "CustomSelect": 2,
         "DashboardEmptyState": 1,
         "Drawer": 2,
         "Edit3": 3,
@@ -1246,7 +1265,6 @@
       "reachable": true,
       "components": {
         "AdminDataTableShell": 2,
-        "AdminFilterField": 1,
         "AdminFilterToolbar": 1,
         "AdminModuleHeader": 1,
         "AdminModuleNotice": 1,
@@ -1256,8 +1274,8 @@
         "AdminStatusBadge": 1,
         "AdminTablePagination": 1,
         "Button": 5,
+        "CmsRegisterScope": 1,
         "ConfirmDialog": 1,
-        "CustomSelect": 1,
         "DashboardEmptyState": 1,
         "Drawer": 1,
         "Edit3": 2,

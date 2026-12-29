@@ -1,3 +1,4 @@
+import { CmsRegisterScope, cmsPublicationOptions } from '../../components/admin/cms/CmsRegisterScope';
 import React, { useState, useEffect } from 'react';
 import { Users, Plus, Star, Edit3, Trash2, Check, MessageSquare, MapPin, X, Eye, EyeOff } from 'lucide-react';
 import type { TestimonialItem } from '../../lib/cmsStore';
@@ -190,33 +191,16 @@ export const AdminCmsTestimonials: React.FC = () => {
         }
       />
       <AdminPanel title="Testimonial directory" className="ams-operational-panel ams-overview-panel ams-cms-register" actions={<span role="status" className="text-xs text-muted tabular-nums">{isLoading ? 'Loading testimonials…' : loadError ? 'Register unavailable' : <>{filteredTestimonials.length} of {testimonials.length} testimonials</>}</span>}>
+      <CmsRegisterScope slug="cms-testimonials-publication-filter" ariaLabel="Testimonial publication status" value={publicationFilter} onChange={value=>{setPublicationFilter(value as 'all'|'published'|'draft');setPage(1);}} options={cmsPublicationOptions(testimonials.length,testimonials.filter(item=>item.isPublished === true).length,!isLoading&&!loadError, language==='id' ? {all:'Semua',published:'Dipublikasikan',draft:'Draf'} : undefined)} countsNote={!isLoading&&!loadError}/>
       <AdminFilterToolbar
         slug="cms-testimonials-filters"
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="Search author, company, role, location, or quote..."
         searchLabel="Search testimonials"
-        activeFilterCount={Number(publicationFilter !== 'all')}
+        activeFilterCount={0}
         onReset={() => { setSearchQuery('');  setPublicationFilter('all'); setPage(1); }}
       >
-        <AdminFilterField label="Publication status">
-          <CustomSelect
-            value={publicationFilter}
-            onChange={(value) => {
-              setPublicationFilter(value as 'all' | 'published' | 'draft');
-              setPage(1);
-            }}
-            size="sm"
-            aria-label={language === 'id' ? 'Filter status publikasi testimoni' : 'Filter testimonial publication status'}
-            slug="cms-testimonials-publication-filter"
-            options={[
-              { value: 'all', label: language === 'id' ? 'Semua status publikasi' : 'All publication states' },
-              { value: 'published', label: language === 'id' ? 'Dipublikasikan' : 'Published' },
-              { value: 'draft', label: language === 'id' ? 'Draf' : 'Drafts' },
-            ]}
-            triggerClassName="h-9 min-h-9 w-full"
-          />
-        </AdminFilterField>
       </AdminFilterToolbar>
 
 {statusMessage && (

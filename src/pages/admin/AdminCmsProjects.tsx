@@ -1,3 +1,4 @@
+import { CmsRegisterScope, cmsPublicationOptions } from '../../components/admin/cms/CmsRegisterScope';
 import React, { useState, useEffect } from 'react';
 import { 
   Plus, 
@@ -435,31 +436,17 @@ export const AdminCmsProjects: React.FC = () => {
         }
       />
       <AdminPanel title="Case study directory" className="ams-operational-panel ams-overview-panel ams-cms-register" actions={<span role="status" className="text-xs text-muted tabular-nums">{isLoading ? 'Loading case studies…' : loadError ? 'Register unavailable' : <>{filteredProjects.length} of {projects.length} case studies</>}</span>}>
+      <CmsRegisterScope slug="cms-projects-publication-filter" ariaLabel="Case study publication status" value={publicationFilter} onChange={value=>{setPublicationFilter(value as 'all'|'published'|'draft');setPage(1);}} options={cmsPublicationOptions(projects.length,projects.filter(project=>project.isPublished !== false).length,!isLoading&&!loadError)} countsNote={!isLoading&&!loadError}/>
       <AdminFilterToolbar
         slug="cms-projects-filters"
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="Search project, client, industry, or service..."
         searchLabel="Search case studies"
-        activeFilterCount={Number(publicationFilter !== 'all') + Number(filterPillar !== 'All')}
+        activeFilterCount={Number(filterPillar !== 'All')}
         onReset={() => { setSearchQuery(''); setFilterPillar('All'); setPublicationFilter('all'); setPage(1); }}
       >
         <AdminFilterField label="Service pillar"><CustomSelect aria-label="Filter by service pillar" value={filterPillar} onChange={value => setFilterPillar(value as typeof filterPillar)} options={[{ value:'All', label:'All pillars' }, { value:'Visual Experience',label:'Visual Experience' },{value:'Innovation Development',label:'Innovation Development'}]} /></AdminFilterField>
-        <AdminFilterField label="Publication status">
-          <CustomSelect
-            value={publicationFilter}
-            onChange={(value) => setPublicationFilter(value as 'all' | 'published' | 'draft')}
-            size="sm"
-            aria-label="Filter case study publication status"
-            slug="cms-projects-publication-filter"
-            options={[
-              { value: 'all', label: 'All publication states' },
-              { value: 'published', label: 'Published' },
-              { value: 'draft', label: 'Drafts' },
-            ]}
-            triggerClassName="h-9 min-h-9 w-full"
-          />
-        </AdminFilterField>
       </AdminFilterToolbar>
 
 {statusMessage && (
@@ -552,11 +539,11 @@ export const AdminCmsProjects: React.FC = () => {
                 <tr key={project.id} data-ams-slug={'cms-project-' + project.id} className="h-10 transition-colors hover:bg-bg/60">
                   <td className="px-3 py-2">
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="h-9 w-12 shrink-0 overflow-hidden rounded-control border border-line bg-bg">
+                      <div className="ams-v2-cms-cover h-10 w-[54px] shrink-0 overflow-hidden rounded-control border border-line bg-bg">
                         <CaseStudyCover src={project.image} />
                       </div>
                       <div className="min-w-0">
-                        <p className="break-words text-xs font-semibold text-fg">{project.title || 'Untitled case study'}</p>
+                        <button type="button" className="ams-v2-cms-record-title" aria-label={'Open case study ' + (project.title || 'Untitled case study')} onClick={()=>handleOpenEdit(project)}>{project.title || 'Untitled case study'}</button>
                         <p className="mt-1 truncate text-[11px] text-muted" title={(project.client || 'Client not set') + ' · /' + (project.slug || project.id)}>{project.client || 'Client not set'} · /{project.slug || project.id}</p>
                       </div>
                     </div>

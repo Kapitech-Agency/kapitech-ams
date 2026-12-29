@@ -71,11 +71,12 @@ test('Services directory filters the saved publication state and resets every fi
   const notice = page.indexOf('{statusMessage && (', header);
   const register = page.indexOf('slug="cms-services-directory"');
 
-  assert.ok(header >= 0 && filters > header && publicationFilter > filters && notice > filters && register > notice,
+  assert.ok(header >= 0 && publicationFilter > header && filters > publicationFilter && notice > filters && register > notice,
     'Publication state filtering must stay with the search/category filters before the service register.');
   assert.match(page, /publicationFilter === 'all' \|\|\s*\(publicationFilter === 'published' \? service\.isPublished === true : service\.isPublished !== true\)/);
   assert.match(page, /setPublicationFilter\('all'\)/);
-  assert.match(page, /activeFilterCount=\{Number\(publicationFilter !== 'all'\) \+ Number\(selectedCategory !== 'All'\)\}/);
+  assert.match(page, /activeFilterCount=\{Number\(selectedCategory !== 'All'\)\}/);
+  assert.match(page, /cmsPublicationOptions\(servicesList.length,servicesList.filter\(service=>service.isPublished === true\).length,!isLoading&&!loadError/);
   assert.match(page, /Manage service content, categories, capabilities, and saved publication state for the public/);
   assert.match(page, /CMS status saved as Published\. Verify the public Services page to confirm visibility\./);
   assert.match(page, /CMS status saved as Draft\. Verify the public Services page to confirm the service is no longer visible\./);

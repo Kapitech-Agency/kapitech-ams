@@ -624,7 +624,8 @@ test('Content-first CMS registers use their working area instead of repeated KPI
     assert.match(source, /<AdminFilterToolbar\b/);
     assert.match(source, /activeFilterCount=/);
     assert.match(source, /onReset=/);
-    assert.match(source, /<AdminFilterField\b/);
+    assert.match(source, /<CmsRegisterScope\b/);
+    assert.match(source, /activeFilterCount=/);
   }
   assert.ok(careers.indexOf('role="tablist"') < careers.indexOf('data-ams-feature-slug="cms-careers-list"'));
 });

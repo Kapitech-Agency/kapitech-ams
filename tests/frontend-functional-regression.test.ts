@@ -678,8 +678,10 @@ test('Careers tabs, filters, and modal fields use consistent AMS interactions', 
   assert.match(app, /<InboxWorkspaceRoute \/>/);
   assert.match(careers, /id="careers-jobs-panel"[\s\S]{0,180}aria-labelledby="careers-jobs-tab"/);
   assert.match(careers, /id="careers-applicants-panel"[\s\S]{0,180}aria-labelledby="careers-applicants-tab"/);
-  // The applicant status selector is rendered in both compact-card and wide-table presentations.
-  assert.equal((careers.match(/<CustomSelect\b/g) || []).length, 4);
+  // The two record-level applicant status selectors remain; register filters are visible scopes.
+  assert.equal((careers.match(/<CustomSelect\b/g) || []).length, 2);
+  assert.match(careers, /<CmsRegisterScope slug="careers-job-status-filter"/);
+  assert.match(careers, /<CmsRegisterScope slug="careers-applicant-status-filter"/);
   assert.doesNotMatch(careers, /<select\b/);
   assert.match(careers, /cms-career-language-panel/);
   assert.match(careers, /cms-career-position-form/);

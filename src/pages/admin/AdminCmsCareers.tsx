@@ -1,3 +1,4 @@
+import { CmsRegisterScope, cmsPublicationOptions } from '../../components/admin/cms/CmsRegisterScope';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -563,22 +564,9 @@ export const AdminCmsCareers: React.FC = () => {
       {activeTab === 'jobs' ? (
         <section className="space-y-3" data-ams-feature-slug="cms-careers-list" role="tabpanel" id="careers-jobs-panel" aria-labelledby="careers-jobs-tab" tabIndex={0}>
           <AdminPanel title="Job opening register" description="Manage current public openings." className="ams-operational-panel ams-overview-panel ams-cms-register">
+          <CmsRegisterScope slug="careers-job-status-filter" ariaLabel={isId ? 'Status publikasi lowongan' : 'Job publication status'} value={jobStatusFilter} onChange={value=>setJobStatusFilter(value as JobStatusFilter)} options={cmsPublicationOptions(positions.length,positions.filter(position=>position.isPublished).length,!jobsLoading&&!jobsError,isId ? {all:'Semua',published:'Dipublikasikan',draft:'Draf'} : undefined)} countsNote={!jobsLoading&&!jobsError}/>
           <AdminFilterToolbar slug="cms-careers-job-filters" searchValue={jobSearch} onSearchChange={setJobSearch} searchLabel="Search job openings" searchPlaceholder={isId ? 'Cari judul, departemen, atau slug...' : 'Search title, department, or slug...'}
-            activeFilterCount={Number(jobStatusFilter !== 'all')} onReset={() => { setJobSearch(''); setJobStatusFilter('all'); }}>
-            <AdminFilterField label="Status"><CustomSelect
-              value={jobStatusFilter}
-              onChange={(value) => setJobStatusFilter(value as JobStatusFilter)}
-              options={[
-                { value: 'all', label: isId ? 'Semua status' : 'All statuses' },
-                { value: 'published', label: isId ? 'Dipublikasikan' : 'Published' },
-                { value: 'draft', label: 'Draft' }
-              ]}
-              size="sm"
-              className="w-full"
-              triggerClassName="w-full"
-              aria-label={isId ? 'Filter status lowongan' : 'Filter job status'}
-              slug="careers-job-status-filter"
-            /></AdminFilterField>
+            activeFilterCount={0} onReset={() => { setJobSearch(''); setJobStatusFilter('all'); }}>
           </AdminFilterToolbar>
           <p className="px-4 pb-2 text-xs leading-5 text-muted" data-ams-slug="careers-applicant-count-basis">
             {isId
@@ -661,7 +649,7 @@ export const AdminCmsCareers: React.FC = () => {
                             <div className="flex min-w-0 items-start gap-2.5">
                               <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-control border border-line bg-bg text-muted"><Briefcase size={14} /></span>
                               <div className="min-w-0">
-                                <p className="font-semibold text-fg">{position.title}</p>
+                                <button type="button" className="ams-v2-cms-record-title" aria-label={'Open job opening ' + position.title} onClick={()=>openEditEditor(position)}>{position.title}</button>
                                 {position.titleId && position.titleId !== position.title && <p className="mt-1 text-[10px] text-muted">{position.titleId}</p>}
                                 <p className="mt-1 font-mono text-[10px] text-muted/70">/{position.slug}</p>
                               </div>
@@ -711,19 +699,10 @@ export const AdminCmsCareers: React.FC = () => {
       ) : (
         <section className="space-y-3" data-ams-feature-slug="cms-careers-applicants" role="tabpanel" id="careers-applicants-panel" aria-labelledby="careers-applicants-tab" tabIndex={0}>
           <AdminPanel title="Applicant register" description="Review submitted applicants and recorded application status." className="ams-operational-panel ams-overview-panel ams-cms-register">
+          <CmsRegisterScope slug="careers-applicant-status-filter" label={isId ? 'Tahap lamaran' : 'Application status'} ariaLabel={isId ? 'Status pelamar' : 'Applicant status'} value={applicantStatusFilter} onChange={setApplicantStatusFilter} options={[{value:'all',label:isId?'Semua':'All',count:applicantsLoaded&&!applicantsLoading&&!applicantsError?applicants.length:undefined},...statusOptions.map(option=>({...option,count:applicantsLoaded&&!applicantsLoading&&!applicantsError?applicants.filter(applicant=>applicant.status===option.value).length:undefined}))]} countsNote={applicantsLoaded&&!applicantsLoading&&!applicantsError}/>
           <AdminFilterToolbar slug="cms-careers-applicant-filters" searchValue={applicantSearch} onSearchChange={setApplicantSearch} searchLabel="Search applicants" searchPlaceholder={isId ? 'Cari nama, email, atau posisi...' : 'Search applicant, email, or position...'}
-            activeFilterCount={Number(applicantStatusFilter !== 'all')} onReset={() => { setApplicantSearch(''); setApplicantStatusFilter('all'); }}
+            activeFilterCount={0} onReset={() => { setApplicantSearch(''); setApplicantStatusFilter('all'); }}
             actions={<button type="button" onClick={() => void loadApplicants(true)} disabled={applicantsLoading} className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-control border border-line bg-bg px-3 text-xs text-muted hover:text-fg disabled:opacity-50"><RefreshCw size={13} className={applicantsLoading ? 'animate-spin' : ''} />{isId ? 'Refresh' : 'Refresh'}</button>}>
-            <AdminFilterField label="Status"><CustomSelect
-              value={applicantStatusFilter}
-              onChange={setApplicantStatusFilter}
-              options={[{ value: 'all', label: isId ? 'Semua status' : 'All statuses' }, ...statusOptions]}
-              size="sm"
-              className="w-full"
-              triggerClassName="w-full"
-              aria-label={isId ? 'Filter status pelamar' : 'Filter applicant status'}
-              slug="careers-applicant-status-filter"
-            /></AdminFilterField>
           </AdminFilterToolbar>
 
           {applicantsLoading && !applicantsLoaded ? (

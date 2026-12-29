@@ -173,3 +173,20 @@
 .ams-shell.ams-v2 .ams-v2-documents-file-control{margin-top:5px;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:10px;padding:7px 10px;min-height:50px;background:var(--bg);}
 .ams-shell.ams-v2 .ams-v2-documents-file-control>span{font-size:12px;color:var(--muted);}
 .ams-shell.ams-v2 .ams-v2-documents-file-control>button{flex-shrink:0;white-space:nowrap;}
+
+/* Website CMS V2 publication-first registers with canonical data and restrained row actions. */
+.ams-shell.ams-v2 .ams-cms-module .ams-v2-cms-register-scope{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:0 20px 4px;min-width:0;}
+.ams-shell.ams-v2 .ams-cms-module .ams-v2-cms-scope-label{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;min-width:0;}
+.ams-shell.ams-v2 .ams-cms-module .ams-v2-cms-scope-label>span{font-size:13px;font-weight:650;color:var(--text);}
+.ams-shell.ams-v2 .ams-cms-module .ams-v2-cms-scope-label>small{font-size:11px;line-height:16px;color:var(--muted);}
+.ams-shell.ams-v2 .ams-cms-module .ams-v2-cms-register-scope .ams-dashboard-filter-group{max-width:100%;flex-wrap:wrap;}
+.ams-shell.ams-v2 .ams-cms-module .ams-cms-register .ams-data-table-shell--embedded{border-radius:0 0 16px 16px;}
+.ams-shell.ams-v2 .ams-cms-module .ams-cms-register table tbody td{font-size:12px;line-height:18px;}
+.ams-shell.ams-v2 .ams-cms-module .ams-cms-register table thead th{font-size:12px;line-height:17px;color:var(--muted);}
+.ams-shell.ams-v2 .ams-cms-module .ams-register-action-group>button[aria-label^="Delete"]:hover,.ams-shell.ams-v2 .ams-cms-module .ams-register-action-group>button[aria-label^="Hapus"]:hover{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 40%,var(--line));background:color-mix(in srgb,var(--danger) 8%,var(--panel));}
+.ams-shell.ams-v2 .ams-cms-module .ams-v2-cms-slug{display:block;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+@media(max-width:599px){.ams-shell.ams-v2 .ams-cms-module .ams-v2-cms-register-scope{padding-inline:15px;justify-content:flex-start;gap:8px;}}
+
+.ams-shell.ams-v2 .ams-cms-module .ams-v2-cms-record-title{display:block;text-align:left;max-width:100%;font-size:13px;line-height:19px;font-weight:650;color:var(--text);overflow-wrap:anywhere;border-radius:5px;}
+.ams-shell.ams-v2 .ams-cms-module button.ams-v2-cms-record-title:hover,.ams-shell.ams-v2 .ams-cms-module button:hover>.ams-v2-cms-record-title{text-decoration:underline;text-underline-offset:3px;}
+.ams-shell.ams-v2 .ams-cms-module button.ams-v2-cms-record-title:focus-visible{outline:2px solid var(--muted);outline-offset:2px;}

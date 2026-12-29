@@ -1,3 +1,4 @@
+import { CmsRegisterScope } from '../../components/admin/cms/CmsRegisterScope';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -778,18 +779,18 @@ export const AdminCmsInsights: React.FC = () => {
         actions={<Button type="button" variant="primary" icon={<Plus size={14} />} onClick={handleOpenAdd}>Create Insight</Button>}
       />
       <AdminPanel title="Editorial directory" className="ams-operational-panel ams-overview-panel ams-cms-register" actions={<span role="status" className="text-xs text-muted tabular-nums">{loading ? 'Loading Insights…' : loadError ? 'Register unavailable' : <>{total} {total === 1 ? 'Insight' : 'Insights'}</>}</span>}>
+      <CmsRegisterScope slug="cms-insights-publication-filter" ariaLabel="Insight publication status" value={statusFilter} onChange={value=>{setStatusFilter(value);setPage(1);}} options={statusOptions.map(option=>({...option,label:option.value===''?'All':option.label}))}/>
       <AdminFilterToolbar
         slug="cms-insights-filters"
         searchValue={search}
         onSearchChange={(value) => { setSearch(value); setPage(1); }}
         searchPlaceholder="Search title, excerpt, slug, or tags..."
         searchLabel="Search Insights"
-        activeFilterCount={[languageFilter,statusFilter,categoryFilter,authorFilter,featuredFilter].filter(Boolean).length}
+        activeFilterCount={[languageFilter,categoryFilter,authorFilter,featuredFilter].filter(Boolean).length}
         onReset={() => { setSearch(''); setLanguageFilter(''); setStatusFilter(''); setCategoryFilter(''); setAuthorFilter(''); setFeaturedFilter(''); setPage(1); }}
         columns={3}
       >
         <AdminFilterField label="Language"><CustomSelect aria-label="Filter Insights by language" size="sm" value={languageFilter} onChange={(value) => { setLanguageFilter(value); setPage(1); }} options={languageOptions} /></AdminFilterField>
-        <AdminFilterField label="Publication status"><CustomSelect aria-label="Filter Insights by publication status" size="sm" value={statusFilter} onChange={(value) => { setStatusFilter(value); setPage(1); }} options={statusOptions} /></AdminFilterField>
         <AdminFilterField label="Category"><CustomSelect aria-label="Filter Insights by category"
               size="sm"
               value={categoryFilter}
@@ -895,7 +896,7 @@ export const AdminCmsInsights: React.FC = () => {
                   <tr key={item.id} className="h-12 transition-colors hover:bg-bg/60">
                     <td className="max-w-[360px] px-4 py-2.5">
                       <button type="button" className="block max-w-full text-left" onClick={() => void handleOpenEdit(item)}>
-                        <span className="block break-words text-[12px] font-semibold text-fg hover:text-accent-text">{item.title || 'Untitled'}</span>
+                        <span className="ams-v2-cms-record-title">{item.title || 'Untitled'}</span>
                         <span className="mt-0.5 block truncate text-[10px] text-muted">{item.slug}</span>
                       </button>
                     </td>
