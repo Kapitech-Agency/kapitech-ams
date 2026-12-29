@@ -904,21 +904,16 @@ test('Vendor directory uses filters, a labelled primary register, and the shared
 });
 
 
-test('Team loading skeleton follows the selected directory/report hierarchy', () => {
+test('Team V2 uses a single informative roster-loading surface instead of blank KPI blocks', () => {
   const teams = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminTeams.tsx'), 'utf8');
   const loadingStart = teams.indexOf('{loading ? (');
   const loadingEnd = teams.indexOf(") : currentView === 'team-directory' ? (", loadingStart);
   assert.ok(loadingStart >= 0 && loadingEnd > loadingStart);
   const loading = teams.slice(loadingStart, loadingEnd);
-  const contentFirstStart = loading.indexOf("['team-directory', 'vendor-directory', 'time-logs'].includes(currentView) ? (");
-  const metricFirstStart = loading.indexOf(') : (', contentFirstStart);
-  assert.ok(contentFirstStart >= 0 && metricFirstStart > contentFirstStart);
-  const contentFirst = loading.slice(contentFirstStart, metricFirstStart);
-  assert.ok(contentFirst.indexOf('h-[72px]') < contentFirst.indexOf('h-80'));
-  assert.ok(contentFirst.indexOf('h-80') < contentFirst.indexOf('grid grid-cols-2 gap-3 xl:grid-cols-4'));
-  assert.ok(contentFirst.includes('[1, 2, 3, 4].map'));
-  const metricFirst = loading.slice(metricFirstStart);
-  assert.ok(metricFirst.indexOf('grid grid-cols-2 gap-3 xl:grid-cols-4') < metricFirst.indexOf('h-80'));
+  assert.match(loading,/title="Loading team records"/);
+  assert.match(loading,/aria-label="Loading team data"/);
+  assert.match(loading,/\[1,2,3\]\.map/);
+  assert.doesNotMatch(loading,/h-80|xl:grid-cols-4/);
 });
 
 
@@ -995,9 +990,9 @@ test('Team Directory automatically uses cards on compact viewports and keeps the
   assert.ok(teams.includes("window.matchMedia('(max-width: 1279px)')"));
   assert.ok(teams.includes("mediaQuery.addEventListener('change', syncViewport)"));
   assert.ok(teams.includes("teamDisplay === 'table' && !isCompactViewport"));
-  assert.ok(teams.includes('hidden min-[1280px]:flex items-center gap-2'));
-  assert.ok(teams.includes("onClick={() => setTeamDisplay('table')}"));
-  assert.ok(teams.includes("onClick={() => setTeamDisplay('grid')}"));
+  assert.ok(teams.includes('hidden min-[1280px]:flex'));
+  assert.ok(teams.includes('ariaLabel="Team display"'));
+  assert.ok(teams.includes("onChange={value=>setTeamDisplay(value as 'table'|'grid')}"));
 });
 
 

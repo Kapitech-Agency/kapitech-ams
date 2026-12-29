@@ -10,7 +10,7 @@ import { getAdminSession, hasAdminPermission } from '../../lib/adminAuth';
 import { toSlug } from '../../lib/slug';
 import Button from '../../components/ui/Button';
 import { Skeleton } from '../../components/ui/Skeleton';
-import { AdminMetricStrip, AdminModuleHeader, AdminPageShell, AdminSectionTabs, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminMetricStrip, AdminModuleHeader, AdminPageShell, AdminPanel, AdminSectionTabs, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 import { ProfileIdentity } from '../../components/admin/ProfileIdentity';
 import { Drawer } from '../../components/ui/Drawer';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
@@ -346,8 +346,9 @@ export const AdminTimeLogs: React.FC = () => {
     }
   };
 
+  const confirmedTimeEmpty = !loading && !(statusTone==='error' && canRetryLoad) && logs.length===0;
   return (
-    <AdminPageShell featureSlug="time-tracking-module">
+    <AdminPageShell featureSlug="time-tracking-module" className="ams-v2-team-workspace">
       <AdminModuleHeader slug="time-tracking-header"
         className="mb-0"
         title="Time tracking"
@@ -462,14 +463,14 @@ export const AdminTimeLogs: React.FC = () => {
         )}
 
 
-              <section data-ams-feature-slug="time-tracking-ledger" data-ams-slug="time-tracking-ledger" className="ams-operational-panel rounded-card border border-line bg-panel overflow-hidden">
+              <div className={confirmedTimeEmpty ? "ams-v2-team-start-lanes" : "min-w-0"}><section data-ams-feature-slug="time-tracking-ledger" data-ams-slug="time-tracking-ledger" className="ams-operational-panel rounded-card border border-line bg-panel overflow-hidden">
           <div className="px-4 sm:px-5 py-4 border-b border-line flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
             <div>
               <h2 className="text-sm font-semibold">{timeView === 'time-logs' ? 'Time log register' : timeView === 'billable-time' ? 'Time entries by billing type' : projectFilter === 'all' ? 'Project time entries' : 'Selected project entries'}</h2>
-              <p className="text-xs text-muted mt-1">{loading ? 'Loading…' : `${filteredLogs.length} entries match the current scope`}</p>
+              <p className="text-xs text-muted mt-1">{loading ? 'Loading…' : confirmedTimeEmpty ? '0 recorded time entries' : `${filteredLogs.length} entries match the current scope`}</p>
             </div>
           </div>
-      <AdminFilterToolbar slug="time-tracking-filters" ariaLabel="Time entry scope" searchLabel="Search time entries" searchPlaceholder="Search team member, project, task or notes…" searchValue={registerSearch} onSearchChange={setRegisterSearch}
+      {!confirmedTimeEmpty && <AdminFilterToolbar slug="time-tracking-filters" ariaLabel="Time entry scope" searchLabel="Search time entries" searchPlaceholder="Search team member, project, task or notes…" searchValue={registerSearch} onSearchChange={setRegisterSearch}
         activeFilterCount={Number(personFilter!=='all')+Number(projectFilter!=='all')+Number(timeView==='billable-time' && billingFilter!=='all')}
         onReset={()=>{setRegisterSearch('');setPersonFilter('all');setProjectFilter('all');setBillingFilter('all');setPage(1);}}>
         <AdminFilterField label="Team member"><CustomSelect value={personFilter} onChange={setPersonFilter} options={[{ value: 'all', label: 'All team members' }, ...personOptions]} aria-label="Filter time entries by team member" slug="time-tracking-person-filter" className="w-full" triggerClassName="w-full justify-between" /></AdminFilterField>
@@ -488,7 +489,7 @@ export const AdminTimeLogs: React.FC = () => {
                 className="w-full"
                 triggerClassName="w-full justify-between"
               /></AdminFilterField>}
-      </AdminFilterToolbar>
+      </AdminFilterToolbar>}
           <p className="px-4 pb-3 text-xs text-muted">Reporting totals use recorded dates, member and project scope; text search narrows the register only.</p>
           {loading ? (
             <div className="space-y-0" role="status" aria-label="Loading time entries">
@@ -508,9 +509,9 @@ export const AdminTimeLogs: React.FC = () => {
             </div>
           ) : filteredLogs.length === 0 ? (
             <DashboardEmptyState inset eyebrow="Time log register" icon={<Timer size={17}/>}
-              title={statusTone==='error' && canRetryLoad ? 'Time entry source needs review' : timeView==='time-logs' && logs.length===0 ? 'No time entries yet' : timeView==='billable-time' && billingFilter!=='all' ? 'No entries match this billing filter in the selected period' : projectFilter!=='all' ? 'No entries match the selected project in this period' : 'No matching time entries'}
+              title={statusTone==='error' && canRetryLoad ? 'Time entry source needs review' : timeView==='time-logs' && logs.length===0 ? 'No time entries yet' : confirmedTimeEmpty ? 'No time entries yet' : timeView==='billable-time' && billingFilter!=='all' ? 'No entries match this billing filter in the selected period' : projectFilter!=='all' ? 'No entries match the selected project in this period' : 'No matching time entries'}
               description={statusTone==='error' && canRetryLoad ? 'Retry the source before confirming an empty log.' : logs.length===0 ? 'Add the first recorded delivery time entry using the existing form.' : 'Adjust the search, scope or reporting period to inspect time entries.'}
-              action={statusTone==='error' && canRetryLoad ? <Button variant="secondary" onClick={()=>void load()}>Retry</Button> : registerSearch || personFilter!=='all' || projectFilter!=='all' || billingFilter!=='all' ? <Button variant="secondary" onClick={()=>{setRegisterSearch('');setPersonFilter('all');setProjectFilter('all');setBillingFilter('all');setPage(1);}}>Reset filters</Button> : undefined}/>
+              action={statusTone==='error' && canRetryLoad ? <Button variant="secondary" onClick={()=>void load()}>Retry</Button> : registerSearch || personFilter!=='all' || projectFilter!=='all' || billingFilter!=='all' ? <Button variant="secondary" onClick={()=>{setRegisterSearch('');setPersonFilter('all');setProjectFilter('all');setBillingFilter('all');setPage(1);}}>Reset filters</Button> : confirmedTimeEmpty && canManage ? <Button variant="secondary" icon={<Plus size={14}/>} onClick={()=>setFormOpen(true)}>Add time entry</Button> : undefined}/>
 
           ) : (
             <>
@@ -584,8 +585,12 @@ export const AdminTimeLogs: React.FC = () => {
             </>
           )}
         </section>
+        {confirmedTimeEmpty && <AdminPanel title={timeView==='billable-time' ? 'Billing classification' : timeView==='time-by-project' ? 'Project time' : 'Recorded time'} description="Saved entries in the current scope, not scheduled capacity." className="ams-operational-panel ams-overview-panel" headerDivider={false} bodyClassName="ams-v2-team-totals">
+          {timeView==='billable-time' ? <><div><span>Billable</span><strong>{formatMinutes(billableMinutes)}</strong></div><div><span>Non-billable</span><strong>{formatMinutes(nonBillableMinutes)}</strong></div><div><span>Unclassified</span><strong>{formatMinutes(unclassifiedMinutes)}</strong></div></> : <><div><span>Tracked time</span><strong>{formatMinutes(totalMinutes)}</strong></div><div><span>Billable time</span><strong>{formatMinutes(billableMinutes)}</strong></div><div><span>Entries</span><strong>{scopedLogs.length}</strong></div></>}
+          <p>{timeView==='time-by-project' ? 'Project totals appear only after saved project time is recorded.' : 'Record real delivery time. No hours are estimated.'}</p>
+        </AdminPanel>}</div>
 
-      {timeView === 'billable-time' && (
+      {timeView === 'billable-time' && !confirmedTimeEmpty && (
         <section className="space-y-3 rounded-card border border-line bg-panel p-3 sm:p-4" data-ams-feature-slug="time-billing-classification-summary" aria-label="Billing classification summary">
           <div>
             <h2 className="text-sm font-semibold text-fg">Billing classification</h2>
@@ -607,7 +612,7 @@ export const AdminTimeLogs: React.FC = () => {
         </section>
       )}
 
-      {timeView === 'time-by-project' && (
+      {timeView === 'time-by-project' && !confirmedTimeEmpty && (
         <section className="space-y-3 rounded-card border border-line bg-panel p-3 sm:p-4" data-ams-feature-slug="time-by-project-summary" aria-label="Recorded time by project">
           <div>
             <h2 className="text-sm font-semibold text-fg">Recorded time by project</h2>
@@ -641,7 +646,7 @@ export const AdminTimeLogs: React.FC = () => {
         </section>
       )}
 
-      {timeView === 'time-logs' && (
+      {timeView === 'time-logs' && !confirmedTimeEmpty && (
         <AdminMetricStrip slug="time-tracking-kpis"
         metrics={[
           {

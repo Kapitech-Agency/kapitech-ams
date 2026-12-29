@@ -44,7 +44,9 @@ test('team allocation distinguishes unavailable time logs from a recorded zero',
   assert.match(source, /percent: null/);
   assert.match(source, /teamStatus === 'unavailable'/);
   assert.match(source, /value: 'unavailable', label: 'Time source unavailable'/);
-  assert.match(source, /allocation\.percent === null \? '—'/);
+  assert.match(source, /allocation\.minutes===null \? '—' : formatHours\(allocation\.minutes\)/);
+  assert.match(source, /percent: null, minutes: null/);
+  assert.match(source, /if \(minutes > 0\) return \{ label: 'Time logged'/);
   assert.match(source, /sourceAvailability\.timeLogs === true \? formatHours\(teamTrackedMinutes\.get\(member\.id\) \?\? 0\) : 'Unavailable'/);
 });
 
@@ -87,7 +89,7 @@ test('Team project and capacity views do not show zero or no-plan states when so
   const directoryEnd = source.indexOf(") : currentView === 'roles-departments' ?", directoryStart);
   assert.ok(directoryStart >= 0 && directoryEnd > directoryStart);
   const directory = source.slice(directoryStart, directoryEnd);
-  assert.match(directory, /allocation\.percent === null \? '—'/);
+  assert.match(directory, /allocation\.minutes===null \? '—' : formatHours\(allocation\.minutes\)/);
   assert.doesNotMatch(directory, /team-directory-kpi-headcount/);
   assert.match(source, /sourceAvailability\.timeLogs === false \? '—' : 'Loading'/);
   assert.match(source, /currentViewDataUnavailable \? 'Time log data unavailable' : 'No time logs found'/);
@@ -106,4 +108,25 @@ test('Roles & Departments is an active member-backed worksheet separate from acc
   assert.ok(source.includes('Role and division labels describe the roster, not system access.'));
   assert.ok(source.includes('Settings → Users & Access.'));
   assert.ok(source.includes("downloadCsv('kapitech-roles-departments.csv'"));
+});
+
+test('V2 roster identity is a single detail action and recorded time precedes the reference percentage',()=>{
+  const directory=source.slice(source.indexOf('data-ams-feature-slug="team-directory"'),source.indexOf(") : currentView === 'roles-departments' ?"));
+  assert.equal((directory.match(/className="ams-v2-team-identity"/g)||[]).length,2);
+  assert.doesNotMatch(directory,/<ProfileIdentity/);
+  assert.match(directory,/onClick=\{\(\) => setMemberDetail\(member\)\}/);
+  assert.match(directory,/allocation\.minutes===null \? '—' : formatHours\(allocation\.minutes\)/);
+  assert.match(directory,/allocation\.percent!==null && allocation\.percent>0/);
+  assert.match(source,/sourceAvailability\.projects===true && projects\.length===0 && canAccessAmsRoute/);
+});
+test('V2 vendor and time first-use surfaces depend on verified empty sources and real permissions',()=>{
+  const vendors=fs.readFileSync(path.resolve(process.cwd(),'src/pages/admin/AdminVendors.tsx'),'utf8');
+  const time=fs.readFileSync(path.resolve(process.cwd(),'src/pages/admin/AdminTimeLogs.tsx'),'utf8');
+  assert.match(vendors,/!embedded && canViewVendors && !isLoading && !loadError && vendors\.length===0/);
+  assert.match(vendors,/canReviewVendorIntake && <DashboardControl to="\/admin\/inbox\?view=vendor-intake"/);
+  assert.match(vendors,/!confirmedVendorEmpty && <AdminFilterToolbar/);
+  assert.match(time,/!loading && !\(statusTone==='error' && canRetryLoad\) && logs\.length===0/);
+  assert.match(time,/!confirmedTimeEmpty && <AdminFilterToolbar/);
+  assert.match(time,/confirmedTimeEmpty && canManage \? <Button/);
+  assert.match(time,/No hours are estimated/);
 });

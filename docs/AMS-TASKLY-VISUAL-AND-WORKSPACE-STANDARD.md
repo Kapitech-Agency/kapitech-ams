@@ -43,3 +43,7 @@ Verified zero-account scopes use a two-lane start surface, not a filter/paginati
 ### Finance V2 financial scan and register hierarchy
 
 Use four source-backed overview measures, short captions and accessible calculation definitions. Independent 65/35 lanes keep recorded cash/expenses next to receivable attention. When a real source has no movements or records, show the relevant existing register action instead of a simulated chart or inert filter; retain loading, error, stale and filtered states. All financial worksheets share table, sorting, status, numeric presentation and mode controls. No financial amounts, posting rules, report formulas or authorization are changed.
+
+### Team & Resources V2 recorded delivery context
+
+The roster uses a single canonical member detail action in each list or card. Show actual recorded hours before a 40-hour comparison reference; it is not confirmed availability or utilization. Planned allocations, historical time and vendor skills remain independent evidence. For verified empty vendor and time-log registers, show authorized next actions and source-backed totals with no empty filter grid; unavailable/stale and populated scopes retain their controls.

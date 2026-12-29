@@ -34,10 +34,11 @@ import {
   X
 } from 'lucide-react';
 import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState';
-import { DashboardControl } from '../../components/admin/DashboardControls';
+import { DashboardControl, DashboardFilterGroup } from '../../components/admin/DashboardControls';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { AdminMetricStrip, AdminModuleHeader, AdminPanel, AdminPageShell, AdminSectionTabs, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 import { ProfileIdentity } from '../../components/admin/ProfileIdentity';
+import UserAvatar from '../../components/admin/UserAvatar';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { Drawer } from '../../components/ui/Drawer';
@@ -506,14 +507,14 @@ export const AdminTeams: React.FC = () => {
     );
   }, [members]);
 
-  const memberAllocation = (member: TeamMember): { label: string; tone: 'success' | 'warning' | 'neutral'; percent: number | null } => {
+  const memberAllocation = (member: TeamMember): { label: string; tone: 'success' | 'warning' | 'neutral'; percent: number | null; minutes: number | null } => {
     const status = String(member.status || '').toLowerCase();
     const timeLogsAvailable = sourceAvailability.timeLogs === true;
     if (!timeLogsAvailable) {
       return {
         label: status.includes('leave') ? 'On Leave' : sourceAvailability.timeLogs === false ? 'Time data unavailable' : 'Loading time data',
         tone: status.includes('leave') ? 'warning' : 'neutral',
-        percent: null
+        percent: null, minutes: null
       };
     }
 
@@ -528,9 +529,9 @@ export const AdminTeams: React.FC = () => {
       })
       .reduce((sum, log) => sum + Number(log.durationMinutes || 0), 0);
     const percent = Math.min(160, Math.round((minutes / (40 * 60)) * 100));
-    if (status.includes('leave')) return { label: 'On Leave', tone: 'warning', percent };
-    if (percent > 0) return { label: 'Time logged', tone: 'success', percent };
-    return { label: 'No time logged', tone: 'neutral', percent: 0 };
+    if (status.includes('leave')) return { label: 'On Leave', tone: 'warning', percent, minutes };
+    if (minutes > 0) return { label: 'Time logged', tone: 'success', percent, minutes };
+    return { label: 'No time logged', tone: 'neutral', percent: 0, minutes };
   };
 
   const memberProjects = (member: TeamMember) => projects.filter((project) => {
@@ -1222,7 +1223,7 @@ export const AdminTeams: React.FC = () => {
   };
 
   return (
-    <AdminPageShell featureSlug="team-module">
+    <AdminPageShell featureSlug="team-module" className="ams-v2-team-workspace">
       <AdminModuleHeader
         className="mb-0"
         title={currentView === 'team-directory' ? 'Team Directory' : pageCopy[currentView].title}
@@ -1240,9 +1241,7 @@ export const AdminTeams: React.FC = () => {
               </Button>
             )}
             {currentView === 'team-directory' && canManageAdminAccounts && (
-              <Link to="/admin/settings?tab=rbac" className="inline-flex h-9 items-center justify-center gap-2 rounded-control bg-accent px-3 text-xs font-semibold text-white hover:bg-accent/90">
-                <UserPlus size={14} /> Invite Member
-              </Link>
+              <DashboardControl to="/admin/settings?tab=rbac" variant="primary" icon={<UserPlus size={14}/>}>Invite Member</DashboardControl>
             )}
             <Button type="button" variant="secondary" icon={<Download size={14} />} onClick={exportCurrentView}>
               Export
@@ -1302,24 +1301,9 @@ export const AdminTeams: React.FC = () => {
       )}
 
       {loading ? (
-        <div className="space-y-5" role="status" aria-live="polite" aria-label="Loading team data">
-          {['team-directory', 'vendor-directory', 'time-logs'].includes(currentView) ? (
-            <>
-              <Skeleton className="h-[72px] rounded-card border border-line bg-panel" />
-              <Skeleton className="h-80 rounded-card border border-line bg-panel" />
-              <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                {[1, 2, 3, 4].map((item) => <Skeleton key={item} className="h-[104px] rounded-card border border-line bg-panel" />)}
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                {[1, 2, 3, 4].map((item) => <Skeleton key={item} className="h-[104px] rounded-card border border-line bg-panel" />)}
-              </div>
-              <Skeleton className="h-80 rounded-card border border-line bg-panel" />
-            </>
-          )}
-        </div>
+        <AdminPanel title="Loading team records" description="Reading the roster and the recorded project and time context." className="ams-operational-panel" bodyClassName="px-5 pb-5">
+          <div className="grid gap-3" role="status" aria-live="polite" aria-label="Loading team data">{[1,2,3].map(row=><div key={row} className="flex items-center gap-3 rounded-control border border-line p-3"><Skeleton className="h-10 w-10 shrink-0 rounded-full"/><div className="flex-1 space-y-2"><Skeleton className="h-3 w-36 max-w-full"/><Skeleton className="h-3 w-24 max-w-full"/></div><Skeleton className="h-7 w-24"/></div>)}</div>
+        </AdminPanel>
       ) : currentView === 'team-directory' ? (
         <div className="space-y-4" data-ams-feature-slug="team-directory" data-ams-slug="team-directory">
 
@@ -1334,17 +1318,7 @@ export const AdminTeams: React.FC = () => {
             activeFilterCount={[teamDepartment, teamPod, teamStatus].filter(value => value !== 'all').length}
             onReset={() => { setTeamSearch(''); setTeamDepartment('all'); setTeamPod('all'); setTeamStatus('all'); }}
             actions={(
-              <div className="hidden min-[1280px]:flex items-center gap-2">
-                <span className="text-[11px] text-muted">Display:</span>
-                <div className="inline-flex items-center gap-0.5 rounded-control border border-line bg-bg p-0.5">
-                  <button type="button" aria-pressed={teamDisplay === 'table'} onClick={() => setTeamDisplay('table')} className={'inline-flex h-9 min-h-9 items-center gap-1.5 rounded-chip border px-3 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ' + (teamDisplay === 'table' ? 'border-line bg-panel text-fg' : 'border-transparent text-muted hover:bg-panel hover:text-fg')} title="Table View">
-                    <Table size={14} /> Table
-                  </button>
-                  <button type="button" aria-pressed={teamDisplay === 'grid'} onClick={() => setTeamDisplay('grid')} className={'inline-flex h-9 min-h-9 items-center gap-1.5 rounded-chip border px-3 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ' + (teamDisplay === 'grid' ? 'border-line bg-panel text-fg' : 'border-transparent text-muted hover:bg-panel hover:text-fg')} title="Grid View">
-                    <LayoutGrid size={14} /> Grid
-                  </button>
-                </div>
-              </div>
+              <div className="hidden min-[1280px]:flex"><DashboardFilterGroup ariaLabel="Team display" value={teamDisplay} onChange={value=>setTeamDisplay(value as 'table'|'grid')} options={[{value:'table',label:<><Table size={14}/> Table</>},{value:'grid',label:<><LayoutGrid size={14}/> Grid</>}]} /></div>
             )}
           >
             <AdminFilterField label="Department">
@@ -1399,10 +1373,7 @@ export const AdminTeams: React.FC = () => {
                         return (
                           <tr key={member.id} data-ams-slug={member.slug} className="transition-colors hover:bg-bg/40">
                             <td>
-                              <button type="button" className="text-left" onClick={() => setMemberDetail(member)}>
-                                <ProfileIdentity profile={{ id: member.id, name: member.name, username: member.username }} showRole={false} />
-                                
-                              </button>
+                              <button type="button" className="ams-v2-team-identity" onClick={() => setMemberDetail(member)} aria-label={'View team profile for ' + member.name}><UserAvatar name={member.name} size="md"/><span>{member.name}</span></button>
                             </td>
                             <td>
                               <p className="font-medium text-fg">{member.division || 'Department not recorded'}</p>
@@ -1413,17 +1384,10 @@ export const AdminTeams: React.FC = () => {
                               <p className="mt-1 text-[10px] text-muted">{sourceAvailability.projects === true ? (projectsForMember.length === 1 ? 'Linked project' : 'Linked projects') : sourceAvailability.projects === false ? 'Project data unavailable' : 'Loading project data'}</p>
                             </td>
                             <td>
-                              <div className="w-full min-w-0 space-y-1.5">
-                                <div className="flex flex-wrap items-center justify-between gap-1">
-                                  <span className={'inline-flex items-center gap-1.5 rounded-badge border px-2 py-0.5 text-[10px] font-medium ' + (allocation.tone === 'success' ? 'border-success/20 bg-success/10 text-success' : allocation.tone === 'warning' ? 'border-warning/20 bg-warning/10 text-warning' : 'border-line bg-bg text-muted')}>
-                                    <span className={'h-1.5 w-1.5 rounded-full ' + (allocation.tone === 'success' ? 'bg-success' : allocation.tone === 'warning' ? 'bg-warning' : 'bg-muted')} />
-                                    {allocation.label}
-                                  </span>
-                                  <span className={'text-[10px] font-semibold tabular-nums ' + (allocation.tone === 'success' ? 'text-success' : allocation.tone === 'warning' ? 'text-warning' : 'text-muted')}>{allocation.percent === null ? '—' : allocation.percent + '% of 40h baseline'}</span>
-                                </div>
-                                <div className="h-1.5 overflow-hidden rounded-full bg-bg">
-                                  <div className={'h-full rounded-full ' + (allocation.tone === 'success' ? 'bg-success' : allocation.tone === 'warning' ? 'bg-warning' : 'bg-muted')} style={{ width: allocation.percent === null ? '0%' : Math.min(100, allocation.percent) + '%' }} />
-                                </div>
+                              <div className="ams-v2-team-recorded-time">
+                                <strong>{allocation.minutes===null ? '—' : formatHours(allocation.minutes)}</strong>
+                                <span className={allocation.tone==='warning' ? 'text-warning' : 'text-muted'}>{allocation.label}</span>
+                                {allocation.percent!==null && allocation.percent>0 && <><span>{allocation.percent}% of 40h baseline</span><div className="ams-v2-team-reference"><span style={{width:Math.min(100,allocation.percent)+'%'}}/></div></>}
                               </div>
                             </td>
                             <td>
@@ -1452,15 +1416,14 @@ export const AdminTeams: React.FC = () => {
                 return (
                   <article key={member.id} data-ams-slug={member.slug} className="rounded-card border border-line bg-panel p-4 transition-colors hover:bg-panel-hover">
                     <div className="flex items-start justify-between gap-3">
-                      <ProfileIdentity profile={{ id: member.id, name: member.name, username: member.username }} showRole={false} />
+                      <button type="button" className="ams-v2-team-identity" onClick={() => setMemberDetail(member)} aria-label={'View team profile for ' + member.name}><UserAvatar name={member.name} size="md"/><span>{member.name}</span></button>
                     </div>
                     <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
                       <div><p className="text-muted">Department / role</p><p className="mt-1 font-medium text-fg">{member.division || 'Department not recorded'}</p><p className="mt-1 text-[10px] text-muted">{member.role || 'Role not recorded'}</p></div>
                       <div><p className="text-muted">Active projects</p><p className="mt-1 font-semibold tabular-nums text-fg">{sourceAvailability.projects === true ? projectsForMember.length : '—'}</p><p className="mt-1 text-[10px] text-muted">{sourceAvailability.projects === true ? (projectsForMember.length === 1 ? 'Linked project' : 'Linked projects') : sourceAvailability.projects === false ? 'Project data unavailable' : 'Loading project data'}</p></div>
                     </div>
                     <div className="mt-4 border-t border-line pt-3">
-                      <div className="flex items-center justify-between gap-2"><span className="text-[10px] text-muted">Time logged this week</span><span className="text-[11px] font-semibold text-fg">{allocation.label} · {allocation.percent === null ? '—' : allocation.percent + '% of 40h baseline'}</span></div>
-                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"><div className={'h-full rounded-full ' + (allocation.percent === null ? 'bg-muted' : 'bg-series-3')} style={{ width: allocation.percent === null ? '0%' : Math.min(100, allocation.percent) + '%' }} /></div>
+                      <div className="ams-v2-team-recorded-time"><span>Time logged this week</span><strong>{allocation.minutes===null ? '—' : formatHours(allocation.minutes)}</strong><span className={allocation.tone==='warning' ? 'text-warning' : 'text-muted'}>{allocation.label}</span>{allocation.percent!==null && allocation.percent>0 && <><span>{allocation.percent}% of 40h baseline</span><div className="ams-v2-team-reference"><span style={{width:Math.min(100,allocation.percent)+'%'}}/></div></>}</div>
                     </div>
                     <div className="mt-4">
                       <p className="mb-1.5 text-[10px] text-muted">Role focus / project technologies</p>
@@ -1729,7 +1692,7 @@ export const AdminTeams: React.FC = () => {
             className="overflow-hidden"
             actions={<span className="text-[10px] text-muted">Planned hours use a 40h/week reference only. They do not confirm actual availability.</span>}
           >
-            {sourceAvailability.projects !== true || pagedAllocationRows.length === 0 ? <DashboardEmptyState inset eyebrow="Planned allocations" icon={<CalendarDays size={17}/>} title={sourceAvailability.projects === false ? 'Project allocation source unavailable. Refresh to retry.' : sourceAvailability.projects === null ? 'Loading saved project allocations...' : allocationRegisterRows.length === 0 ? 'No dated resource allocations overlap the next four weeks.' : 'No allocations match these filters.'} description={sourceAvailability.projects !== true ? 'Refresh after the project source is available.' : allocationRegisterRows.length === 0 ? 'Create a dated resource plan from an existing project and member.' : 'Adjust the project, member or text search.'} action={sourceAvailability.projects === false ? <DashboardControl variant="quiet" onClick={() => void loadData(true)}>Refresh</DashboardControl> : allocationRegisterRows.length > 0 ? <DashboardControl variant="quiet" onClick={()=>{setAllocationSearch('');setAllocationProject('all');setAllocationMember('all');setAllocationPage(1);}}>Reset filters</DashboardControl> : undefined} /> : <>
+            {sourceAvailability.projects !== true || pagedAllocationRows.length === 0 ? <DashboardEmptyState inset eyebrow="Planned allocations" icon={<CalendarDays size={17}/>} title={sourceAvailability.projects === false ? 'Project allocation source unavailable. Refresh to retry.' : sourceAvailability.projects === null ? 'Loading saved project allocations...' : allocationRegisterRows.length === 0 ? 'No dated resource allocations overlap the next four weeks.' : 'No allocations match these filters.'} description={sourceAvailability.projects !== true ? 'Refresh after the project source is available.' : allocationRegisterRows.length === 0 ? 'Create a dated resource plan from an existing project and member.' : 'Adjust the project, member or text search.'} action={sourceAvailability.projects === false ? <DashboardControl variant="quiet" onClick={() => void loadData(true)}>Refresh</DashboardControl> : allocationRegisterRows.length > 0 ? <DashboardControl variant="quiet" onClick={()=>{setAllocationSearch('');setAllocationProject('all');setAllocationMember('all');setAllocationPage(1);}}>Reset filters</DashboardControl> : sourceAvailability.projects===true && projects.length===0 && canAccessAmsRoute(navigationRole, '/admin/projects', '?projects=all') ? <DashboardControl to="/admin/projects?projects=all" variant="quiet">Open Project Registry</DashboardControl> : undefined} /> : <>
             <div className="overflow-x-auto custom-scrollbar" tabIndex={0} role="region" aria-label="Scrollable planned resource allocation register">
               <table className="ams-teams-table min-w-[960px] table-fixed">
                 <thead>
@@ -1832,8 +1795,8 @@ export const AdminTeams: React.FC = () => {
                         <td key={index} className="text-center">
                           <div className="px-2 py-2">
                             <div className="flex items-center justify-between gap-3 text-xs">
-                              <span className={'font-semibold tabular-nums ' + (sourceAvailability.timeLogs !== true ? 'text-muted' : 'text-fg')}>{sourceAvailability.timeLogs === true ? week.referencePercent + '%' : sourceAvailability.timeLogs === false ? '—' : 'Loading'}</span>
-                              <span className="text-[10px] tabular-nums text-muted">{sourceAvailability.timeLogs === true ? formatHours(week.minutes) : sourceAvailability.timeLogs === false ? 'Unavailable' : 'Loading'}</span>
+                              <span className="ams-v2-team-week-hours">{sourceAvailability.timeLogs === true ? formatHours(week.minutes) : sourceAvailability.timeLogs === false ? '—' : 'Loading'}</span>
+                              <span className="text-xs tabular-nums text-muted">{sourceAvailability.timeLogs === true ? week.referencePercent + '% ref.' : sourceAvailability.timeLogs === false ? 'Unavailable' : 'Loading'}</span>
                             </div>
                             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-panel">
                               <div className={'h-full rounded-full ' + (sourceAvailability.timeLogs !== true ? 'bg-muted' : 'bg-series-3')} style={{ width: sourceAvailability.timeLogs === true ? Math.min(100, week.referencePercent) + '%' : '0%' }} />

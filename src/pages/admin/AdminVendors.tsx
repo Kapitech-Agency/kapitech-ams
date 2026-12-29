@@ -52,7 +52,7 @@ import { ProfileIdentity } from '../../components/admin/ProfileIdentity';
 const VendorWorkspaceContainer: React.FC<{ embedded?: boolean; children: React.ReactNode }> = ({ embedded = false, children }) => (
   embedded
     ? <div className="min-w-0 space-y-4">{children}</div>
-    : <AdminPageShell featureSlug="vendors-module">{children}</AdminPageShell>
+    : <AdminPageShell featureSlug="vendors-module" className="ams-v2-team-workspace">{children}</AdminPageShell>
 );
 
 const VendorDirectorySurface: React.FC<{embedded: boolean; title: string; description: React.ReactNode; actions: React.ReactNode; children: React.ReactNode}> = ({embedded,title,description,actions,children}) => <AdminPanel className="ams-operational-panel ams-overview-panel" title={title} description={description} actions={embedded ? actions : undefined} featureSlug="vendor-directory-register-header">{children}</AdminPanel>;
@@ -86,6 +86,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
   const [editingVendor, setEditingVendor] = useState<AgencyVendor | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
+  const canReviewVendorIntake = canAccessAmsRoute(navigationRole, '/admin/inbox', '?view=vendor-intake');
   const [statusTone, setStatusTone] = useState<'success' | 'error' | 'info'>('info');
 
   const showStatus = (message: string | null, tone: 'success' | 'error' | 'info' = 'error') => {
@@ -93,6 +94,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
     if (message) setStatusTone(tone);
   };
   const [isLoading, setIsLoading] = useState(true);
+  const confirmedVendorEmpty = !embedded && canViewVendors && !isLoading && !loadError && vendors.length===0;
 
   // Form states
   const [formName, setFormName] = useState('');
@@ -432,8 +434,8 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
 
 
       {/* Vendors Grid */}
-      <VendorDirectorySurface embedded={embedded} title={language === 'id' ? 'Direktori vendor' : 'Vendor directory'} actions={<DashboardControl variant="primary" size="compact" icon={<Plus size={14}/>} disabled={!canManageVendors} onClick={handleOpenAdd}>{language === 'id' ? 'Tambah vendor' : 'Add vendor'}</DashboardControl>} description={<span aria-live="polite">{isLoading ? 'Loading vendor directory…' : loadError ? 'Vendor source unavailable' : filteredVendors.length + ' of ' + vendors.length + ' vendors'}</span>}>
-      <AdminFilterToolbar ariaLabel="Vendor directory controls" slug={embedded ? "finance-vendor-directory-filters" : "vendor-directory-filters"} searchValue={effectiveSearchQuery} onSearchChange={onSearchChange || setSearchQuery} searchLabel={language === "id" ? "Cari vendor" : "Search vendors"} searchPlaceholder={language === "id" ? "Cari nama, keahlian, atau email..." : "Search name, skills, or email..."} activeFilterCount={[selectedCategory,selectedType,statusFilter,vettedFilter].filter(value => value !== 'All').length} onReset={() => {(onSearchChange || setSearchQuery)('');setSelectedCategory('All');setSelectedType('All');setStatusFilter('All');setVettedFilter('All');}} columns={4}><AdminFilterField label="Service category"><CustomSelect
+      <div className={confirmedVendorEmpty ? "ams-v2-team-start-lanes" : "min-w-0"}><VendorDirectorySurface embedded={embedded} title={language === 'id' ? 'Direktori vendor' : 'Vendor directory'} actions={<DashboardControl variant="primary" size="compact" icon={<Plus size={14}/>} disabled={!canManageVendors} onClick={handleOpenAdd}>{language === 'id' ? 'Tambah vendor' : 'Add vendor'}</DashboardControl>} description={<span aria-live="polite">{isLoading ? 'Loading vendor directory…' : loadError ? 'Vendor source unavailable' : confirmedVendorEmpty ? '0 recorded vendor profiles' : filteredVendors.length + ' of ' + vendors.length + ' vendors'}</span>}>
+      {!confirmedVendorEmpty && <AdminFilterToolbar ariaLabel="Vendor directory controls" slug={embedded ? "finance-vendor-directory-filters" : "vendor-directory-filters"} searchValue={effectiveSearchQuery} onSearchChange={onSearchChange || setSearchQuery} searchLabel={language === "id" ? "Cari vendor" : "Search vendors"} searchPlaceholder={language === "id" ? "Cari nama, keahlian, atau email..." : "Search name, skills, or email..."} activeFilterCount={[selectedCategory,selectedType,statusFilter,vettedFilter].filter(value => value !== 'All').length} onReset={() => {(onSearchChange || setSearchQuery)('');setSelectedCategory('All');setSelectedType('All');setStatusFilter('All');setVettedFilter('All');}} columns={4}><AdminFilterField label="Service category"><CustomSelect
               value={selectedCategory}
               onChange={val => setSelectedCategory(val)}
               options={[
@@ -474,7 +476,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
                 { value: 'vetted', label: language === 'id' ? 'Hanya Vetted' : 'Vetted Only' },
                 { value: 'unvetted', label: language === 'id' ? 'Belum Vetted' : 'Unvetted' }
               ]}
-             aria-label="Vendor verification"/></AdminFilterField></AdminFilterToolbar>
+             aria-label="Vendor verification"/></AdminFilterField></AdminFilterToolbar>}
 <section data-ams-feature-slug="vendor-directory-list" data-ams-slug="vendor-directory-list" className={filteredVendors.length > 0 ? 'p-4' : undefined} aria-label='Vendor directory records'><div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {paginatedVendors.map(vendor => (
           <div
@@ -609,7 +611,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
             ? (language === 'id' ? 'Data vendor belum tersedia karena layanan gagal dimuat. Coba muat ulang.' : 'Vendor data is unavailable because the service could not be reached. Try loading again.')
             : vendors.length
               ? (language === 'id' ? 'Tidak ada vendor yang cocok dengan filter saat ini.' : 'No vendors match the current search or filters.')
-              : (language === 'id' ? 'Belum ada profil vendor dalam direktori.' : 'No vendor profiles are recorded in the directory.')}
+              : (language === 'id' ? 'Belum ada profil vendor dalam direktori.' : 'Record a vetted Creative or IT contractor to connect their skills, contact and delivery commitments.')}
           action={loadError ? (
             <Button type="button" variant="secondary" icon={<RefreshCw size={14} />} loading={isLoading} onClick={() => void loadVendors()}>
               {language === 'id' ? 'Coba lagi' : 'Retry loading'}
@@ -639,6 +641,11 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
       )}
 
 </VendorDirectorySurface>
+      {confirmedVendorEmpty && <AdminPanel title={language==='id' ? 'Temukan mitra delivery' : 'Find delivery partners'} description={language==='id' ? 'Tinjau aplikasi vendor dan keahlian yang tercatat.' : 'Review contractor applications and recorded skills before onboarding.'} className="ams-operational-panel ams-overview-panel" headerDivider={false} bodyClassName="ams-v2-team-next">
+        {canReviewVendorIntake && <DashboardControl to="/admin/inbox?view=vendor-intake" variant="quiet" icon={<Mail size={17}/>} trailingIcon={<ArrowUpRight size={14}/>}>{language==='id' ? 'Tinjau aplikasi vendor' : 'Review vendor intake'}</DashboardControl>}
+        {canViewSkillMatrix && <DashboardControl to="/admin/vendors?view=skill-matrix" variant="quiet" icon={<Layers size={17}/>} trailingIcon={<ArrowUpRight size={14}/>}>{language==='id' ? 'Matriks keahlian' : 'Skills & Service Matrix'}</DashboardControl>}
+        <p>{language==='id' ? 'Aplikasi Inbox tidak otomatis menjadi vendor. Profil tersimpan adalah direktori resmi.' : 'Inbox applications do not automatically become vendors. Save a canonical vendor profile after review.'}</p>
+      </AdminPanel>}</div>
       {/* Detail Slideover Drawer */}
       {isDrawerOpen && selectedVendor && (
         <Drawer
