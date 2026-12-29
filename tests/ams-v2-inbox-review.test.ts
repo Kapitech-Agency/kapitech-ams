@@ -16,7 +16,7 @@ test('desktop review provides a real inline region while table and narrow views 
  const css=await readFile('src/components/admin/inbox/MessageWorkspace.css','utf8');
  assert.match(source,/window.matchMedia\('\(min-width: 1120px\)'\)/);
  assert.match(source,/const inlineReader = wideReview && !p.table && !p.loading && !p.unavailable && !p.sourceUnavailable && p.items.length > 0/);
- assert.match(source,/\{inlineReader \? \(\s*<aside className="ams-v2-message-pane"/);
+ assert.match(source,/\{inlineReader \? \(\s*<aside ref=\{paneRef\} className="ams-v2-message-pane"/);
  assert.match(source,/\) : <Drawer slug="inbox-message-detail-drawer"/);
  assert.match(source,/aria-haspopup=\{inlineReader \? undefined : "dialog"\}/);
  assert.match(source,/reviewCounts.*unassigned/s);
@@ -33,4 +33,14 @@ test('Dashboard displays source-bound inbound records and Inbox resolves the rea
  assert.match(i,/next.delete\('message'\)/);
  const begin=i.indexOf('const handleSelectSubmission'),end=i.indexOf('const handleConvertToClient',begin);
  assert.doesNotMatch(i.slice(begin,end),/api\.|update\(|mark.*read/i);
+});
+test('V2 reader puts authorized triage fields before the long brief and sizes response footer to remaining viewport',async()=>{
+ const s=await readFile('src/components/admin/inbox/MessageWorkspace.tsx','utf8');
+ const css=await readFile('src/components/admin/inbox/MessageWorkspace.css','utf8');
+ assert.ok(s.indexOf('className="ams-message-handling"') < s.indexOf('className="ams-message-brief"'));
+ assert.match(s,/window.innerHeight - Math.max\(64, pane.getBoundingClientRect\(\).top\) - 16/);
+ assert.match(s,/--ams-v2-reader-available/);
+ assert.match(css,/max-height:min\(var\(--ams-v2-reader-available,calc\(100dvh - 385px\)\),calc\(100dvh - 82px\)\)/);
+ assert.match(s,/view:'unassigned'/);
+ assert.match(s,/view:'unread'/);
 });

@@ -262,3 +262,8 @@
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-nav-block .ams-inbox2-categories>a[aria-current=page]{background:var(--panel);border-color:var(--line);font-weight:700;}
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-queue-block .ams-inbox2-saved{gap:2px;background:color-mix(in srgb,var(--text) 3%,var(--panel));border:1px solid var(--line);border-radius:10px;padding:2px;}
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-queue-block .ams-inbox2-saved>a{min-height:32px;padding:5px 8px;font-size:11px;}
+.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-message-pane:has(.ams-message-reader--inline){max-height:min(var(--ams-v2-reader-available,calc(100dvh - 385px)),calc(100dvh - 82px));}
+.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-message-pane>.ams-message-reader-footer{flex-shrink:0;}
+.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-reader--inline .ams-message-handling{padding:12px;border:1px solid var(--line);border-radius:11px;background:color-mix(in srgb,var(--bg) 60%,var(--panel));}
+.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-metric.is-action:hover{background:var(--panel-hover);border-color:var(--muted);}
+.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-metric.is-action>svg{color:var(--muted);}

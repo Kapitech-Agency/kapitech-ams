@@ -20,9 +20,9 @@ const record = { id: 'qa-record', fullName: 'QA sender', email: 'qa@example.inva
 const defaults = { items: [record], selected: null, loading: false, unavailable: false, sourceEmpty: false, language: 'en', table: false, page: 1, pageSize: 10, onPage: noop, onPageSize: noop, onSelect: noop, onBack: noop, onReset: noop, onRetry: noop, onStar: noop, canManage: false, canConvert: false, converting: false, onConvert: noop, onDelete: noop, onTemplates: noop, note: '', onNote: noop, savingNote: false, onSaveNote: noop, statusControl: React.createElement('span', null, 'New'), priorityControl: React.createElement('span', null, 'High'), ownerControl: React.createElement('span', null, 'Unassigned') };
 const render = (overrides = {}) => renderToStaticMarkup(React.createElement(MemoryRouter, null, React.createElement(Workspace, { ...defaults, ...overrides })));
 
-test('new Message reader keeps creative/IT brief first, followed by scope, ownership and notes', () => {
+test('V2 Message reader places triage ownership before the long creative/IT brief, scope and notes', () => {
   const html = render({ selected: record });
-  const order = ['message-brief-heading', 'Requested services', 'message-handling-heading', 'message-notes-heading'];
+  const order = ['message-handling-heading', 'message-brief-heading', 'Requested services', 'message-notes-heading'];
   for (let index = 1; index < order.length; index++) assert.ok(html.indexOf(order[index - 1]) < html.indexOf(order[index]));
   assert.match(html, /Brand identity/);
   assert.match(html, /Web development/);
@@ -77,9 +77,10 @@ test('existing client navigation remains permission aware and pending notes cann
   assert.doesNotMatch(html, /message-workspace-notes[^>]*>\s*<script>/);
 });
 
-test('Taskly Messages keeps a full-width list and opens existing details in a drawer on every width', () => {
+test('Taskly Messages preserves register geometry, with split desktop review and a Drawer for table and narrow views', () => {
   const css = readFileSync(path.join(root, 'src/components/admin/inbox/MessageWorkspace.css'), 'utf8');
   assert.match(css, /@media\(min-width:1100px\)/);
+  assert.match(css, /ams-message-workspace.is-review-split \{[\s\S]*?grid-template-columns:minmax\(300px,.95fr\) minmax\(0,1.45fr\)/);
   assert.match(css, /ams-message-workspace > \.ams-message-register \{ grid-column:1 \/ -1|ams-message-workspace > \.ams-message-register \{ grid-column:1\/-1/);
   assert.match(css, /grid-template-columns:minmax\(0,1fr\) minmax\(0,1.55fr\) minmax\(0,.72fr\)/);
   assert.doesNotMatch(css, /has-selection > \.ams-message-register \{ display: none/);

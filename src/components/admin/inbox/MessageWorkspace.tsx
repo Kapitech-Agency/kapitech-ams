@@ -33,6 +33,7 @@ export const MessageWorkspace: React.FC<Props> = (p) => {
   const content = INBOX_CATEGORY_CONTENT[category];
   const readerTitle = useRef<HTMLHeadingElement>(null);
   const register = useRef<HTMLElement>(null);
+  const paneRef = useRef<HTMLElement>(null);
   const lastSelection = useRef<string | null>(null);
   const selected = p.selected;
   const selectedId = selected?.id;
@@ -44,6 +45,27 @@ export const MessageWorkspace: React.FC<Props> = (p) => {
     return () => media.removeEventListener('change', update);
   }, []);
   const inlineReader = wideReview && !p.table && !p.loading && !p.unavailable && !p.sourceUnavailable && p.items.length > 0;
+  // Keep the response footer visible in the actual remaining viewport,
+  // including when category/filter rows wrap or the main workspace scrolls.
+  useEffect(() => {
+    const pane = paneRef.current;
+    if (!pane || !inlineReader || !selectedId) return;
+    const scrollOwner = pane.closest('main');
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const available = Math.max(320, Math.floor(window.innerHeight - Math.max(64, pane.getBoundingClientRect().top) - 16));
+      pane.style.setProperty('--ams-v2-reader-available', available + 'px');
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    scrollOwner?.addEventListener('scroll', schedule, {passive:true});
+    window.addEventListener('resize', schedule);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
+    if (scrollOwner) observer?.observe(scrollOwner);
+    if (pane.parentElement) observer?.observe(pane.parentElement);
+    return () => { scrollOwner?.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule); observer?.disconnect(); if(frame) cancelAnimationFrame(frame); pane.style.removeProperty('--ams-v2-reader-available'); };
+  }, [inlineReader, selectedId]);
   const reviewCounts = {
     unassigned: p.items.filter(isInboxUnassigned).length,
     new: p.items.filter(item => item.status === 'new').length,
@@ -97,9 +119,9 @@ export const MessageWorkspace: React.FC<Props> = (p) => {
         </header>
         <div className="ams-message-reader-content">
           <div className="ams-message-sender"><span className="ams-message-avatar" aria-hidden="true">{(selected.fullName || selected.email).slice(0, 1).toUpperCase()}</span><div className="ams-message-sender-info"><strong>{selected.fullName || selected.email}</strong><span>{selected.source || t('Source not recorded', 'Sumber tidak tercatat')}</span></div><time dateTime={selected.createdAt}>{date(selected.createdAt)}</time></div>
+          <section className="ams-message-handling" aria-labelledby="message-handling-heading"><h3 id="message-handling-heading">{t('Triage & ownership', 'Triase & penanggung jawab')}</h3><div className="ams-message-handling-fields"><div><span>Status</span>{p.statusControl}</div><div><span>{t('Priority', 'Prioritas')}</span>{p.priorityControl}</div><div><span>{t('Owner / PIC', 'Penanggung jawab / PIC')}</span>{p.ownerControl}</div></div></section>
           <section className="ams-message-brief" aria-labelledby="message-brief-heading"><h3 id="message-brief-heading">{t('Message & brief', 'Pesan & brief')}</h3><p>{selected.message || t('The sender did not include a message.', 'Pengirim tidak menyertakan pesan.')}</p></section>
           <dl className="ams-message-scope"><div><dt>{selected.type === 'vendor' ? 'Specialty / services' : category === 'project-support' ? 'Technical context' : category === 'client-requests' ? 'Request context' : t('Requested services', 'Layanan yang diminta')}</dt><dd>{selected.services?.length ? <div className="ams-message-service-tags">{selected.services.map((service, index) => <span key={`${service}-${index}`}>{service}</span>)}</div> : selected.specialty || t('Not provided', 'Tidak disertakan')}</dd></div><div><dt>{selected.type === 'vendor' ? 'Stated rate' : category === 'client-requests' || category === 'project-support' ? 'Engagement context' : t('Stated budget / rate', 'Anggaran / tarif disampaikan')}</dt><dd>{category === 'client-requests' || category === 'project-support' ? context(selected) : selected.budget || selected.rateCard || t('Not provided', 'Tidak disertakan')}</dd></div></dl>
-          <section className="ams-message-handling" aria-labelledby="message-handling-heading"><h3 id="message-handling-heading">{t('Triage & ownership', 'Triase & penanggung jawab')}</h3><div className="ams-message-handling-fields"><div><span>Status</span>{p.statusControl}</div><div><span>{t('Priority', 'Prioritas')}</span>{p.priorityControl}</div><div><span>{t('Owner / PIC', 'Penanggung jawab / PIC')}</span>{p.ownerControl}</div></div></section>
           {selected.type === 'vendor' ? <section className="ams-message-handoff" aria-label="Vendor intake next step"><h3>Vendor intake</h3><p>Review the application and specialty before managing the canonical vendor profile. An application is not a vendor account.</p>{p.canOpenVendors && <DashboardControl to="/admin/vendors" variant="action" showArrow>Review vendor directory</DashboardControl>}</section> : p.canConvert && (!selected.type || selected.type === 'inquiry') && <section className="ams-message-handoff" aria-label="Commercial next step"><h3>Commercial next step</h3>{selected.convertedClientId ? <><p>Linked client account recorded. Continue account review or agreement planning in Client 360.</p><Link className="ams-message-client-link" to={`/admin/clients?client=${encodeURIComponent(selected.convertedClientId)}`}>{t('View linked client', 'Lihat klien terhubung')}<ArrowUpRight size={14}/></Link></> : <><p>Qualify scope and contact details before creating the canonical client record.</p><DashboardControl onClick={p.onConvert} disabled={p.converting}>{p.converting ? t('Converting…', 'Mengonversi…') : t('Convert to client', 'Konversi ke klien')}</DashboardControl></>}</section>}
           <section className="ams-message-notes" aria-labelledby="message-notes-heading"><div className="ams-message-section-heading"><h3 id="message-notes-heading"><FileText size={14} aria-hidden="true" />{t('Internal notes', 'Catatan internal')}</h3><span>{t('Agency team only', 'Hanya tim agensi')}</span></div><label htmlFor="message-workspace-notes">{t('Discovery, creative direction & technical context', 'Discovery, arahan creative & konteks teknis')}</label><textarea id="message-workspace-notes" value={p.note} onChange={(event) => p.onNote(event.target.value)} disabled={!p.canManage || p.savingNote} placeholder={t('Capture scope, deliverables, constraints and the next agreed step…', 'Catat lingkup, deliverable, batasan, dan langkah berikutnya yang disepakati…')} /><div className="ams-message-notes-action"><DashboardControl onClick={p.onSaveNote} disabled={!p.canManage || p.savingNote || p.note === (selected.internalNotes || '')} icon={<Check size={14} />}>{p.savingNote ? t('Saving…', 'Menyimpan…') : t('Save notes', 'Simpan catatan')}</DashboardControl></div></section>
           <div className="ams-message-contact"><a href={`mailto:${selected.email}`}><Mail size={14} />{selected.email}</a>{selected.phone && <a href={`tel:${selected.phone}`}><Phone size={14} />{selected.phone}</a>}{p.whatsAppHref && <a href={p.whatsAppHref} target="_blank" rel="noopener noreferrer">WhatsApp<ArrowUpRight size={14} /></a>}</div>
@@ -136,12 +158,15 @@ export const MessageWorkspace: React.FC<Props> = (p) => {
     </section>
 
     {inlineReader ? (
-      <aside className="ams-v2-message-pane" aria-label={t('Inbox review panel','Panel tinjauan inbox')}>
+      <aside ref={paneRef} className="ams-v2-message-pane" aria-label={t('Inbox review panel','Panel tinjauan inbox')}>
         {selected ? <>{reader}{readerFooter}</> : (
           <section className="ams-v2-inbox-review" aria-label={t('Current queue overview','Ringkasan antrean saat ini')}>
             <div className="ams-v2-inbox-review-header"><div><h2>{t('Review your inbox','Tinjau inbox Anda')}</h2><p>{t('Start with unassigned or high-priority messages.','Mulai dengan pesan tanpa PIC atau prioritas tinggi.')}</p></div><span className="ams-v2-review-total">{p.items.length}</span></div>
             <div className="ams-v2-inbox-review-metrics">
-              {[{label:t('Unassigned','Belum ditugaskan'),count:reviewCounts.unassigned,icon:<UserRound size={18}/>,tone:'warning'}, {label:t('New messages','Pesan baru'),count:reviewCounts.new,icon:<Mail size={18}/>,tone:'info'}, {label:t('High priority','Prioritas tinggi'),count:reviewCounts.high,icon:<AlertCircle size={18}/>,tone:'danger'}].map(metric=><div key={metric.label} className="ams-v2-inbox-review-metric"><span className={'ams-v2-inbox-review-icon is-'+metric.tone}>{metric.icon}</span><span>{metric.label}</span><strong>{metric.count}</strong></div>)}
+              {[{label:t('Unassigned','Belum ditugaskan'),count:reviewCounts.unassigned,icon:<UserRound size={18}/>,tone:'warning',view:'unassigned'}, {label:t('New messages','Pesan baru'),count:reviewCounts.new,icon:<Mail size={18}/>,tone:'info',view:'unread'}, {label:t('High priority','Prioritas tinggi'),count:reviewCounts.high,icon:<AlertCircle size={18}/>,tone:'danger',view:null}].map(metric=>{
+                const body = <><span className={'ams-v2-inbox-review-icon is-'+metric.tone}>{metric.icon}</span><span>{metric.label}</span><strong>{metric.count}</strong></>;
+                return metric.view ? <Link key={metric.label} to={'/admin/inbox?view='+encodeURIComponent(category)+'&saved='+metric.view} className="ams-v2-inbox-review-metric is-action" aria-label={metric.label+': '+metric.count+'. Open queue'}>{body}<ArrowUpRight size={14}/></Link> : <div key={metric.label} className="ams-v2-inbox-review-metric">{body}</div>;
+              })}
             </div>
             <p className="ams-v2-inbox-review-note">{t('Counts reflect the current filtered register and may overlap.','Jumlah berasal dari daftar yang sedang difilter dan dapat tumpang tindih.')}</p>
             <div className="ams-v2-select-message"><span className="ams-v2-inbox-review-icon"><Inbox size={22}/></span><div><h3>{t('Select a message to review','Pilih pesan untuk ditinjau')}</h3><p>{t('Read the complete brief, see the owner and status, and choose the next action without leaving this page.','Baca brief lengkap, lihat PIC dan status, lalu pilih langkah berikutnya tanpa meninggalkan halaman ini.')}</p></div></div>
