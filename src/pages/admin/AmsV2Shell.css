@@ -103,3 +103,19 @@
 
 .ams-shell.ams-v2 .ams-v2-client-primary-lane .ams-onboarding-sequence{grid-template-columns:repeat(2,minmax(0,1fr));}
 @media(max-width:599px){.ams-shell.ams-v2 .ams-v2-client-primary-lane .ams-onboarding-sequence{grid-template-columns:minmax(0,1fr);}}
+
+/* Finance V2: Taskly-style financial scan, real source actions and a common record surface. */
+.ams-shell.ams-v2 .ams-finance-workspace .ams-finance-taskly-lanes{align-items:start;}
+@media(min-width:1100px){.ams-shell.ams-v2 .ams-finance-workspace .ams-finance-taskly-lanes{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);}}
+.ams-shell.ams-v2 .ams-finance-workspace .ams-data-table-shell--embedded{border-radius:0 0 var(--ams-v2-card-radius) var(--ams-v2-card-radius);}
+.ams-shell.ams-v2 .ams-finance-workspace .ams-finance-table{font-size:12px;line-height:1.45;}
+.ams-shell.ams-v2 .ams-finance-workspace .ams-finance-table thead th{font-size:12px;font-weight:650;color:var(--muted);}
+.ams-shell.ams-v2 .ams-finance-workspace .ams-finance-table td .ams-dashboard-control,.ams-shell.ams-v2 .ams-finance-workspace .ams-finance-table td .rounded-badge{white-space:nowrap;}
+.ams-shell.ams-v2 .ams-finance-workspace .ams-finance-table td .ams-dashboard-control__label{white-space:nowrap;}
+.ams-shell.ams-v2 .ams-finance-workspace .ams-finance-table td.text-right{font-variant-numeric:tabular-nums;}
+.ams-shell.ams-v2 .ams-finance-workspace .ams-v2-finance-next-actions{display:flex;flex-wrap:wrap;gap:8px;padding:0 20px 18px;}
+.ams-shell.ams-v2 .ams-finance-workspace .ams-v2-finance-next-actions>.ams-dashboard-control{--ams-dashboard-instance-padding:9px 11px;min-height:42px;flex:1;justify-content:flex-start;border:1px solid var(--line);border-radius:9px;}
+.ams-shell.ams-v2 .ams-finance-workspace .ams-v2-finance-next-actions .ams-dashboard-control__trailing-icon{margin-left:auto;color:var(--muted);}
+.ams-shell.ams-v2 .ams-finance-workspace .ams-v2-finance-worksections-bar{padding:3px 0;gap:12px;}
+.ams-shell.ams-v2 .ams-finance-workspace .ams-v2-finance-worksections-bar>p{font-size:12px;font-weight:650;}
+.ams-shell.ams-v2 .ams-finance-workspace .ams-v2-finance-worksections-bar .ams-dashboard-filter-group{max-width:100%;flex-wrap:wrap;}

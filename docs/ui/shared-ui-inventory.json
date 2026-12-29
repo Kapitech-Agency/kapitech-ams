@@ -10,7 +10,7 @@
     "reachableFiles": 123,
     "componentFiles": 45,
     "sharedComponentFiles": 18,
-    "cssBytes": 656989
+    "cssBytes": 658939
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -930,8 +930,8 @@
     {
       "file": "src/pages/admin/AmsV2Shell.css",
       "reachable": true,
-      "bytes": 8315,
-      "rules": 67,
+      "bytes": 10265,
+      "rules": 81,
       "exactDuplicateRules": 0
     }
   ],
@@ -1355,16 +1355,16 @@
         "ArrowDown": 5,
         "ArrowUp": 2,
         "ArrowUpDown": 1,
-        "ArrowUpRight": 5,
+        "ArrowUpRight": 9,
         "Button": 28,
         "CircleDollarSign": 3,
         "CustomDatePicker": 4,
         "CustomSelect": 9,
-        "DashboardControl": 20,
+        "DashboardControl": 23,
         "DashboardEmptyState": 4,
         "Download": 9,
         "Drawer": 2,
-        "FileText": 2,
+        "FileText": 4,
         "FinanceDataTable": 32,
         "FinanceRecordSurface": 1,
         "FinanceWorkbookWorkspace": 1,
@@ -1377,7 +1377,7 @@
         "StatusBadge": 15,
         "Trash2": 1,
         "TrendChart": 1,
-        "WalletCards": 8,
+        "WalletCards": 9,
         "WorkbookNote": 20
       }
     },
@@ -1426,7 +1426,7 @@
         "Copy": 2,
         "CustomDatePicker": 8,
         "CustomSelect": 33,
-        "DashboardControl": 15,
+        "DashboardControl": 19,
         "DashboardEmptyState": 2,
         "DashboardFilterGroup": 3,
         "Download": 11,
@@ -1443,7 +1443,7 @@
         "InvoiceStatusDropdown": 1,
         "Modal": 8,
         "MoreHorizontal": 1,
-        "Plus": 9,
+        "Plus": 11,
         "ProfileIdentity": 4,
         "QuotationStatusBadge": 1,
         "Receipt": 6,

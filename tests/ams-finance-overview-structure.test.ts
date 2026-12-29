@@ -125,3 +125,22 @@ test('Month-end checklist visualization is based on existing completed controls,
   assert.match(branch, /Checklist completion is not final close readiness/);
   assert.match(branch, /disabled=\{locked\|\|completed!==WORKBOOK_CLOSING_ITEMS.length\|\|registerSaving\}/);
 });
+
+test('V2 Finance overview uses compact real metric labels and source-aware next actions', async()=>{
+  const source=await read('src/pages/admin/AdminFinanceWorkspace.tsx');
+  const summary=source.slice(source.indexOf('const renderSummary = (dashboard: boolean) =>'),source.indexOf('const openVendorContractEditor'));
+  assert.match(summary,/By invoice issue date/);
+  assert.match(summary,/By recorded payment date/);
+  assert.match(summary,/Current balance · all periods/);
+  assert.match(summary,/dashboardRange && !invoiceSourceError && !expenseSourceError && !hasRecordedMovement/);
+  assert.match(summary,/ams-v2-finance-next-actions/);
+  assert.match(summary,/emptyAction=\{!invoiceSourceError/);
+  assert.match(summary,/Metric definitions & reporting basis/);
+  const ledger=await read('src/pages/admin/AdminInvoicing.tsx');
+  assert.match(ledger,/quotationLoading \|\| quotationError \|\| quotations.length>0/);
+  assert.match(ledger,/invoiceSourceBlocked \|\| invoices.length>0 \|\| Boolean\(clientContextId\)/);
+  assert.match(ledger,/expenseSourceBlocked \|\| expenses.length>0/);
+  assert.match(ledger,/!quotationLoading && !quotationError && quotations.length===0 && canManageProposals/);
+  assert.match(ledger,/!expenseSourceBlocked && expenses.length===0 && canManageInvoices/);
+  assert.match(ledger,/!invoiceSourceBlocked && embeddedReceivablesOnly && invoices.length===0/);
+});

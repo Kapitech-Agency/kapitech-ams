@@ -20,8 +20,8 @@ export function FinanceWorksheetSections({
   const [selected, setSelected] = useState(defaultSection ?? sections[0].key);
   const active = sections.some(section => section.key === selected) ? selected : sections[0].key;
   return (
-    <div className="min-w-0 space-y-4">
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+    <div className="min-w-0 space-y-4 ams-v2-finance-worksections">
+      <div className="ams-v2-finance-worksections-bar flex min-w-0 flex-wrap items-center justify-between gap-3">
         <p className="text-xs font-semibold text-muted">{label}</p>
         <DashboardFilterGroup
           ariaLabel={label}

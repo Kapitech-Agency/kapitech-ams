@@ -210,11 +210,13 @@ export const FinanceDataTable: React.FC<{
   columns: Column[];
   rows: TableRow[];
   emptyMessage: string;
+  emptyAction?: React.ReactNode;
+  emptyTitle?: string;
   actions?: React.ReactNode;
   exportable?: boolean;
   compactCardLayout?: FinanceCompactCardLayout;
   presentation?: 'register' | 'report';
-}> = ({ title, description, columns, rows, emptyMessage, actions, exportable = true, compactCardLayout, presentation = 'register' }) => {
+}> = ({ title, description, columns, rows, emptyMessage, emptyAction, emptyTitle, actions, exportable = true, compactCardLayout, presentation = 'register' }) => {
   const [sort, setSort] = useState<{ index: number; direction: 'asc' | 'desc' } | null>(null);
   const [pageSize, setPageSize] = useState(10);
   const [page, setPage] = useState(0);
@@ -310,9 +312,9 @@ export const FinanceDataTable: React.FC<{
           </div>);
 
   return (
-    <AdminPanel className="ams-operational-panel ams-overview-panel" title={title} description={description} actions={actions || rows.length > 0 ? panelActions : undefined} bodyClassName="p-0">
+    <AdminPanel className="ams-operational-panel ams-overview-panel" title={title} description={description} actions={actions || rows.length > 0 ? panelActions : undefined} bodyClassName="p-0 ams-v2-finance-table-body">
       <AdminDataTableShell embedded>
-      {!rows.length ? <DashboardEmptyState inset eyebrow={title} title="No records to display" description={emptyMessage} /> : <>
+      {!rows.length ? <DashboardEmptyState inset eyebrow={title} title={emptyTitle || "No records to display"} description={emptyMessage} action={emptyAction} /> : <>
       {compactCardLayout && (
         <div className="space-y-3 p-3 min-[1100px]:hidden" data-ams-slug="finance-project-finance-cards">
           {mobileSortControls}
@@ -1929,14 +1931,14 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         id: 'billed-period',
         label: 'Invoice value issued',
         value: !dashboardRange || (invoiceSourceError && idrInvoices.length === 0) ? 'Unavailable' : formatMoney(billedInPeriod),
-        context: !dashboardRange ? 'Reporting period unavailable; value is not confirmed.' : invoiceSourceStale ? 'Last loaded invoice records; source refresh failed.' : invoiceSourceError ? 'Invoice source unavailable; value is not confirmed.' : 'IDR issued invoices by invoice date for the selected period.',
+        context: !dashboardRange ? 'Reporting period unavailable; value is not confirmed.' : invoiceSourceStale ? 'Last loaded invoice records; source refresh failed.' : invoiceSourceError ? 'Invoice source unavailable; value is not confirmed.' : 'By invoice issue date',
         icon: <FileText size={15} />
       },
       {
         id: 'collected-period',
         label: 'Client payments recorded',
         value: !dashboardRange || (invoiceSourceError && idrInvoices.length === 0) ? 'Unavailable' : formatMoney(clientPaymentsInPeriod),
-        context: !dashboardRange ? 'Reporting period unavailable; value is not confirmed.' : invoiceSourceStale ? 'Last loaded invoice payment records; source refresh failed.' : invoiceSourceError ? 'Invoice source unavailable; value is not confirmed.' : 'Recorded invoice payment dates in the selected period; not invoice value issued.',
+        context: !dashboardRange ? 'Reporting period unavailable; value is not confirmed.' : invoiceSourceStale ? 'Last loaded invoice payment records; source refresh failed.' : invoiceSourceError ? 'Invoice source unavailable; value is not confirmed.' : 'By recorded payment date',
         icon: <ArrowDown size={15} />,
         toneClassName: 'text-success'
       },
@@ -1944,7 +1946,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         id: 'receivable-snapshot',
         label: 'Current outstanding receivables',
         value: invoiceSourceError && idrInvoices.length === 0 ? 'Unavailable' : formatMoney(totalOutstanding),
-        context: invoiceSourceStale ? 'Current balances from last loaded invoice records; source refresh failed.' : invoiceSourceError ? 'Invoice source unavailable; balance is not confirmed.' : 'Current IDR invoice balances; this is a snapshot, not a period movement.',
+        context: invoiceSourceStale ? 'Current balances from last loaded invoice records; source refresh failed.' : invoiceSourceError ? 'Invoice source unavailable; balance is not confirmed.' : 'Current balance · all periods',
         icon: <WalletCards size={15} />,
         toneClassName: 'text-warning'
       },
@@ -1952,7 +1954,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         id: 'expenses-period',
         label: 'Expenses recorded',
         value: !dashboardRange || (expenseSourceError && idrExpenses.length === 0) ? 'Unavailable' : formatMoney(expensesRecordedInPeriod),
-        context: !dashboardRange ? 'Reporting period unavailable; value is not confirmed.' : expenseSourceStale ? 'Last loaded expense records; source refresh failed.' : expenseSourceError ? 'Expense source unavailable; value is not confirmed.' : 'IDR expense records by expense date for the selected period; not posted expense-account activity.',
+        context: !dashboardRange ? 'Reporting period unavailable; value is not confirmed.' : expenseSourceStale ? 'Last loaded expense records; source refresh failed.' : expenseSourceError ? 'Expense source unavailable; value is not confirmed.' : 'By recorded expense date',
         icon: <ArrowUpRight size={15} />,
         toneClassName: 'text-series-3'
       }
@@ -2018,7 +2020,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
             </div>
             <AdminMetricStrip metrics={metrics} itemClassName="[&_.ams-metric-context]:whitespace-normal" />
             <div className="ams-finance-taskly-lanes">
-            <AdminPanel className="ams-operational-panel ams-overview-panel" title="Client collections and recorded expenses" description={dashboardPeriodLabel + ' · IDR · ' + (daily ? 'Daily' : 'Monthly')}>
+            <AdminPanel className="ams-operational-panel ams-overview-panel" title="Client collections and recorded expenses" description={dashboardPeriodLabel + ' · IDR · ' + (daily ? 'Daily' : 'Monthly')} headerDivider={false}>
               {!hasRecordedMovement || !dashboardRange || invoiceSourceError || expenseSourceError ?
                 <DashboardEmptyState inset eyebrow="Finance Overview" title={!dashboardRange || invoiceSourceError || expenseSourceError ? 'Trend data unavailable' : 'No recorded movements in this period'} description={!dashboardRange ? 'Select a valid reporting period.' : invoiceSourceError || expenseSourceError ? 'Refresh Finance to reload invoices and expenses.' : 'Recorded client payments and expenses will appear here for the selected period.'} icon={<WalletCards size={17} />} />
                 : <div className="min-w-0 px-4 pb-4">
@@ -2032,11 +2034,13 @@ const FinanceWorkbookWorkspace: React.FC = () => {
                   ariaLabel="Client collections and recorded expenses by date"
                 />
               </div>}
+              {dashboardRange && !invoiceSourceError && !expenseSourceError && !hasRecordedMovement && <div className="ams-v2-finance-next-actions" aria-label="Open recorded finance movements"><DashboardControl to="/admin/finance?tab=revenue" variant="quiet" icon={<FileText size={15}/>} trailingIcon={<ArrowUpRight size={14}/>}>Client invoices</DashboardControl><DashboardControl to="/admin/finance?tab=expenses" variant="quiet" icon={<ArrowUpRight size={15}/>} trailingIcon={<ArrowUpRight size={14}/>}>Recorded expenses</DashboardControl></div>}
             </AdminPanel>
-            <AdminPanel title="Receivables attention" description="Current balances, independent of reporting period." className="ams-operational-panel ams-overview-panel" actions={<DashboardControl to="/admin/finance?tab=accounts-receivable" variant="quiet" size="compact">Review receivables</DashboardControl>}>
+            <AdminPanel title="Receivables attention" description="Current balances, independent of reporting period." className="ams-operational-panel ams-overview-panel" headerDivider={false}>
               {invoiceSourceError ? <DashboardEmptyState inset eyebrow="Source unavailable" title="Overdue status unavailable" description="Refresh invoice records before following up." icon={<ShieldAlert size={17} />} /> :
                 overdueInvoiceRows.length > 0 ? <div className="px-4 pb-4"><div className="flex items-center gap-2"><ShieldAlert size={17} className="text-danger" aria-hidden="true"/><p className="text-2xl font-semibold tabular-nums text-fg">{overdueInvoiceRows.length}</p><p className="text-xs text-muted">Overdue invoices</p></div><p className="mt-2 text-xs leading-5 text-muted">Review the full overdue queue below before contacting clients.</p></div> :
-                <DashboardEmptyState inset eyebrow="Receivables" title={idrInvoices.length === 0 ? 'No invoices recorded' : 'No overdue balances'} description="No overdue invoice balances in the current invoice source." icon={<WalletCards size={17} />} />}
+                <DashboardEmptyState inset eyebrow="Receivables" title={idrInvoices.length === 0 ? 'No invoices recorded' : 'No overdue balances'} description={idrInvoices.length === 0 ? 'Start with the client invoice register before checking collections.' : 'No overdue invoice balances in the current invoice source.'} icon={<WalletCards size={17} />} />}
+              <div className="ams-v2-finance-next-actions"><DashboardControl to="/admin/finance?tab=accounts-receivable" variant="quiet" icon={<WalletCards size={15}/>} trailingIcon={<ArrowUpRight size={14}/>}>Review receivables</DashboardControl></div>
             </AdminPanel>
             </div>
             {overdueInvoiceRows.length>0 || invoiceSourceError ? (
@@ -2060,13 +2064,16 @@ const FinanceWorkbookWorkspace: React.FC = () => {
               description="Issued invoice records in the selected reporting period, with current outstanding balances. Values retain each invoice currency."
               columns={[{ label: 'Invoice no.' }, { label: 'Client' }, { label: 'Issue date' }, { label: 'Invoice value', align: 'right' }, { label: 'Outstanding', align: 'right' }, { label: 'Status' }]}
               rows={recentInvoices}
+              emptyTitle={invoiceSourceError ? 'Invoice records unavailable' : !dashboardRange ? 'Reporting period unavailable' : 'No issued invoices in this period'}
+              emptyAction={!invoiceSourceError ? <DashboardControl to="/admin/finance?tab=revenue" variant="quiet" icon={<FileText size={15}/>}>Open invoice register</DashboardControl> : undefined}
               emptyMessage={invoiceSourceError
                 ? (idrInvoices.length > 0 ? 'Invoice source refresh failed. Displayed records may be stale.' : 'Invoice source unavailable; an empty register is not confirmed.')
-                : 'No issued invoices were returned by AMS.'}
+                : !dashboardRange ? 'Choose a valid reporting period to review issued invoices.' : 'No issued invoices fall within the selected reporting period.'}
             />
             <details className="rounded-card border border-line bg-panel p-4" data-ams-feature-slug="finance-executive-summary-definitions">
               <summary className="cursor-pointer text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Metric definitions & reporting basis</summary>
               <div className="mt-3 space-y-2 text-xs leading-5 text-muted">
+                <ul className="space-y-1 list-disc pl-4"><li>IDR issued invoices by invoice date for the selected period.</li><li>Recorded invoice payment dates in the selected period; not invoice value issued.</li><li>Current IDR invoice balances; this is a snapshot, not a period movement.</li><li>IDR expense records by expense date for the selected period; not posted expense-account activity.</li></ul>
                 <p>Invoice value issued uses invoice issue date. Client payments recorded use recorded invoice payment dates. Expenses recorded use the expense date. Current outstanding receivables reflect the current invoice balance, not only invoices issued in the selected period.</p>
                 <p>Recorded cash movement is shown in Dashboard comparison. It can include supported bank adjustments and internal transfers, so it is not the same as client payments. These figures are not a substitute for posted General Ledger profit or bank reconciliation.</p>
               </div>

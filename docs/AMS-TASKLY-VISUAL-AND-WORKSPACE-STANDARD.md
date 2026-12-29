@@ -39,3 +39,7 @@ Compare rendered output against the **actual reference composition**, not merely
 ### Clients V2 first-use workflow
 
 Verified zero-account scopes use a two-lane start surface, not a filter/pagination toolbar or fabricated CRM metrics. Primary contacts are the saved company contact; lead onboarding, agreements and inbox are independent canonical sources. Action links follow existing permissions. Onboarding guidance is an optional disclosure, never an approval status. Empty contracts and retainer registers show the existing next action or required account prerequisite; actual usage limitations remain visible when retainer records exist.
+
+### Finance V2 financial scan and register hierarchy
+
+Use four source-backed overview measures, short captions and accessible calculation definitions. Independent 65/35 lanes keep recorded cash/expenses next to receivable attention. When a real source has no movements or records, show the relevant existing register action instead of a simulated chart or inert filter; retain loading, error, stale and filtered states. All financial worksheets share table, sorting, status, numeric presentation and mode controls. No financial amounts, posting rules, report formulas or authorization are changed.
