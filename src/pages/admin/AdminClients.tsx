@@ -1430,9 +1430,11 @@ export const AdminClients: React.FC = () => {
               <h3 id="client-account-section" className="text-sm font-semibold text-fg">Account settings</h3>
               <p className="mt-1 text-xs leading-4 text-muted">Keep the account state aligned with the relationship.</p>
             </div>
-            <div className="max-w-sm">
-              <label htmlFor="client-status" className="mb-1.5 block">Account status</label>
-              <CustomSelect stable id="client-status" value={clientStatus} onChange={(value) => setClientStatus(value as AgencyClient['status'])} options={STATUS_OPTIONS} aria-label="Client account status" className="w-full" triggerClassName="w-full" />
+            <div className="ams-drawer-field-grid">
+              <div>
+                <label htmlFor="client-status" className="mb-1.5 block">Account status</label>
+                <CustomSelect stable id="client-status" value={clientStatus} onChange={(value) => setClientStatus(value as AgencyClient['status'])} options={STATUS_OPTIONS} aria-label="Client account status" className="w-full" triggerClassName="w-full" />
+              </div>
             </div>
           </section>
 

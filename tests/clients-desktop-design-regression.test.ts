@@ -30,3 +30,15 @@ test('Clients use stable shared controls, contextual breadcrumbs, and guarded re
   const css=await read('src/components/admin/clients/ClientsWorkspace.css');
   assert.match(css,/\.ams-client-editor :is\(input,textarea\):focus\{outline:none!important;box-shadow:none!important/);
 });
+
+test('Client account status shares the form grid; agreement CTAs use sentence case',async()=>{
+  const clients=await read('src/pages/admin/AdminClients.tsx');
+  const section=clients.slice(clients.indexOf('<section aria-labelledby="client-account-section"'),clients.indexOf('<section aria-labelledby="client-notes-section"'));
+  assert.match(section,/className="ams-drawer-field-grid">\s*<div>\s*<label htmlFor="client-status"/);
+  assert.doesNotMatch(section,/max-w-sm/);
+  for(const [file,label] of [['AdminContracts','contract'],['AdminClientRetainers','retainer']]){
+    const source=await read('src/pages/admin/'+file+'.tsx');
+    assert.equal(source.split('>New '+label+'<').length-1,2);
+    assert.doesNotMatch(source,/>New (Contract|Retainer)</);
+  }
+});
