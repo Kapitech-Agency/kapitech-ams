@@ -254,19 +254,20 @@ test('Dashboard Performance and Analytics use AMS operational and finance record
   assert.ok(dashboard.includes("const DASHBOARD_WORKSPACE_VIEWS = ['overview', 'analytics'] as const"));
   assert.ok(dashboard.includes("navigate('/admin/dashboard?view=analytics', { replace: true })"));
   assert.equal(dashboard.includes("{ key: 'performance', label: 'Performance' }"), false);
-  assert.ok(dashboard.includes('<AnalyticsView') && dashboard.includes('reportPeriodMode={reportPeriodMode}') && dashboard.includes('reportPeriodValue={reportPeriodValue}') && dashboard.includes('reportPeriodLabel={reportPeriodLabel}') && dashboard.includes('currency={financeCurrency}'));
+  assert.ok(dashboard.includes('<AnalyticsView') && dashboard.includes('currency={financeCurrency}'));
+  assert.ok(!dashboard.includes('reportPeriodMode={reportPeriodMode}') && !dashboard.includes('useReportingPeriod()'));
   const analyticsView = dashboard.slice(dashboard.indexOf('const AnalyticsView:'), dashboard.indexOf('export const GlobalExecutiveDashboard'));
   assert.equal(analyticsView.includes('data-ams-feature-slug="dashboard-analytics-controls"'), false, 'Nested report-selection tabs are removed.');
   assert.equal(analyticsView.includes('data-ams-feature-slug="dashboard-analytics-report-grid"'), false, 'Analytics should use Overview rows, not a custom grid.');
   assert.equal(analyticsView.includes('aria-label="Analytics report"'), false, 'The nested report selector is no longer rendered.');
-  const rowOne = analyticsView.indexOf('aria-label="Financial and delivery analysis"');
+  const rowOne = analyticsView.indexOf('aria-label="Financial analysis"');
   const analyticsFinancial = analyticsView.indexOf('data-ams-feature-slug="dashboard-analytics-financial-report"');
   const analyticsReceivables = analyticsView.indexOf('data-ams-feature-slug="dashboard-analytics-receivables-report"');
-  const rowTwo = analyticsView.indexOf('aria-label="Sales and receivables analysis"');
+  const rowTwo = analyticsView.indexOf('aria-label="Project and sales analysis"');
   const analyticsProjects = analyticsView.indexOf('data-ams-feature-slug="dashboard-analytics-project-status-report"');
   const analyticsInquiry = analyticsView.indexOf('data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report"');
-  assert.ok(rowOne >= 0 && analyticsFinancial > rowOne && analyticsProjects > analyticsFinancial && rowTwo > analyticsProjects && analyticsReceivables > rowTwo && analyticsInquiry > analyticsReceivables,
-    'Analytics follows the source order without forcing a narrow inquiry report.');
+  assert.ok(rowOne >= 0 && analyticsFinancial > rowOne && analyticsReceivables > analyticsFinancial && rowTwo > analyticsReceivables && analyticsProjects > rowTwo && analyticsInquiry > analyticsProjects,
+    'Analytics follows the approved financial and project/sales lane order without forcing a narrow inquiry report.');
   assert.ok(analyticsView.includes('className=\"min-w-0\" data-ams-feature-slug=\"dashboard-analytics-financial-report\"'));
   assert.ok(analyticsView.includes('className=\"min-w-0\" data-ams-feature-slug=\"dashboard-analytics-receivables-report\"'));
   assert.ok(analyticsView.includes('className=\"min-w-0\" data-ams-feature-slug=\"dashboard-analytics-project-status-report\"'));

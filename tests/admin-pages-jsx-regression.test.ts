@@ -248,7 +248,8 @@ test('Flat sidebar keeps direct links while the shared topbar owns contextual mo
   assert.ok(dashboard.includes("const DASHBOARD_WORKSPACE_VIEWS = ['overview', 'analytics'] as const"));
   assert.ok(dashboard.includes("navigate('/admin/dashboard?view=analytics', { replace: true })"));
   assert.equal(dashboard.includes("{ key: 'performance', label: 'Performance' }"), false);
-  assert.ok(dashboard.includes('<AnalyticsView') && dashboard.includes('reportPeriodMode={reportPeriodMode}') && dashboard.includes('reportPeriodValue={reportPeriodValue}') && dashboard.includes('reportPeriodLabel={reportPeriodLabel}') && dashboard.includes('currency={financeCurrency}'));
+  assert.ok(dashboard.includes('<AnalyticsView') && dashboard.includes('currency={financeCurrency}'));
+  assert.ok(!dashboard.includes('reportPeriodMode={reportPeriodMode}') && !dashboard.includes('useReportingPeriod()'));
   assert.ok(dashboard.includes('className="mb-0 ams-dashboard-page-header"'));
   assert.equal(dashboard.includes('ariaLabel="Dashboard view"'), false);
   assert.ok(!dashboard.includes('-mt-2'));

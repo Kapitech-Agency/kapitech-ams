@@ -14,14 +14,14 @@ test('Dashboard Analytics uses a dedicated readable analytical grid without nest
   const end = source.indexOf('type DashboardCalendarPeriodFilterProps', start);
   assert.ok(start >= 0 && end > start, 'AnalyticsView should be identifiable.');
   const analytics = source.slice(start, end);
-  const rowOne = analytics.indexOf('aria-label="Financial and delivery analysis"');
+  const rowOne = analytics.indexOf('aria-label="Financial analysis"');
   const financial = analytics.indexOf('data-ams-feature-slug="dashboard-analytics-financial-report"');
   const receivables = analytics.indexOf('data-ams-feature-slug="dashboard-analytics-receivables-report"');
-  const rowTwo = analytics.indexOf('aria-label="Sales and receivables analysis"');
+  const rowTwo = analytics.indexOf('aria-label="Project and sales analysis"');
   const projects = analytics.indexOf('data-ams-feature-slug="dashboard-analytics-project-status-report"');
   const inquiry = analytics.indexOf('data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report"');
-  assert.ok(rowOne >= 0 && financial > rowOne && projects > financial && rowTwo > projects && receivables > rowTwo && inquiry > receivables,
-    'Analytics provides financial/delivery analysis, contextual sales/receivables, and then detailed inquiry charts.');
+  assert.ok(rowOne >= 0 && financial > rowOne && receivables > financial && rowTwo > receivables && projects > rowTwo && inquiry > projects,
+    'Analytics groups financial movement with receivables, then project and sales context, followed by inquiry detail.');
   assert.match(analytics, /className="min-w-0" data-ams-feature-slug="dashboard-analytics-financial-report"/);
   assert.match(analytics, /className="min-w-0" data-ams-feature-slug="dashboard-analytics-receivables-report"/);
   assert.match(analytics, /className="min-w-0" data-ams-feature-slug="dashboard-analytics-project-status-report"/);
@@ -145,7 +145,7 @@ test('Analytics financial chart has an independent calendar filter and remains v
   assert.ok(analytics.includes('caption="Period"'));
   assert.ok(analytics.includes('options={financialPeriodOptions}'));
   assert.ok(analytics.includes('buildFinancialTrendForReportingPeriod(financialPeriodMode, financialPeriodValue, inCurrencyInvoices, inCurrencyExpenses)'));
-  assert.ok(analytics.includes('buildInquiryVolumeTrend(\n    inquiryRecords,\n    reportPeriodMode,\n    reportPeriodValue,\n    reportPeriodEnabled,\n    reportPeriodLabel'));
+  assert.ok(analytics.includes("buildInquiryVolumeTrend(inquiryRecords, inquiryPeriodMode, inquiryPeriodValue, false, 'Recent 30 days')"));
   assert.ok(analytics.includes('data={financialChartRows}'));
   assert.ok(analytics.includes('className="ams-finance-chart-empty-state"'));
   assert.ok(analytics.includes('showDataTable={false}'));

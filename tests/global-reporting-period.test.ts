@@ -156,9 +156,9 @@ test('component period controls are local to the owning register or report, neve
   assert.doesNotMatch(documents, /useReportingPeriod\(\)/, 'Document Library is excluded from implicit global-period scoping.');
   assert.doesNotMatch(documents, /matchesDate\(doc\.updatedAt/, 'Document date metadata is not a hidden list filter without a visible date control.');
   assert.ok(teams.includes('matchesDate(log.date)'));
-  assert.ok(dashboard.includes('value: reportPeriodValue,'));
-  assert.ok(dashboard.includes('mode: reportPeriodMode,'));
-  assert.ok(dashboard.includes('enabled: reportPeriodEnabled,'));
+  assert.ok(!dashboard.includes('value: reportPeriodValue,'));
+  assert.ok(!dashboard.includes('mode: reportPeriodMode,'));
+  assert.ok(!dashboard.includes('enabled: reportPeriodEnabled,'));
   assert.doesNotMatch(dashboard, /setMode: setReportingPeriodMode/);
   assert.doesNotMatch(dashboard, /setValue: setReportingPeriodValue/);
   assert.doesNotMatch(dashboard, /clearFilter: clearReportingPeriodFilter/);

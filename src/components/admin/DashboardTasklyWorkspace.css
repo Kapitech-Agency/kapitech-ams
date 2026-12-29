@@ -836,3 +836,27 @@
     width:100%;justify-content:flex-start;
   }
 }
+
+/* Approved Analytics grouping: finance and outstanding receivables share
+   the primary lane; project status and inquiry pipeline form the context. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-analytics-project-kpis{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,136px),1fr));
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-inquiry-volume-header{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--ams-space-8);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-inquiry-volume-header>.ams-dashboard-inquiry-period-actions{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;max-width:100%;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-analytics-layout .ams-overview-panel>div:first-child h2{
+  font-size:var(--ams-type-title);line-height:1.5;font-weight:650;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-analytics-layout .ams-overview-panel>div:first-child{
+  padding:var(--ams-space-16) var(--ams-space-16) var(--ams-space-12);gap:var(--ams-space-8);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-analytics-layout .ams-overview-panel>div:first-child p{
+  font-size:var(--ams-type-label);line-height:1.5;color:var(--ams-v2-quiet);
+}
+@media(max-width:599px){
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-inquiry-volume-header>.ams-dashboard-inquiry-period-actions{width:100%;justify-content:flex-start;}
+}

@@ -37,7 +37,6 @@ import { DonutChart, TrendChart, type DonutPoint, type TrendPoint } from '../cha
 import { api } from '../../lib/apiClient';
 import { getAdminSession, hasAdminPermission } from '../../lib/adminAuth';
 import { canAccessAmsRoute, getAmsRole } from '../../lib/amsNavigationAccess';
-import { useReportingPeriod } from '../../lib/ReportingPeriodContext';
 import { formatReportingPeriodLabel, getReportingPeriodRange, getReportingYearOptions, type ReportingPeriodMode } from '../../lib/reportingPeriods';
 import { getInvoiceDate, getInvoiceOutstanding, getPaymentRows, isIssuedInvoice } from '../../lib/financeWorkbook';
 import { isInboxActionable, isInboxHighPriority, isInboxUnassigned } from '../../lib/inboxTriage';
@@ -1134,16 +1133,12 @@ const PerformanceView: React.FC<{
 
 const AnalyticsView: React.FC<{
   snapshot: DashboardOperationalSnapshot;
-  reportPeriodMode: ReportingPeriodMode;
-  reportPeriodValue: string;
-  reportPeriodLabel: string;
-  reportPeriodEnabled: boolean;
   currency: string;
   canOpenInbox: boolean;
   canOpenInvoiceRegister: boolean;
   canOpenExpenseRegister: boolean;
   canOpenProjects: boolean;
-}> = ({ snapshot, reportPeriodMode, reportPeriodValue, reportPeriodLabel, reportPeriodEnabled, currency, canOpenInbox, canOpenInvoiceRegister, canOpenExpenseRegister, canOpenProjects }) => {
+}> = ({ snapshot, currency, canOpenInbox, canOpenInvoiceRegister, canOpenExpenseRegister, canOpenProjects }) => {
   const [inquiryDetailsOpen, setInquiryDetailsOpen] = useState(false);
   const [financialPeriodMode, setFinancialPeriodMode] = useState<ReportingPeriodMode>('month');
   const [financialPeriodValue, setFinancialPeriodValue] = useState(() => getCurrentDashboardPeriodValue('month'));
@@ -1151,11 +1146,11 @@ const AnalyticsView: React.FC<{
   const financialPeriodOptions = useMemo(() => getDashboardReportingPeriodOptions(financialPeriodMode, financialPeriodValue), [financialPeriodMode, financialPeriodValue]);
   const financialPeriodLabel = financialPeriodRange?.label || 'Selected period';
   const [inquiryPeriodOverride, setInquiryPeriodOverride] = useState<{ mode: ReportingPeriodMode; value: string } | null>(null);
-  const inquiryPeriodMode = inquiryPeriodOverride?.mode ?? reportPeriodMode;
-  const inquiryPeriodValue = inquiryPeriodOverride?.value ?? reportPeriodValue;
+  const inquiryPeriodMode = inquiryPeriodOverride?.mode ?? 'month';
+  const inquiryPeriodValue = inquiryPeriodOverride?.value ?? getCurrentDashboardPeriodValue('month');
   const inquiryPeriodRange = getReportingPeriodRange(inquiryPeriodValue, inquiryPeriodMode, 'en-GB');
-  const inquiryPeriodLabel = inquiryPeriodOverride || reportPeriodEnabled ? inquiryPeriodRange?.label || 'Selected period' : 'Recent 30 days';
-  const inquiryPeriodScope = inquiryPeriodRange ? inquiryPeriodRange.label + ' (' + inquiryPeriodRange.startDate + ' – ' + inquiryPeriodRange.endDate + ')' : inquiryPeriodLabel;
+  const inquiryPeriodLabel = inquiryPeriodOverride ? inquiryPeriodRange?.label || 'Selected period' : 'Recent 30 days';
+  const inquiryPeriodScope = inquiryPeriodOverride && inquiryPeriodRange ? inquiryPeriodRange.label + ' (' + inquiryPeriodRange.startDate + ' – ' + inquiryPeriodRange.endDate + ')' : inquiryPeriodLabel;
   const inquiryPeriodOptions = useMemo(() => getDashboardReportingPeriodOptions(inquiryPeriodMode, inquiryPeriodValue), [inquiryPeriodMode, inquiryPeriodValue]);
 
   const invoiceRows = snapshot.invoices || [];
@@ -1214,13 +1209,7 @@ const AnalyticsView: React.FC<{
   }));
   const inquiryVolumeTrend = inquiryPeriodOverride
     ? buildInquiryVolumeTrend(inquiryRecords, inquiryPeriodMode, inquiryPeriodValue, true, inquiryPeriodScope)
-    : buildInquiryVolumeTrend(
-    inquiryRecords,
-    reportPeriodMode,
-    reportPeriodValue,
-    reportPeriodEnabled,
-    reportPeriodLabel
-  );
+    : buildInquiryVolumeTrend(inquiryRecords, inquiryPeriodMode, inquiryPeriodValue, false, 'Recent 30 days');
   const datedInquiryCount = inquiryRecords.filter((record) => isValidDashboardDate(dateKey(record.createdAt))).length;
   const undatedInquiryCount = inquiryRecords.length - datedInquiryCount;
 
@@ -1287,11 +1276,12 @@ const AnalyticsView: React.FC<{
       </section>
       <div className="ams-dashboard-analytics-workspace" data-ams-feature-slug="dashboard-analytics-workspace">
       <div className="ams-v2-analytics-layout">
-        <section className="ams-overview-card-row ams-v2-analytics-main" aria-label="Financial and delivery analysis">
+        <section className="ams-overview-card-row ams-v2-analytics-main" aria-label="Financial analysis">
           {(canOpenInvoiceRegister || canOpenExpenseRegister) ? (
         <section className="min-w-0" data-ams-feature-slug="dashboard-analytics-financial-report" aria-label="Financial movement report">
           <AdminPanel headerDivider={false}
-            title="Issued invoices vs recorded expenses"
+            title="Invoices vs expenses"
+            description="Issued invoices · recorded expenses"
             className="h-full ams-overview-panel"
             actions={(
               <div className="ams-dashboard-card-header-actions ams-dashboard-analytics-financial-actions">
@@ -1387,93 +1377,6 @@ const AnalyticsView: React.FC<{
         </section>
 
           ) : null}
-          {canOpenProjects ? (
-        <section className="min-w-0" data-ams-feature-slug="dashboard-analytics-project-status-report" aria-label="Project status report">
-          <AdminPanel headerDivider={false}
-            title="Project status"
-            className="h-full ams-overview-panel"
-            description="Current status distribution from the canonical project register."
-            actions={(
-              <DashboardCardAction to="/admin/projects" label="Open Projects" />
-            )}
-            bodyClassName="p-4 sm:p-5"
-          >
-            {snapshot.projects === null ? (
-              <DashboardUnavailable title="Project records unavailable" description="Project status analytics need access to the live project register." compact />
-            ) : snapshot.projects.length === 0 ? (
-              <DashboardEmptyState
-                eyebrow="PROJECT STATUS"
-                icon={<FolderKanban size={17} aria-hidden="true" />}
-                title="No project records returned"
-                description="No project records available to group by status."
-              />
-            ) : (
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 gap-2 min-[600px]:grid-cols-3">
-                  <div className="min-w-0 rounded-control border border-line bg-bg p-3">
-                    <p className="text-[10px] leading-4 text-muted">Active projects</p>
-                    <p className="mt-1 text-xl font-semibold tabular-nums text-fg">{activeProjects}</p>
-                    <p className="mt-1 text-[10px] text-muted">Current portfolio</p>
-                  </div>
-                  <div className="min-w-0 rounded-control border border-line bg-bg p-3">
-                    <p className="text-[10px] leading-4 text-muted">Project records</p>
-                    <p className="mt-1 text-xl font-semibold tabular-nums text-fg">{projectStatusTotal}</p>
-                    <p className="mt-1 text-[10px] text-muted">All saved states</p>
-                  </div>
-                  <div className="min-w-0 rounded-control border border-line bg-bg p-3">
-                    <p className="text-[10px] leading-4 text-muted">Status groups</p>
-                    <p className="mt-1 text-xl font-semibold tabular-nums text-fg">{projectStatusGroups.length}</p>
-                    <p className="mt-1 text-[10px] text-muted">Current labels</p>
-                  </div>
-                </div>
-                <div className="space-y-3" aria-label="Project distribution by current status">
-                  <div>
-                    <h3 className="text-sm font-semibold text-fg">Projects by current status</h3>
-                    <p className="mt-1 text-[11px] text-muted">Each project appears in one saved status group.</p>
-                  </div>
-                  {projectStatusGroups.map((group) => {
-                    const percentage = projectStatusTotal > 0 ? Math.round((group.count / projectStatusTotal) * 100) : 0;
-                    const width = Math.max(0, Math.min(100, (group.count / projectStatusMaximum) * 100));
-                    return (
-                      <div key={group.status} className="space-y-1.5">
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="min-w-0 break-words text-xs font-medium text-fg">{group.status}</span>
-                          <span className="shrink-0 text-xs tabular-nums text-muted">{group.count} <span className="text-[10px]">· {percentage}%</span></span>
-                        </div>
-                        <div className="h-2 overflow-hidden rounded-full bg-line" role="img" aria-label={group.status + ': ' + group.count + ' projects, ' + percentage + ' percent of current project records'}>
-                          <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: width + '%' }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                <p className="border-t border-line pt-3 text-[11px] leading-5 text-muted">
-                  Source: current project records. Status counts are current-state groupings, not trends for the selected financial period. Records without a status use the existing health field, then “Not set”.
-                </p>
-              </div>
-            )}
-          </AdminPanel>
-        </section>
-
-
-          ) : null}
-        </section>
-        <aside className="ams-overview-card-row ams-v2-analytics-context" aria-label="Sales and receivables analysis">
-          {canOpenInbox ? (
-            <section className="min-w-0" data-ams-feature-slug="dashboard-v2-inquiry-summary">
-              <AdminPanel headerDivider={false} title="Inquiry pipeline" description="Current sales inquiries" className="ams-overview-panel" bodyClassName="px-4 pb-4" actions={<DashboardCardAction to="/admin/inbox?view=client" label="Open Inbox" />}>
-                {snapshot.inboxLeads === null ? <DashboardUnavailable title="Inquiry source unavailable" description="No sales counts can be confirmed." compact/> : (
-                  <div className="ams-v2-pipeline-summary">
-                    <div className="ams-v2-progress-total"><strong>{inquiryRecords.length}</strong><span>sales inquiries</span></div>
-                    {inquiryRecords.length > 0 ? <div className="ams-v2-progress-track" role="img" aria-label={openInquiryCount + ' open out of ' + inquiryRecords.length + ' sales inquiry records'}><span style={{width:openInquiryCount/inquiryRecords.length*100+'%'}}/></div> : <p className="ams-v2-progress-note">No inquiry records yet</p>}
-                    <div className="ams-v2-pipeline-line"><span>Open inquiries</span><b>{openInquiryCount}</b></div>
-                    <div className="ams-v2-pipeline-line"><span>Linked to client</span><b>{linkedInquiryCount}</b></div>
-                    <button type="button" className="ams-v2-panel-link" aria-expanded={inquiryDetailsOpen} aria-controls="dashboard-inquiry-details" onClick={() => { setInquiryDetailsOpen(true); requestAnimationFrame(() => document.getElementById('dashboard-inquiry-details')?.scrollIntoView({block:'start'})); }}>Review detailed breakdown <ChevronRight size={14}/></button>
-                  </div>
-                )}
-              </AdminPanel>
-            </section>
-          ) : null}
           {canOpenInvoiceRegister ? (
         <section className="min-w-0" data-ams-feature-slug="dashboard-analytics-receivables-report" aria-label="Receivables report">
           <AdminPanel headerDivider={false}
@@ -1526,6 +1429,93 @@ const AnalyticsView: React.FC<{
         </section>
 
           ) : null}
+        </section>
+        <aside className="ams-overview-card-row ams-v2-analytics-context" aria-label="Project and sales analysis">
+          {canOpenProjects ? (
+        <section className="min-w-0" data-ams-feature-slug="dashboard-analytics-project-status-report" aria-label="Project status report">
+          <AdminPanel headerDivider={false}
+            title="Project status"
+            className="h-full ams-overview-panel"
+            description="Current status distribution from the canonical project register."
+            actions={(
+              <DashboardCardAction to="/admin/projects" label="Open Projects" />
+            )}
+            bodyClassName="p-4 sm:p-5"
+          >
+            {snapshot.projects === null ? (
+              <DashboardUnavailable title="Project records unavailable" description="Project status analytics need access to the live project register." compact />
+            ) : snapshot.projects.length === 0 ? (
+              <DashboardEmptyState
+                eyebrow="PROJECT STATUS"
+                icon={<FolderKanban size={17} aria-hidden="true" />}
+                title="No project records returned"
+                description="No project records available to group by status."
+              />
+            ) : (
+              <div className="space-y-4">
+                <div className="ams-dashboard-analytics-project-kpis grid gap-2">
+                  <div className="min-w-0 rounded-control border border-line bg-bg p-3">
+                    <p className="text-[10px] leading-4 text-muted">Active projects</p>
+                    <p className="mt-1 text-xl font-semibold tabular-nums text-fg">{activeProjects}</p>
+                    <p className="mt-1 text-[10px] text-muted">Current portfolio</p>
+                  </div>
+                  <div className="min-w-0 rounded-control border border-line bg-bg p-3">
+                    <p className="text-[10px] leading-4 text-muted">Project records</p>
+                    <p className="mt-1 text-xl font-semibold tabular-nums text-fg">{projectStatusTotal}</p>
+                    <p className="mt-1 text-[10px] text-muted">All saved states</p>
+                  </div>
+                  <div className="min-w-0 rounded-control border border-line bg-bg p-3">
+                    <p className="text-[10px] leading-4 text-muted">Status groups</p>
+                    <p className="mt-1 text-xl font-semibold tabular-nums text-fg">{projectStatusGroups.length}</p>
+                    <p className="mt-1 text-[10px] text-muted">Current labels</p>
+                  </div>
+                </div>
+                <div className="space-y-3" aria-label="Project distribution by current status">
+                  <div>
+                    <h3 className="text-sm font-semibold text-fg">Projects by current status</h3>
+                    <p className="mt-1 text-[11px] text-muted">Each project appears in one saved status group.</p>
+                  </div>
+                  {projectStatusGroups.map((group) => {
+                    const percentage = projectStatusTotal > 0 ? Math.round((group.count / projectStatusTotal) * 100) : 0;
+                    const width = Math.max(0, Math.min(100, (group.count / projectStatusMaximum) * 100));
+                    return (
+                      <div key={group.status} className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="min-w-0 break-words text-xs font-medium text-fg">{group.status}</span>
+                          <span className="shrink-0 text-xs tabular-nums text-muted">{group.count} <span className="text-[10px]">· {percentage}%</span></span>
+                        </div>
+                        <div className="h-2 overflow-hidden rounded-full bg-line" role="img" aria-label={group.status + ': ' + group.count + ' projects, ' + percentage + ' percent of current project records'}>
+                          <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: width + '%' }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <p className="border-t border-line pt-3 text-[11px] leading-5 text-muted">
+                  Source: current project records. Status counts are current-state groupings, not trends for the selected financial period. Records without a status use the existing health field, then “Not set”.
+                </p>
+              </div>
+            )}
+          </AdminPanel>
+        </section>
+
+
+          ) : null}
+          {canOpenInbox ? (
+            <section className="min-w-0" data-ams-feature-slug="dashboard-v2-inquiry-summary">
+              <AdminPanel headerDivider={false} title="Inquiry pipeline" description="Current sales inquiries" className="ams-overview-panel" bodyClassName="px-4 pb-4" actions={<DashboardCardAction to="/admin/inbox?view=client" label="Open Inbox" />}>
+                {snapshot.inboxLeads === null ? <DashboardUnavailable title="Inquiry source unavailable" description="No sales counts can be confirmed." compact/> : (
+                  <div className="ams-v2-pipeline-summary">
+                    <div className="ams-v2-progress-total"><strong>{inquiryRecords.length}</strong><span>sales inquiries</span></div>
+                    {inquiryRecords.length > 0 ? <div className="ams-v2-progress-track" role="img" aria-label={openInquiryCount + ' open out of ' + inquiryRecords.length + ' sales inquiry records'}><span style={{width:openInquiryCount/inquiryRecords.length*100+'%'}}/></div> : <p className="ams-v2-progress-note">No inquiry records yet</p>}
+                    <div className="ams-v2-pipeline-line"><span>Open inquiries</span><b>{openInquiryCount}</b></div>
+                    <div className="ams-v2-pipeline-line"><span>Linked to client</span><b>{linkedInquiryCount}</b></div>
+                    <button type="button" className="ams-v2-panel-link" aria-expanded={inquiryDetailsOpen} aria-controls="dashboard-inquiry-details" onClick={() => { setInquiryDetailsOpen(true); requestAnimationFrame(() => document.getElementById('dashboard-inquiry-details')?.scrollIntoView({block:'start'})); }}>Review detailed breakdown <ChevronRight size={14}/></button>
+                  </div>
+                )}
+              </AdminPanel>
+            </section>
+          ) : null}
         </aside>
       </div>
       {canOpenInbox ? (
@@ -1571,17 +1561,15 @@ const AnalyticsView: React.FC<{
                   data-ams-feature-slug="dashboard-analytics-inquiry-volume-trend"
                   aria-label="Inquiry volume trend"
                 >
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="min-w-0">
-                      <h3 className="text-sm font-semibold text-fg">Inquiry volume</h3>
-                      <p className="mt-1 text-[11px] leading-5 text-muted">{inquiryVolumeTrend.scopeLabel} · grouped by saved submission date</p>
-                    </div>
+                  <div className="ams-dashboard-inquiry-volume-header">
+                    <h3 className="text-sm font-semibold text-fg">Inquiry volume</h3>
                     <div className="ams-dashboard-inquiry-period-actions">
                       <DashboardCalendarPeriodFilter ariaLabel="Inquiry volume reporting period" caption="Period" mode={inquiryPeriodMode} value={inquiryPeriodValue} periodLabel={inquiryPeriodLabel} options={inquiryPeriodOptions}
                         onModeChange={(mode, value) => setInquiryPeriodOverride({mode, value})} onValueChange={value => setInquiryPeriodOverride({mode:inquiryPeriodMode, value})} />
-                      {inquiryPeriodOverride && <DashboardControl variant="quiet" size="compact" onClick={() => setInquiryPeriodOverride(null)}>Use dashboard period</DashboardControl>}
+                      {inquiryPeriodOverride && <DashboardControl variant="quiet" size="compact" onClick={() => setInquiryPeriodOverride(null)}>Last 30 days</DashboardControl>}
                     </div>
                   </div>
+                  <p className="text-xs leading-5 text-muted">{inquiryVolumeTrend.scopeLabel} · grouped by saved submission date</p>
                   {datedInquiryCount > 0 && inquiryVolumeTrend.data.length > 0 && inquiryVolumeTrend.data.every(point => point.primary === 0) && (
                     <p className="text-xs text-muted" role="status">No new inquiries in this period. Current inquiry counts remain unchanged.</p>
                   )}
@@ -1887,22 +1875,10 @@ export const GlobalExecutiveDashboard: React.FC = () => {
       navigate('/admin/dashboard', { replace: true });
     }
   }, [hasViewParameter, navigate, requestedView]);
-  const {
-    matchesDate,
-    matchesInterval,
-    value: reportPeriodValue,
-    mode: reportPeriodMode,
-    enabled: reportPeriodEnabled,
-  } = useReportingPeriod();
   const [overviewFinancePeriodMode, setOverviewFinancePeriodMode] = useState<ReportingPeriodMode>('month');
   const [overviewFinancePeriodValue, setOverviewFinancePeriodValue] = useState(() => getCurrentDashboardPeriodValue('month'));
   const [overviewTimePeriodMode, setOverviewTimePeriodMode] = useState<ReportingPeriodMode>('month');
   const [overviewTimePeriodValue, setOverviewTimePeriodValue] = useState(() => getCurrentDashboardPeriodValue('month'));
-  const selectedReportingRange = getReportingPeriodRange(reportPeriodValue, reportPeriodMode, 'en-GB');
-  const reportPeriodLabel = reportPeriodEnabled && selectedReportingRange
-    ? selectedReportingRange.label + ' (' + selectedReportingRange.startDate + ' – ' + selectedReportingRange.endDate + ')'
-    : 'All dates';
-
   const overviewFinancePeriodRange = useMemo(() => getReportingPeriodRange(overviewFinancePeriodValue, overviewFinancePeriodMode, 'en-GB'), [overviewFinancePeriodMode, overviewFinancePeriodValue]);
   const overviewTimePeriodRange = useMemo(() => getReportingPeriodRange(overviewTimePeriodValue, overviewTimePeriodMode, 'en-GB'), [overviewTimePeriodMode, overviewTimePeriodValue]);
   const overviewFinancePeriodOptions = useMemo(() => getDashboardReportingPeriodOptions(overviewFinancePeriodMode, overviewFinancePeriodValue), [overviewFinancePeriodMode, overviewFinancePeriodValue]);
@@ -4133,10 +4109,6 @@ export const GlobalExecutiveDashboard: React.FC = () => {
       ) : (
         <AnalyticsView
           snapshot={operationalSnapshot}
-          reportPeriodMode={reportPeriodMode}
-          reportPeriodValue={reportPeriodValue}
-          reportPeriodLabel={reportPeriodLabel}
-          reportPeriodEnabled={reportPeriodEnabled}
           currency={financeCurrency}
           canOpenInbox={canOpenInbox}
           canOpenInvoiceRegister={canOpenInvoiceRegister}

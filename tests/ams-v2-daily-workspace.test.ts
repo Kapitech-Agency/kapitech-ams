@@ -43,9 +43,9 @@ test('V2 Analytics reveals actual pipeline detail on demand, keeps independent l
  const end=source.indexOf('type DashboardCalendarPeriodFilterProps',start);
  const a=source.slice(start,end);
  const css=await readFile('src/components/admin/DashboardTasklyWorkspace.css','utf8');
- const main=a.indexOf('aria-label="Financial and delivery analysis"'), context=a.indexOf('aria-label="Sales and receivables analysis"');
+ const main=a.indexOf('aria-label="Financial analysis"'), context=a.indexOf('aria-label="Project and sales analysis"');
  const financial=a.indexOf('dashboard-analytics-financial-report'), projects=a.indexOf('dashboard-analytics-project-status-report'), inquiry=a.indexOf('dashboard-v2-inquiry-summary'), recv=a.indexOf('dashboard-analytics-receivables-report'), details=a.indexOf('id="dashboard-inquiry-details"');
- assert.ok(main>=0&&financial>main&&projects>financial&&context>projects&&inquiry>context&&recv>inquiry&&details>recv);
+ assert.ok(main>=0&&financial>main&&recv>financial&&context>recv&&projects>context&&inquiry>projects&&details>inquiry);
  assert.match(a,/\{canOpenInbox \? \(\s*<details id="dashboard-inquiry-details"/);
  assert.match(a,/aria-expanded=\{inquiryDetailsOpen\}/);
  assert.match(a,/\{\(canOpenInvoiceRegister \|\| canOpenExpenseRegister\) \? \(/);

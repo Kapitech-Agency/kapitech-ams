@@ -1133,11 +1133,11 @@ test('Dashboard Overview separates current operations from period-scoped Analyti
   const analytics = dashboard.slice(analyticsStart, analyticsEnd);
   assert.ok(dashboard.includes('matchesDate,'));
   assert.ok(dashboard.includes('matchesInterval,'));
-  assert.ok(dashboard.includes('value: reportPeriodValue,'));
-  assert.ok(dashboard.includes('mode: reportPeriodMode,'));
-  assert.ok(dashboard.includes('enabled: reportPeriodEnabled,'));
+  assert.ok(!dashboard.includes('value: reportPeriodValue,'));
+  assert.ok(!dashboard.includes('mode: reportPeriodMode,'));
+  assert.ok(!dashboard.includes('enabled: reportPeriodEnabled,'));
   assert.equal(dashboard.includes('setValue: setReportingPeriodValue'), false);
-  assert.ok(dashboard.includes('useReportingPeriod()'));
+  assert.ok(!dashboard.includes('useReportingPeriod()'));
   assert.ok(analytics.includes('buildFinancialTrendForReportingPeriod(financialPeriodMode, financialPeriodValue'));
   assert.ok(analytics.includes('buildRecentFinancialTrend(inCurrencyInvoices, inCurrencyExpenses)'));
   assert.ok(analytics.includes('const selectedRangeLabel = describeFinancialTrendScope(financialTrend, Boolean(financialPeriodRange), financialPeriodLabel)'));
@@ -1288,7 +1288,7 @@ test('Dashboard Performance header and reporting period follow the shared Overvi
   assert.ok(dashboard.indexOf('data-ams-feature-slug="dashboard-workspace-shortcuts"') > headerEnd, 'Secondary shortcuts move beside view tabs without crowding primary actions.');
   assert.ok(header.includes("view === 'overview' ?"));
   assert.ok(header.includes("Financial reports") && header.includes("Create invoice"));
-  assert.ok(dashboard.includes('reportPeriodMode={reportPeriodMode}'));
+  assert.ok(!dashboard.includes('reportPeriodMode={reportPeriodMode}'));
   assert.ok(dashboard.includes('const canOpenTasks = canOpenDashboardRoute('));
   assert.ok(dashboard.includes('const canOpenProjects = canOpenDashboardRoute('));
 });
@@ -1301,14 +1301,14 @@ test('Dashboard Analytics reuses approved Overview rows, proportions, panels and
   assert.ok(start >= 0 && end > start, 'Analytics workspace should have a bounded source section.');
   const analytics = dashboard.slice(start, end);
 
-  const rowOne = analytics.indexOf('<section className="ams-overview-card-row ams-v2-analytics-main" aria-label="Financial and delivery analysis">');
+  const rowOne = analytics.indexOf('<section className="ams-overview-card-row ams-v2-analytics-main" aria-label="Financial analysis">');
   const financial = analytics.indexOf('data-ams-feature-slug="dashboard-analytics-financial-report"');
   const receivables = analytics.indexOf('data-ams-feature-slug="dashboard-analytics-receivables-report"');
-  const rowTwo = analytics.indexOf('<aside className="ams-overview-card-row ams-v2-analytics-context" aria-label="Sales and receivables analysis">');
+  const rowTwo = analytics.indexOf('<aside className="ams-overview-card-row ams-v2-analytics-context" aria-label="Project and sales analysis">');
   const projects = analytics.indexOf('data-ams-feature-slug="dashboard-analytics-project-status-report"');
   const inquiry = analytics.indexOf('data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report"');
-  assert.ok(rowOne >= 0 && financial > rowOne && projects > financial && rowTwo > projects && receivables > rowTwo && inquiry > receivables,
-    'Analytics keeps source reading order and uses shared Overview cards.');
+  assert.ok(rowOne >= 0 && financial > rowOne && receivables > financial && rowTwo > receivables && projects > rowTwo && inquiry > projects,
+    'Analytics keeps the approved financial and project/sales order and uses shared Overview cards.');
   assert.match(analytics, /<section className="min-w-0" data-ams-feature-slug="dashboard-analytics-financial-report"/);
   assert.match(analytics, /<section className="min-w-0" data-ams-feature-slug="dashboard-analytics-receivables-report"/);
   assert.match(analytics, /<section className="min-w-0" data-ams-feature-slug="dashboard-analytics-project-status-report"/);
@@ -1777,7 +1777,7 @@ test('Dashboard Overview keeps reporting controls card-local and operational fil
   assert.equal(dashboard.includes('setValue: setReportingPeriodValue'), false);
   assert.equal(dashboard.includes('clearFilter: clearReportingPeriodFilter'), false);
   assert.equal(dashboard.includes('getReportingYearOptions(currentYear, [], selectedReportingRange?.year ?? currentYear)'), false);
-  assert.ok(dashboard.includes("getReportingPeriodRange(reportPeriodValue, reportPeriodMode, 'en-GB')"));
+  assert.ok(dashboard.includes("getReportingPeriodRange(overviewFinancePeriodValue, overviewFinancePeriodMode, 'en-GB')"));
   assert.equal(dashboard.includes('aria-label="Previous reporting period"'), false);
   assert.equal(dashboard.includes('aria-label="Next reporting period"'), false);
   assert.equal(dashboard.includes('onClick={clearReportingPeriodFilter}'), false);
