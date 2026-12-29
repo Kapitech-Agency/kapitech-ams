@@ -1,25 +1,41 @@
 export const FINANCE_AREAS = [
-  { key: 'overview', label: 'Finance Overview', slug: 'finance-workspace-overview-control', tabs: ['executive-summary', 'dashboard'] },
+  { key: 'overview', label: 'Overview', slug: 'finance-workspace-overview-control', tabs: ['executive-summary', 'dashboard'] },
   { key: 'receivables', label: 'Client Billing', slug: 'finance-workspace-receivables-payables', tabs: ['quotations', 'revenue', 'accounts-receivable'] },
-  { key: 'transactions', label: 'Cash & Spend', slug: 'finance-workspace-transactions-cash', tabs: ['cash-bank', 'expenses', 'accounts-payable', 'vendors', 'petty-cash'] },
-  { key: 'projects', label: 'Project Finance', slug: 'finance-workspace-project-finance', tabs: ['project-finance', 'operational-budget', 'team-fee', 'project-allocation'] },
-  { key: 'accounting', label: 'Books & Close', slug: 'finance-workspace-accounting-reports', tabs: ['monthly-closing', 'journal', 'chart-of-accounts'] },
-  { key: 'reports', label: 'Financial Reports', slug: 'finance-workspace-financial-reports', tabs: ['monthly-pnl', 'cash-flow', 'balance-sheet', 'annual-summary'] },
+  { key: 'transactions', label: 'Bills & Expenses', slug: 'finance-workspace-transactions-cash', tabs: ['accounts-payable', 'expenses', 'vendors'] },
+  { key: 'banking', label: 'Banking', slug: 'finance-workspace-banking', tabs: ['cash-bank', 'petty-cash'] },
+  { key: 'projects', label: 'Projects & Budgets', slug: 'finance-workspace-project-finance', tabs: ['project-finance', 'operational-budget', 'team-fee', 'project-allocation'] },
+  { key: 'accounting', label: 'Accounting', slug: 'finance-workspace-accounting-reports', tabs: ['monthly-closing', 'journal', 'chart-of-accounts'] },
+  { key: 'reports', label: 'Reports', slug: 'finance-workspace-financial-reports', tabs: ['monthly-pnl', 'cash-flow', 'balance-sheet', 'annual-summary'] },
 ] as const;
 
 export const FINANCE_WORKSHEET_LABELS: Readonly<Record<string, string>> = {
-  dashboard: 'Period Performance',
-  revenue: 'Client Invoices',
-  'accounts-receivable': 'Collections & Aging',
+  'executive-summary': 'Financial Overview',
+  dashboard: 'Performance',
+  revenue: 'Invoices',
+  'accounts-receivable': 'Receivables',
   'accounts-payable': 'Supplier Bills',
-  'cash-bank': 'Cash & Reconciliation',
-  vendors: 'Suppliers & Freelancers',
-  'project-finance': 'Project Profitability',
+  'cash-bank': 'Bank Transactions',
+  vendors: 'Suppliers',
+  'project-finance': 'Project Financials',
   'project-allocation': 'Profit Allocation',
-  'team-fee': 'Project Team Fees',
+  'team-fee': 'Team Fees',
+  'operational-budget': 'Budgets',
+  'monthly-pnl': 'Profit & Loss',
   'monthly-closing': 'Month-End Close',
-  journal: 'Journal & Posting',
+  journal: 'Journal Entries',
 };
+
+export const FINANCE_BANKING_VIEWS = [
+  { key: 'accounts', label: 'Bank Accounts' },
+  { key: 'movements', label: 'Bank Transactions' },
+  { key: 'payments', label: 'Payments' },
+  { key: 'reconciliation', label: 'Reconciliation' },
+] as const;
+export type FinanceBankingView = typeof FINANCE_BANKING_VIEWS[number]['key'];
+export const financeBankingUrl = (view: FinanceBankingView) => '/admin/finance?tab=cash-bank&bankView=' + view;
+export function getFinanceBankingView(value: string | null): FinanceBankingView {
+  return FINANCE_BANKING_VIEWS.find(view => view.key === value)?.key ?? 'movements';
+}
 
 export const financeWorksheetUrl = (key: string) => '/admin/finance?tab=' + key;
 
@@ -30,8 +46,8 @@ export function getFinanceArea(worksheet: string) {
 export const FINANCE_HANDOFFS: Readonly<Record<string, readonly { tab: string; label: string }[]>> = {
   'executive-summary': [
     { tab: 'quotations', label: 'Manage client billing' },
-    { tab: 'cash-bank', label: 'Review cash & spend' },
-    { tab: 'project-finance', label: 'Review project profitability' },
+    { tab: 'cash-bank', label: 'Review banking' },
+    { tab: 'project-finance', label: 'Review project financials' },
     { tab: 'monthly-closing', label: 'Open month-end close' },
     { tab: 'monthly-pnl', label: 'Read financial reports' },
   ],

@@ -90,7 +90,7 @@ Clients has four workspaces:
 Client Requests and inbound conversations are owned by Inbox. Clients may show linked request context, but must not create a competing request queue or status system. Finance owns quotations, invoices, payments and accounting records. Legacy CRM data may remain for compatibility, but there is no standalone CRM workspace.
 
 ### 3.5 Finance
-Finance retains five canonical domain taxonomy areas below. For the currently rendered six-work-area Finance UI use `../AMS-FINANCE-WORKSPACES.md` as the presentation contract, without changing existing routes, source ownership or accounting:
+Finance retains five canonical domain taxonomy areas below. For the currently rendered seven-work-area Finance UI use `../AMS-FINANCE-WORKSPACES.md` as the presentation contract, without changing existing routes, source ownership or accounting:
 
 1. **Overview & Control**: Executive Summary and Dashboard.
 2. **Transactions & Cash**: Cash & Bank, Revenue, Expenses and Petty Cash.

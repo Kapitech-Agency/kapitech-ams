@@ -27,7 +27,7 @@ A requirement has one **normative owner**. Other files link to that owner, suppl
 | Logical data/schema definitions | `AMS-DATA-MODEL-AND-DATA-DICTIONARY.md` | deployed schema/migration evidence |
 | Workflow transitions | `AMS-BUSINESS-WORKFLOW-STATE-MACHINES.md` | current domain code/tests |
 | Finance formulas and accounting | `FINANCE-EXCEL-ALIGNMENT.md` + tested actual logic | `AMS-FINANCE-WORKSPACES.md` only owns current UI grouping |
-| Current Finance UI grouping | `AMS-FINANCE-WORKSPACES.md` (six presentation areas) | five master taxonomy areas still own domain classification |
+| Current Finance UI grouping | `AMS-FINANCE-WORKSPACES.md` (seven presentation areas) | five master taxonomy areas still own domain classification |
 | Staged delivery order | `AMS-END-TO-END-DELIVERY-ROADMAP.md` | Stage-by-Stage Checklist |
 | Current requirement status | `AMS-FEATURE-CONTENT-GAP-REGISTER.md` with refreshed evidence | Traceability register, checkpoint, progress history |
 | Verification and regression scenarios | `AMS-E2E-AND-REGRESSION-TEST-MATRIX.md` | UX audit playbook |
@@ -38,7 +38,7 @@ A requirement has one **normative owner**. Other files link to that owner, suppl
 
 - Dashboard visible views: **Overview, Analytics**. Do not recreate removed Performance tab.
 - Inbox default: **Messages**. No standalone Inbox Overview.
-- Finance: **five target taxonomy groups** in Master Structure/IA, **six current UI presentation work areas** in Finance Workspaces. Do not mutate worksheet IDs or API contracts.
+- Finance: **five target taxonomy groups** in Master Structure/IA, **seven current UI presentation work areas** in Finance Workspaces. Do not mutate worksheet IDs or API contracts.
 - Approved Dashboard Overview is visual baseline. Current shared UI components and exact Design System geometry are mandatory.
 - Breadcrumbs contextual on deep record pages, not duplicated globally.
 - UI availability is not backend implementation. Missing source is not zero or healthy empty.

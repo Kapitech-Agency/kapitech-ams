@@ -12,13 +12,19 @@ export function FinanceWorksheetSections({
   label,
   sections,
   defaultSection,
+  activeSection,
+  hideTabs = false,
 }: {
   label: string;
   sections: FinanceSection[];
   defaultSection?: string;
+  activeSection?: string;
+  hideTabs?: boolean;
 }) {
   const [selected, setSelected] = useState(defaultSection ?? sections[0].key);
-  const active = sections.some(section => section.key === selected) ? selected : sections[0].key;
+  const requested = activeSection ?? selected;
+  const active = sections.some(section => section.key === requested) ? requested : sections[0].key;
+  if (hideTabs) return <div className="min-w-0 space-y-4">{sections.find(section => section.key === active)?.content}</div>;
   return (
     <div className="min-w-0 space-y-4 ams-v2-finance-worksections">
       <div className="ams-v2-finance-worksections-bar flex min-w-0 flex-wrap items-center justify-between gap-3">

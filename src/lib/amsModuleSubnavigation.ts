@@ -1,4 +1,4 @@
-import { FINANCE_AREAS, financeWorksheetUrl, getFinanceArea } from './financeWorkspaceNavigation';
+import { FINANCE_AREAS, financeBankingUrl, financeWorksheetUrl, getFinanceArea } from './financeWorkspaceNavigation';
 import { getProjectsDefaultView } from './projectsWorkspaceNavigation';
 import { canAccessAmsRoute, type AmsRole } from './amsNavigationAccess';
 
@@ -62,7 +62,7 @@ const MODULE_SUBNAVIGATION: Record<AmsSidebarModuleKey, AmsSidebarSubnavigationI
   finance: FINANCE_AREAS.map(area => ({
     key: area.key,
     label: area.label,
-    to: financeWorksheetUrl(area.tabs[0]),
+    to: area.key === 'banking' ? financeBankingUrl('accounts') : financeWorksheetUrl(area.tabs[0]),
     slug: area.slug
   })),
   team: [

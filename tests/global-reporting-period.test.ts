@@ -63,13 +63,13 @@ test('Finance workbook keeps all 20 sheets reachable through the worksheet rende
     assert.ok(subnavigation.includes(slug), 'Missing stable Finance area tab slug ' + slug);
   }
   assert.ok(workspace.includes('const canShowFinanceWorksheet = (key: string) =>'));
-  assert.ok(subnavigation.includes("key: 'overview', label: 'Finance Overview'"));
-  assert.ok(workspace.includes('const sheetItems = ['));
+  assert.ok(subnavigation.includes("key: 'overview', label: 'Overview'"));
+  assert.ok(workspace.includes("const sheetItems = activeGroup.key === 'banking' ? ["));
   assert.ok(workspace.includes('...activeGroup.tabs'));
   assert.ok(workspace.includes("slug: 'finance-view-quotations'"));
   assert.ok(workspace.includes("canAccessAmsRoute(navigationRole, '/admin/finance', '?tab=' + key)"));
   assert.equal(workspace.includes('getAmsSidebarDestinationSignatures(navigationRole)'), false);
-  assert.ok(subnavigation.includes('Finance areas') || subnavigation.includes("label: 'Finance Overview'"));
+  assert.ok(subnavigation.includes('Finance areas') || subnavigation.includes("label: 'Overview'"));
   assert.ok(workspace.includes('ariaLabel="Finance worksheets"'));
   assert.ok(workspace.includes('data-ams-slug="finance-workspace-navigation"'));
 });

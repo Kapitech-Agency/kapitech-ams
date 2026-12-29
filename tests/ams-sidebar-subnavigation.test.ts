@@ -37,13 +37,14 @@ test('each module root tab follows the approved Master Structure Guide', () => {
   ]);
   const financeNavigation = getAmsModuleSubnavigation('finance', 'Admin');
   assert.deepEqual(financeNavigation.map((item) => item.label), [
-    'Finance Overview', 'Client Billing', 'Cash & Spend',
-    'Project Finance', 'Books & Close', 'Financial Reports',
+    'Overview', 'Client Billing', 'Bills & Expenses', 'Banking',
+    'Projects & Budgets', 'Accounting', 'Reports',
   ]);
   assert.deepEqual(financeNavigation.map((item) => item.to), [
     '/admin/finance?tab=executive-summary',
     '/admin/finance?tab=quotations',
-    '/admin/finance?tab=cash-bank',
+    '/admin/finance?tab=accounts-payable',
+    '/admin/finance?tab=cash-bank&bankView=accounts',
     '/admin/finance?tab=project-finance',
     '/admin/finance?tab=monthly-closing',
     '/admin/finance?tab=monthly-pnl',
@@ -264,16 +265,17 @@ test('Clients and Team & Resources use persistent workspaces while internal view
   assert.doesNotMatch(layout, /workspaceChildTabItems|Workspace subnavigation/);
 });
 
-test('Finance keeps its six work areas and every existing worksheet activates its owning area', () => {
+test('Finance keeps its seven work areas and every existing worksheet activates its owning area', () => {
   const finance = getAmsModuleSubnavigation('finance', 'Admin');
-  assert.deepEqual(finance.map((item) => item.key), ['overview', 'receivables', 'transactions', 'projects', 'accounting', 'reports']);
-  assert.deepEqual(getAmsModuleSubnavigation('finance', 'Finance').map((item) => item.key), ['overview', 'receivables', 'transactions', 'projects', 'accounting', 'reports']);
+  assert.deepEqual(finance.map((item) => item.key), ['overview', 'receivables', 'transactions', 'banking', 'projects', 'accounting', 'reports']);
+  assert.deepEqual(getAmsModuleSubnavigation('finance', 'Finance').map((item) => item.key), ['overview', 'receivables', 'transactions', 'banking', 'projects', 'accounting', 'reports']);
   assert.deepEqual(getAmsModuleSubnavigation('finance', 'PM').map((item) => item.key), ['projects']);
 
   const expectedWorksheets = {
     overview: ['executive-summary', 'dashboard'],
     receivables: ['quotations', 'revenue', 'accounts-receivable'],
-    transactions: ['cash-bank', 'expenses', 'accounts-payable', 'vendors', 'petty-cash'],
+    transactions: ['accounts-payable', 'expenses', 'vendors'],
+    banking: ['cash-bank', 'petty-cash'],
     projects: ['project-finance', 'operational-budget', 'team-fee', 'project-allocation'],
     accounting: ['monthly-closing', 'journal', 'chart-of-accounts'],
     reports: ['monthly-pnl', 'cash-flow', 'balance-sheet', 'annual-summary'],

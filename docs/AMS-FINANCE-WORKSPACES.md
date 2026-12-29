@@ -2,12 +2,18 @@
 
 # Finance workspace presentation
 
-Updated: 2 November 2026. Scope: frontend presentation and navigation. Dashboard Overview is the approved visual reference. [Finance alignment](FINANCE-EXCEL-ALIGNMENT.md) remains authoritative for financial meaning, sources, posting and closing controls.
+Updated: 30 December 2026. Scope: frontend presentation and navigation. Dashboard Overview is the approved visual reference. [Finance alignment](FINANCE-EXCEL-ALIGNMENT.md) remains authoritative for financial meaning, sources, posting and closing controls.
+
+## 30 December user-approved direction
+
+Excel is historical, not a mandatory UI template; migration waits until the financial system is validated. Existing Finance data contracts, calculations, posting, maker-checker and period controls remain unchanged during frontend work. The seven presentation areas below supersede the previous six; five canonical domain groups remain distinct. Banking exposes Bank Accounts, Bank Transactions, Payments, Reconciliation and Petty Cash. Bank Accounts and Payments expose existing manual capabilities, not an active bank integration. Kopra Mandiri H2H awaits enrollment and API activation; configuration belongs in restricted Settings Integrations when supported. No payment instructions are sent. Overview displays matched manual statement evidence with as-of dates, not live available balance or a fabricated zero.
+
+Finance header has a local IDR/USD display preference. An undated fixed rate is not verified; without verified rate and timestamp, USD conversion remains unavailable and source-denominated values unchanged. Do not alter transaction currencies, posted ledger or register currency filters. Dashboard and Inbox display-conversion enhancements (shared Dashboard preference, contextual inquiry original amount plus IDR estimate and source/time) are deferred until every module is reviewed. No mobile redesign in this phase.
 
 ## Workspace contract
 
-- Six work areas organize the twenty workbook worksheets and Quotations. Worksheet identifiers, source ownership and deep links are stable. Finance opens Executive Summary. Client Billing opens Quotations, Cash & Spend opens Cash & Reconciliation, Project Finance opens Project Profitability, Books & Close opens Month-End Close, and Financial Reports opens Monthly P&L. Executive Summary links to these workflows after the main content. Contextual links appear below the worksheet so registers and statements use the full workspace width. The page heading identifies the worksheet and its area, and its description gives the first operating step. Blueprint V1 query-aware current links use the header-level workspace row and subordinate neutral worksheet navigation; selected padding is symmetric, with 36px desktop/40px touch targets.
-- `AdminPageShell` owns the page gutter and vertical region spacing. `AdminModuleHeader` owns the Finance heading, owning-area eyebrow, active worksheet description and refresh action. Panels use `AdminPanel` with `ams-operational-panel ams-overview-panel`; card actions use `DashboardControl`, with compact card-action geometry. Financial metric cards opt into the shared stacked value/trend layout so a sparkline cannot truncate a financial value; other consumers retain their approved default. Form and confirmation controls retain shared Button and existing submission behavior.
+- Seven work areas organize the twenty workbook worksheets and Quotations. Worksheet identifiers, source ownership and deep links are stable. Finance opens Financial Overview. Client Billing opens Quotations, Bills & Expenses opens Supplier Bills, Banking opens Bank Accounts (legacy cash-bank deep links still open Bank Transactions), Projects & Budgets opens Project Financials, Accounting opens Month-End Close, and Reports opens Profit & Loss. Executive Summary links to these workflows after the main content. Contextual links appear below the worksheet so registers and statements use the full workspace width. The page heading identifies the worksheet and its area, and its description gives the first operating step. Blueprint V1 query-aware current links use the header-level workspace row and subordinate neutral worksheet navigation; selected padding is symmetric, with 36px desktop/40px touch targets.
+- `AdminPageShell` owns the page gutter and vertical region spacing. `AdminModuleHeader` owns the Finance heading, contextual breadcrumb, worksheet description and display currency preference; Overview refreshes automatically while active. Panels use `AdminPanel` with `ams-operational-panel ams-overview-panel`; card actions use `DashboardControl`, with compact card-action geometry. Financial metric cards opt into the shared stacked value/trend layout so a sparkline cannot truncate a financial value; other consumers retain their approved default. Form and confirmation controls retain shared Button and existing submission behavior.
 - `AdminFilterToolbar` owns register search and disclosure filters. Search stays visible, Filters starts closed, labels remain visible when expanded, applied count/reset remains available when closed. Counts exclude search and sort. Currency, invoice period and visible columns live inside the register�s shared Filters disclosure. Reset clears the invoice period and status filters. Currency preference, sorting and column visibility are retained.
 - Quotations: status and sort. Invoices/Receivables: invoice status, payment status, due date and sort. Expenses: type, category, period and sort. Contract-linked vendor payments: vendor, payment state and sort. Source-backed worksheet search and PM aggregate search use the same toolbar without an inert Filters button.
 - `AdminDataTableShell embedded` contains the register and pagination inside its owning panel. `FinanceRecordSurface` is a presentation bridge over existing native cells and handlers, including conditional invoice columns. At widths below 1100px registers use labelled record cards; desktop retains the native table. Span/unsupported structures fall back to a named keyboard-scrollable native table. Existing grouped Project Finance/payable cards retain their task-specific sections. Formal statements remain tables at every width.
@@ -21,27 +27,27 @@ Each worksheet opens on its primary task. Multi-part worksheets use the shared O
 
 | Area | Worksheet | Presentation / existing source |
 |---|---|---|
-| Finance Overview | Executive Summary | Period context → overdue exceptions → period metrics → figure definitions → recent invoices; existing invoice/expense source |
-| Finance Overview | Period Performance | Selected/previous comparison statement → period activity |
-| Cash & Spend | Cash & Reconciliation | Movement register → movement metrics → separate statement-reconciliation controls |
-| Client Billing | Client Invoices | Existing invoice register, editor and payment inspection → supporting tax/retainer views |
-| Cash & Spend | Expenses | Existing expense register and supplier/project links, recorded settlement state |
-| Cash & Spend | Petty Cash | Voucher register → canonical Cash & Bank reconciliation handoff → metrics |
+| Overview | Financial Overview | Period context → overdue exceptions → period metrics → figure definitions → recent invoices; existing invoice/expense source |
+| Overview | Performance | Selected/previous comparison statement → period activity |
+| Banking | Bank Accounts / Bank Transactions / Payments / Reconciliation | Bank ledger and saved evidence; existing cash movements, manual supplier bill payment handoff, and reconciliation controls. Stable cash-bank worksheet ID; query selection only |
+| Client Billing | Invoices | Existing invoice register, editor and payment inspection → supporting tax/retainer views |
+| Bills & Expenses | Expenses | Existing expense register and supplier/project links, recorded settlement state |
+| Banking | Petty Cash | Voucher register → canonical Cash & Bank reconciliation handoff → metrics |
 | Client Billing | Quotations | Canonical proposal/quotation ledger, existing review/editor/conversion flow |
-| Client Billing | Collections & Aging | Outstanding invoice register → source-backed aging, including invalid due-date bucket |
-| Cash & Spend | Supplier Bills | Vendor-bill register → linked installment schedule → supporting metrics; contract commitments remain distinct |
-| Cash & Spend | Suppliers & Freelancers | Existing canonical vendor/contract source and links; no parallel supplier store |
-| Project Finance | Project Profitability | Existing grouped project financial register; PM receives only authorized project aggregates |
-| Project Finance | Operational Budget | Existing category/PIC monthly budget and recorded expense actuals |
-| Project Finance | Profit Allocation | Existing persisted allocation records and server results |
-| Project Finance | Project Team Fees | Existing fee/source records and recorded settlement state |
-| Books & Close | Journal & Posting | Existing draft bridge, inspection, maker-checker posting and record controls |
-| Books & Close | Chart of Accounts | Existing accounts register and permitted editor |
-| Financial Reports | Monthly P&L | Formal statement with existing provisional/posted-source caveats |
-| Financial Reports | Cash Flow | Formal statement; source movement remains distinct from bank reconciliation |
-| Financial Reports | Balance Sheet | Formal statement with existing reconciliation limitations |
-| Books & Close | Month-End Close | Existing month picker, checklist, reviewer and lock controls |
-| Financial Reports | Annual Summary | Formal annual statement from existing reporting source |
+| Client Billing | Receivables | Outstanding invoice register → source-backed aging, including invalid due-date bucket |
+| Bills & Expenses | Supplier Bills | Vendor-bill register → linked installment schedule → supporting metrics; contract commitments remain distinct |
+| Bills & Expenses | Suppliers | Existing canonical vendor/contract source and links; no parallel supplier store |
+| Projects & Budgets | Project Financials | Existing grouped project financial register; PM receives only authorized project aggregates |
+| Projects & Budgets | Budgets | Existing category/PIC monthly budget and recorded expense actuals |
+| Projects & Budgets | Profit Allocation | Existing persisted allocation records and server results |
+| Projects & Budgets | Team Fees | Existing fee/source records and recorded settlement state |
+| Accounting | Journal Entries | Existing draft bridge, inspection, maker-checker posting and record controls |
+| Accounting | Chart of Accounts | Existing accounts register and permitted editor |
+| Reports | Profit & Loss | Formal statement with existing provisional/posted-source caveats |
+| Reports | Cash Flow | Formal statement; source movement remains distinct from bank reconciliation |
+| Reports | Balance Sheet | Formal statement with existing reconciliation limitations |
+| Accounting | Month-End Close | Existing month picker, checklist, reviewer and lock controls |
+| Reports | Annual Summary | Formal annual statement from existing reporting source |
 
 ## Boundaries and evidence
 

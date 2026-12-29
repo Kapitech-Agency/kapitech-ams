@@ -28,14 +28,14 @@ test('Flat finance navigation keeps the complete worksheet workbook inside the F
   assert.match(subnavigation, /finance-workspace-receivables-payables/);
   assert.match(subnavigation, /finance-workspace-project-finance/);
   assert.match(subnavigation, /finance-workspace-accounting-reports/);
-  assert.match(workspace, /AdminSectionTabs ariaLabel="Finance worksheets" activeKey=\{activeTab\.key\} items=\{sheetItems\} className="ams-operational-tabs" variant="primary"/);
+  assert.match(workspace, /AdminSectionTabs ariaLabel="Finance worksheets" activeKey=\{worksheetKey\} items=\{sheetItems\} className="ams-operational-tabs" variant="primary"/);
   const primitives = await read('src/components/admin/AdminModulePrimitives.tsx');
   const styles = await read('src/components/admin/OperationalWorkspace.css');
   assert.ok(primitives.includes('className="ams-worksheet-tab"'));
   assert.match(styles, /\.ams-worksheet-tab:is\(\[aria-current="page"\],\[aria-selected="true"\]\).*background:var\(--panel-hover\)/);
   assert.match(workspace, /data-ams-slug="finance-workspace-navigation"/);
   assert.match(workspace, /data-ams-slug="finance-active-worksheet"/);
-  assert.match(workspace, /const sheetItems = \[[\s\S]{0,260}key: 'quotations'[\s\S]{0,260}activeGroup\.tabs[\s\S]{0,400}canShowFinanceWorksheet\(item\.key\)/);
+  assert.match(workspace, /const sheetItems = activeGroup\.key === \'banking\' \? \[[\s\S]{0,1000}key: 'quotations'[\s\S]{0,260}activeGroup\.tabs[\s\S]{0,400}canShowFinanceWorksheet\(item\.key\)/);
   assert.ok(workspace.indexOf("key: 'quotations'") < workspace.indexOf('...activeGroup.tabs'), 'Quotations must be the first worksheet in Receivables & Payables.');
   const worksheetAccessStart = workspace.indexOf('const canShowFinanceWorksheet =');
   const worksheetAccessEnd = workspace.indexOf('const sheetItems =', worksheetAccessStart);
@@ -420,7 +420,7 @@ test('Finance workbook replaces legacy finance navigation and keeps all operatio
   assert.doesNotMatch(layout, /isFinanceModuleRoute|ariaLabel="Finance sections"/);
   assert.equal(layout.includes('data-ams-slug="active-module-title"'), false);
   assert.ok(sidebar.includes('aria-label="Primary navigation"'));
-  assert.ok(navigation.includes('Finance areas') || navigation.includes("label: 'Finance Overview'"));
+  assert.ok(navigation.includes('Finance areas') || navigation.includes("label: 'Overview'"));
   assert.equal(navigation.includes("label: 'Profitability & Expenses'"), false);
   assert.ok(navigation.includes('finance-workspace-receivables-payables'));
   assert.match(navigation, /finance-workspace-accounting-reports/);

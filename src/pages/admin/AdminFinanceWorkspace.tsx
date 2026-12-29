@@ -1,7 +1,8 @@
 import { AdminComponentPeriodControl } from '../../components/admin/AdminReportingPeriodBar';
 import { TrendChart } from '../../components/charts/DashboardCharts';
 import { FinanceWorksheetSections } from '../../components/admin/finance/FinanceWorksheetSections';
-import { FINANCE_HANDOFFS, FINANCE_WORKSHEET_LABELS, FINANCE_WORKSHEET_START, getFinanceArea } from '../../lib/financeWorkspaceNavigation';
+import { FINANCE_BANKING_VIEWS, FINANCE_HANDOFFS, FINANCE_WORKSHEET_LABELS, FINANCE_WORKSHEET_START, financeBankingUrl, getFinanceBankingView, getFinanceArea } from '../../lib/financeWorkspaceNavigation';
+import { getLatestMatchedCashEvidence } from '../../lib/financeBalancePresentation';
 import { AdminDataTableShell } from '../../components/admin/AdminModulePrimitives';
 import { AdminFilterToolbar } from '../../components/admin/AdminFilterToolbar';
 import { DashboardControl } from '../../components/admin/DashboardControls';
@@ -9,7 +10,7 @@ import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState'
 import { FinanceRecordSurface } from '../../components/admin/finance/FinanceRecordSurface';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpRight, ArrowUpDown, CircleDollarSign, Download, FileText, Landmark, Plus, RefreshCw, ShieldAlert, Trash2, WalletCards } from 'lucide-react';
-import { AdminMetricStrip, AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminPanel, AdminSectionTabs, AdminStatusBadge, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminMetricStrip, AdminModuleHeader, AdminWorkspaceBreadcrumb, AdminModuleNotice, AdminPageShell, AdminPanel, AdminSectionTabs, AdminStatusBadge, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 import Button from '../../components/ui/Button';
 import { AdminInvoicing } from './AdminInvoicing';
 import { AdminVendors } from './AdminVendors';
@@ -742,6 +743,21 @@ const FinanceWorkbookWorkspace: React.FC = () => {
     ? quotationsViewTab
     : flatTabs.find((item) => item.key === requestedTab) || flatTabs[0];
   const activeGroup = getFinanceArea(activeTab.key);
+  const bankView = getFinanceBankingView(searchParams.get('bankView'));
+  const worksheetKey = activeTab.key === 'cash-bank' ? 'bank-' + bankView : activeTab.key;
+  const worksheetLabel = activeTab.key === 'cash-bank'
+    ? FINANCE_BANKING_VIEWS.find(view => view.key === bankView)!.label
+    : FINANCE_WORKSHEET_LABELS[activeTab.key] ?? activeTab.label;
+  // Display preference is intentionally local to Finance; the legacy global rate is undated.
+  const [displayCurrency, setDisplayCurrency] = useState<'IDR' | 'USD'>(() => {
+    try { return sessionStorage.getItem('ams-finance-display-currency') === 'USD' ? 'USD' : 'IDR'; }
+    catch { return 'IDR'; }
+  });
+  const selectDisplayCurrency = (value: string) => {
+    const next = value === 'USD' ? 'USD' : 'IDR';
+    setDisplayCurrency(next);
+    try { sessionStorage.setItem('ams-finance-display-currency', next); } catch { /* preference only */ }
+  };
 
   const [invoices, setInvoices] = useState<AgencyInvoice[]>([]);
   const [expenses, setExpenses] = useState<AgencyExpense[]>([]);
@@ -859,6 +875,14 @@ const FinanceWorkbookWorkspace: React.FC = () => {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    if (!canViewFinancials || activeGroup.key !== 'overview') return;
+    const refreshWhenVisible = () => { if (document.visibilityState === 'visible') void loadData(true); };
+    const interval = window.setInterval(refreshWhenVisible, 60_000);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => { window.clearInterval(interval); document.removeEventListener('visibilitychange', refreshWhenVisible); };
+  }, [canViewFinancials, activeGroup.key, loadData]);
 
   useEffect(() => {
     setSearchText('');
@@ -983,6 +1007,30 @@ const FinanceWorkbookWorkspace: React.FC = () => {
 
 
   const getRegisterRecords = (type: string): WorkbookRecord[] => registerRecords[type] || [];
+  const cashEvidenceUnavailable = registerErrors.some(error => error.startsWith('Finance register cash-reconciliation:') || error.startsWith('Finance register journal-entry:'));
+  const bankEvidence = getLatestMatchedCashEvidence('1000', getRegisterRecords('cash-reconciliation'), getRegisterRecords('journal-entry'), cashEvidenceUnavailable);
+  const pettyEvidence = getLatestMatchedCashEvidence('1100', getRegisterRecords('cash-reconciliation'), getRegisterRecords('journal-entry'), cashEvidenceUnavailable);
+  const reserveEvidence = getLatestMatchedCashEvidence('1200', getRegisterRecords('cash-reconciliation'), getRegisterRecords('journal-entry'), cashEvidenceUnavailable);
+  const renderBankEvidence = () => (
+    <AdminPanel title="Cash & bank balances" description="Last matched statement or cash-count evidence · not a live bank balance" className="ams-operational-panel ams-overview-panel" headerDivider={false}
+      actions={activeTab.key === 'cash-bank' && bankView === 'accounts' ? undefined : <DashboardControl variant="icon" size="standard" to={financeBankingUrl('accounts')} ariaLabel="Open bank accounts" icon={<ArrowUpRight size={15}/>}/>}>
+      <div className="px-4 pb-4 space-y-3">
+        <div className="grid grid-cols-1 min-[600px]:grid-cols-3 gap-3">
+          {([{ label: 'Bank ledger', code: '1000', evidence: bankEvidence }, { label: 'Petty cash', code: '1100', evidence: pettyEvidence }, { label: 'Cash reserve', code: '1200', evidence: reserveEvidence }]).map(item => (
+            <div key={item.code} className="min-w-0 rounded-card border border-line p-3">
+              <p className="text-xs font-medium text-muted">{item.label}</p>
+              <p className="mt-2 text-xl font-semibold tabular-nums text-fg">{item.evidence ? formatMoney(item.evidence.amount) : '—'}</p>
+              <p className="mt-1 text-xs text-muted">{item.evidence ? 'As of ' + formatDate(item.evidence.asOf) : cashEvidenceUnavailable ? 'Source unavailable' : 'Not verified'}</p>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+          <div className="flex min-w-0 items-center gap-2"><Landmark size={16} className="shrink-0 text-muted" aria-hidden="true"/><span className="text-sm font-medium text-fg">Kopra by Mandiri</span><AdminStatusBadge tone="neutral">Not connected</AdminStatusBadge></div>
+          <DashboardControl variant="icon" size="standard" to={financeBankingUrl('reconciliation')} ariaLabel="Review reconciliation" icon={<ArrowUpRight size={15}/>}/>
+        </div>
+      </div>
+    </AdminPanel>
+  );
   const getPostedLedgerCashFlow = (startDate: string, endDate: string) => {
     const cashCodes = new Set(['1000','1100','1200']);
     const journals = getRegisterRecords('journal-entry').filter((record) => {
@@ -1761,7 +1809,12 @@ const FinanceWorkbookWorkspace: React.FC = () => {
   // Worksheet tabs remain visible when their destination intentionally matches the Finance module root.
   const canShowFinanceWorksheet = (key: string) =>
     canAccessAmsRoute(navigationRole, '/admin/finance', '?tab=' + key);
-  const sheetItems = [
+  const sheetItems = activeGroup.key === 'banking' ? [
+    ...FINANCE_BANKING_VIEWS.filter(() => canShowFinanceWorksheet('cash-bank')).map(view => ({
+      key: 'bank-' + view.key, label: view.label, to: financeBankingUrl(view.key), slug: 'finance-banking-' + view.key
+    })),
+    ...(canShowFinanceWorksheet('petty-cash') ? [{ key: 'petty-cash', label: 'Petty Cash', to: financeWorksheetDestination('petty-cash'), slug: 'finance-sheet-petty-cash' }] : [])
+  ] : [
     ...(activeGroup.key === 'receivables' && canShowFinanceWorksheet('quotations')
       ? [{
           key: 'quotations',
@@ -1928,6 +1981,12 @@ const FinanceWorkbookWorkspace: React.FC = () => {
       }
     }
     const trend = [...trendBuckets.values()];
+    const payableSourceError = registerErrors.some(error => error.startsWith('Finance register vendor-bill:') || error.startsWith('Finance register vendor-bill-payment:'));
+    const openBills = getRegisterRecords('vendor-bill').filter(bill => bill.status !== 'archived' && String(bill.payload.currency || 'IDR') === 'IDR')
+      .map(bill => ({ bill, outstanding: Math.max(0, (Number(bill.payload.total) || 0) - sumAmounts(getRegisterRecords('vendor-bill-payment').filter(payment => String(payment.payload.billId || '') === bill.id), payment => Number(payment.payload.amount) || 0)) }))
+      .filter(item => item.outstanding > 0.01);
+    const payableBalance = sumAmounts(openBills, item => item.outstanding);
+    const overdueBills = openBills.filter(({ bill }) => /^\d{4}-\d{2}-\d{2}$/.test(String(bill.payload.dueDate || '').slice(0,10)) && String(bill.payload.dueDate).slice(0,10) < getLocalDateInputValue());
     const metrics = [
       {
         id: 'billed-period',
@@ -1995,12 +2054,17 @@ const FinanceWorkbookWorkspace: React.FC = () => {
       <div className="space-y-4" data-ams-feature-slug={dashboard ? 'finance-dashboard-workspace' : 'finance-executive-summary-workspace'}>
         {dashboard ? (
           <>
-            <div className="flex min-w-0 flex-col gap-1" data-ams-slug="finance-dashboard-period">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-3" data-ams-slug="finance-dashboard-period"><div className="min-w-0 space-y-1">
               <h2 className="text-sm font-semibold text-fg">Selected-period dashboard</h2>
-              <p className="text-xs text-muted">Selected: {dashboardRange ? formatDate(dashboardRange.startDate) + ' – ' + formatDate(dashboardRange.endDate) : 'Unavailable'} · Previous: {previousDashboardRange ? formatDate(previousDashboardRange.startDate) + ' – ' + formatDate(previousDashboardRange.endDate) : 'Unavailable'} · Currency: IDR.</p>
+              <p className="text-xs text-muted">Selected: {dashboardRange ? formatDate(dashboardRange.startDate) + ' – ' + formatDate(dashboardRange.endDate) : 'Unavailable'} · Previous: {previousDashboardRange ? formatDate(previousDashboardRange.startDate) + ' – ' + formatDate(previousDashboardRange.endDate) : 'Unavailable'} · Currency: IDR.</p></div><AdminComponentPeriodControl scopeLabel="Report period" report matchDesktopWidth />
             </div>
 <FinanceWorksheetSections label="Period performance" sections={[
 { key: 'comparison', label: 'Period comparison', content: <>
+<AdminPanel title="Collections & expenses" description={dashboardPeriodLabel + ' · IDR · recorded dates'} className="ams-operational-panel ams-overview-panel" headerDivider={false}>
+              {!hasRecordedMovement || !dashboardRange || invoiceSourceError || expenseSourceError ?
+                <DashboardEmptyState inset title={invoiceSourceError || expenseSourceError || !dashboardRange ? 'Trend data unavailable' : 'No recorded movements in this period'} description="Chart uses recorded client payments and dated expenses, not bank balances." icon={<WalletCards size={17}/>}/> :
+                <div className="px-4 pb-4"><TrendChart data={trend} primaryLabel="Client payments recorded" secondaryLabel="Expenses recorded" primaryFormat={value => formatMoney(value)} axisFormat={value => new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(value)} presentation="maven" ariaLabel="Recorded collections and expenses by date"/></div>}
+              </AdminPanel>
 <FinanceDataTable presentation="report"
               title="Selected vs previous period"
               description="Invoice values use invoice dates. Cash values use recorded IDR movement dates. Net movement is a proxy and is not a reconciled closing cash balance."
@@ -2018,13 +2082,14 @@ const FinanceWorkbookWorkspace: React.FC = () => {
           <>
             <div data-ams-feature-slug="finance-executive-summary-period" className="flex min-w-0 flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-muted"><strong className="text-fg">Reporting period: {dashboardPeriodLabel}</strong> · {dashboardRange ? formatDate(dashboardRange.startDate) + ' – ' + formatDate(dashboardRange.endDate) : 'Reporting period unavailable'} · Currency: IDR · Outstanding balance is a current snapshot</p>
-              <div className="flex flex-wrap items-center gap-2"><AdminComponentPeriodControl scopeLabel="Report period" report /><DashboardControl variant="action" size="compact" to="/admin/finance?tab=dashboard">Compare period</DashboardControl></div>
+              <div className="flex flex-wrap items-center gap-2"><AdminComponentPeriodControl scopeLabel="Report period" report matchDesktopWidth /><DashboardControl variant="action" size="compact" to="/admin/finance?tab=dashboard">Compare period</DashboardControl></div>
             </div>
             <AdminMetricStrip metrics={metrics} itemClassName="[&_.ams-metric-context]:whitespace-normal" />
+            {renderBankEvidence()}
             <div className="ams-finance-taskly-lanes">
             <AdminPanel className="ams-operational-panel ams-overview-panel" title="Client collections and recorded expenses" description={dashboardPeriodLabel + ' · IDR · ' + (daily ? 'Daily' : 'Monthly')} headerDivider={false}>
               {!hasRecordedMovement || !dashboardRange || invoiceSourceError || expenseSourceError ?
-                <DashboardEmptyState inset eyebrow="Finance Overview" title={!dashboardRange || invoiceSourceError || expenseSourceError ? 'Trend data unavailable' : 'No recorded movements in this period'} description={!dashboardRange ? 'Select a valid reporting period.' : invoiceSourceError || expenseSourceError ? 'Refresh Finance to reload invoices and expenses.' : 'Recorded client payments and expenses will appear here for the selected period.'} icon={<WalletCards size={17} />} />
+                <DashboardEmptyState inset eyebrow="Finance Overview" title={!dashboardRange || invoiceSourceError || expenseSourceError ? 'Trend data unavailable' : 'No recorded movements in this period'} description={!dashboardRange ? 'Select a valid reporting period.' : invoiceSourceError || expenseSourceError ? 'Invoice or expense sources are unavailable; the trend cannot be confirmed.' : 'Recorded client payments and expenses will appear here for the selected period.'} icon={<WalletCards size={17} />} />
                 : <div className="min-w-0 px-4 pb-4">
                 <TrendChart
                   data={trend}
@@ -2042,6 +2107,14 @@ const FinanceWorkbookWorkspace: React.FC = () => {
               {invoiceSourceError ? <DashboardEmptyState inset eyebrow="Source unavailable" title="Overdue status unavailable" description="Refresh invoice records before following up." icon={<ShieldAlert size={17} />} /> :
                 overdueInvoiceRows.length > 0 ? <div className="px-4 pb-4"><div className="flex items-center gap-2"><ShieldAlert size={17} className="text-danger" aria-hidden="true"/><p className="text-2xl font-semibold tabular-nums text-fg">{overdueInvoiceRows.length}</p><p className="text-xs text-muted">Overdue invoices</p></div><p className="mt-2 text-xs leading-5 text-muted">Review the full overdue queue below before contacting clients.</p></div> :
                 <DashboardEmptyState inset eyebrow="Receivables" title={idrInvoices.length === 0 ? 'No invoices recorded' : 'No overdue balances'} description={idrInvoices.length === 0 ? 'Start with the client invoice register before checking collections.' : 'No overdue invoice balances in the current invoice source.'} icon={<WalletCards size={17} />} />}
+              <div className="mx-4 mb-3 border-t border-line pt-3 space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-fg">Supplier bills</h3>
+                  <DashboardControl variant="icon" size="standard" to="/admin/finance?tab=accounts-payable" ariaLabel="Open supplier bills" icon={<ArrowUpRight size={15}/>}/>
+                </div>
+                <p className="text-xl font-semibold tabular-nums text-fg">{payableSourceError ? '—' : formatMoney(payableBalance)}</p>
+                <p className="text-xs text-muted">{payableSourceError ? 'Bill source unavailable' : openBills.length ? openBills.length + ' open · ' + overdueBills.length + ' past bill due date · IDR' : 'No open IDR supplier bills'}</p>
+              </div>
               <div className="ams-v2-finance-next-actions"><DashboardControl to="/admin/finance?tab=accounts-receivable" variant="quiet" icon={<WalletCards size={15}/>} trailingIcon={<ArrowUpRight size={14}/>}>Review receivables</DashboardControl></div>
             </AdminPanel>
             </div>
@@ -2353,14 +2426,27 @@ const FinanceWorkbookWorkspace: React.FC = () => {
           EXCEL_CHART_OF_ACCOUNTS.find((account) => account.code === code)?.name
           || getRegisterRecords('chart-of-accounts').find((record) => String(record.payload.code || record.recordKey) === code)?.payload.name
           || code;
+        if (bankView === 'accounts') return <div className="space-y-4">
+          {renderBankEvidence()}
+          <AdminPanel title="Manual bank records" description="Existing AMS cash ledger; no bank account feed has been activated." className="ams-operational-panel ams-overview-panel">
+            <div className="p-4 flex flex-wrap items-center gap-2">
+              <DashboardControl to={financeBankingUrl('movements')} variant="action" icon={<ArrowUpRight size={15}/>}>Bank transactions</DashboardControl>
+              {canManageFinanceRecords && <DashboardControl variant="action" onClick={() => openCashOpeningForm('1000')}>{opening === null ? 'Set opening balance' : 'Edit opening balance'}</DashboardControl>}
+            </div>
+          </AdminPanel>
+        </div>;
+        if (bankView === 'payments') return <AdminPanel title="Bank payments" description="Pay approved supplier bills using the existing manual payment workflow." className="ams-operational-panel ams-overview-panel">
+          <DashboardEmptyState inset title="Bank payment connection unavailable" description="Kopra H2H is not connected. Record completed payments against their existing supplier bill; AMS cannot send a transfer yet." icon={<Landmark size={17}/>}/>
+          <div className="px-4 pb-4"><DashboardControl to="/admin/finance?tab=accounts-payable" variant="action" icon={<ArrowUpRight size={15}/>}>Open supplier bills</DashboardControl></div>
+        </AdminPanel>;
         return (
           <div className="space-y-4">
-            <WorkbookNote tone={opening === null ? 'warning' : 'info'} title={opening === null ? 'Cash ledger needs its opening balance' : 'Cash ledger is connected to its opening balance'}>
+            {bankView === 'movements' && <WorkbookNote tone={opening === null ? 'warning' : 'info'} title={opening === null ? 'Cash ledger needs its opening balance' : 'Cash ledger is connected to its opening balance'}>
               {opening === null
                 ? 'Set the 1000 Cash & Bank opening balance before treating a running balance as meaningful. Only invoice receipts mapped to account 1000, paid expenses with an explicit 1000 settlement account, and bank-side movements appear here. This is not a bank-statement reconciliation.'
                 : 'Opening balance comes from the saved finance register. Paid expenses must record the actual paid date and settlement account; internal transfers are shown on the bank ledger but excluded from consolidated cash-flow movement. Reconcile to the bank statement before closing the month.'}
-            </WorkbookNote>
-<FinanceWorksheetSections label="Cash workspace" sections={[
+            </WorkbookNote>}
+<FinanceWorksheetSections label="Cash workspace" activeSection={bankView} hideTabs sections={[
 { key: 'movements', label: 'Cash movements', content: <>
 <FinanceDataTable
               title="Cash & Bank ledger"
@@ -3637,26 +3723,28 @@ const FinanceWorkbookWorkspace: React.FC = () => {
     <AdminPageShell featureSlug="excel-aligned-finance-workspace" className="ams-finance-workspace ams-operational-workspace">
       <AdminModuleHeader
         slug="finance-workspace-header"
-        eyebrow={'Finance / ' + activeGroup.label}
-        title={FINANCE_WORKSHEET_LABELS[activeTab.key] ?? activeTab.label}
-        description={FINANCE_WORKSHEET_START[activeTab.key] ?? activeTab.description}
+        eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency','Finance',activeGroup.label,worksheetLabel]}/>}
+        title={worksheetLabel}
+        description={activeGroup.key === 'overview' ? 'Monitor financial activity, balances and areas requiring attention.' : activeTab.key === 'cash-bank' ? 'Manage recorded banking activity and reconciliation.' : FINANCE_WORKSHEET_START[activeTab.key] ?? activeTab.description}
         actions={(
           <div className="flex flex-wrap items-center gap-2">
+            <CustomSelect value={displayCurrency} onChange={selectDisplayCurrency} options={[{ value: 'IDR', label: 'IDR' }, { value: 'USD', label: 'USD' }]} aria-label="Finance display currency" stable className="min-w-[90px]" />
             {activeTab.key==='quotations' && (hasAdminPermission('canManageCrm') || canManageFinanceRecords) && <DashboardControl variant="primary" icon={<Plus size={14}/>} to="/admin/finance?tab=quotations&action=create-quotation">New quotation</DashboardControl>}
             {activeTab.key==='revenue' && canManageFinanceRecords && <DashboardControl variant="primary" icon={<Plus size={14}/>} to="/admin/finance?tab=revenue&action=create-invoice">New invoice</DashboardControl>}
             {activeTab.key==='executive-summary' && canManageFinanceRecords && <DashboardControl variant="primary" icon={<Plus size={14}/>} to="/admin/finance?tab=accounts-receivable&action=create-invoice">Create invoice</DashboardControl>}
             {activeTab.key==='project-finance' && registerAddButton('project-finance','Add project finance record')}
-            {!['quotations', 'revenue', 'accounts-receivable', 'expenses'].includes(activeTab.key) && <Button variant="secondary" type="button" icon={<RefreshCw size={14}/>} onClick={() => void loadData(true)} loading={refreshing}>Refresh data</Button>}
+            {!['quotations', 'revenue', 'accounts-receivable', 'expenses', 'executive-summary', 'dashboard'].includes(activeTab.key) && <Button variant="secondary" type="button" icon={<RefreshCw size={14}/>} onClick={() => void loadData(true)} loading={refreshing}>Refresh data</Button>}
           </div>
         )}
         className="mb-0"
       />
       <div data-ams-slug="finance-workspace-navigation">
-        {sheetItems.length > 0 && <AdminSectionTabs ariaLabel="Finance worksheets" activeKey={activeTab.key} items={sheetItems} className="ams-operational-tabs" variant="primary" />}
+        {sheetItems.length > 0 && <AdminSectionTabs ariaLabel="Finance worksheets" activeKey={worksheetKey} items={sheetItems} className="ams-operational-tabs" variant="primary" />}
       </div>
-      <div className="min-w-0 space-y-4" key={activeTab.key}>
-      {!['chart-of-accounts','monthly-closing','executive-summary'].includes(activeTab.key) && (!SEARCHABLE_FINANCE_TABS.has(activeTab.key) || activeTab.key === 'vendors') && <div className="ams-local-period-row" data-ams-slug="finance-worksheet-period"><AdminComponentPeriodControl scopeLabel={activeTab.key==='annual-summary' ? 'Report year' : 'Worksheet period'} yearOnly={activeTab.key==='annual-summary'} report={['dashboard','monthly-pnl','cash-flow','balance-sheet','annual-summary'].includes(activeTab.key)} /></div>}
-      {SEARCHABLE_FINANCE_TABS.has(activeTab.key) && activeTab.key !== 'vendors' && <AdminFilterToolbar slug="finance-worksheet-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search this view" searchPlaceholder="Search this worksheet…" activeFilterCount={Number(reportPeriodEnabled)} onReset={() => setSearchText('')} actions={activeTab.key !== 'chart-of-accounts' ? <AdminComponentPeriodControl scopeLabel="Worksheet period" report={activeTab.key==='balance-sheet'} /> : undefined} />}
+      <div className="min-w-0 space-y-4" key={worksheetKey}>
+      {displayCurrency === 'USD' && <AdminModuleNotice tone="info">USD display conversion is unavailable until a verified exchange rate and timestamp are configured. Amounts remain in their original currency; accounting records are unchanged.</AdminModuleNotice>}
+      {!['chart-of-accounts','monthly-closing','executive-summary','dashboard'].includes(activeTab.key) && (activeTab.key !== 'cash-bank' || bankView === 'movements' || bankView === 'reconciliation') && (!SEARCHABLE_FINANCE_TABS.has(activeTab.key) || activeTab.key === 'vendors' || (activeTab.key === 'cash-bank' && bankView === 'reconciliation')) && <div className="ams-local-period-row" data-ams-slug="finance-worksheet-period"><AdminComponentPeriodControl scopeLabel={activeTab.key==='annual-summary' ? 'Report year' : 'Worksheet period'} yearOnly={activeTab.key==='annual-summary'} report={['dashboard','monthly-pnl','cash-flow','balance-sheet','annual-summary'].includes(activeTab.key)} matchDesktopWidth /></div>}
+      {(activeTab.key !== 'cash-bank' || bankView === 'movements') && SEARCHABLE_FINANCE_TABS.has(activeTab.key) && activeTab.key !== 'vendors' && <AdminFilterToolbar slug="finance-worksheet-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search this view" searchPlaceholder="Search this worksheet…" activeFilterCount={Number(reportPeriodEnabled)} onReset={() => setSearchText('')} actions={activeTab.key !== 'chart-of-accounts' ? <AdminComponentPeriodControl scopeLabel="Worksheet period" report={activeTab.key==='balance-sheet'} matchDesktopWidth /> : undefined} />}
       <div className="min-w-0 space-y-4" data-ams-feature-slug={activeTab.key} data-ams-slug="finance-active-worksheet">
         {(Boolean(registerActionError && !editor) || registerErrors.length > 0 || sourceErrors.length > 0) && (
           <AdminModuleNotice

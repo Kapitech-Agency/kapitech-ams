@@ -190,7 +190,7 @@ Suggested weighted UX review rubric (**internal recommendation, not certificatio
 | "All KPI charts need a rendered line even with no data" | Empty-state visual must be honest; no fabricated chart series |
 | "Any UX score proves production ready" | Product/finance/security/CI release gates remain independent |
 | "Old Dashboard Performance/Inbox Overview tabs" | Historical only; current Overview+Analytics and Inbox Messages-first |
-| "Five vs six Finance groups" | Canonical domain taxonomy vs presentation layer; do not conflate |
+| "Five vs seven Finance groups" | Canonical domain taxonomy vs presentation layer; do not conflate |
 
 ## 12. References
 

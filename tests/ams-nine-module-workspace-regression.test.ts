@@ -564,10 +564,10 @@ test('shared compact actions retain adequate touch targets and visible keyboard 
 
 test('Finance worksheet header explains the active view and its owning workspace', async () => {
   const finance = await read('src/pages/admin/AdminFinanceWorkspace.tsx');
-  assert.match(finance, /eyebrow=\{'Finance \/ ' \+ activeGroup\.label\}/);
-  assert.match(finance, /description=\{FINANCE_WORKSHEET_START\[activeTab\.key\] \?\? activeTab\.description\}/);
+  assert.match(finance, /eyebrow=\{<AdminWorkspaceBreadcrumb items=\{\['Kapitech Agency','Finance',activeGroup\.label,worksheetLabel\]\}\/>\}/);
+  assert.match(finance, /description=\{activeGroup\.key === 'overview'[^\n]*FINANCE_WORKSHEET_START\[activeTab\.key\] \?\? activeTab\.description\}/);
   assert.match(finance, /data-ams-slug="finance-workspace-navigation"/);
-  assert.match(finance, /ariaLabel="Finance worksheets" activeKey=\{activeTab\.key\} items=\{sheetItems\} className="ams-operational-tabs" variant="primary"/);
+  assert.match(finance, /ariaLabel="Finance worksheets" activeKey=\{worksheetKey\} items=\{sheetItems\} className="ams-operational-tabs" variant="primary"/);
 });
 
 
