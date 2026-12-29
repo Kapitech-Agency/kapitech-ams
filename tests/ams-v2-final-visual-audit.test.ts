@@ -51,6 +51,7 @@ test('Search AMS is one compact combobox with canonical labels, real shortcuts a
   const palette = await read('src/components/admin/CommandPalette.tsx');
   const css = await read('src/pages/admin/AmsV2Shell.css');
   assert.match(css,/\.ams-v2-command-palette\{\s*width:100%;max-width:36rem/);
+  assert.match(css,/ams-modal-backdrop\[data-ams-feature-slug="ams-global-command-palette"\]\{[^}]*align-items:flex-start;[^}]*padding-top:var\(--ams-command-top\)/);
   assert.match(css,/\.ams-command-list\{[^}]*max-height:min\(42dvh,21rem\);overflow:auto/);
   assert.match(css,/\.ams-command-option\{[^}]*min-height:var\(--ams-space-48\)/);
   assert.match(palette,/role="combobox"[\s\S]*?aria-autocomplete="list"[\s\S]*?aria-activedescendant/);
@@ -75,4 +76,6 @@ test('Account menu is compact, keeps a single separator and repeats identity onl
   assert.match(css,/\.ams-account-menu-item\{[^}]*min-height:var\(--ams-space-40\)/);
   assert.match(css,/\.ams-account-menu-mobile \.ams-account-menu-item\{min-height:var\(--ams-space-48\)/);
   assert.match(profile,/closeActionMenu\(\); onLogout\(\)/);
+  assert.match(profile,/item\.focus\(\{ preventScroll: true \}\)/);
+  assert.match(profile,/menu\.scrollTop/);
 });

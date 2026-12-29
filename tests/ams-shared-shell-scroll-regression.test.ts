@@ -100,7 +100,7 @@ test('account menu consolidates account actions without fake identity or an extr
   for (const label of ['My profile', 'Edit profile', 'Switch to light mode', 'Switch to dark mode', 'Sign out']) assert.ok(profile.includes(label));
   assert.match(profile, /closeActionMenu\(\); onEdit\(\)/);
   assert.match(profile, /closeActionMenu\(\); onLogout\(\)/);
-  assert.match(profile, /triggerRef\.current\?\.focus\(\)/);
+  assert.match(profile, /triggerRef\.current\?\.focus\(\{ preventScroll: true \}\)/);
   assert.match(profile, /'ArrowDown', 'ArrowUp', 'Home', 'End'/);
   assert.match(layout, /logoutConfirmOpen/);
 });

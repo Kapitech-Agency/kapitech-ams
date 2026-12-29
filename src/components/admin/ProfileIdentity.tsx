@@ -165,7 +165,7 @@ export const ProfileIdentity: React.FC<ProfileIdentityProps> = ({
 
   const closeActionMenu = () => {
     setMenuOpen(false);
-    triggerRef.current?.focus();
+    triggerRef.current?.focus({ preventScroll: true });
   };
 
   useEffect(() => {
@@ -174,7 +174,17 @@ export const ProfileIdentity: React.FC<ProfileIdentityProps> = ({
       const container: HTMLDivElement | null = menuRef.current;
       return container ? Array.from(container.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')) : [];
     };
-    const focusFrame = window.requestAnimationFrame(() => getItems()[0]?.focus());
+    const focusItem = (item?: HTMLButtonElement) => {
+      if (!item) return;
+      item.focus({ preventScroll: true });
+      const menu = menuRef.current?.querySelector<HTMLElement>('[role="menu"]');
+      if (!menu) return;
+      const bounds = menu.getBoundingClientRect();
+      const row = item.getBoundingClientRect();
+      if (row.top < bounds.top) menu.scrollTop -= bounds.top - row.top;
+      else if (row.bottom > bounds.bottom) menu.scrollTop += row.bottom - bounds.bottom;
+    };
+    const focusFrame = window.requestAnimationFrame(() => focusItem(getItems()[0]));
     const handlePointerDown = (event: PointerEvent) => {
       if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
     };
@@ -186,7 +196,7 @@ export const ProfileIdentity: React.FC<ProfileIdentityProps> = ({
       if (event.key === 'Escape') {
         event.preventDefault();
         setMenuOpen(false);
-        triggerRef.current?.focus();
+        triggerRef.current?.focus({ preventScroll: true });
         return;
       }
       if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
@@ -194,10 +204,10 @@ export const ProfileIdentity: React.FC<ProfileIdentityProps> = ({
       if (!items.length) return;
       event.preventDefault();
       const index = items.indexOf(document.activeElement as HTMLButtonElement);
-      if (event.key === 'Home') items[0].focus();
-      else if (event.key === 'End') items[items.length - 1].focus();
-      else if (event.key === 'ArrowDown') items[(index + 1 + items.length) % items.length].focus();
-      else items[index <= 0 ? items.length - 1 : index - 1].focus();
+      if (event.key === 'Home') focusItem(items[0]);
+      else if (event.key === 'End') focusItem(items[items.length - 1]);
+      else if (event.key === 'ArrowDown') focusItem(items[(index + 1 + items.length) % items.length]);
+      else focusItem(items[index <= 0 ? items.length - 1 : index - 1]);
     };
     document.addEventListener('pointerdown', handlePointerDown);
     document.addEventListener('focusin', handleFocusIn);

@@ -220,9 +220,14 @@
 .ams-shell.ams-v2 .ams-v2-component-period-value>span{font-size:12px;font-weight:600;white-space:nowrap;}
 .ams-shell.ams-v2 .ams-v2-component-period-value>small{font-size:10px;font-weight:500;color:var(--muted);line-height:12px;white-space:nowrap;}
 /* Search is a lightweight command surface, not a full-size record dialog.
-   A single scroller keeps the input and keyboard instructions stationary. */
+   Keep the search field anchored when filtering changes the result count. */
+.ams-modal-backdrop[data-ams-feature-slug="ams-global-command-palette"]{
+  --ams-command-top:max(env(safe-area-inset-top),clamp(var(--ams-space-16),16dvh,var(--ams-space-160)));
+  align-items:flex-start;padding-top:var(--ams-command-top);
+}
 .ams-shell.ams-v2 .ams-v2-command-palette{
   width:100%;max-width:36rem;border-radius:16px;
+  max-height:calc(100dvh - var(--ams-command-top) - max(var(--ams-space-16),env(safe-area-inset-bottom)));
   box-shadow:0 12px 42px color-mix(in srgb,var(--text) 15%,transparent);
 }
 .ams-v2-command-palette .ams-modal-header{
@@ -233,7 +238,7 @@
   width:var(--ams-space-40);min-width:var(--ams-space-40);height:var(--ams-space-40);min-height:var(--ams-space-40);
 }
 .ams-v2-command-palette .ams-modal-body{
-  display:flex;flex:1 1 auto;min-height:0;overflow:hidden;padding:0 var(--ams-space-16) var(--ams-space-12);
+  display:flex;flex:1 1 auto;min-height:0;overflow:hidden;padding:var(--ams-space-4) var(--ams-space-16) var(--ams-space-12);
 }
 .ams-command-content{display:flex;flex:1 1 auto;flex-direction:column;width:100%;min-height:0;min-width:0;gap:var(--ams-space-12);}
 .ams-v2-command-search-field{
@@ -285,11 +290,12 @@
   gap:var(--ams-space-4);padding:var(--ams-space-12);color:var(--ams-v2-quiet);text-align:center;font-size:var(--ams-type-label);line-height:1.5;
 }
 .ams-command-empty p{color:var(--text);font-size:var(--ams-type-body);font-weight:600;}
-.ams-v2-command-palette .ams-modal-footer{padding:var(--ams-space-8) var(--ams-space-16);border-color:var(--line);}
+.ams-v2-command-palette .ams-modal-footer{justify-content:flex-start;padding:var(--ams-space-8) var(--ams-space-16);border-color:var(--line);}
 .ams-command-hints{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ams-space-16);color:var(--ams-v2-quiet);font-size:var(--ams-type-label);line-height:1.5;}
 .ams-command-hints span{display:flex;align-items:center;gap:var(--ams-space-4);}
 .ams-command-hints kbd{font-size:inherit;color:var(--text);font-weight:600;}
 @media(max-width:599px){
+  .ams-modal-backdrop[data-ams-feature-slug="ams-global-command-palette"]{--ams-command-top:max(var(--ams-space-12),env(safe-area-inset-top));}
   .ams-shell.ams-v2 .ams-v2-command-palette{border-radius:14px;}
   .ams-v2-command-palette .ams-modal-header{padding:var(--ams-space-8) var(--ams-space-16);}
   .ams-v2-command-palette .ams-modal-close,.ams-command-clear{
