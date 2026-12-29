@@ -80,7 +80,7 @@ test('Inbox star action is keyboard-accessible and announces its current state',
   assert.match(inbox, /aria-label=\{.*item\.starred.*Unstar/);
   assert.match(inbox, /disabled=\{!p\.canManage\}/);
   assert.match(parent, /canManage=\{canManageCrm && !isUnavailableCategory\}/);
-  assert.match(css, /:focus-visible.*outline: 2px solid var\(--muted\)/);
+  assert.match(await read('src/index.css'), /outline:2px solid var\(--ams-focus-color\) !important; outline-offset:-2px !important; box-shadow:none !important/);
 });
 
 test('Inbox leaves Careers applicant review in the canonical CMS workspace', async () => {
@@ -225,7 +225,7 @@ test('AMS viewport has one intentional vertical scroll owner without body overfl
 test('main viewport scrollbar is stable and horizontal scroll regions show a visible focus ring', async () => {
   const css = await read('src/index.css');
   assert.match(css, /\.ams-shell>main\{[^}]*scrollbar-gutter:stable[^}]*scrollbar-width:auto/s);
-  assert.match(css, /\.ams-shell \.overflow-x-auto:focus-visible\{outline:2px solid var\(--accent\);outline-offset:-2px\}/);
+  assert.match(css, /outline:2px solid var\(--ams-focus-color\) !important; outline-offset:-2px !important; box-shadow:none !important/);
   assert.match(css, /\*::-webkit-scrollbar\s*\{\s*width:\s*8px;\s*height:\s*8px;/);
 });
 
@@ -252,7 +252,7 @@ test('CMS desktop actions are standardized, accessible, and distinct from saved 
   const styles = await read('src/components/admin/OperationalWorkspace.css');
   assert.match(styles, /ams-register-action-group[^}]*gap:5px/);
   assert.match(styles, /ams-register-action-group > :is\(button,a\)[^}]*width:36px; height:36px/);
-  assert.match(styles, /ams-register-action-group > :is\(button,a\):focus-visible[^}]*outline:2px/);
+  assert.match(await read('src/index.css'), /outline:2px solid var\(--ams-focus-color\) !important; outline-offset:-2px !important; box-shadow:none !important/);
   for (const module of ['Projects','Services','Insights','Testimonials','Careers']) {
     const source = await read('src/pages/admin/AdminCms'+module+'.tsx');
     const groups = [...source.matchAll(/<div className="ams-register-action-group">([\s\S]*?)<\/div>/g)];

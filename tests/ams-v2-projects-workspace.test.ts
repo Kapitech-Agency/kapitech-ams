@@ -116,9 +116,9 @@ test('Project drawer aligns all fields and uses themed suggestions without remov
 test('Projects text inputs use a single contained focus border, including editable dropdowns',async()=>{
  const css=await readFile('src/components/admin/projects/ProjectRegistry.css','utf8');
  const combo=await readFile('src/components/ui/CustomCombobox.css','utf8');
- assert.match(css,/:is\(input,textarea\):not\(\.ams-editable-select-control input\):focus\{\s*outline:none!important;border-color:var\(--muted\)!important;box-shadow:none!important/);
- assert.match(combo,/\.ams-editable-select-control:focus-within\{outline:none;border-color:var\(--muted\);box-shadow:none/);
- assert.match(combo,/input:is\(:focus,:focus-visible\)\{outline:none!important;box-shadow:none!important/);
+ assert.match(await readFile('src/index.css','utf8'), /border-color:var\(--ams-focus-color\) !important;\s*outline:none !important; outline-offset:0 !important; box-shadow:none !important/);
+ assert.match(await readFile('src/index.css','utf8'), /\[data-ams-focus-owner="compound"\]:has\(:is\(input,textarea\):focus\)[\s\S]*?border-color:var\(--ams-focus-color\) !important/);
+ assert.match(await readFile("src/components/ui/CustomCombobox.tsx","utf8"), /ams-editable-select-control" data-ams-focus-owner="compound"/);
 });
 
 test('New and Edit project dates use the shared, matched drawer calendar',async()=>{

@@ -3937,7 +3937,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                       <div className="ams-dashboard-activity-tools" aria-label="Recent activity controls">
                         <div className="ams-dashboard-activity-search-field" role="search" aria-label="Search recent activity">
                           <label className="sr-only" htmlFor="dashboard-recent-activity-search">Search recent activity</label>
-                          <label className="ams-dashboard-activity-search">
+                          <label className="ams-dashboard-activity-search" data-ams-focus-owner="compound">
                             <span className="sr-only">Search event, actor or severity</span>
                             <Search size={14} aria-hidden="true" />
                             <input

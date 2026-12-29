@@ -46,9 +46,6 @@
 .ams-shell .ams-projects-registry .ams-project-kanban-card .ams-registry-state { flex-direction:row; flex-wrap:wrap; width:100%; }
 .ams-shell .ams-projects-registry .ams-project-kanban-card .ams-registry-card-context { grid-template-columns:minmax(0,1fr); }
 .ams-shell .ams-projects-registry .ams-project-kanban-card .ams-registry-actions { margin-top:2px; }
-.ams-shell .ams-registry-panel .ams-filter-bar :is(input,button):focus-visible,
-.ams-shell .ams-registry-identity > button:focus-visible,
-.ams-shell .ams-registry-table-scroll:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 @media(max-width:1099px) {
   .ams-shell .ams-registry-table-scroll { display:none; }
   .ams-shell .ams-registry-compact-records { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:4px 16px 16px; }
@@ -107,7 +104,6 @@
   text-align:center; color:var(--muted); font-size:12px; line-height:18px; cursor:pointer;
 }
 .ams-shell .ams-registry-create-tile:hover { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 3%,var(--panel)); }
-.ams-shell .ams-registry-create-tile:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .ams-shell .ams-registry-create-icon { display:grid; place-items:center; width:40px; height:40px; border-radius:50%; color:white; background:var(--accent); margin-bottom:4px; }
 .ams-shell .ams-registry-create-tile strong { font-size:14px; color:var(--text); }
 .ams-shell .ams-registry-create-description { display:grid; gap:4px; max-width:220px; }
@@ -175,15 +171,8 @@
 
 /* A focused text field uses its own border, never an extra external outline.
    Keep a single 1px border with a clear color change for keyboard and pointer users. */
-.ams-drawer-body :is(.ams-project-editor,#projects-task-form) :is(input,textarea):not(.ams-editable-select-control input):focus{
-  outline:none!important;border-color:var(--muted)!important;box-shadow:none!important;
-}
-.ams-drawer-body :is(.ams-project-editor,#projects-task-form) :is(input,textarea)[aria-invalid="true"]:not(.ams-editable-select-control input):focus{
-  outline:none!important;border-color:var(--danger)!important;box-shadow:none!important;
-}
 
 /* Form date fields consume the existing shared calendar with stable,
    anchor-matched geometry and the same 40px field/focus treatment. */
 .ams-drawer-body .ams-project-editor .ams-stable-date-picker>button{height:40px;min-height:40px;border-radius:var(--radius-control,8px);font-size:13px;}
-.ams-drawer-body .ams-project-editor .ams-stable-date-picker>button:focus-visible{outline:none!important;border-color:var(--muted)!important;box-shadow:none!important;}
 .ams-shell .ams-popover-surface.ams-stable-date-popover{background:var(--panel);overflow-y:auto;overscroll-behavior:contain;}

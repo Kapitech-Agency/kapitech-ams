@@ -207,8 +207,6 @@
 .ams-file-dropzone-selection>button{flex:none;}
 .ams-shell.ams-v2 .documents-module .ams-document-upload-body>.ams-file-drop-field{flex:1;}
 .ams-shell.ams-v2 .documents-module .ams-document-upload-body .ams-file-dropzone{flex:1;}
-/* The file form retains a single neutral border focus indicator, matching other drawers. */
-.ams-shell.ams-v2 .ams-drawer-body #documents-upload-form input.ams-control:focus{border-color:var(--muted);outline:none;box-shadow:none;}
 
 /* CMS register surfaces use one panel inset, source-status lane and compact toolbar. */
 .ams-shell.ams-v2 .ams-cms-module .ams-v2-cms-register-scope{display:flex;align-items:center;justify-content:space-between;gap:var(--ams-v2-content-gap);padding:var(--ams-v2-content-gap) var(--ams-v2-panel-inset) 0;min-width:0;}
@@ -237,14 +235,12 @@
 .ams-shell.ams-v2 .ams-cms-module .ams-cms-preview-body>*{margin-block:0;min-width:0;}
 @media(max-width:899px){.ams-shell.ams-v2 .ams-cms-module .ams-v2-cms-register-scope{flex-direction:column;align-items:flex-start;gap:var(--ams-v2-control-gap);}.ams-shell.ams-v2 .ams-cms-module .ams-cms-scope-scroll{width:100%;}}
 /* Same 40px input rhythm and neutral single focus border as other module editors. */
-.ams-shell.ams-v2 .ams-drawer-body .ams-cms-editor :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),textarea):not([aria-invalid="true"]):focus{border-color:var(--muted);outline:none;box-shadow:none;}
 .ams-shell.ams-v2 .ams-drawer-body .ams-cms-editor input.ams-control:not([type="file"]):not([type="checkbox"]):not([type="radio"]){min-height:40px;}
 .ams-shell.ams-v2 .ams-drawer-body .ams-cms-editor .ams-stable-select>button:not(.h-7):not(.h-8){min-height:40px;}
 .ams-shell.ams-v2 .ams-drawer-body .ams-cms-editor .ams-drawer-form-section>section{min-width:0;}
 
 .ams-shell.ams-v2 .ams-cms-module .ams-v2-cms-record-title{display:block;text-align:left;max-width:100%;font-size:13px;line-height:19px;font-weight:650;color:var(--text);overflow-wrap:anywhere;border-radius:5px;}
 .ams-shell.ams-v2 .ams-cms-module button.ams-v2-cms-record-title:hover,.ams-shell.ams-v2 .ams-cms-module button:hover>.ams-v2-cms-record-title{text-decoration:underline;text-underline-offset:3px;}
-.ams-shell.ams-v2 .ams-cms-module button.ams-v2-cms-record-title:focus-visible{outline:2px solid var(--muted);outline-offset:2px;}
 
 /* Settings V2: evidence before maintenance, compact status rows, readable form groups. */
 .ams-shell.ams-v2 .ams-v2-settings-evidence-grid{display:grid;gap:16px;align-items:start;grid-template-columns:minmax(0,1fr);}
@@ -304,8 +300,6 @@
   min-width:0;min-height:var(--ams-space-48);font-size:var(--ams-type-body);line-height:1.5;color:var(--text);
 }
 .ams-v2-command-palette .ams-v2-command-search-input::placeholder{color:var(--ams-v2-quiet);}
-.ams-v2-command-palette .ams-v2-command-search-field:focus-within{outline:2px solid var(--muted);outline-offset:2px;}
-.ams-v2-command-palette .ams-v2-command-search-input:is(:focus,:focus-visible){outline:none!important;box-shadow:none!important;border:0!important;}
 .ams-command-launch-key{
   flex:none;white-space:nowrap;color:var(--ams-v2-quiet);font-size:var(--ams-type-label-compact);font-weight:500;
 }
@@ -326,7 +320,6 @@
   border-radius:8px;color:var(--text);text-align:left;transition:background-color 120ms;
 }
 .ams-command-option[aria-selected="true"],.ams-command-option:hover{background:var(--panel-hover);border-color:var(--line);}
-.ams-command-option:focus-visible{outline:2px solid var(--ams-v2-quiet);outline-offset:-2px;}
 .ams-command-option-icon,.ams-command-option-arrow{flex:none;color:var(--ams-v2-quiet);}
 .ams-command-option[aria-selected="true"] .ams-command-option-icon{color:var(--accent-text);}
 .ams-command-option-arrow{opacity:0;}
@@ -374,7 +367,6 @@
 .ams-shell.ams-v2 .ams-v2-disclosure>summary::-webkit-details-marker{display:none;}
 .ams-shell.ams-v2 .ams-v2-disclosure>summary::after{content:"";width:8px;height:8px;flex:0 0 8px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);margin-inline-end:3px;}
 .ams-shell.ams-v2 .ams-v2-disclosure[open]>summary::after{transform:rotate(225deg);}
-.ams-shell.ams-v2 .ams-v2-disclosure>summary:focus-visible{outline:2px solid var(--muted);outline-offset:4px;border-radius:var(--radius-control);}
 
 /* Taskly shell refinement — one page-owned header; desktop/sidebar and native-size mobile routes. */
 .ams-shell.ams-v2 .ams-page-icon-button{height:40px;width:40px;min-height:40px;min-width:40px;padding:0;border-radius:50%;}
@@ -428,7 +420,6 @@
     border:0;background:transparent;border-radius:12px;font-size:11px;font-weight:550;line-height:15px;text-decoration:none;
   }
   .ams-shell.ams-v2 .ams-mobile-nav-item:is([aria-current="page"],[data-active="true"]){color:var(--accent-text);font-weight:700;background:color-mix(in srgb,var(--accent) 7%,var(--panel));}
-  .ams-shell.ams-v2 .ams-mobile-nav-item:focus-visible,.ams-shell.ams-v2 .ams-mobile-create:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
   .ams-shell.ams-v2 .ams-mobile-create{
     justify-self:center;display:grid;place-items:center;width:49px;height:49px;border-radius:16px;border:0;background:var(--accent);color:white;box-shadow:0 3px 10px color-mix(in srgb,var(--accent) 26%,transparent);
   }
@@ -552,7 +543,6 @@
 .ams-account-menu-item>svg{flex:none;color:var(--ams-v2-quiet);}
 .ams-account-menu-item>span{min-width:0;overflow-wrap:anywhere;}
 .ams-shell.ams-v2 .ams-account-menu-item:is(:hover,:focus-visible){background:var(--panel-hover);}
-.ams-shell.ams-v2 .ams-account-menu-item:focus-visible{outline:2px solid var(--ams-v2-quiet);outline-offset:-2px;}
 .ams-account-menu-divider{flex:none;height:1px;background:var(--line);margin:var(--ams-space-2) var(--ams-space-8);}
 .ams-shell.ams-v2 .ams-account-menu-item--signout{color:var(--ams-v2-quiet);}
 .ams-shell.ams-v2 .ams-account-menu-item--signout:is(:hover,:focus-visible){color:var(--danger);background:color-mix(in srgb,var(--danger) 8%,var(--panel));}
@@ -628,7 +618,6 @@
 /* Text spacing and touch target requirements apply to effective hit areas, not
    decorative icon size. Allow long labels to wrap rather than hide information. */
 .ams-shell.ams-v2 .ams-sidebar-nav-label{white-space:normal;overflow-wrap:anywhere;line-height:1.5;}
-.ams-shell.ams-v2 :is(.ams-sidebar-expanded,.ams-mobile-drawer) :is(a,button):focus-visible{outline:2px solid var(--ams-v2-quiet);outline-offset:2px;}
 @media(max-width:899px){
   .ams-shell.ams-v2 .ams-mobile-drawer :is(.ams-mobile-quick-action,.ams-sidebar-navigation a[data-ams-nav-item]){min-height:48px;}
   .ams-shell.ams-v2 .ams-page-global-identity button[aria-haspopup="menu"]{width:48px;min-width:48px;height:48px;min-height:48px;}
@@ -639,13 +628,8 @@
   .ams-shell.ams-v2 .ams-sidebar-brand-row>a{min-height:var(--ams-space-48);}
 }
 
-/* Client Billing editors reuse the approved neutral single focus border and field size.
-   The portal may sit outside the AMS shell; scope by form, preserving invalid states. */
-.ams-drawer-body .ams-billing-editor :is(input,textarea):focus{outline:none!important;box-shadow:none!important;border-color:var(--muted)!important;}
-.ams-drawer-body .ams-billing-editor :is(input,textarea)[aria-invalid="true"]:focus{border-color:var(--danger)!important;}
+/* Client Billing editors reuse the approved field size. Focus is global. */
 .ams-drawer-body .ams-billing-editor input:not([type="checkbox"]):not([type="radio"]){min-height:40px;height:40px;}
-.ams-drawer-body .ams-billing-editor :is(.ams-stable-select,.ams-stable-date-picker)>button:focus-visible,
-.ams-drawer-body .ams-billing-editor .ams-stable-select>button[aria-expanded="true"]{outline:none!important;box-shadow:none!important;border-color:var(--muted)!important;}
 
 /* Bills & Expenses: reuse the shared workspace, panel and control tokens.
    The register toolbar is a sibling of the card on every spending worksheet. */

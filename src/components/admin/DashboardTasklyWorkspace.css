@@ -62,7 +62,6 @@
   border-color:var(--muted);
   background:var(--dashboard-ui-control-hover);
 }
-.ams-shell .ams-dashboard .ams-dashboard-glance-card:focus-visible {outline:2px solid var(--muted);outline-offset:3px;}
 .ams-shell .ams-dashboard .ams-dashboard-glance-card__heading {
   display:flex;
   gap:8px;
@@ -337,7 +336,6 @@
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-queue{display:flex;flex-direction:column;gap:7px;padding:0 19px 14px}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-row{display:flex;align-items:center;gap:11px;padding:10px 11px;min-height:59px;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--muted);text-decoration:none}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-row:hover{background:var(--panel-hover);border-color:var(--muted)}
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-row:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-icon{display:grid;place-items:center;width:35px;height:35px;flex:0 0 35px;border-radius:10px;background:color-mix(in srgb,var(--text) 6%,var(--panel));color:var(--muted)}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-icon.is-urgent{color:var(--accent-text);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-icon.is-info{color:var(--info);background:color-mix(in srgb,var(--info) 12%,var(--panel))}

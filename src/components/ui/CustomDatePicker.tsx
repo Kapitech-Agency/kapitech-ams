@@ -172,9 +172,10 @@ export const CustomDatePicker = ({
         }}
         aria-label={ariaLabel || (type === 'month' ? 'Choose reporting month' : 'Choose date')}
         aria-haspopup="dialog"
+        data-ams-focus-control="field"
         aria-expanded={isOpen}
         aria-required={required || undefined}
-        className={'flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-control border border-line bg-panel px-3 text-left text-xs text-fg transition-colors hover:border-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60 ' + triggerClassName}
+        className={'flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-control border border-line bg-panel px-3 text-left text-xs text-fg transition-colors hover:border-muted    disabled:cursor-not-allowed disabled:opacity-60 ' + triggerClassName}
       >
         <span className={label ? 'truncate tabular-nums' : 'truncate text-muted'}>
           {label || placeholder || (type === 'month' ? 'Choose month' : 'Choose date')}
@@ -198,7 +199,7 @@ export const CustomDatePicker = ({
               type="button"
               aria-label={showYearPicker ? 'Previous 12 years' : type === 'month' ? 'Previous year' : 'Previous month'}
               onClick={() => showYearPicker ? setYearPageStart((current) => current - 12) : moveCalendar(-1)}
-              className="flex h-8 w-8 items-center justify-center rounded-control border border-line text-muted transition-colors hover:bg-panel-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
+              className="flex h-8 w-8 items-center justify-center rounded-control border border-line text-muted transition-colors hover:bg-panel-hover hover:text-fg  "
             >
               <ChevronLeft size={15} />
             </button>
@@ -213,7 +214,7 @@ export const CustomDatePicker = ({
                     setShowYearPicker(true);
                   }}
                   aria-label="Choose year"
-                  className="rounded-control px-2 py-1 hover:bg-panel-hover focus-visible:outline-2 focus-visible:outline-accent"
+                  className="rounded-control px-2 py-1 hover:bg-panel-hover  "
                 >
                   {type === 'month' ? viewDate.getFullYear() : monthFormatter.format(viewDate)}
                 </button>
@@ -223,7 +224,7 @@ export const CustomDatePicker = ({
               type="button"
               aria-label={showYearPicker ? 'Next 12 years' : type === 'month' ? 'Next year' : 'Next month'}
               onClick={() => showYearPicker ? setYearPageStart((current) => current + 12) : moveCalendar(1)}
-              className="flex h-8 w-8 items-center justify-center rounded-control border border-line text-muted transition-colors hover:bg-panel-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
+              className="flex h-8 w-8 items-center justify-center rounded-control border border-line text-muted transition-colors hover:bg-panel-hover hover:text-fg  "
             >
               <ChevronRight size={15} />
             </button>
@@ -255,7 +256,7 @@ export const CustomDatePicker = ({
                         else dayRefs.current.get(toLocalIsoDate(active))?.focus();
                       });
                     }}
-                    className={'flex h-10 items-center justify-center rounded-control border text-xs font-medium tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-35 ' + (
+                    className={'flex h-10 items-center justify-center rounded-control border text-xs font-medium tabular-nums transition-colors    disabled:cursor-not-allowed disabled:opacity-35 ' + (
                       yearSelected
                         ? 'border-accent/50 bg-accent/14 text-fg'
                         : yearCurrent
@@ -288,7 +289,7 @@ export const CustomDatePicker = ({
                     disabled={isDisabled}
                     aria-pressed={isSelected}
                     onClick={() => chooseDate(date)}
-                    className={'flex h-10 items-center justify-center rounded-control border text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-35 ' + (
+                    className={'flex h-10 items-center justify-center rounded-control border text-xs font-medium transition-colors    disabled:cursor-not-allowed disabled:opacity-35 ' + (
                       isSelected
                         ? 'border-accent/50 bg-accent/14 text-fg'
                         : isCurrent
@@ -346,7 +347,7 @@ export const CustomDatePicker = ({
                         }
                       }}
                       tabIndex={dateValue === activeDate ? 0 : -1}
-                      className={'flex h-8 items-center justify-center rounded-control border text-xs tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-30 ' + (
+                      className={'flex h-8 items-center justify-center rounded-control border text-xs tabular-nums transition-colors    disabled:cursor-not-allowed disabled:opacity-30 ' + (
                         isSelected
                           ? 'border-accent/50 bg-accent/14 font-semibold text-fg'
                           : isToday
@@ -366,11 +367,11 @@ export const CustomDatePicker = ({
 
           <div className="flex items-center justify-between border-t border-line pt-2">
             {!required ? (
-              <button type="button" onClick={() => { onChange(''); setIsOpen(false); requestAnimationFrame(() => triggerRef.current?.focus()); }} className="flex h-8 items-center gap-1.5 rounded-control px-2 text-muted transition-colors hover:bg-panel-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-accent">
+              <button type="button" onClick={() => { onChange(''); setIsOpen(false); requestAnimationFrame(() => triggerRef.current?.focus()); }} className="flex h-8 items-center gap-1.5 rounded-control px-2 text-muted transition-colors hover:bg-panel-hover hover:text-fg  ">
                 <X size={13} /> Clear
               </button>
             ) : <span className="text-[10px] text-muted">{type === 'month' ? 'Select a month' : 'Select a date'}</span>}
-            <button type="button" onClick={() => chooseDate(today)} disabled={type === 'month' ? isMonthDisabled(today.getFullYear(), today.getMonth()) : isBounded(today)} className="h-8 rounded-control px-2.5 text-xs font-medium text-accent-text transition-colors hover:bg-accent/10 focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40">
+            <button type="button" onClick={() => chooseDate(today)} disabled={type === 'month' ? isMonthDisabled(today.getFullYear(), today.getMonth()) : isBounded(today)} className="h-8 rounded-control px-2.5 text-xs font-medium text-accent-text transition-colors hover:bg-accent/10   disabled:cursor-not-allowed disabled:opacity-40">
               {type === 'month' ? 'This month' : 'Today'}
             </button>
           </div>

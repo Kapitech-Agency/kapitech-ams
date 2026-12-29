@@ -17,7 +17,7 @@ test('Taste audit: utility controls have readable labels, flat icons and non-red
   const css = await readFile('src/components/admin/DashboardControls.css','utf8');
   assert.match(css,/--ams-dashboard-instance-padding:0 10px/);
   assert.match(css,/width: 16px;\n  height: 16px;[\s\S]*?background: transparent/);
-  assert.match(css,/focus-visible[^}]*outline: 2px solid var\(--muted\)/);
+  assert.match(await readFile('src/index.css','utf8'), /outline:2px solid var\(--ams-focus-color\) !important; outline-offset:-2px !important; box-shadow:none !important/);
   assert.match(css,/Dashboard card-action baseline[\s\S]*?height: 36px;[\s\S]*?font-size: 12px/);
 });
 

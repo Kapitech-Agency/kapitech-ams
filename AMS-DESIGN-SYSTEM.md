@@ -255,7 +255,7 @@ Use CSS `gap` for sibling rhythm. Use internal component padding for content ins
 | Table header | 40px | Align header labels and column data consistently |
 | Icon | 16px for ordinary controls/navigation | 20px for prominent actions only; decorative size must not drive clickable target size |
 | Border | 1px `--line` | Use semantic tokens; do not add decorative borders to every nested region |
-| Keyboard focus | 2px outline with 2px offset | Must remain visible, high contrast, unclipped, and not confused with selection |
+| Keyboard focus | One indicator: existing field border, or a 2px inset action outline | Must remain visible, high contrast, unclipped, and not confused with selection; no external halo or duplicate ring |
 | Radius | 5px badge; 6px chip/tab item; 8px control; 12px card/dialog | No ad hoc intermediate radii |
 | Dark-theme shadow | None by default | Surface color + 1px border provides separation |
 | Layering | Use the established shell/overlay layer order | No arbitrary z-index values; overlays must be ordered by role, with the topmost overlay owning focus |
@@ -334,7 +334,7 @@ Rules:
 
 ## 4. Components
 
-For every component define default, hover, focus-visible, active, and disabled states. Ordinary navigation and form-field focus uses a visible 2px neutral outline with 2px offset in the Taskly presentation. Retain semantic danger styling for actual invalid/error states and verify contrast in both themes. Build them in `src/components/ui` (or the existing equivalent) with typed props and `cn()`.
+For every component define default, hover, focus-visible, active, and disabled states. User correction 30 December 2026: ordinary form fields and custom field triggers use only their existing neutral border on focus/open; actions and keyboard navigation use one 2px inset frame. A compound input has one owner frame, not an input plus a wrapper frame. All focus paint is owned by the named shared AMS focus cascade layer; do not add module-specific focus rings or offset shadows. Retain semantic danger styling for actual invalid/error states and verify contrast in both themes. Build them in `src/components/ui` (or the existing equivalent) with typed props and `cn()`.
 
 ### Sidebar
 - Background blends existing panel/page tokens, right border `--line`. Logo, actual agency/tier context, labelled search trigger (opens the Ctrl/⌘K palette), then grouped role-scoped navigation. The single workspace context is informational, not a simulated switch.
@@ -453,7 +453,7 @@ AMS targets **WCAG 2.2 Level AA**. Use the normative [WCAG 2.2 Recommendation](h
 
 - **Contrast:** normal text >= 4.5:1; large text >= 3:1; meaningful non-text control boundaries, focus indicators and graphical data >= 3:1 against adjacent colors. Verify computed color pairs in light and dark themes.
 - **Keyboard:** all actions work with keyboard alone; preserve logical focus order, visible focus, no unexpected focus loss, and no keyboard trap outside an active modal. Composite widgets follow their established APG key patterns.
-- **Focus:** use a visible 2px `--accent` outline with 2px offset where contrast against both neighboring surfaces is adequate. Never clip the outline or obscure the focused element under sticky content/overlays.
+- **Focus:** use the shared single neutral border or inset action frame; no second outline, shadow, or border. Keep visible contrast and do not obscure the focused control under sticky content/overlays.
 - **Target size:** formal WCAG 2.2 AA minimum is 24 × 24 CSS px unless a documented criterion exception applies. AMS aims for an effective target of 36px on desktop and 40px on touch layouts. Small icons may have a larger transparent hit area.
 - **Reflow and zoom:** content remains usable at 200% text resize and at 320 CSS px width (400% zoom equivalent), except for content that genuinely requires two-dimensional layout, such as a data table or board. Contain that horizontal scroll within the relevant region; do not create page-wide horizontal overflow.
 - **Semantics:** use native HTML controls before custom ARIA widgets. Every input has a programmatically associated label; errors/help text are associated with the field. Icon-only actions need accessible names. Maintain correct heading order, landmarks, table headers and tab/dialog semantics.

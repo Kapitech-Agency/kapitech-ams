@@ -41,7 +41,7 @@ test('Billing review distinguishes unavailable, zero and no denominator; Billing
   assert.match(source, /setInterval\(refreshBilling, 60_000\)/);
   for (const form of ['quotation','invoice','payment']) assert.match(source, new RegExp('id="finance-' + form + '-form"[\\s\\S]{0,350}className="ams-billing-editor'));
   const css = await read('src/pages/admin/AmsV2Shell.css');
-  assert.match(css, /ams-billing-editor :is\(input,textarea\):focus\{outline:none!important;box-shadow:none!important;border-color:var\(--muted\)!important/);
+  assert.match(await read('src/index.css'), /border-color:var\(--ams-focus-color\) !important;\s*outline:none !important; outline-offset:0 !important; box-shadow:none !important/);
 });
 
 test('Invoice refresh is failure-specific and Expense register refresh is automatic', async () => {

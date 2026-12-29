@@ -1,3 +1,4 @@
+@layer ams-focus, theme, base, components, utilities;
 @import "tailwindcss";
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 @font-face { font-family:"DM Sans"; src:url("/fonts/DM-Sans-Regular.ttf") format("truetype"); font-weight:400; font-display:swap; }
@@ -200,7 +201,6 @@
 .ams-shell [data-status=success]{color:var(--success)}.ams-shell [data-status=warning]{color:var(--warning)}.ams-shell [data-status=danger]{color:var(--danger)}.ams-shell [data-status=info]{color:var(--info)}
 .ams-shell .overflow-x-auto{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--muted) transparent;scroll-padding-inline:12px;-webkit-overflow-scrolling:touch}
 .ams-shell .overflow-x-auto::-webkit-scrollbar{width:8px;height:8px}.ams-shell .overflow-x-auto::-webkit-scrollbar-track{background:color-mix(in srgb,var(--line) 45%,transparent)}.ams-shell .overflow-x-auto::-webkit-scrollbar-thumb{background:var(--muted);border:1px solid var(--bg);border-radius:999px}.ams-shell .overflow-x-auto::-webkit-scrollbar-thumb:hover{background:var(--text)}
-.ams-shell .overflow-x-auto:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 /* Compact register actions meet AMS desktop/mobile target sizes and keyboard focus standards. */
 .ams-shell :is(.ams-data-table,.ams-finance-table,.ams-teams-table,.ams-projects-table,.settings-system-table,.ams-table) td :is(button,a)[class~="h-8"][class~="w-8"]{
   min-width:36px;
@@ -209,11 +209,6 @@
 .ams-shell [data-ams-feature-slug="tasks-board-view"] button[class~="h-7"][class~="w-7"]{
   min-width:36px;
   min-height:36px;
-}
-.ams-shell :is(.ams-data-table,.ams-finance-table,.ams-teams-table,.ams-projects-table,.settings-system-table,.ams-table) td :is(button,a)[class~="h-8"][class~="w-8"]:focus-visible,
-.ams-shell [data-ams-feature-slug="tasks-board-view"] button[class~="h-7"][class~="w-7"]:focus-visible{
-  outline:2px solid var(--accent);
-  outline-offset:2px;
 }
 @media (max-width:639px){
   .ams-shell :is(.ams-data-table,.ams-finance-table,.ams-teams-table,.ams-projects-table,.settings-system-table,.ams-table) td :is(button,a)[class~="h-8"][class~="w-8"],
@@ -246,7 +241,6 @@
   .ams-shell textarea:not([class*="px-"]):not([class*="pl-"]){padding-left:12px}
   .ams-shell textarea:not([class*="px-"]):not([class*="pr-"]){padding-right:12px}
   .ams-shell textarea:not([class*="py-"]):not([class*="p-"]){padding-block:8px}
-  :where(.ams-shell) :where(input,select,textarea):focus { border-color:var(--accent); box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 22%,transparent); }
   :where(.ams-shell) :where(input,select,textarea):disabled { opacity:.55; cursor:not-allowed; }
 
   :where(.ams-shell) input[type="checkbox"],
@@ -259,18 +253,6 @@
     accent-color:var(--accent);
   }
 
-  /* A fallback only: skip controls that already provide a custom focus ring/outline. */
-  :where(.ams-shell,.ams-portal-root) :where(a,button,[role="button"],input,select,textarea,[tabindex]):focus-visible:not(:where(
-    [class~="outline-none"],
-    [class~="focus:outline-none"],
-    [class~="focus-visible:outline-none"],
-    [class*="focus:ring-"],
-    [class*="focus-visible:ring-"],
-    [class*="focus-visible:outline-"]
-  )) {
-    outline:2px solid var(--accent);
-    outline-offset:2px;
-  }
 }
 
 .ams-shell .ams-page-header{min-width:0;gap:16px;padding-bottom:16px;border-bottom:1px solid var(--line)}
@@ -367,9 +349,6 @@
   background:var(--panel-hover);
   border-color:color-mix(in srgb,var(--accent) 24%,var(--line));
 }
-.ams-shell .ams-project-kanban-card:focus-within{
-  border-color:color-mix(in srgb,var(--accent) 35%,var(--line));
-}
 .ams-shell .ams-project-kanban-card:active{
   cursor:default;
 }
@@ -428,12 +407,10 @@
 .ams-portal-root .ams-popover-surface{background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);box-shadow:0 12px 32px color-mix(in srgb,var(--bg) 45%,transparent);overflow:hidden}
 .ams-portal-root .ams-dropdown-item{min-height:36px;padding:8px 10px;border-radius:6px}
 .ams-portal-root .ams-notification-surface{background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--text);box-shadow:0 12px 32px color-mix(in srgb,var(--bg) 45%,transparent);overflow:hidden}
-.ams-portal-root .ams-popover-surface:focus-visible,.ams-portal-root .ams-notification-surface:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ams-portal-root .ams-notification-header{background:var(--panel)}
 .ams-portal-root .ams-notification-item{border-left:2px solid transparent}
 .ams-portal-root .ams-notification-item.is-unread{background:color-mix(in srgb,var(--accent) 5%,var(--panel));border-left-color:var(--accent)}
 .ams-portal-root .ams-notification-item:hover{background:var(--panel-hover)}
-.ams-portal-root .ams-notification-item:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .ams-portal-root .ams-popover-surface,.ams-portal-root .ams-notification-surface{box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 @media(max-width:1099px) and (min-width:900px){.ams-shell .ams-page-shell{padding:24px 20px 32px}}
 @media(max-width:899px){
@@ -651,7 +628,6 @@
 .ams-shell .ams-table-action:hover{background:var(--panel);color:var(--text)}
 .ams-shell .ams-table-action[data-primary=true]{border-color:color-mix(in srgb,var(--accent) 35%,var(--line));background:color-mix(in srgb,var(--accent) 10%,var(--bg));color:var(--accent-text)}
 .ams-shell .ams-table-action[data-primary=true]:hover{background:var(--accent);color:#fff}
-.ams-shell .ams-table-action:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ams-shell .ams-finance-table{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
 .ams-shell .ams-finance-table thead th{height:40px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);color:var(--muted);font-size:11px;line-height:16px;font-weight:600;letter-spacing:0;text-transform:none;text-align:left;vertical-align:middle;white-space:nowrap}
 .ams-shell .ams-finance-table tbody td{height:48px;min-height:48px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);color:var(--text);font-size:13px;line-height:18px;vertical-align:middle;text-align:left}
@@ -1122,13 +1098,6 @@
 .ams-shell .ams-table-pagination :is(p,span){font-size:12px;line-height:16px}
 @media(max-width:639px){.ams-shell .ams-table-pagination button{min-height:40px}.ams-shell .ams-table-pagination [role="group"] button{min-width:40px}}
 
-/* Ordinary focus is a neutral navigation affordance, never an error signal.
-   Keep an explicit outline; invalid controls retain their semantic danger
-   treatment and checkbox/radio native behavior. */
-.ams-shell :is(.ams-drawer-body,.ams-modal-body) :is(input,select,textarea):not([aria-invalid="true"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus {
-  border-color:var(--muted);box-shadow:none;
-  outline:2px solid var(--muted);outline-offset:2px;
-}
 
 /* Shared opt-in stable selects: neutral selection, anchored width, no press scale.
    Fixed-width fields retain their layout; compact selects reserve the longest label. */
@@ -1167,4 +1136,74 @@
 .ams-stable-select.ams-stable-page-size-select{min-inline-size:84px;}
 :is(.ams-portal-root,.ams-drawer) .ams-stable-select-popover.ams-stable-page-size-popover .ams-dropdown-item .whitespace-nowrap{
   white-space:nowrap;overflow-wrap:normal;
+}
+
+
+/* AMS focus appearance — one visual owner across every workspace, drawer and
+   portaled menu. No module-specific external rings. A text or select field
+   highlights its existing border; actions use one inset keyboard frame.
+   The named first layer owns only focus paint. Its important declarations
+   deliberately outrank module base border/shadow rules and Tailwind focus
+   utilities without altering any unfocused geometry or behavior. */
+@layer ams-focus {
+:is(.ams-shell,.ams-portal-root,.ams-drawer,.ams-modal,[data-kapi-admin="true"]) {
+  --ams-focus-color:var(--muted);
+}
+:where(.ams-shell,.ams-portal-root,.ams-drawer,.ams-modal,[data-kapi-admin="true"])
+:is(input:not(:where([type="checkbox"],[type="radio"],[type="file"],[type="range"],[type="color"],[type="hidden"])),textarea,select):focus {
+  border-color:var(--ams-focus-color) !important;
+  outline:none !important; outline-offset:0 !important; box-shadow:none !important;
+}
+:where(.ams-shell,.ams-portal-root,.ams-drawer,.ams-modal,[data-kapi-admin="true"])
+:is(input,textarea,select,[data-ams-focus-control="field"])[aria-invalid="true"]:focus {
+  border-color:var(--danger) !important;
+  outline:none !important; outline-offset:0 !important; box-shadow:none !important;
+}
+/* Compound controls (search, editable combobox, hidden file input) have one
+   frame on the owner; the input itself must never paint a second ring. */
+:where(.ams-shell,.ams-portal-root,.ams-drawer,.ams-modal,[data-kapi-admin="true"])
+[data-ams-focus-owner="compound"]:has(:is(input,textarea):focus) {
+  border-color:var(--ams-focus-color) !important;
+  outline:none !important; outline-offset:0 !important; box-shadow:none !important;
+}
+:where(.ams-shell,.ams-portal-root,.ams-drawer,.ams-modal,[data-kapi-admin="true"])
+[data-ams-focus-owner="compound"]:has(:is(input,textarea)[aria-invalid="true"]:focus) {
+  border-color:var(--danger) !important;
+}
+:where(.ams-shell,.ams-portal-root,.ams-drawer,.ams-modal,[data-kapi-admin="true"])
+[data-ams-focus-owner="compound"] :is(input,textarea):is(:focus,:focus-visible) {
+  border-color:transparent !important;
+  outline:none !important; outline-offset:0 !important; box-shadow:none !important;
+}
+/* The border on a custom field trigger is also its opened/focused frame.
+   A general dialog or menu action is not a form field. */
+:where(.ams-shell,.ams-portal-root,.ams-drawer,.ams-modal,[data-kapi-admin="true"])
+:is([data-ams-focus-control="field"],.ams-dashboard-select-trigger,.ams-calendar-period-filter__trigger,.ams-dashboard-activity-calendar-trigger,.ams-stable-period-trigger):is(:focus,[aria-expanded="true"]) {
+  border-color:var(--ams-focus-color) !important;
+  outline:none !important; outline-offset:0 !important; box-shadow:none !important;
+}
+/* Keyboard-only actions have a single inset outline, never a border plus
+   an offset halo or a Tailwind ring shadow. Selection and hover stay independent. */
+:where(.ams-shell,.ams-portal-root,.ams-drawer,.ams-modal,[data-kapi-admin="true"])
+:is(a,button,summary,[role="button"],[role="option"],[role="tab"],[tabindex],input:is([type="checkbox"],[type="radio"],[type="file"],[type="range"],[type="color"])):focus-visible:not(:where(
+  [data-ams-focus-control="field"],.ams-dashboard-select-trigger,.ams-calendar-period-filter__trigger,.ams-dashboard-activity-calendar-trigger,.ams-stable-period-trigger,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]),textarea,select,svg,svg *,[role="dialog"],
+  [data-ams-focus-owner="compound"] input
+)) {
+  outline:2px solid var(--ams-focus-color) !important; outline-offset:-2px !important; box-shadow:none !important;
+}
+:where(.ams-shell,.ams-portal-root,.ams-drawer,.ams-modal,[data-kapi-admin="true"])
+:is([data-ams-button-variant="primary"],.ams-dashboard-control--primary):focus-visible {
+  outline-color:currentColor !important;
+}
+/* Native checkbox/radio marks remain visible; use a contiguous frame. */
+:where(.ams-shell,.ams-portal-root,.ams-drawer,.ams-modal,[data-kapi-admin="true"])
+input:is([type="checkbox"],[type="radio"]):focus-visible {
+  outline:2px solid var(--ams-focus-color) !important; outline-offset:0 !important; box-shadow:none !important;
+}
+@media (forced-colors:active) {
+  :where(.ams-shell,.ams-portal-root,.ams-drawer,.ams-modal,[data-kapi-admin="true"]) {
+    --ams-focus-color:Highlight;
+  }
+}
 }

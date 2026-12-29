@@ -10,7 +10,7 @@
     "reachableFiles": 142,
     "componentFiles": 54,
     "sharedComponentFiles": 19,
-    "cssBytes": 836395
+    "cssBytes": 823781
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -968,15 +968,15 @@
     {
       "file": "src/components/admin/AccountProfileWorkspace.css",
       "reachable": true,
-      "bytes": 8403,
-      "rules": 54,
+      "bytes": 8159,
+      "rules": 52,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/AdminFilterToolbar.css",
       "reachable": true,
-      "bytes": 4450,
-      "rules": 37,
+      "bytes": 4250,
+      "rules": 35,
       "exactDuplicateRules": 0
     },
     {
@@ -989,36 +989,36 @@
     {
       "file": "src/components/admin/clients/ClientsWorkspace.css",
       "reachable": true,
-      "bytes": 5065,
-      "rules": 32,
+      "bytes": 4378,
+      "rules": 28,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/DashboardControls.css",
       "reachable": true,
-      "bytes": 42223,
-      "rules": 97,
+      "bytes": 41433,
+      "rules": 95,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/DashboardEmptyState.css",
       "reachable": true,
-      "bytes": 4546,
-      "rules": 16,
+      "bytes": 4296,
+      "rules": 15,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/DashboardTasklyWorkspace.css",
       "reachable": true,
-      "bytes": 83408,
-      "rules": 442,
+      "bytes": 83167,
+      "rules": 440,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/GlobalExecutiveDashboard.css",
       "reachable": true,
-      "bytes": 430325,
-      "rules": 1971,
+      "bytes": 423322,
+      "rules": 1945,
       "exactDuplicateRules": 0
     },
     {
@@ -1031,8 +1031,8 @@
     {
       "file": "src/components/admin/inbox/InboxRoutingTemplates.css",
       "reachable": true,
-      "bytes": 6451,
-      "rules": 59,
+      "bytes": 6301,
+      "rules": 58,
       "exactDuplicateRules": 0
     },
     {
@@ -1045,15 +1045,15 @@
     {
       "file": "src/components/admin/inbox/MessageWorkspace.css",
       "reachable": true,
-      "bytes": 40467,
-      "rules": 289,
+      "bytes": 40249,
+      "rules": 287,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/OperationalWorkspace.css",
       "reachable": true,
-      "bytes": 16137,
-      "rules": 103,
+      "bytes": 15324,
+      "rules": 97,
       "exactDuplicateRules": 0
     },
     {
@@ -1066,8 +1066,8 @@
     {
       "file": "src/components/admin/projects/ProjectRegistry.css",
       "reachable": true,
-      "bytes": 16800,
-      "rules": 129,
+      "bytes": 15816,
+      "rules": 124,
       "exactDuplicateRules": 0
     },
     {
@@ -1080,43 +1080,43 @@
     {
       "file": "src/components/admin/ProjectsOverview.css",
       "reachable": true,
-      "bytes": 10998,
-      "rules": 79,
+      "bytes": 10479,
+      "rules": 76,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/tasks/TaskExecution.css",
       "reachable": true,
-      "bytes": 14508,
-      "rules": 121,
+      "bytes": 14157,
+      "rules": 118,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/ui/CustomCombobox.css",
       "reachable": true,
-      "bytes": 1707,
-      "rules": 11,
+      "bytes": 1496,
+      "rules": 9,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/index.css",
       "reachable": true,
-      "bytes": 52953,
-      "rules": 397,
+      "bytes": 55337,
+      "rules": 399,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/pages/admin/AdminSettingsWorkspace.css",
       "reachable": true,
-      "bytes": 8060,
-      "rules": 54,
+      "bytes": 7896,
+      "rules": 53,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/pages/admin/AmsV2Shell.css",
       "reachable": true,
-      "bytes": 71283,
-      "rules": 502,
+      "bytes": 69110,
+      "rules": 489,
       "exactDuplicateRules": 0
     }
   ],

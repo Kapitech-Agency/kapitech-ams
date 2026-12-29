@@ -30,7 +30,7 @@ export const AdminFilterToolbar: React.FC<AdminFilterToolbarProps> = (p) => {
   const panelId = 'ams-filters-' + useId();
   return <section className={cn('ams-filter-toolbar', p.className)} aria-label={p.ariaLabel || 'Search and filters'} data-ams-feature-slug={p.slug} data-ams-slug={p.slug}>
     <div className="ams-filter-toolbar-row">
-      <label className="ams-filter-toolbar-search">
+      <label className="ams-filter-toolbar-search" data-ams-focus-owner="compound">
         <Search size={16} aria-hidden="true" /><span className="sr-only">{p.searchLabel}</span>
         <input aria-label={p.searchLabel} value={p.searchValue} onChange={event => p.onSearchChange(event.target.value)} placeholder={p.searchPlaceholder} />
         {p.searchValue && <button type="button" onClick={() => p.onSearchChange('')} aria-label={'Clear ' + p.searchLabel.toLowerCase()}><X size={14} /></button>}

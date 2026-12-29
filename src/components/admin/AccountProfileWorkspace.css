@@ -62,9 +62,6 @@
   min-height:var(--ams-space-40);cursor:pointer;padding:var(--ams-space-12) var(--ams-space-16);
   border-radius:8px;font-size:var(--ams-type-label);font-weight:600;line-height:1.5;
 }
-.ams-account-identifier summary:focus-visible{
-  outline:2px solid var(--ams-account-muted);outline-offset:2px;
-}
 .ams-account-workspace .ams-account-identifier p{
   padding:0 var(--ams-space-16) var(--ams-space-12);margin:0;overflow-wrap:anywhere;
 }
@@ -101,9 +98,6 @@
   display:inline-flex;min-height:var(--ams-space-40);align-items:center;gap:var(--ams-space-8);
   padding:var(--ams-space-8) var(--ams-space-12);border:1px solid var(--line);border-radius:8px;background:var(--panel);
   font-size:var(--ams-type-body-compact);line-height:1.5;font-weight:550;color:var(--text);cursor:pointer;
-}
-.ams-account-workspace .ams-account-photo-button:focus-within{
-  outline:2px solid var(--ams-account-muted);outline-offset:2px;
 }
 .ams-account-workspace .ams-account-photo-button:hover{background:var(--panel-hover);}
 .ams-account-workspace .ams-account-feedback{

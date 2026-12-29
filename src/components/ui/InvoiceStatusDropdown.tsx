@@ -133,13 +133,14 @@ export const InvoiceStatusDropdown: React.FC<InvoiceStatusDropdownProps> = ({
         }}
         ref={triggerRef}
         aria-haspopup="listbox"
+        data-ams-focus-control="field"
         aria-expanded={isOpen}
         aria-controls={isOpen ? listboxId : undefined}
         aria-activedescendant={isOpen && selectableStatuses[activeIndex] ? listboxId + '-option-' + activeIndex : undefined}
-        className={`flex items-center justify-between gap-2 rounded-badge font-sans text-xs font-semibold border transition-colors duration-150 select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 ${
+        className={`flex items-center justify-between gap-2 rounded-badge font-sans text-xs font-semibold border transition-colors duration-150 select-none     ${
           size === 'sm' ? 'min-h-10 sm:min-h-7 px-2.5 py-1 text-[11px]' : 'min-h-10 sm:min-h-8 px-3 py-1.5 text-xs'
         } ${current.badgeClass} ${
-          isOpen ? 'outline outline-2 outline-accent outline-offset-2' : ''
+          isOpen ? 'border-muted' : ''
         } ${interactionDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
       >
         <span className="flex items-center gap-1.5 min-w-0">
@@ -182,7 +183,7 @@ export const InvoiceStatusDropdown: React.FC<InvoiceStatusDropdownProps> = ({
                 data-selected={isSelected}
                 data-active={selectableStatuses.indexOf(item) === activeIndex}
                 onMouseEnter={() => setActiveIndex(selectableStatuses.indexOf(item))}
-                className={`ams-dropdown-item w-full flex items-center justify-between min-h-10 sm:min-h-9 px-2.5 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-[-2px] ${
+                className={`ams-dropdown-item w-full flex items-center justify-between min-h-10 sm:min-h-9 px-2.5 py-2 text-left transition-colors     ${
                   isSelected
                     ? 'bg-accent/10 text-fg font-semibold'
                     : 'text-muted hover:text-fg hover:bg-panel'

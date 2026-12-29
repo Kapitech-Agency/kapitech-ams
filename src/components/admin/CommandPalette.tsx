@@ -346,7 +346,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       }
     >
       <div className="ams-command-content">
-        <div className="ams-v2-command-search-field">
+        <div className="ams-v2-command-search-field" data-ams-focus-owner="compound">
           <div className="ams-command-input-row">
             {isSearching ? (
               <Loader2 size={18} className="ams-command-input-icon animate-spin" aria-hidden="true" />

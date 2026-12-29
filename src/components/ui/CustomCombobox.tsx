@@ -73,7 +73,7 @@ export const CustomCombobox: React.FC<CustomComboboxProps> = ({
   },[open,active,listboxId]);
 
   return <div className={'ams-editable-select '+className}>
-    <div className="ams-editable-select-control" ref={anchor} data-expanded={open} data-disabled={disabled}>
+    <div className="ams-editable-select-control" data-ams-focus-owner="compound" ref={anchor} data-expanded={open} data-disabled={disabled}>
       <input
         id={id} ref={input} role="combobox" aria-label={label} aria-autocomplete="list"
         aria-expanded={open} aria-controls={open?listboxId:undefined}

@@ -11,7 +11,6 @@
 .ams-shell .ams-task-identity > button { width:fit-content; max-width:100%; text-align:left; overflow-wrap:anywhere; font-size:12px; line-height:18px; font-weight:600; color:var(--text); }
 .ams-shell .ams-task-identity > span { font-size:11px; line-height:16px; color:var(--muted); overflow-wrap:anywhere; }
 .ams-shell .ams-task-identity small { font-size:10px; line-height:15px; color:var(--muted); overflow-wrap:anywhere; }
-.ams-shell .ams-task-identity > button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 .ams-shell .ams-task-signals { position:relative; display:flex; align-items:start; flex-wrap:wrap; gap:5px; }
 .ams-shell .ams-task-signals > div { width:100%; min-width:0; }
 .ams-shell .ams-task-card-context { display:flex; align-items:start; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:11px; line-height:16px; }
@@ -41,7 +40,6 @@
 .ams-shell .ams-task-project-queue > summary > span:first-child { display:grid; gap:4px; min-width:0; flex:1; }
 .ams-shell .ams-task-project-queue summary strong { color:var(--text); font-size:12px; line-height:18px; font-weight:600; overflow-wrap:anywhere; }
 .ams-shell .ams-task-project-queue summary > span:first-child > span { color:var(--muted); font-size:11px; line-height:16px; }
-.ams-shell .ams-task-project-queue > summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .ams-shell .ams-task-project-queue > summary > svg { flex-shrink:0; color:var(--muted); transition:transform 150ms; }
 .ams-shell .ams-task-project-queue[open] > summary > svg { transform:rotate(180deg); }
 .ams-shell .ams-task-project-counts { display:flex; align-items:center; flex-wrap:wrap; gap:7px 12px; color:var(--muted); font-size:11px; line-height:16px; }
@@ -108,7 +106,6 @@
 .ams-shell .ams-task-inspector-header>div{min-width:0}
 .ams-shell .ams-task-inspector-header p{margin:0 0 7px;color:var(--muted);font-size:11px;font-weight:650}
 .ams-shell .ams-task-inspector-header h3{margin:0;font-weight:700;color:var(--text);font-size:17px;line-height:23px;overflow-wrap:anywhere}
-.ams-shell .ams-task-inspector-header h3:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:5px}
 .ams-shell .ams-task-inspector-header span{display:block;margin-top:5px;color:var(--muted);font-size:12px;line-height:18px;overflow-wrap:anywhere}
 .ams-shell .ams-task-inspector-close{min-width:36px;min-height:36px;padding:0;flex:none}
 .ams-shell .ams-task-inspector-body{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;padding:14px}

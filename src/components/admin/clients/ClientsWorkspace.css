@@ -24,13 +24,8 @@
 .ams-drawer-body .ams-client-editor label:has(>input,>textarea,>.ams-stable-select,>.ams-stable-date-picker)>*{margin:0;}
 .ams-drawer-body .ams-client-editor .ams-drawer-field-grid label{margin-bottom:var(--ams-space-8,8px);}
 .ams-drawer-body .ams-client-editor input:not([type="checkbox"]){height:40px;min-height:40px;width:100%;}
-.ams-drawer-body .ams-client-editor :is(input,textarea):focus{outline:none!important;box-shadow:none!important;border-color:var(--muted)!important;}
-.ams-drawer-body .ams-client-editor :is(input,textarea)[aria-invalid="true"]:focus{border-color:var(--danger)!important;}
 .ams-drawer-body .ams-client-editor .ams-stable-date-picker>button{height:40px;min-height:40px;border-radius:var(--radius-control,8px);font-size:13px;}
-.ams-drawer-body .ams-client-editor .ams-stable-date-picker>button:focus-visible{outline:none!important;box-shadow:none!important;border-color:var(--muted)!important;}
 .ams-shell .ams-popover-surface.ams-stable-date-popover{background:var(--panel);overflow-y:auto;overscroll-behavior:contain;}
-.ams-drawer-body .ams-client-editor .ams-stable-select>button:focus-visible,
-.ams-drawer-body .ams-client-editor .ams-stable-select>button[aria-expanded="true"]{outline:none!important;box-shadow:none!important;border-color:var(--muted)!important;}
 
 /* Directory's two first-use cards share one row height. Keep the action
    anchored to the first line, not the variable-length description. */

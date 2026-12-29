@@ -139,15 +139,16 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
         ref={triggerRef}
         aria-label={ariaLabel}
         aria-haspopup="listbox"
+        data-ams-focus-control="field"
         aria-expanded={isOpen}
         aria-controls={isOpen ? listboxId : undefined}
         aria-activedescendant={isOpen && options[activeIndex] ? `${listboxId}-option-${activeIndex}` : undefined}
         aria-disabled={disabled || undefined}
-        className={`flex w-full items-center justify-between font-sans transition-colors duration-150 border select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+        className={`flex w-full items-center justify-between font-sans transition-colors duration-150 border select-none    ${
           sizeClasses[size]
         } ${
           isOpen
-            ? 'bg-panel border-accent text-fg'
+            ? 'bg-panel border-muted text-fg'
             : 'bg-panel hover:bg-panel-hover border-line hover:border-muted text-fg'
         } ${
           disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
@@ -217,7 +218,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                   aria-selected={isSelected}
                   data-selected={isSelected}
                   data-active={isActive}
-                  className={`ams-dropdown-item w-max min-w-full flex items-center justify-between min-h-10 sm:min-h-9 text-left transition-colors focus-visible:outline-none group ${
+                  className={`ams-dropdown-item w-max min-w-full flex items-center justify-between min-h-10 sm:min-h-9 text-left transition-colors  group ${
                     option.disabled
                       ? 'cursor-not-allowed opacity-50 text-muted'
                       : isSelected

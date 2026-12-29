@@ -1847,7 +1847,7 @@ test('Dashboard header provides aligned quick actions and tabs without a duplica
   assert.ok(invoicing.includes('openCreateInvoice();'));
   assert.ok(header.includes('className="mb-0 ams-dashboard-page-header"'));
   assert.ok(styles.includes('.ams-dashboard-header-actions > a,'));
-  assert.ok(styles.includes('.ams-dashboard-header-actions > a:focus-visible'));
+  assert.match(await read('src/index.css'), /outline:2px solid var\(--ams-focus-color\) !important; outline-offset:-2px !important; box-shadow:none !important/);
   assert.ok(styles.includes('.ams-dashboard-control--primary'));
   assert.ok(styles.includes('.ams-dashboard-control--action'));
   assert.ok(styles.includes('grid-template-columns: minmax(0, 1fr) auto'));
@@ -2166,7 +2166,7 @@ test('All Dashboard buttons, filters, and calendar controls share the same compo
   assert.ok(controlStyles.includes('--dashboard-control-hover:'));
   assert.ok(controlStyles.includes('height: var(--dashboard-control-height, 36px);'));
   assert.ok(controlStyles.includes('height: var(--dashboard-control-compact-height, 32px);'));
-  assert.ok(controlStyles.includes('outline: 2px solid var(--muted);'));
+  assert.match(await read('src/index.css'), /outline:2px solid var\(--ams-focus-color\) !important; outline-offset:-2px !important; box-shadow:none !important/);
   assert.ok(controlStyles.includes('overflow-x: visible;'));
   assert.ok(controlStyles.includes('@media (max-width: 599px)'));
   assert.doesNotMatch(controlStyles, /!important/);
@@ -2506,7 +2506,7 @@ test('Dashboard micro-design keeps active labels transparent and utility control
   const contract=css.slice(css.lastIndexOf('/* Dashboard micro-design standard:'));
   assert.match(contract,/ams-dashboard-control__label[\s\S]*?background:transparent/);
   assert.match(contract,/ams-dashboard-dropdown-menu \.ams-dropdown-item:is\(\[data-selected="true"\],\[aria-selected="true"\]\)[\s\S]*?background:color-mix\(in srgb,var\(--text\) 9%,var\(--panel\)\)/);
-  assert.match(contract,/outline:2px solid var\(--muted\); outline-offset:2px/);
+  assert.match(await read('src/index.css'), /outline:2px solid var\(--ams-focus-color\) !important; outline-offset:-2px !important; box-shadow:none !important/);
   assert.match(contract,/ams-dashboard-empty--compact \{[\s\S]*?min-height:102px/);
   assert.match(contract,/@container ams-dashboard-empty \(min-width:450px\)/);
   assert.match(dashboard,/DashboardEmptyState eyebrow="CASH RECEIVED"/);
@@ -2515,8 +2515,8 @@ test('Dashboard micro-design keeps active labels transparent and utility control
 
 test('Dashboard focused action links, inactive tabs and primary icons preserve readable neutral states', async () => {
   const css=await read('src/components/admin/GlobalExecutiveDashboard.css');
-  const detail=css.slice(css.lastIndexOf('/* The shared stylesheet also targets action links'));
-  assert.match(detail,/ams-dashboard-control\.ams-dashboard-control--action\.ams-dashboard-card-action:focus-visible[\s\S]*?outline:2px solid var\(--muted\)/);
+  const detail=css.slice(css.lastIndexOf('.ams-shell .ams-dashboard .ams-dashboard-page-header .ams-dashboard-header-actions .ams-dashboard-control.ams-dashboard-control--primary .ams-dashboard-control__icon,'));
+  assert.match(await read('src/index.css'), /outline:2px solid var\(--ams-focus-color\) !important; outline-offset:-2px !important; box-shadow:none !important/);
   assert.match(detail,/ams-dashboard-control--primary \.ams-dashboard-control__icon svg \{[\s\S]*?color:inherit/);
   assert.match(detail,/ams-dashboard-view-tab:not\(\.is-active\):not\(\[aria-current="page"\]\):hover[\s\S]*?background:var\(--dashboard-ui-control-hover\)/);
   assert.match(detail,/ams-finance-chart-stage.is-empty.is-unavailable \{[\s\S]*?border:0; background:transparent/);

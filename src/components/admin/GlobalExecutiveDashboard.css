@@ -92,11 +92,6 @@
   background: color-mix(in srgb, var(--accent) 5%, var(--panel));
 }
 
-.ams-shell .ams-dashboard .ams-overview-panel a:focus-visible,
-.ams-shell .ams-dashboard .ams-overview-panel button:focus-visible {
-  border-radius: 999px;
-}
-
 .ams-shell .ams-dashboard .ams-overview-panel--finance > div:first-child h2 {
   font-size: 16px;
   line-height: 22px;
@@ -185,11 +180,6 @@
   cursor: crosshair;
 }
 
-.ams-shell .ams-dashboard .ams-trend-chart--maven .ams-trend-chart__plot:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-
 .ams-shell .ams-dashboard .ams-trend-chart--maven .ams-trend-chart__plot svg {
   display: block;
   width: 100%;
@@ -237,10 +227,6 @@
   color: var(--text);
   background: var(--dashboard-hover-surface);
   border-color: color-mix(in srgb, var(--accent) 20%, var(--line));
-}
-
-.ams-shell .ams-dashboard .ams-trend-chart--maven .ams-trend-chart__data-toggle:focus-visible {
-  outline-offset: 3px;
 }
 
 @media (max-width: 599px) {
@@ -319,13 +305,6 @@
   background-color: var(--dashboard-hover-surface);
 }
 
-.ams-shell .ams-dashboard .ams-dashboard-period-select:focus-visible,
-.ams-shell .ams-dashboard .ams-dashboard-period-step:focus-visible,
-.ams-shell .ams-dashboard .ams-dashboard-clear-period:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 .ams-shell .ams-dashboard .ams-dashboard-period-step,
 .ams-shell .ams-dashboard .ams-dashboard-clear-period {
   border-color: var(--dashboard-card-border);
@@ -383,12 +362,6 @@
 }
 
 /* Dashboard header actions: the first is the primary commercial action; all retain equal control height. */
-
-.ams-shell .ams-dashboard .ams-dashboard-header-actions > a:focus-visible,
-.ams-shell .ams-dashboard .ams-dashboard-header-actions > button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
 
 .ams-shell .ams-dashboard .ams-dashboard-header-actions > a:first-child {
   font-weight: 600;
@@ -892,10 +865,6 @@
 .ams-shell .ams-dashboard .ams-dashboard-empty__action a {
   min-height: 30px;
   border-radius: 8px;
-}
-
-.ams-shell .ams-dashboard .ams-dashboard-empty__action a:focus-visible {
-  outline-offset: 3px;
 }
 
 @media (max-width: 599px) {
@@ -1524,11 +1493,6 @@
   max-width: 160px;
 }
 
-.ams-shell .ams-dashboard .ams-card-period-controls select:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 @media (max-width: 599px) {
   .ams-shell .ams-dashboard .ams-card-period-controls {
     width: 100%;
@@ -1849,8 +1813,7 @@
 /* No outer card glow/outline on hover or focus. */
 
 .ams-shell .ams-dashboard .ams-overview-panel:has(a:hover),
-.ams-shell .ams-dashboard .ams-overview-panel:has(button:hover),
-.ams-shell .ams-dashboard .ams-overview-panel:focus-within {
+.ams-shell .ams-dashboard .ams-overview-panel:has(button:hover) {
   border-color: var(--dashboard-card-border);
   box-shadow: var(--dashboard-card-shadow);
 }
@@ -1868,29 +1831,6 @@
   border-radius: 8px;
   box-shadow: none;
   transition: background-color 120ms ease,color 120ms ease,border-color 120ms ease;
-}
-
-.ams-shell .ams-dashboard button:focus,
-.ams-shell .ams-dashboard button:focus-visible,
-.ams-shell .ams-dashboard a:focus,
-.ams-shell .ams-dashboard a:focus-visible,
-.ams-shell .ams-dashboard input:focus,
-.ams-shell .ams-dashboard input:focus-visible,
-.ams-shell .ams-dashboard textarea:focus-visible {
-  outline: none;
-  box-shadow: none;
-}
-
-.ams-shell .ams-dashboard .ams-dashboard-view-tab:focus-visible,
-.ams-shell .ams-dashboard .ams-dashboard-header-actions > a:focus-visible,
-.ams-shell .ams-dashboard .ams-dashboard-header-actions > button:focus-visible,
-.ams-shell .ams-dashboard .ams-dashboard-segmented-filter button:focus-visible,
-.ams-shell .ams-dashboard .ams-dashboard-deadline-filter:focus-visible,
-.ams-shell .ams-dashboard .ams-dashboard-activity-reset:focus-visible,
-.ams-shell .ams-dashboard .ams-retired-dashboard-activity-pagination button:focus-visible {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: none;
 }
 
 /* Boxed filters, consistent heights, red active states. */
@@ -1935,18 +1875,6 @@
   border-color: var(--dashboard-card-border);
   background: var(--panel);
   color: var(--text);
-}
-
-.ams-shell .ams-dashboard .ams-dashboard-select-trigger:focus-visible {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: none;
-}
-
-.ams-dashboard-dropdown-menu .ams-dropdown-item:focus,
-.ams-dashboard-dropdown-menu .ams-dropdown-item:focus-visible {
-  outline: none;
-  box-shadow: none;
 }
 
 /* Projects is flex-filled to match Finance height. */
@@ -2276,11 +2204,6 @@
   flex-wrap: wrap;
 }
 
-.ams-shell .ams-dashboard .ams-dashboard-activity-date input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 .ams-shell .ams-dashboard .ams-dashboard-finance-trend-region .ams-trend-chart__plot {
   flex: 1 1 auto;
   min-height: 190px;
@@ -2375,11 +2298,6 @@
   border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
   background: var(--dashboard-hover-surface);
   color: var(--text);
-}
-
-.ams-shell .ams-dashboard .ams-overview-panel .ams-dashboard-card-action:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .ams-shell .ams-dashboard .ams-overview-panel .ams-dashboard-card-action:disabled {
@@ -3023,13 +2941,6 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   font-size: 10px;
 }
 
-.ams-shell .ams-dashboard .ams-dashboard-activity-date input:focus-visible,
-.ams-shell .ams-dashboard .ams-calendar-period-filter button:focus-visible,
-.ams-shell .ams-dashboard .ams-dashboard-activity-calendar-filter button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 .ams-shell .ams-dashboard .ams-dashboard-activity-table th,
 .ams-shell .ams-dashboard .ams-dashboard-activity-table td {
   overflow-wrap: anywhere;
@@ -3396,13 +3307,6 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   color: var(--muted);
   font-size: 9px;
   line-height: 11px;
-}
-
-.ams-portal-root .ams-calendar-period-filter__year button:focus-visible,
-.ams-portal-root .ams-calendar-period-filter__grid button:focus-visible,
-.ams-portal-root .ams-dashboard-activity-calendar-panel button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .ams-portal-root .ams-dashboard-activity-date-range {
@@ -3943,22 +3847,6 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   background: color-mix(in srgb, var(--accent) 7%, var(--panel));
 }
 
-/* Keyboard focus is never removed: controls share the same visible accent ring. */
-
-.ams-shell .ams-dashboard button:focus-visible,
-.ams-shell .ams-dashboard a:focus-visible,
-.ams-shell .ams-dashboard input:focus-visible,
-.ams-shell .ams-dashboard select:focus-visible,
-.ams-shell .ams-dashboard textarea:focus-visible,
-.ams-shell .ams-dashboard [role="button"]:focus-visible,
-.ams-portal-root .ams-calendar-period-filter__panel button:focus-visible,
-.ams-portal-root .ams-dashboard-activity-calendar-panel button:focus-visible,
-.ams-portal-root .ams-calendar-period-filter__panel input:focus-visible,
-.ams-portal-root .ams-dashboard-activity-calendar-panel input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  box-shadow: none;
-}
 
 .ams-shell .ams-dashboard button:disabled,
 .ams-shell .ams-dashboard [aria-disabled="true"],
@@ -5771,11 +5659,6 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   color: var(--muted);
 }
 
-.ams-shell .ams-dashboard .ams-dashboard-activity-search:focus-within {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 9%, transparent);
-}
-
 .ams-shell .ams-dashboard .ams-dashboard-activity-filter > span {
   padding-left: 2px;
 }
@@ -6932,11 +6815,6 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   font-size: 11px;
 }
 
-.ams-shell .ams-dashboard .ams-dashboard-deadline-date input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 .ams-shell .ams-dashboard .ams-dashboard-deadline-date-range__clear {
   grid-column: 1/-1;
   justify-self: start;
@@ -7316,12 +7194,6 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
 .ams-shell .ams-dashboard .ams-calendar-period-filter__trigger:hover {
   border-color: color-mix(in srgb, var(--accent) 25%, var(--line));
   background: var(--dashboard-hover-surface);
-}
-
-.ams-shell .ams-dashboard .ams-dashboard-activity-calendar-trigger:focus-visible,
-.ams-shell .ams-dashboard .ams-calendar-period-filter__trigger:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 @media (max-width: 759px) {
@@ -10951,10 +10823,6 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   line-height: 14px;
 }
 
-.ams-shell .ams-dashboard .ams-dashboard-activity-search:focus-within {
-  border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
-}
-
 .ams-shell .ams-dashboard .ams-dashboard-activity-filter {
   display: flex;
   min-width: 0;
@@ -11326,10 +11194,6 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
 .ams-shell .ams-dashboard .ams-dashboard-activity-search input::placeholder {
   color: var(--muted);
   opacity: .85;
-}
-
-.ams-shell .ams-dashboard .ams-dashboard-activity-search:focus-within {
-  border-color: color-mix(in srgb, var(--accent) 34%, var(--line));
 }
 
 .ams-shell .ams-dashboard .ams-dashboard-activity-filter {
@@ -12509,11 +12373,6 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   box-shadow: none;
 }
 
-.ams-shell .ams-dashboard .ams-dashboard-toolbar[aria-label="Dashboard view and reporting controls"] > nav.ams-dashboard-view-tabs .ams-dashboard-view-tab:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 /* Dashboard Analytics reuses the approved Overview rows and panel rhythm. */
 .ams-shell .ams-dashboard .ams-dashboard-analytics-workspace {
   display: flex;
@@ -12732,7 +12591,6 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   list-style: none;
 }
 .ams-shell .ams-dashboard .ams-dashboard-finance-details > summary::-webkit-details-marker { display: none; }
-.ams-shell .ams-dashboard .ams-dashboard-finance-details > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ams-shell .ams-dashboard .ams-dashboard-finance-details[open] > summary > svg { transform: rotate(180deg); }
 .ams-shell .ams-dashboard .ams-dashboard-finance-details[open] { padding-bottom: 12px; }
 .ams-shell .ams-dashboard .ams-dashboard-next-commitment {
@@ -13112,11 +12970,6 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
 .ams-shell .ams-dashboard :is(.ams-dashboard-select-trigger,.ams-calendar-period-filter__trigger,.ams-dashboard-activity-calendar-trigger)[aria-expanded="true"]:hover {
   border-color:color-mix(in srgb,var(--text) 24%,var(--line)); background:var(--dashboard-ui-control-selected); color:var(--text); box-shadow:none;
 }
-.ams-shell .ams-dashboard :is(button,a,input,select,textarea,[role="button"],summary):focus-visible,
-.ams-shell .ams-dashboard :is(.ams-dashboard-select-trigger,.ams-calendar-period-filter__trigger,.ams-dashboard-activity-calendar-trigger,.ams-dashboard-control):focus-visible,
-.ams-portal-root :is(.ams-calendar-period-filter__panel,.ams-dashboard-activity-calendar-panel,.ams-dashboard-dropdown-menu) :is(button,input,[role="option"]):focus-visible {
-  outline:2px solid var(--muted); outline-offset:2px; box-shadow:none;
-}
 .ams-shell .ams-dashboard :is(.ams-dashboard-select-trigger,.ams-calendar-period-filter__trigger,.ams-dashboard-activity-calendar-trigger) {
   border-radius:8px; font-size:12px; line-height:16px; color:var(--text);
 }
@@ -13201,10 +13054,6 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   box-sizing:border-box; height:36px; min-height:36px; max-height:36px; border-radius:8px;
   padding:0 10px; font-size:12px; line-height:16px; align-items:center;
 }
-.ams-shell .ams-dashboard .ams-overview-panel :is(.ams-dashboard-select-trigger,.ams-calendar-period-filter__trigger,.ams-dashboard-activity-calendar-trigger,.ams-dashboard-control):focus-visible,
-.ams-portal-root .ams-popover-surface:is(.ams-calendar-period-filter__panel,.ams-dashboard-activity-calendar-panel,.ams-dashboard-dropdown-menu) :is(button,input,[role="option"]):focus-visible {
-  outline:2px solid var(--muted); outline-offset:2px; box-shadow:none;
-}
 .ams-shell .ams-dashboard .ams-finance-movement-card .ams-finance-movement-card__empty {min-width:0;width:100%;display:block;}
 .ams-shell .ams-dashboard .ams-dashboard-state.ams-dashboard-state--compact {
   box-sizing:border-box; display:flex; min-height:102px; align-items:flex-start; gap:12px; padding:14px; border-radius:12px;
@@ -13213,13 +13062,6 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   display:grid; place-items:center; width:36px; height:36px; flex:0 0 36px; border-radius:9px;
 }
 
-/* The shared stylesheet also targets action links with two semantic classes;
-   match that specificity so keyboard focus stays neutral in the real bundle. */
-.ams-shell .ams-dashboard .ams-overview-panel .ams-dashboard-control.ams-dashboard-control--action.ams-dashboard-card-action:focus-visible,
-.ams-shell .ams-dashboard .ams-dashboard-page-header .ams-dashboard-header-actions .ams-dashboard-control:focus-visible,
-.ams-shell .ams-dashboard .ams-dashboard-toolbar[aria-label="Dashboard view and reporting controls"] > nav.ams-dashboard-view-tabs .ams-dashboard-view-tab:focus-visible {
-  outline:2px solid var(--muted); outline-offset:2px; box-shadow:none;
-}
 .ams-shell .ams-dashboard .ams-dashboard-page-header .ams-dashboard-header-actions .ams-dashboard-control.ams-dashboard-control--primary .ams-dashboard-control__icon,
 .ams-shell .ams-dashboard .ams-dashboard-page-header .ams-dashboard-header-actions .ams-dashboard-control.ams-dashboard-control--primary .ams-dashboard-control__icon svg {
   color:inherit; stroke:currentColor;

@@ -28,7 +28,7 @@ test('Clients use stable shared controls, contextual breadcrumbs, and guarded re
   const retainer=await read('src/pages/admin/AdminClientRetainers.tsx');
   assert.match(retainer,/!retainerRenewal\)/);
   const css=await read('src/components/admin/clients/ClientsWorkspace.css');
-  assert.match(css,/\.ams-client-editor :is\(input,textarea\):focus\{outline:none!important;box-shadow:none!important/);
+  assert.match(await read('src/index.css'), /border-color:var\(--ams-focus-color\) !important;\s*outline:none !important; outline-offset:0 !important; box-shadow:none !important/);
 });
 
 test('Client account status shares the form grid; agreement CTAs use sentence case',async()=>{

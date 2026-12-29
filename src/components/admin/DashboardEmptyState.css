@@ -82,10 +82,6 @@
   min-height:36px;
   border-radius:8px;
 }
-.ams-shell :is(.ams-ui-workspace,.ams-inbox-message-redesign,.ams-projects-workspace,.ams-operational-workspace):not(.ams-dashboard) .ams-dashboard-empty__action :is(a,button):focus-visible {
-  outline:2px solid var(--muted);
-  outline-offset:2px;
-}
 @container ams-workspace-empty (min-width:450px) {
   .ams-shell :is(.ams-ui-workspace,.ams-inbox-message-redesign,.ams-projects-workspace,.ams-operational-workspace):not(.ams-dashboard) .ams-dashboard-empty__content:has(.ams-dashboard-empty__action) {
     display:grid;

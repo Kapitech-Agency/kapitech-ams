@@ -121,9 +121,6 @@
 :is(.ams-settings-workspace,.ams-settings-editor) textarea.ams-control {
   min-height:88px; resize:vertical;
 }
-:is(.ams-settings-workspace,.ams-settings-editor) :is(input.ams-control,textarea.ams-control):focus {
-  border-color:var(--muted); outline:none; box-shadow:none;
-}
 :is(.ams-settings-workspace,.ams-settings-editor) :is(input.ams-control,textarea.ams-control)[aria-invalid="true"] {
   border-color:var(--danger);
 }

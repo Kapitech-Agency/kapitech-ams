@@ -46,8 +46,6 @@
 .ams-message-star.is-saved { color: var(--warning); }
 .ams-message-star.is-saved svg { fill: currentColor; }
 .ams-message-workspace button:disabled, .ams-message-workspace textarea:disabled { opacity: .5; cursor: not-allowed; }
-.ams-message-workspace :is(button, a, textarea):focus-visible { outline: 2px solid var(--muted); outline-offset: 2px; }
-.ams-message-workspace h2:focus-visible { outline: 2px solid var(--muted); outline-offset: 2px; }
 .ams-message-reader-header, .ams-message-reader-content, .ams-message-reader-footer { padding: 16px; }
 .ams-message-reader-header { display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--line); }
 .ams-message-reader-utilities { flex-wrap: wrap; color: var(--muted); font-size: 12px; }

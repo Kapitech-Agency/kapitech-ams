@@ -11,7 +11,8 @@ test('Global command palette distinguishes search availability and keeps compact
   assert.match(palette, /api\.search\.query\(query\)/);
   assert.match(palette, /setSearchUnavailable\(true\)/);
   assert.match(palette, /Record search is unavailable\. Navigation commands are still available\./);
-  assert.match(styles, /\.ams-v2-command-search-field:focus-within\{outline:2px solid var\(--muted\)/);
+  assert.match(palette, /ams-v2-command-search-field" data-ams-focus-owner="compound"/);
+  assert.match(await read('src/index.css'), /\[data-ams-focus-owner="compound"\]:has\(:is\(input,textarea\):focus\)[\s\S]*?border-color:var\(--ams-focus-color\) !important/);
   assert.match(palette, /initialFocusRef=\{inputRef\}/);
 });
 

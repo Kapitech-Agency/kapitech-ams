@@ -82,7 +82,7 @@ test('all Settings native text controls and right drawers use the same rounded, 
   assert.match(style,/border-radius:var\(--radius-control,8px\)/);
   assert.match(style,/input\.ams-control\s*\{[\s\S]*?height:40px; min-height:40px/);
   assert.match(style,/textarea\.ams-control\s*\{[\s\S]*?min-height:88px/);
-  assert.match(style,/:focus\s*\{[\s\S]*?border-color:var\(--muted\); outline:none; box-shadow:none/);
+  assert.match(await fs.readFile(new URL('index.css',base),'utf8'), /border-color:var\(--ams-focus-color\) !important;\s*outline:none !important; outline-offset:0 !important; box-shadow:none !important/);
   assert.match(page,/size="xl"\s+slug="settings-add-account-drawer"/);
   assert.match(page,/SettingsEditorSection title="Account identity"[\s\S]*?SettingsEditorSection title="Role & permissions"[\s\S]*?SettingsEditorSection title="Account security"/);
   assert.match(page,/CustomSelect stable withinDrawer aria-label="Stakeholder role"/);

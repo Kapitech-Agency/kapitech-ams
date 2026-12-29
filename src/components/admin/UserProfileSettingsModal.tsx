@@ -245,7 +245,7 @@ export const UserProfileSettingsModal: React.FC<UserProfileSettingsModalProps> =
     >
       <div className="ams-account-workspace" data-ams-feature-slug={slug}>
         <AccountProfileSummary name={name} avatarUrl={avatarUrl} role={title}>
-          <label className="ams-account-photo-button">
+          <label className="ams-account-photo-button" data-ams-focus-owner="compound">
             <Camera size={15} aria-hidden="true"/>
             Change photo
             <input type="file" accept="image/*" className="sr-only" aria-label="Change profile photo" disabled={saving} onChange={handlePhotoChange} />
