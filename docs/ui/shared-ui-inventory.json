@@ -10,7 +10,7 @@
     "reachableFiles": 129,
     "componentFiles": 48,
     "sharedComponentFiles": 19,
-    "cssBytes": 807883
+    "cssBytes": 809460
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -698,6 +698,7 @@
       "consumers": [
         "src/pages/admin/AdminFinanceWorkspace.tsx",
         "src/pages/admin/AdminInvoicing.tsx",
+        "src/pages/admin/AdminProjects.tsx",
         "src/pages/admin/AdminTimeLogs.tsx"
       ]
     },
@@ -956,8 +957,8 @@
     {
       "file": "src/components/admin/projects/ProjectRegistry.css",
       "reachable": true,
-      "bytes": 15582,
-      "rules": 124,
+      "bytes": 16865,
+      "rules": 129,
       "exactDuplicateRules": 0
     },
     {
@@ -984,8 +985,8 @@
     {
       "file": "src/components/ui/CustomCombobox.css",
       "reachable": true,
-      "bytes": 1437,
-      "rules": 10,
+      "bytes": 1731,
+      "rules": 11,
       "exactDuplicateRules": 0
     },
     {
@@ -1629,6 +1630,7 @@
         "Clock": 2,
         "Code2": 1,
         "CustomCombobox": 3,
+        "CustomDatePicker": 2,
         "CustomSelect": 18,
         "DashboardControl": 10,
         "DashboardEmptyState": 9,

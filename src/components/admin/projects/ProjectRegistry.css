@@ -172,3 +172,18 @@
 .ams-drawer-body .ams-project-editor .ams-project-form-field>:is(input,textarea,select,.ams-stable-select,.ams-editable-select){margin:0;width:100%;min-width:0;}
 .ams-drawer-body .ams-project-editor .ams-project-form-field>input:not([type="checkbox"]){min-height:40px;height:40px;}
 .ams-drawer-body .ams-project-editor .ams-project-field-hint{font-size:11px;line-height:16px;color:var(--muted);}
+
+/* A focused text field uses its own border, never an extra external outline.
+   Keep a clearly visible 2px inset indicator for keyboard and pointer users. */
+.ams-drawer-body :is(.ams-project-editor,#projects-task-form) :is(input,textarea):not(.ams-editable-select-control input):focus{
+  outline:none!important;border-color:var(--muted)!important;box-shadow:inset 0 0 0 1px var(--muted)!important;
+}
+.ams-drawer-body :is(.ams-project-editor,#projects-task-form) :is(input,textarea)[aria-invalid="true"]:not(.ams-editable-select-control input):focus{
+  outline:none!important;border-color:var(--danger)!important;box-shadow:inset 0 0 0 1px var(--danger)!important;
+}
+
+/* Form date fields consume the existing shared calendar with stable,
+   anchor-matched geometry and the same 40px field/focus treatment. */
+.ams-drawer-body .ams-project-editor .ams-stable-date-picker>button{height:40px;min-height:40px;border-radius:var(--radius-control,8px);font-size:13px;}
+.ams-drawer-body .ams-project-editor .ams-stable-date-picker>button:focus-visible{outline:none!important;border-color:var(--muted)!important;box-shadow:inset 0 0 0 1px var(--muted)!important;}
+.ams-shell .ams-popover-surface.ams-stable-date-popover{background:var(--panel);overflow-y:auto;overscroll-behavior:contain;}

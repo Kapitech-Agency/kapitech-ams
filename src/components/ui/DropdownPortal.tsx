@@ -13,6 +13,7 @@ interface DropdownPortalProps {
   matchAnchorWidth?: boolean;
   stableGeometry?: boolean;
   maxMenuHeight?: number;
+  withinDrawer?: boolean;
 }
 
 const AMS_PORTAL_TOKENS = [
@@ -55,7 +56,7 @@ const getPortalRoot = () => {
 };
 
 export const DropdownPortal: React.FC<DropdownPortalProps> = ({
-  open, anchorRef, onClose, children, className = '', align = 'left', offset = 6, allowNestedPopovers = false, matchAnchorWidth = false, stableGeometry = false, maxMenuHeight
+  open, anchorRef, onClose, children, className = '', align = 'left', offset = 6, allowNestedPopovers = false, matchAnchorWidth = false, stableGeometry = false, maxMenuHeight, withinDrawer = false
 }) => {
   const menuRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -108,10 +109,14 @@ export const DropdownPortal: React.FC<DropdownPortalProps> = ({
           Math.min(rawLeft, viewportWidth - menuWidth - viewportPadding)
         );
 
+        // A drawer is a positioned CSS container. An internal portal must use
+        // drawer-relative coordinates rather than viewport-fixed coordinates.
+        const drawer = withinDrawer ? anchor.closest('.ams-drawer') as HTMLElement | null : null;
+        const drawerRect = drawer?.getBoundingClientRect();
         const nextStyle: React.CSSProperties = {
-          position: 'fixed',
-          top,
-          left,
+          position: drawer ? 'absolute' : 'fixed',
+          top: drawer && drawerRect ? top - drawerRect.top - drawer.clientTop : top,
+          left: drawer && drawerRect ? left - drawerRect.left - drawer.clientLeft : left,
           ...(matchAnchorWidth ? { width: menuWidth, minWidth: 0, boxSizing: 'border-box' as const } : {}),
           maxWidth: Math.max(0, viewportWidth - viewportPadding * 2),
           maxHeight,
@@ -171,11 +176,12 @@ export const DropdownPortal: React.FC<DropdownPortalProps> = ({
       document.removeEventListener('pointerdown', handlePointerDown, true);
       document.removeEventListener('keydown', handleKeyDown, true);
     };
-  }, [open, anchorRef, align, offset, allowNestedPopovers, matchAnchorWidth, stableGeometry, maxMenuHeight]);
+  }, [open, anchorRef, align, offset, allowNestedPopovers, matchAnchorWidth, stableGeometry, maxMenuHeight, withinDrawer]);
 
   if (!open) return null;
 
-  const portalRoot = getPortalRoot();
+  // Opt-in for keyboard-interactive popovers inside a drawer focus boundary.
+  const portalRoot = (withinDrawer ? anchorRef.current?.closest('.ams-drawer') as HTMLElement | null : null) || getPortalRoot();
   return createPortal(
     <div ref={menuRef} style={style} className={className} data-ams-stable-popover={stableGeometry ? true : undefined}>
       {children}

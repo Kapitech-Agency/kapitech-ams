@@ -41,6 +41,7 @@ import { matchesProjectDeadlineFilter, type ProjectDeadlineFilter } from '../../
 import { AgencyClient } from '../../lib/clientStore';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import { CustomCombobox } from '../../components/ui/CustomCombobox';
+import { CustomDatePicker } from '../../components/ui/CustomDatePicker';
 import { Drawer } from '../../components/ui/Drawer';
 import { Modal } from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
@@ -3385,9 +3386,9 @@ export const AdminProjects: React.FC = () => {
             <div><h3>Ownership and schedule</h3><p className="mt-1 text-muted">Record project owner, contributors and known delivery dates.</p></div>
             <div className="ams-drawer-field-grid">
             <div className="ams-project-form-field"><label htmlFor="project-owner">Owner</label><CustomCombobox id="project-owner" label="Owner" value={projectForm.teamLead} onChange={value=>setProjectForm(current=>({...current,teamLead:value}))} options={Array.from(new Set([...projectFilterOptions.owners,...taskAssignees.map(item=>item.name)])).map(owner=>({value:owner,label:owner}))} placeholder="Select or enter owner"/></div>
-            <label className="ams-project-form-field"><span>Team members</span><input aria-describedby="project-team-hint" value={projectForm.teamMembers} onChange={event => setProjectForm({ ...projectForm, teamMembers: event.target.value })} className={fieldClass} /><small id="project-team-hint" className="ams-project-field-hint">Separate names with commas.</small></label>
-            <label className="ams-project-form-field"><span>Start date</span><input type="date" value={projectForm.startDate} onChange={event => setProjectForm({ ...projectForm, startDate: event.target.value })} className={fieldClass} /></label>
-            <label className="ams-project-form-field"><span>Deadline</span><input type="date" value={projectForm.targetEndDate} onChange={event => setProjectForm({ ...projectForm, targetEndDate: event.target.value })} className={fieldClass} /></label>
+            <div className="ams-project-form-field"><label htmlFor="project-team-members">Team members</label><input id="project-team-members" aria-describedby="project-team-hint" value={projectForm.teamMembers} onChange={event => setProjectForm({ ...projectForm, teamMembers: event.target.value })} className={fieldClass} /><small id="project-team-hint" className="ams-project-field-hint">Separate names with commas.</small></div>
+            <div className="ams-project-form-field"><label htmlFor="project-start-date">Start date</label><CustomDatePicker stableDrawer id="project-start-date" aria-label="Start date" value={projectForm.startDate} onChange={value=>setProjectForm(current=>({...current,startDate:value}))} locale={language==='id'?'id-ID':'en-GB'} className="w-full" triggerClassName="h-10 min-h-10"/></div>
+            <div className="ams-project-form-field"><label htmlFor="project-deadline">Deadline</label><CustomDatePicker stableDrawer id="project-deadline" aria-label="Deadline" value={projectForm.targetEndDate} onChange={value=>setProjectForm(current=>({...current,targetEndDate:value}))} locale={language==='id'?'id-ID':'en-GB'} className="w-full" triggerClassName="h-10 min-h-10"/></div>
             </div>
           </section>
           <section className="ams-drawer-form-section border-t border-line pt-5" data-ams-drawer-layout="sections">
@@ -3402,7 +3403,7 @@ export const AdminProjects: React.FC = () => {
           <section className="ams-drawer-form-section border-t border-line pt-5" data-ams-drawer-layout="sections">
             <div><h3>Design & technical references</h3><p className="mt-1 text-muted">Optional recorded Figma, repository, technology and staging links. Store references, not credentials.</p></div>
             <div className="ams-drawer-field-grid">
-            <label className="ams-project-form-field"><span>Technology stack</span><input aria-describedby="project-stack-hint" value={projectForm.techStack} onChange={event => setProjectForm({ ...projectForm, techStack: event.target.value })} className={fieldClass} /><small id="project-stack-hint" className="ams-project-field-hint">Separate technologies with commas.</small></label>
+            <div className="ams-project-form-field"><label htmlFor="project-tech-stack">Technology stack</label><input id="project-tech-stack" aria-describedby="project-stack-hint" value={projectForm.techStack} onChange={event => setProjectForm({ ...projectForm, techStack: event.target.value })} className={fieldClass} /><small id="project-stack-hint" className="ams-project-field-hint">Separate technologies with commas.</small></div>
             <label className="ams-project-form-field"><span>Repository URL</span><input type="url" value={projectForm.repositoryUrl} onChange={event => setProjectForm({ ...projectForm, repositoryUrl: event.target.value })} className={fieldClass} /></label>
             <label className="ams-project-form-field"><span>Figma URL</span><input type="url" value={projectForm.figmaUrl} onChange={event => setProjectForm({ ...projectForm, figmaUrl: event.target.value })} className={fieldClass} /></label>
             <label className="ams-project-form-field"><span>Staging URL</span><input type="url" value={projectForm.liveStagingUrl} onChange={event => setProjectForm({ ...projectForm, liveStagingUrl: event.target.value })} className={fieldClass} /></label>

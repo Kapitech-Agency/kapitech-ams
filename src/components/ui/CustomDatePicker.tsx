@@ -18,6 +18,8 @@ interface CustomDatePickerProps {
   triggerClassName?: string;
   locale?: string;
   slug?: string;
+  /** Matched, stable geometry for compact form controls inside a drawer. */
+  stableDrawer?: boolean;
   'aria-label'?: string;
 }
 
@@ -59,6 +61,7 @@ export const CustomDatePicker = ({
   triggerClassName = '',
   locale = 'en-US',
   slug,
+  stableDrawer = false,
   'aria-label': ariaLabel
 }: CustomDatePickerProps) => {
   const selectedDate = parsePickerValue(value, type);
@@ -145,7 +148,7 @@ export const CustomDatePicker = ({
   };
 
   return (
-    <div data-ams-slug={slug} className={'relative min-w-0 ' + className}>
+    <div data-ams-slug={slug} className={'relative min-w-0 ' + (stableDrawer ? 'ams-stable-date-picker ' : '') + className}>
       <button
         id={id}
         ref={triggerRef}
@@ -156,6 +159,10 @@ export const CustomDatePicker = ({
           if (event.key === 'ArrowDown' && !isOpen) {
             event.preventDefault();
             openPicker();
+            if (stableDrawer) requestAnimationFrame(()=>requestAnimationFrame(()=>{
+              if(type==='date')dayRefs.current.get(selectedDate?toLocalIsoDate(selectedDate):todayDate)?.focus({preventScroll:true});
+              else monthRefs.current.get(toLocalIsoMonth(selectedDate||today))?.focus({preventScroll:true});
+            }));
           }
         }}
         aria-label={ariaLabel || (type === 'month' ? 'Choose reporting month' : 'Choose date')}
@@ -174,7 +181,11 @@ export const CustomDatePicker = ({
         open={isOpen}
         anchorRef={triggerRef}
         onClose={() => setIsOpen(false)}
-        className="ams-popover-surface w-[292px] max-w-[calc(100vw-16px)] overflow-hidden p-3 font-sans text-xs text-fg"
+        matchAnchorWidth={stableDrawer}
+        stableGeometry={stableDrawer}
+        withinDrawer={stableDrawer}
+        maxMenuHeight={stableDrawer ? 360 : undefined}
+        className={'ams-popover-surface w-[292px] max-w-[calc(100vw-16px)] p-3 font-sans text-xs text-fg ' + (stableDrawer ? 'ams-stable-date-popover overflow-y-auto overscroll-contain' : 'overflow-hidden')}
       >
         <div role="dialog" aria-label={type === 'month' ? 'Choose month' : 'Choose date'} className="space-y-3">
           <div className="flex items-center justify-between gap-2">

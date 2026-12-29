@@ -112,3 +112,29 @@ test('Project drawer aligns all fields and uses themed suggestions without remov
  assert.match(editable,/event.key==='ArrowDown'\|\|event.key==='ArrowUp'/);
  assert.match(editable,/event.key==='Escape'&&open/);
 });
+
+test('Projects text inputs use a single contained focus border, including editable dropdowns',async()=>{
+ const css=await readFile('src/components/admin/projects/ProjectRegistry.css','utf8');
+ const combo=await readFile('src/components/ui/CustomCombobox.css','utf8');
+ assert.match(css,/:is\(input,textarea\):not\(\.ams-editable-select-control input\):focus\{\s*outline:none!important;border-color:var\(--muted\)!important;box-shadow:inset 0 0 0 1px var\(--muted\)!important/);
+ assert.match(combo,/\.ams-editable-select-control:focus-within\{outline:none;border-color:var\(--muted\);box-shadow:inset 0 0 0 1px var\(--muted\)/);
+ assert.match(combo,/input:is\(:focus,:focus-visible\)\{outline:none!important;box-shadow:none!important/);
+});
+
+test('New and Edit project dates use the shared, matched drawer calendar',async()=>{
+ const s=await readFile('src/pages/admin/AdminProjects.tsx','utf8');
+ const form=s.slice(s.indexOf('<form id="projects-form"'),s.indexOf('</form>',s.indexOf('<form id="projects-form"')));
+ assert.doesNotMatch(form,/type="date"/);
+ assert.match(form,/<CustomDatePicker stableDrawer id="project-start-date" aria-label="Start date" value=\{projectForm.startDate\}/);
+ assert.match(form,/<CustomDatePicker stableDrawer id="project-deadline" aria-label="Deadline" value=\{projectForm.targetEndDate\}/);
+ assert.match(form,/startDate:value/);
+ assert.match(form,/targetEndDate:value/);
+ const picker=await readFile('src/components/ui/CustomDatePicker.tsx','utf8');
+ assert.match(picker,/matchAnchorWidth=\{stableDrawer\}/);
+ assert.match(picker,/stableGeometry=\{stableDrawer\}/);
+ assert.match(picker,/withinDrawer=\{stableDrawer\}/);
+ const portal=await readFile('src/components/ui/DropdownPortal.tsx','utf8');
+ assert.match(portal,/withinDrawer \? anchorRef.current\?\.closest\('\.ams-drawer'\)/);
+ assert.match(portal,/position: drawer \? 'absolute' : 'fixed'/);
+ assert.match(portal,/left - drawerRect.left - drawer.clientLeft/);
+});
