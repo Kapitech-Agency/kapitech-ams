@@ -10,7 +10,7 @@
     "reachableFiles": 126,
     "componentFiles": 47,
     "sharedComponentFiles": 18,
-    "cssBytes": 765756
+    "cssBytes": 767745
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -885,8 +885,8 @@
     {
       "file": "src/components/admin/DashboardTasklyWorkspace.css",
       "reachable": true,
-      "bytes": 68773,
-      "rules": 382,
+      "bytes": 70762,
+      "rules": 389,
       "exactDuplicateRules": 0
     },
     {

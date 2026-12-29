@@ -994,3 +994,27 @@
     min-height:var(--ams-space-48);
   }
 }
+/* Live micro-review: the two no-record summary values share their baseline.
+   Don't duplicate a decorative glyph beside the actual empty-state icon. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-primary-metric__icon{
+  display:none;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-primary-metric__label{
+  min-height:var(--ams-space-16);align-items:flex-start;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-dashboard-finance-quick-context>div>p:first-child{
+  min-height:var(--ams-space-16);font-size:var(--ams-type-label);line-height:var(--ams-space-16);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-dashboard-finance-quick-context>div>p:nth-child(2){
+  margin-top:var(--ams-space-4);font-size:var(--ams-type-value,1.5rem);line-height:1.25;font-weight:650;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-finance-panel .ams-finance-movement-card:has(.ams-finance-movement-card__empty) .ams-finance-movement-card__icon{
+  display:none;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-panel .ams-dashboard-team-time__header-actions{
+  margin-inline-start:auto;justify-content:flex-end;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-primary-metric__label>p,
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-dashboard-finance-quick-context>div>p:first-child{
+  font-size:var(--ams-type-label);line-height:var(--ams-space-16);font-weight:500;
+}
