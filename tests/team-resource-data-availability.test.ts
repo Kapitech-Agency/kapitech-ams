@@ -125,7 +125,7 @@ test('V2 vendor and time first-use surfaces depend on verified empty sources and
   assert.match(vendors,/!embedded && canViewVendors && !isLoading && !loadError && vendors\.length===0/);
   assert.match(vendors,/canReviewVendorIntake && <DashboardControl to="\/admin\/inbox\?view=vendor-intake"/);
   assert.match(vendors,/!confirmedVendorEmpty && <AdminFilterToolbar/);
-  assert.match(time,/!loading && !\(statusTone==='error' && canRetryLoad\) && logs\.length===0/);
+  assert.match(time,/!loading && timeSourceAvailable===true && logs\.length===0/);
   assert.match(time,/!confirmedTimeEmpty && <AdminFilterToolbar/);
   assert.match(time,/confirmedTimeEmpty && canManage \? <Button/);
   assert.match(time,/No hours are estimated/);
@@ -141,6 +141,6 @@ test('Team audit keeps display controls horizontal and new vendor form free of u
   assert.match(add,/setFormIsVetted\(false\)/);
   assert.match(vendors,/Confirm or adjust the existing AMS default before saving/);
   assert.match(source,/label:<span className="inline-flex items-center gap-1.5 whitespace-nowrap"><Table/);
-  assert.match(time,/CustomDatePicker aria-label="Entry date"/);
+  assert.match(time,/CustomDatePicker stableDrawer aria-label="Entry date"/);
   assert.match(time,/confirmedTimeEmpty \? "Time totals will reflect recorded dates/);
 });

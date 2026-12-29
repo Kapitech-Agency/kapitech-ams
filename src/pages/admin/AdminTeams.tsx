@@ -37,10 +37,11 @@ import {
 import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState';
 import { DashboardControl, DashboardFilterGroup } from '../../components/admin/DashboardControls';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
-import { AdminMetricStrip, AdminModuleHeader, AdminPanel, AdminPageShell, AdminSectionTabs, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminMetricStrip, AdminModuleHeader, AdminModuleNotice, AdminWorkspaceBreadcrumb, AdminPanel, AdminPageShell, AdminSectionTabs, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 import { ProfileIdentity } from '../../components/admin/ProfileIdentity';
 import UserAvatar from '../../components/admin/UserAvatar';
 import { CustomSelect } from '../../components/ui/CustomSelect';
+import CustomDatePicker from '../../components/ui/CustomDatePicker';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { Drawer } from '../../components/ui/Drawer';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
@@ -302,6 +303,12 @@ export const AdminTeams: React.FC = () => {
   const skillMatrixMembersAvailable = !skillMatrixMembersUnavailable;
 
   const [teamSearch, setTeamSearch] = useState('');
+  const [roleSearch,setRoleSearch]=useState('');
+  const [capacitySurface,setCapacitySurface]=useState<'plans'|'history'>('plans');
+  const [historySearch,setHistorySearch]=useState('');
+  const [skillSurface,setSkillSurface]=useState<'internal'|'vendors'>('internal');
+  const [skillSearch,setSkillSearch]=useState('');
+  const [assignmentSearch,setAssignmentSearch]=useState('');
   const [teamDepartment, setTeamDepartment] = useState('all');
   const [teamPod, setTeamPod] = useState('all');
   const [teamStatus, setTeamStatus] = useState('all');
@@ -477,6 +484,13 @@ export const AdminTeams: React.FC = () => {
   useEffect(() => {
     void loadData();
   }, []);
+  useEffect(()=>{
+    if(loading||refreshing||memberDetail||allocationTarget||allocationSavingProjectId||vendorFormOpen||vendorDetail||vendorDeleteTarget||savingVendor||timeFormOpen||savingTime||timeDeleteTarget)return;
+    const refresh=()=>{if(document.visibilityState==='visible')void loadData(true);};
+    const timer=window.setInterval(refresh,60_000);document.addEventListener('visibilitychange',refresh);
+    return()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',refresh);};
+  },[currentView,loading,refreshing,memberDetail,allocationTarget,allocationSavingProjectId,vendorFormOpen,vendorDetail,vendorDeleteTarget,savingVendor,timeFormOpen,savingTime,timeDeleteTarget,members,vendors,projects,logs]);
+  useEffect(()=>{setAssignmentSearch('');},[allocationTarget?.id]);
 
   useEffect(() => { setTeamPage(1); }, [teamSearch, teamDepartment, teamPod, teamStatus, teamDisplay]);
   useEffect(() => { setVendorPage(1); }, [vendorSearch, vendorCategory, vendorTier, vendorAgreementStatus]);
@@ -507,6 +521,8 @@ export const AdminTeams: React.FC = () => {
       left.division.localeCompare(right.division) || left.role.localeCompare(right.role)
     );
   }, [members]);
+
+  const visibleRoleDepartmentRows=roleDepartmentRows.filter(row=>[row.division,row.role,...row.members].join(' ').toLowerCase().includes(roleSearch.trim().toLowerCase()));
 
   const memberAllocation = (member: TeamMember): { label: string; tone: 'success' | 'warning' | 'neutral'; percent: number | null; minutes: number | null } => {
     const status = String(member.status || '').toLowerCase();
@@ -951,8 +967,9 @@ export const AdminTeams: React.FC = () => {
     effectiveAllocationPage * allocationPageSize
   );
 
-  const capacityPageCount = Math.max(1, Math.ceil(capacityRows.length / capacityPageSize));
-  const pagedCapacityRows = capacityRows.slice((capacityPage - 1) * capacityPageSize, capacityPage * capacityPageSize);
+  const filteredCapacityRows=capacityRows.filter(row=>[row.member.name,row.member.role,row.member.division].join(' ').toLowerCase().includes(historySearch.trim().toLowerCase()));
+  const capacityPageCount = Math.max(1, Math.ceil(filteredCapacityRows.length / capacityPageSize));
+  const pagedCapacityRows = filteredCapacityRows.slice((capacityPage - 1) * capacityPageSize, capacityPage * capacityPageSize);
 
 
 
@@ -973,11 +990,13 @@ export const AdminTeams: React.FC = () => {
   const skillMatrixVendorsUnavailable = sourceAvailability.vendors !== true && skillRows.length === 0;
   const skillMatrixVendorsAvailable = !skillMatrixVendorsUnavailable;
 
-  const roleMatrixPageCount = Math.max(1, Math.ceil(members.length / roleMatrixPageSize));
-  const pagedRoleMatrixMembers = members.slice((roleMatrixPage - 1) * roleMatrixPageSize, roleMatrixPage * roleMatrixPageSize);
+  const visibleRoleMatrixMembers=members.filter(member=>[member.name,member.role,member.division,roleFocus(member)].join(' ').toLowerCase().includes(skillSearch.trim().toLowerCase()));
+  const visibleSkillRows=skillRows.filter(row=>row.skill.toLowerCase().includes(skillSearch.trim().toLowerCase()));
+  const roleMatrixPageCount = Math.max(1, Math.ceil(visibleRoleMatrixMembers.length / roleMatrixPageSize));
+  const pagedRoleMatrixMembers = visibleRoleMatrixMembers.slice((roleMatrixPage - 1) * roleMatrixPageSize, roleMatrixPage * roleMatrixPageSize);
 
-  const skillPageCount = Math.max(1, Math.ceil(skillRows.length / skillPageSize));
-  const pagedSkillRows = skillRows.slice((skillPage - 1) * skillPageSize, skillPage * skillPageSize);
+  const skillPageCount = Math.max(1, Math.ceil(visibleSkillRows.length / skillPageSize));
+  const pagedSkillRows = visibleSkillRows.slice((skillPage - 1) * skillPageSize, skillPage * skillPageSize);
   const timePageCount = Math.max(1, Math.ceil(filteredLogs.length / timePageSize));
   const pagedTimeLogs = filteredLogs.slice((timePage - 1) * timePageSize, timePage * timePageSize);
 
@@ -1156,6 +1175,14 @@ export const AdminTeams: React.FC = () => {
     }
   };
 
+  const exportCapacityComparison=()=> {
+    if(currentViewDataUnavailable)return;
+    downloadCsv('kapitech-capacity-allocation.csv',[
+      ['Slug','Member','Role',...weeklyCapacity.map(week=>week.label+' ('+week.rangeLabel+') tracked time vs 40h reference'),'Current tracked hours',...futureCapacityWeeks.map(week=>week.label+' ('+week.rangeLabel+') planned allocation')],
+      ...capacityRows.map(row=>[row.member.slug,row.member.name,row.member.role,...row.weeks.map((week) => sourceAvailability.timeLogs === true ? week.referencePercent + '% of 40h reference' : 'Unavailable'),formatHours(row.weeks[row.weeks.length-1]?.minutes??0),...(futureCapacityRows.find(item=>item.member.id===row.member.id)?.weeks||[]).map((week) => sourceAvailability.projects === true ? (week.projectCount ? week.allocationPercent + '%' : 'No plan') : 'Unavailable')])
+    ]);
+    setNotice({tone:'success',message:'Capacity comparison CSV exported.'});
+  };
   const exportCurrentView = () => {
     if (currentView === 'team-directory') {
       downloadCsv('kapitech-team-directory.csv', [
@@ -1165,7 +1192,7 @@ export const AdminTeams: React.FC = () => {
     } else if (currentView === 'roles-departments') {
       downloadCsv('kapitech-roles-departments.csv', [
         ['Department', 'Role', 'Members', 'Active members', 'Other statuses', 'Member names'],
-        ...roleDepartmentRows.map((row) => [row.division, row.role, row.members.length, row.activeMembers, row.otherStatusMembers, row.members.join(', ')])
+        ...visibleRoleDepartmentRows.map((row) => [row.division, row.role, row.members.length, row.activeMembers, row.otherStatusMembers, row.members.join(', ')])
       ]);
     } else if (currentView === 'vendor-directory') {
       downloadCsv('kapitech-vendor-directory.csv', [
@@ -1173,19 +1200,22 @@ export const AdminTeams: React.FC = () => {
         ...vendorRows.map((vendor) => [vendor.slug, vendor.name, vendor.companyName || '', vendorTypeLabel[vendor.type], vendor.primaryCategory, vendor.hourlyRate, vendor.rating, vendorStatusLabel[vendor.status], vendor.isVetted ?? true ? 'Yes' : 'No'])
       ]);
     } else if (currentView === 'capacity-allocation') {
-      downloadCsv('kapitech-capacity-allocation.csv', [
-        ['Slug', 'Member', 'Role', ...weeklyCapacity.map((week) => week.label + ' (' + week.rangeLabel + ') tracked time vs 40h reference'), 'Current tracked hours', ...futureCapacityWeeks.map((week) => week.label + ' (' + week.rangeLabel + ') planned allocation')],
-        ...capacityRows.map((row) => [
-          row.member.slug, row.member.name, row.member.role,
-          ...row.weeks.map((week) => sourceAvailability.timeLogs === true ? week.referencePercent + '% of 40h reference' : 'Unavailable'),
-          sourceAvailability.timeLogs === true ? formatHours(row.weeks[row.weeks.length - 1]?.minutes ?? 0) : 'Unavailable',
-          ...(futureCapacityRows.find((item) => item.member.id === row.member.id)?.weeks || []).map((week) => sourceAvailability.projects === true ? (week.projectCount ? week.allocationPercent + '%' : 'No plan') : 'Unavailable')
-        ])
+      if(capacitySurface==='plans') downloadCsv('kapitech-planned-allocations.csv', [
+        ['Member','Project','Allocation %','Plan start','Plan end'],
+        ...filteredAllocationRows.map(row=>[row.member?.name||row.plan.memberName,row.project.name,String(row.plan.allocationPercent),row.plan.startDate,row.plan.endDate])
+      ]);
+      else downloadCsv('kapitech-recorded-time-by-week.csv', [
+        ['Member','Role',...weeklyCapacity.map(week=>week.rangeLabel+' tracked hours')],
+        ...filteredCapacityRows.map(row=>[row.member.name,row.member.role,...row.weeks.map(week=>formatHours(week.minutes))])
       ]);
     } else if (currentView === 'skill-matrix') {
-      downloadCsv('kapitech-skill-matrix.csv', [
-        ['Slug', 'Skill', 'Vendor coverage', 'Vetted', 'Active'],
-        ...skillRows.map((row) => [row.slug, row.skill, row.vendors, row.vetted, row.active])
+      if(skillSurface==='internal') downloadCsv('kapitech-role-focus.csv', [
+        ['Member','Role','Department','Role focus'],
+        ...visibleRoleMatrixMembers.map(member=>[member.name,member.role,member.division,roleFocus(member)])
+      ]);
+      else downloadCsv('kapitech-vendor-skill-coverage.csv', [
+        ['Slug','Skill','Vendor coverage','Vetted','Active'],
+        ...visibleSkillRows.map(row=>[row.slug,row.skill,row.vendors,row.vetted,row.active])
       ]);
     } else {
       downloadCsv('kapitech-time-logs.csv', [
@@ -1199,7 +1229,7 @@ export const AdminTeams: React.FC = () => {
   const pageCopy: Record<TeamView, { title: string; description: string }> = {
     'team-directory': {
       title: 'Team Directory',
-      description: 'Manage full-time agency staff, core engineering pods, design teams, and direct reports.'
+      description: 'Review team identities, recorded roles and linked project work.'
     },
     'roles-departments': {
       title: 'Roles & Departments',
@@ -1210,12 +1240,12 @@ export const AdminTeams: React.FC = () => {
       description: 'External specialized agencies, freelance contractors, cloud vendors, and SLA compliance.'
     },
     'capacity-allocation': {
-      title: 'Capacity & Allocation',
+      title: 'Capacity Allocation',
       description: 'Assign team members to projects, plan weekly allocation percentages with dates, and compare saved forecasts with historical time entries. Leave calendars are not connected.'
     },
     'skill-matrix': {
-      title: 'Skill Matrix',
-      description: 'Review role-aligned internal capability focus and verified vendor skill coverage.'
+      title: 'Skills & Service Matrix',
+      description: 'Review role-derived capability focus and recorded vendor skill coverage separately.'
     },
     'time-logs': {
       title: 'Time Logs',
@@ -1227,6 +1257,7 @@ export const AdminTeams: React.FC = () => {
     <AdminPageShell featureSlug="team-module" className="ams-v2-team-workspace">
       <AdminModuleHeader
         className="mb-0"
+        eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency','Team & Resources',currentView==='skill-matrix'||currentView==='vendor-directory'?'Vendors & Freelancers':currentView==='time-logs'?'Time Tracking':'Team & Capacity',pageCopy[currentView].title]}/>}
         title={currentView === 'team-directory' ? 'Team Directory' : pageCopy[currentView].title}
         description={pageCopy[currentView].description}
         actions={
@@ -1242,13 +1273,10 @@ export const AdminTeams: React.FC = () => {
               </Button>
             )}
             {currentView === 'team-directory' && canManageAdminAccounts && (
-              <DashboardControl to="/admin/settings?tab=rbac" variant="primary" icon={<UserPlus size={14}/>}>Invite Member</DashboardControl>
+              <DashboardControl to="/admin/settings?tab=rbac" variant="primary" icon={<UserPlus size={14}/>}>Invite member</DashboardControl>
             )}
-            <Button type="button" variant="secondary" icon={<Download size={14} />} onClick={exportCurrentView}>
+            <Button type="button" variant="secondary" icon={<Download size={14} />} disabled={loading||refreshing||(currentView==='capacity-allocation'?(capacitySurface==='plans'?sourceAvailability.projects!==true:sourceAvailability.members!==true||sourceAvailability.timeLogs!==true):currentView==='skill-matrix'?(skillSurface==='internal'?sourceAvailability.members!==true:sourceAvailability.vendors!==true):currentViewDataUnavailable)} onClick={exportCurrentView}>
               Export
-            </Button>
-            <Button type="button" variant="secondary" icon={<RefreshCw size={14} />} loading={refreshing} onClick={() => void loadData(true)}>
-              Refresh
             </Button>
           </>
         }
@@ -1261,7 +1289,7 @@ export const AdminTeams: React.FC = () => {
         <AdminSectionTabs
           ariaLabel="Team and capacity views"
           activeKey={currentView === 'capacity-allocation' ? 'capacity-allocation' : currentView === 'roles-departments' ? 'roles-departments' : 'team-directory'}
-          className="w-full"
+          className="ams-operational-tabs w-full"
           items={[
             { key: 'team-directory', label: 'Team Directory', to: '/admin/team' },
             { key: 'roles-departments', label: 'Roles & Departments', to: '/admin/team?view=roles-departments' },
@@ -1275,7 +1303,7 @@ export const AdminTeams: React.FC = () => {
         <AdminSectionTabs
           ariaLabel="Vendors and freelancers worksheets"
           activeKey={currentView === 'skill-matrix' ? 'skills-service-matrix' : 'directory'}
-          className="w-full"
+          className="ams-operational-tabs w-full"
           items={[
             { key: 'directory', label: 'Directory', to: '/admin/vendors' },
             ...(canViewSkillMatrix ? [{
@@ -1290,11 +1318,11 @@ export const AdminTeams: React.FC = () => {
       )}
 
       {notice && (
-        <div className="mb-5 flex items-start gap-3 rounded-card border border-line bg-panel px-4 py-3 text-xs" role="status">
+        <div className="flex items-start gap-3 rounded-card border border-line bg-panel p-3 text-xs" role="status">
           <span className={notice.tone === 'success' ? 'mt-0.5 text-success' : 'mt-0.5 text-danger'}>
             {notice.tone === 'success' ? <CheckCircle2 size={15} /> : <AlertCircle size={15} />}
           </span>
-          <span className="min-w-0 flex-1 text-fg">{notice.message}</span>
+          <span className="min-w-0 flex-1 text-fg">{notice.message}</span>{notice.tone==='danger'&&<Button type="button" variant="secondary" loading={refreshing} onClick={()=>void loadData(true)}>Retry sources</Button>}
           <button type="button" onClick={() => setNotice(null)} className="rounded-control p-1 text-muted hover:bg-bg hover:text-fg" aria-label="Dismiss">
             <X size={14} />
           </button>
@@ -1309,7 +1337,6 @@ export const AdminTeams: React.FC = () => {
         <div className="space-y-4" data-ams-feature-slug="team-directory" data-ams-slug="team-directory">
 
 
-          <AdminPanel title="Team roster" description="Current team members and recorded delivery context." className="ams-operational-panel ams-overview-panel overflow-hidden">
           <AdminFilterToolbar
             slug="team-directory-filters"
             searchValue={teamSearch}
@@ -1323,15 +1350,15 @@ export const AdminTeams: React.FC = () => {
             )}
           >
             <AdminFilterField label="Department">
-              <CustomSelect aria-label="Filter team by department" value={teamDepartment} onChange={setTeamDepartment}
+              <CustomSelect stable aria-label="Filter team by department" value={teamDepartment} onChange={setTeamDepartment}
                 options={teamDivisions.map((value) => ({ value, label: value === 'all' ? 'Department: All' : value }))} />
             </AdminFilterField>
             <AdminFilterField label="Project">
-              <CustomSelect aria-label="Filter team by project" value={teamPod} onChange={setTeamPod}
+              <CustomSelect stable aria-label="Filter team by project" value={teamPod} onChange={setTeamPod}
                 options={[{ value: 'all', label: 'Project: All' }, ...teamPods.slice(1).map((value) => ({ value, label: 'Project: ' + value }))]} />
             </AdminFilterField>
             <AdminFilterField label="Recorded time">
-              <CustomSelect aria-label="Filter team by recorded time" value={teamStatus} onChange={setTeamStatus}
+              <CustomSelect stable aria-label="Filter team by recorded time" value={teamStatus} onChange={setTeamStatus}
                 options={[
                   { value: 'all', label: 'Time: All' },
                   { value: 'allocated', label: 'Time logged' },
@@ -1341,6 +1368,7 @@ export const AdminTeams: React.FC = () => {
                 ]} />
             </AdminFilterField>
           </AdminFilterToolbar>
+          <AdminPanel title="Team roster" description={currentViewDataUnavailable?'Directory or linked source unavailable; previously loaded records may be stale.':teamRows.length+' matching members · current directory and recorded delivery context.'} className="ams-operational-panel ams-overview-panel overflow-hidden" bodyClassName="p-0">
             {pagedTeamRows.length === 0 ? (
               <DashboardEmptyState inset eyebrow="Team directory" icon={<UsersRound size={17} />}
                 title={currentViewDataUnavailable ? 'Team data unavailable' : 'No team members found'}
@@ -1452,10 +1480,11 @@ export const AdminTeams: React.FC = () => {
         </div>
       ) : currentView === 'roles-departments' ? (
         <div className="space-y-4" data-ams-feature-slug="team-roles-departments" data-ams-slug="team-roles-departments">
+          <AdminFilterToolbar slug="team-role-directory-search" searchValue={roleSearch} onSearchChange={setRoleSearch} searchLabel="Search roles and departments" searchPlaceholder="Department, role or member" activeFilterCount={0} onReset={()=>setRoleSearch('')}/>
           <AdminPanel slug="team-roles-departments-matrix" title="Department and role matrix" description="Counts are grouped from current team member records. Role and division labels describe the roster, not system access. Manage access policies in Settings → Users & Access." className="overflow-hidden">
             {currentViewDataUnavailable ? (
               <div className="p-5 text-xs leading-5 text-muted" role="status">Team member data is unavailable. Refresh to retry; group counts are not shown as zero.</div>
-            ) : roleDepartmentRows.length === 0 ? (
+            ) : visibleRoleDepartmentRows.length === 0 ? (
               <div className="p-5 text-xs leading-5 text-muted" role="status">No team member records are available for grouping.</div>
             ) : (
               <div className="overflow-x-auto custom-scrollbar" tabIndex={0} role="region" aria-label="Scrollable department and role matrix">
@@ -1464,7 +1493,7 @@ export const AdminTeams: React.FC = () => {
                     <th className="w-[20%]">Department</th><th className="w-[20%]">Role</th><th className="w-[12%] text-right">Members</th><th className="w-[14%] text-right">Active</th><th className="w-[14%] text-right">Other status</th><th className="w-[20%]">Member names</th>
                   </tr></thead>
                   <tbody>
-                    {roleDepartmentRows.map((row) => (
+                    {visibleRoleDepartmentRows.map((row) => (
                       <tr key={row.division + ':' + row.role} data-ams-slug={'team-role-group-' + row.division.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + row.role.toLowerCase().replace(/[^a-z0-9]+/g, '-')}>
                         <td className="font-medium text-fg">{row.division}</td><td className="text-fg">{row.role}</td><td className="text-right font-semibold tabular-nums text-fg">{row.members.length}</td><td className="text-right tabular-nums text-fg">{row.activeMembers}</td><td className="text-right tabular-nums text-muted">{row.otherStatusMembers}</td><td className="max-w-[240px] text-xs leading-5 text-muted">{row.members.join(', ')}</td>
                       </tr>
@@ -1653,6 +1682,8 @@ export const AdminTeams: React.FC = () => {
         </div>
       ) : currentView === 'capacity-allocation' ? (
         <div className="space-y-4" data-ams-feature-slug="capacity-allocation" data-ams-slug="capacity-allocation">
+          <DashboardFilterGroup ariaLabel="Allocation workspace" value={capacitySurface} onChange={value=>setCapacitySurface(value as 'plans'|'history')} options={[{value:'plans',label:'Saved plans'},{value:'history',label:'Recorded time'}]}/>
+          {capacitySurface==='plans'&&<>
           <AdminFilterToolbar
             slug="capacity-allocation-filters"
             searchValue={allocationSearch}
@@ -1662,7 +1693,7 @@ export const AdminTeams: React.FC = () => {
             activeFilterCount={Number(allocationProject!=='all')+Number(allocationMember!=='all')}
             onReset={()=>{setAllocationSearch('');setAllocationProject('all');setAllocationMember('all');setAllocationPage(1);}}
           >
-            <AdminFilterField label="Project"><CustomSelect aria-label="Filter planned allocations by project"
+            <AdminFilterField label="Project"><CustomSelect stable aria-label="Filter planned allocations by project"
               value={allocationProject}
               onChange={(value) => { setAllocationProject(value); setAllocationPage(1); }}
               options={[
@@ -1673,7 +1704,7 @@ export const AdminTeams: React.FC = () => {
               ]}
               triggerClassName="w-full"
             /></AdminFilterField>
-            <AdminFilterField label="Member"><CustomSelect aria-label="Filter planned allocations by member"
+            <AdminFilterField label="Member"><CustomSelect stable aria-label="Filter planned allocations by member"
               value={allocationMember}
               onChange={(value) => { setAllocationMember(value); setAllocationPage(1); }}
               options={[
@@ -1688,10 +1719,10 @@ export const AdminTeams: React.FC = () => {
             slug="capacity-allocation-register"
             title="Planned resource allocations"
             description={allocationWindow
-              ? 'Saved project-member plans overlapping ' + formatDate(allocationWindow.startDate) + ' to ' + formatDate(allocationWindow.endDate) + '.'
+              ? 'Saved project-member plans overlapping ' + formatDate(allocationWindow.startDate) + ' to ' + formatDate(allocationWindow.endDate) + '. Planned hours use a 40h/week reference, not actual availability.'
               : 'The upcoming allocation window is not available.'}
             className="overflow-hidden"
-            actions={<span className="text-[10px] text-muted">Planned hours use a 40h/week reference only. They do not confirm actual availability.</span>}
+            actions={<DashboardControl variant="action" size="compact" icon={<Download size={14}/>} disabled={currentViewDataUnavailable} onClick={exportCapacityComparison}>Export comparison</DashboardControl>}
           >
             {sourceAvailability.projects !== true || pagedAllocationRows.length === 0 ? <DashboardEmptyState inset eyebrow="Planned allocations" icon={<CalendarDays size={17}/>} title={sourceAvailability.projects === false ? 'Project allocation source unavailable. Refresh to retry.' : sourceAvailability.projects === null ? 'Loading saved project allocations...' : allocationRegisterRows.length === 0 ? 'No dated resource allocations overlap the next four weeks.' : 'No allocations match these filters.'} description={sourceAvailability.projects !== true ? 'Refresh after the project source is available.' : allocationRegisterRows.length === 0 ? 'Create a dated resource plan from an existing project and member.' : 'Adjust the project, member or text search.'} action={sourceAvailability.projects === false ? <DashboardControl variant="quiet" onClick={() => void loadData(true)}>Refresh</DashboardControl> : allocationRegisterRows.length > 0 ? <DashboardControl variant="quiet" onClick={()=>{setAllocationSearch('');setAllocationProject('all');setAllocationMember('all');setAllocationPage(1);}}>Reset filters</DashboardControl> : sourceAvailability.projects===true && projects.length===0 && canAccessAmsRoute(navigationRole, '/admin/projects', '?projects=all') ? <DashboardControl to="/admin/projects?projects=all" variant="quiet">Open Project Registry</DashboardControl> : undefined} /> : <>
             <div className="overflow-x-auto custom-scrollbar" tabIndex={0} role="region" aria-label="Scrollable planned resource allocation register">
@@ -1753,6 +1784,9 @@ export const AdminTeams: React.FC = () => {
           </>}
           </AdminPanel>
 
+          </>}
+          {capacitySurface==='history'&&<>
+          <AdminFilterToolbar slug="team-capacity-history-search" searchValue={historySearch} onSearchChange={value=>{setHistorySearch(value);setCapacityPage(1);}} searchLabel="Search recorded time by member" searchPlaceholder="Member, role or department" activeFilterCount={0} onReset={()=>{setHistorySearch('');setCapacityPage(1);}}/>
           <AdminPanel
             slug="capacity-allocation-table"
             title="Historical tracked time"
@@ -1810,8 +1844,8 @@ export const AdminTeams: React.FC = () => {
                 </tbody>
               </table>
             </div>
-            <AdminTablePagination total={capacityRows.length} page={capacityPage} pageSize={capacityPageSize} onPageChange={setCapacityPage} onPageSizeChange={setCapacityPageSize} itemLabel="members" slug="capacity-allocation-pagination" />
-          </AdminPanel>
+            <AdminTablePagination total={filteredCapacityRows.length} page={capacityPage} pageSize={capacityPageSize} onPageChange={setCapacityPage} onPageSizeChange={setCapacityPageSize} itemLabel="members" slug="capacity-allocation-pagination" />
+          </AdminPanel></>}
         </div>
       ) : currentView === 'skill-matrix' ? (
         <div className="space-y-4" data-ams-feature-slug="skill-matrix" data-ams-slug="skill-matrix">
@@ -1828,7 +1862,9 @@ export const AdminTeams: React.FC = () => {
             ]}
           />
 
-          <AdminPanel slug="skill-matrix-internal-role-matrix" title="Internal role matrix" description="Role-aligned focus derived from the server-provided role and division. It is not a self-reported proficiency score." className="overflow-hidden">
+          <DashboardFilterGroup ariaLabel="Skills workspace" value={skillSurface} onChange={value=>{setSkillSurface(value as 'internal'|'vendors');setSkillSearch('');setSkillPage(1);setRoleMatrixPage(1);}} options={[{value:'internal',label:'Internal role focus'},{value:'vendors',label:'Vendor skills'}]}/>
+          <AdminFilterToolbar slug="team-skill-matrix-search" searchValue={skillSearch} onSearchChange={value=>{setSkillSearch(value);setSkillPage(1);setRoleMatrixPage(1);}} searchLabel="Search skill matrix" searchPlaceholder={skillSurface==='internal'?'Member, role or department':'Search vendor skill'} activeFilterCount={0} onReset={()=>{setSkillSearch('');setSkillPage(1);setRoleMatrixPage(1);}}/>
+          {skillSurface==='internal'&&<AdminPanel slug="skill-matrix-internal-role-matrix" title="Internal role matrix" description="Role-aligned focus derived from the server-provided role and division. It is not a self-reported proficiency score." className="overflow-hidden">
             <div className="overflow-x-auto custom-scrollbar" tabIndex={0} role="region" aria-label="Scrollable internal skill matrix table">
               <table className="ams-teams-table min-w-[900px] table-fixed">
                 <thead><tr>
@@ -1852,7 +1888,7 @@ export const AdminTeams: React.FC = () => {
                         <ProfileIdentity profile={{ id: member.id, name: member.name, username: member.username }} showRole={false} />
                       </td>
                       <td className="text-fg">{member.role || 'Not assigned'}</td>
-                      <td className="text-muted">{member.division || 'Operations'}</td>
+                      <td className="text-muted">{member.division || 'Department not recorded'}</td>
                       <td>
                         <span className="inline-flex rounded-badge border border-line bg-bg px-2.5 py-1 text-[10px] font-medium text-fg">{roleFocus(member)}</span>
                       </td>
@@ -1861,15 +1897,15 @@ export const AdminTeams: React.FC = () => {
                 </tbody>
               </table>
             </div>
-            {skillMatrixMembersAvailable && <AdminTablePagination total={members.length} page={roleMatrixPage} pageSize={roleMatrixPageSize} onPageChange={setRoleMatrixPage} onPageSizeChange={setRoleMatrixPageSize} itemLabel="members" slug="skill-matrix-role-matrix-pagination" />}
-          </AdminPanel>
+            {skillMatrixMembersAvailable && <AdminTablePagination total={visibleRoleMatrixMembers.length} page={roleMatrixPage} pageSize={roleMatrixPageSize} onPageChange={setRoleMatrixPage} onPageSizeChange={setRoleMatrixPageSize} itemLabel="members" slug="skill-matrix-role-matrix-pagination" />}
+          </AdminPanel>}
 
-          <AdminPanel slug="skill-matrix-vendor-skill-coverage" title="Vendor skill coverage" description={sourceAvailability.vendors === false
+          {skillSurface==='vendors'&&<AdminPanel slug="skill-matrix-vendor-skill-coverage" title="Vendor skill coverage" description={sourceAvailability.vendors === false
             ? (skillRows.length > 0 ? 'Vendor source unavailable. Previously loaded skill coverage remains visible.' : 'Vendor skill data unavailable. Refresh to retry; skill count is not available.')
             : sourceAvailability.vendors === null
               ? (skillRows.length > 0 ? 'Loading vendor source. Existing loaded skill coverage remains visible.' : 'Loading vendor skill data...')
               : skillRows.length + ' distinct skills reported by the vendor directory.'} className="overflow-hidden">
-            {pagedSkillRows.length === 0 ? <DashboardEmptyState inset eyebrow="Vendor skill coverage" title={sourceAvailability.vendors === false ? 'Vendor skill data unavailable. Refresh to retry.' : sourceAvailability.vendors === null ? 'Loading vendor skill data...' : 'No vendor skills have been recorded.'} description={sourceAvailability.vendors === true ? 'Recorded vendor skills appear here when the directory contains them.' : 'Review the source before relying on skill coverage.'} icon={<UsersRound size={17}/>} action={sourceAvailability.vendors === true ? <DashboardControl variant="quiet" to="/admin/vendors">Open vendor directory</DashboardControl> : sourceAvailability.vendors === false ? <DashboardControl variant="quiet" onClick={() => void loadData(true)}>Refresh</DashboardControl> : undefined} /> : <>
+            {skillMatrixVendorsUnavailable || pagedSkillRows.length === 0 ? <DashboardEmptyState inset eyebrow="Vendor skill coverage" title={sourceAvailability.vendors === false ? 'Vendor skill data unavailable. Refresh to retry.' : sourceAvailability.vendors === null ? 'Loading vendor skill data...' : 'No vendor skills have been recorded.'} description={sourceAvailability.vendors === true ? 'Recorded vendor skills appear here when the directory contains them.' : 'Review the source before relying on skill coverage.'} icon={<UsersRound size={17}/>} action={sourceAvailability.vendors === true ? <DashboardControl variant="quiet" to="/admin/vendors">Open vendor directory</DashboardControl> : sourceAvailability.vendors === false ? <DashboardControl variant="quiet" onClick={() => void loadData(true)}>Refresh</DashboardControl> : undefined} /> : <>
             <div className="overflow-x-auto custom-scrollbar" tabIndex={0} role="region" aria-label="Scrollable vendor skill coverage table">
               <table className="ams-teams-table min-w-[800px] table-fixed">
                 <thead><tr>
@@ -1892,9 +1928,9 @@ export const AdminTeams: React.FC = () => {
                 </tbody>
               </table>
             </div>
-            {(sourceAvailability.vendors === true || skillRows.length > 0) && <AdminTablePagination total={skillRows.length} page={skillPage} pageSize={skillPageSize} onPageChange={setSkillPage} onPageSizeChange={setSkillPageSize} itemLabel="skills" slug="skill-matrix-pagination" />}
+            {(sourceAvailability.vendors === true || skillRows.length > 0) && <AdminTablePagination total={visibleSkillRows.length} page={skillPage} pageSize={skillPageSize} onPageChange={setSkillPage} onPageSizeChange={setSkillPageSize} itemLabel="skills" slug="skill-matrix-pagination" />}
           </>}
-          </AdminPanel>
+          </AdminPanel>}
         </div>
       ) : (
         <div className="space-y-4" data-ams-feature-slug="time-logs" data-ams-slug="time-logs">
@@ -1902,13 +1938,13 @@ export const AdminTeams: React.FC = () => {
           
 
                       <AdminFilterToolbar slug="time-logs-filters" searchValue={timeSearch} onSearchChange={setTimeSearch} searchPlaceholder="Search project, task, user..." searchLabel="Search time logs" activeFilterCount={Number(timeProject!=='all')+Number(timeBillable!=='all')+Number(timePeriodEnabled)} onReset={()=>{clearTimePeriod();setTimeSearch('');setTimeProject('all');setTimeBillable('all');}} actions={<AdminComponentPeriodControl scopeLabel="Entry dates" />}>
-            <AdminFilterField label="Project"><CustomSelect aria-label="Filter time logs by project"
+            <AdminFilterField label="Project"><CustomSelect stable aria-label="Filter time logs by project"
               value={timeProject}
               onChange={setTimeProject}
               options={[{ value: 'all', label: 'All projects' }, ...projects.map((project) => ({ value: project.id, label: project.name }))]}
               triggerClassName="w-full"
             /></AdminFilterField>
-            <AdminFilterField label="Billing classification"><CustomSelect aria-label="Filter time logs by billing classification"
+            <AdminFilterField label="Billing classification"><CustomSelect stable aria-label="Filter time logs by billing classification"
               value={timeBillable}
               onChange={setTimeBillable}
               options={[{ value: 'all', label: 'All time types' }, { value: 'billable', label: 'Billable' }, { value: 'non-billable', label: 'Non-billable' }]}
@@ -2058,7 +2094,7 @@ export const AdminTeams: React.FC = () => {
                 <p className="mt-1 text-sm font-medium text-fg">{memberDetail.division || 'Not assigned'}</p>
               </div>
               <div className="rounded-control border border-line bg-bg p-3">
-                <p className="text-[10px] text-muted">Allocation</p>
+                <p className="text-[10px] text-muted">Recorded time · 40h reference</p>
                 <p className="mt-1 text-sm font-semibold text-fg">{memberAllocation(memberDetail).label} · {memberAllocation(memberDetail).percent === null ? '—' : memberAllocation(memberDetail).percent + '%'}</p>
               </div>
               <div className="rounded-control border border-line bg-bg p-3">
@@ -2083,7 +2119,8 @@ export const AdminTeams: React.FC = () => {
               </div>
             </div>
             <div className="rounded-control border border-line bg-bg p-4">
-              <p className="text-xs font-medium text-muted">Core skills</p>
+              <p className="text-xs font-medium text-muted">Role focus and linked project technologies</p>
+              <p className="mt-1 text-xs text-muted">Context only, not verified individual proficiency.</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {memberCoreSkills(memberDetail).map((skill) => <span key={skill} className="rounded-badge border border-line bg-panel px-2.5 py-1 text-[10px] text-fg">{skill}</span>)}
               </div>
@@ -2094,13 +2131,15 @@ export const AdminTeams: React.FC = () => {
 
       <Drawer
         open={Boolean(allocationTarget)}
-        onClose={() => setAllocationTarget(null)}
-        title="Allocate Team Member"
+        onClose={() => {if(!allocationSavingProjectId)setAllocationTarget(null);}}
+        slug="team-allocation-editor"
+        title="Allocate team member"
         description={allocationTarget ? 'Assign or remove ' + allocationTarget.name + ' from active projects. Time-tracked hours below are historical actuals, not a forecast.' : undefined}
-        size="lg"
+        size="2xl"
+        footer={<><DashboardControl to="/admin/projects" variant="action">Open projects</DashboardControl><Button type="button" variant="secondary" onClick={()=>setAllocationTarget(null)} disabled={Boolean(allocationSavingProjectId)}>Close</Button></>}
       >
         {allocationTarget && (
-          <div className="space-y-5">
+          <div className="ams-billing-editor ams-finance-spend-editor ams-drawer-sections">
             <div className="rounded-control border border-line bg-bg p-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
@@ -2119,11 +2158,12 @@ export const AdminTeams: React.FC = () => {
                 <p className="text-xs font-medium text-muted">Project assignment & planned allocation</p>
                 <span className="text-[10px] text-muted">{sourceAvailability.projects === true ? memberProjects(allocationTarget).length + ' assigned' : sourceAvailability.projects === false ? 'Assignments unavailable' : 'Loading assignments'}</span>
               </div>
-              <p className="mt-1 text-[10px] leading-4 text-muted">Assign this member to a project, then set the planned weekly allocation and dates. The forecast is based only on the saved plans below; leave calendars are not connected.</p>
+              <p className="mt-1 text-xs leading-4 text-muted">Assign to a project, then set the planned weekly allocation and dates. Leave calendars are not connected.</p>
+              <div className="mt-3"><AdminFilterToolbar slug="team-assignments-search" searchValue={assignmentSearch} onSearchChange={setAssignmentSearch} searchLabel="Search available projects" searchPlaceholder="Search project or client" activeFilterCount={0} onReset={()=>setAssignmentSearch('')}/></div>
               <div className="mt-3 space-y-3">
                 {sourceAvailability.projects !== true ? (
                   <p className="rounded-control border border-dashed border-line px-3 py-6 text-center text-xs text-muted">{sourceAvailability.projects === false ? 'Project data unavailable. Refresh to retry.' : 'Loading project data.'}</p>
-                ) : projects.filter((project) => project.status !== 'completed').length ? projects.filter((project) => project.status !== 'completed').slice(0, 12).map((project) => {
+                ) : projects.filter(project=>project.status!=='completed'&&[project.name,project.clientName,project.clientCompany].join(' ').toLowerCase().includes(assignmentSearch.trim().toLowerCase())).length ? projects.filter(project=>project.status!=='completed'&&[project.name,project.clientName,project.clientCompany].join(' ').toLowerCase().includes(assignmentSearch.trim().toLowerCase())).map((project) => {
                   const identifiers = new Set([allocationTarget.id, allocationTarget.name, allocationTarget.username].map((value) => String(value || '').trim().toLowerCase()).filter(Boolean));
                   const memberEntries = Array.isArray(project.teamMembers) ? project.teamMembers.map(String) : [];
                   const isAssigned = memberEntries.some((value) => identifiers.has(value.trim().toLowerCase()));
@@ -2150,33 +2190,30 @@ export const AdminTeams: React.FC = () => {
                         </div>
                       </div>
                       {(isAssigned || isLead) && (
-                        <div className="mt-3 grid gap-2 sm:grid-cols-4">
+                        <div className="mt-3 ams-drawer-field-grid">
                           <label className="space-y-1">
                             <span className="text-[10px] text-muted">Planned weekly allocation (%)</span>
                             <input type="number" min="1" max="100" step="1" value={draft.allocationPercent} onChange={(event) => updateAllocationPlanDraft(key, { allocationPercent: event.target.value })} className="ams-control w-full" placeholder="1–100" aria-label={'Planned allocation percentage for ' + project.name} disabled={!canManageProjects} />
                           </label>
                           <label className="space-y-1">
                             <span className="text-[10px] text-muted">Plan start</span>
-                            <input type="date" value={draft.startDate} onChange={(event) => updateAllocationPlanDraft(key, { startDate: event.target.value })} className="ams-control w-full" aria-label={'Allocation start date for ' + project.name} disabled={!canManageProjects} />
+                            <CustomDatePicker stableDrawer type="date" value={draft.startDate} onChange={value=>updateAllocationPlanDraft(key,{startDate:value})} className="w-full" triggerClassName="h-10 min-h-10" aria-label={'Allocation start date for ' + project.name} disabled={!canManageProjects}/>
                           </label>
                           <label className="space-y-1">
                             <span className="text-[10px] text-muted">Plan end</span>
-                            <input type="date" value={draft.endDate} min={draft.startDate || undefined} onChange={(event) => updateAllocationPlanDraft(key, { endDate: event.target.value })} className="ams-control w-full" aria-label={'Allocation end date for ' + project.name} disabled={!canManageProjects} />
+                            <CustomDatePicker stableDrawer type="date" value={draft.endDate} min={draft.startDate || undefined} onChange={value=>updateAllocationPlanDraft(key,{endDate:value})} className="w-full" triggerClassName="h-10 min-h-10" aria-label={'Allocation end date for ' + project.name} disabled={!canManageProjects}/>
                           </label>
                           <div className="flex items-end">
-                            <Button type="button" variant="secondary" className="h-9 w-full justify-center px-2 text-[10px]" onClick={() => void saveResourcePlan(project)} disabled={!canManageProjects || Boolean(allocationSavingProjectId)} loading={allocationSavingProjectId === project.id}>{planned ? 'Update plan' : 'Save plan'}</Button>
+                            <Button type="button" variant="secondary" className="h-10 min-h-10 w-full justify-center" onClick={() => void saveResourcePlan(project)} disabled={!canManageProjects || Boolean(allocationSavingProjectId)} loading={allocationSavingProjectId === project.id}>{planned ? 'Update plan' : 'Save plan'}</Button>
                           </div>
                         </div>
                       )}
                     </div>
                   );
-                }) : <p className="rounded-control border border-dashed border-line px-3 py-6 text-center text-xs text-muted">No active projects are available for assignment.</p>}
+                }) : <p className="rounded-control border border-dashed border-line px-3 py-6 text-center text-xs text-muted">No active projects match this search.</p>}
               </div>
             </div>
-            <div className="flex justify-end gap-2 border-t border-line pt-4">
-              <Link to="/admin/projects" className="inline-flex min-h-9 items-center rounded-control border border-line bg-panel px-3 text-xs font-medium text-fg hover:bg-bg">Open Project Workspace</Link>
-              <Button type="button" variant="secondary" onClick={() => setAllocationTarget(null)}>Close</Button>
-            </div>
+
           </div>
         )}
       </Drawer>
@@ -2200,13 +2237,13 @@ export const AdminTeams: React.FC = () => {
             <label className="space-y-1.5"><span className="text-[11px] text-muted">Company</span><input value={vendorForm.companyName} onChange={(event) => setVendorForm((current) => ({ ...current, companyName: event.target.value }))} className="ams-control w-full" /></label>
             <label className="space-y-1.5"><span className="text-[11px] text-muted">Email</span><input type="email" value={vendorForm.email} onChange={(event) => setVendorForm((current) => ({ ...current, email: event.target.value }))} className="ams-control w-full" required /></label>
             <label className="space-y-1.5"><span className="text-[11px] text-muted">Phone</span><input value={vendorForm.phone} onChange={(event) => setVendorForm((current) => ({ ...current, phone: event.target.value }))} className="ams-control w-full" /></label>
-            <label className="space-y-1.5"><span className="text-[11px] text-muted">Type</span><CustomSelect aria-label="Type" value={vendorForm.type} onChange={(value) => setVendorForm((current) => ({ ...current, type: value as VendorType }))} options={Object.keys(vendorTypeLabel).map((value) => ({ value, label: vendorTypeLabel[value as VendorType] }))} /></label>
-            <label className="space-y-1.5"><span className="text-[11px] text-muted">Primary capability</span><CustomSelect aria-label="Primary capability" value={vendorForm.primaryCategory} onChange={(value) => setVendorForm((current) => ({ ...current, primaryCategory: value as AgencyVendor['primaryCategory'] }))} options={['Frontend Dev', 'Backend Dev', 'UI/UX Design', 'DevOps & Cloud', 'SEO & Copy', '3D & Motion', 'Legal & Accounting'].map((value) => ({ value, label: value }))} /></label>
+            <label className="space-y-1.5"><span className="text-[11px] text-muted">Type</span><CustomSelect stable aria-label="Type" value={vendorForm.type} onChange={(value) => setVendorForm((current) => ({ ...current, type: value as VendorType }))} options={Object.keys(vendorTypeLabel).map((value) => ({ value, label: vendorTypeLabel[value as VendorType] }))} /></label>
+            <label className="space-y-1.5"><span className="text-[11px] text-muted">Primary capability</span><CustomSelect stable aria-label="Primary capability" value={vendorForm.primaryCategory} onChange={(value) => setVendorForm((current) => ({ ...current, primaryCategory: value as AgencyVendor['primaryCategory'] }))} options={['Frontend Dev', 'Backend Dev', 'UI/UX Design', 'DevOps & Cloud', 'SEO & Copy', '3D & Motion', 'Legal & Accounting'].map((value) => ({ value, label: value }))} /></label>
             <label className="space-y-1.5"><span className="text-[11px] text-muted">Hourly rate</span><input type="number" min={0} value={vendorForm.hourlyRate} onChange={(event) => setVendorForm((current) => ({ ...current, hourlyRate: Number(event.target.value) }))} className="ams-control w-full" /></label>
             <label className="space-y-1.5"><span className="text-[11px] text-muted">Rating</span><input type="number" min={0} max={5} step={0.1} value={vendorForm.rating} onChange={(event) => setVendorForm((current) => ({ ...current, rating: Number(event.target.value) }))} className="ams-control w-full" /></label>
             <label className="space-y-1.5 sm:col-span-2"><span className="text-[11px] text-muted">Skills</span><input value={vendorForm.skills} onChange={(event) => setVendorForm((current) => ({ ...current, skills: event.target.value }))} placeholder="React, TypeScript, Tailwind CSS" className="ams-control w-full" /></label>
             <label className="space-y-1.5"><span className="text-[11px] text-muted">Location</span><input value={vendorForm.location} onChange={(event) => setVendorForm((current) => ({ ...current, location: event.target.value }))} className="ams-control w-full" /></label>
-            <label className="space-y-1.5"><span className="text-[11px] text-muted">Status</span><CustomSelect aria-label="Status" value={vendorForm.status} onChange={(value) => setVendorForm((current) => ({ ...current, status: value as VendorStatus }))} options={Object.keys(vendorStatusLabel).map((value) => ({ value, label: vendorStatusLabel[value as VendorStatus] }))} /></label>
+            <label className="space-y-1.5"><span className="text-[11px] text-muted">Status</span><CustomSelect stable aria-label="Status" value={vendorForm.status} onChange={(value) => setVendorForm((current) => ({ ...current, status: value as VendorStatus }))} options={Object.keys(vendorStatusLabel).map((value) => ({ value, label: vendorStatusLabel[value as VendorStatus] }))} /></label>
             <label className="inline-flex h-10 items-center gap-2 rounded-control border border-line bg-bg px-3 text-xs sm:col-span-2"><input type="checkbox" checked={vendorForm.isVetted} onChange={(event) => setVendorForm((current) => ({ ...current, isVetted: event.target.checked }))} className="accent-accent" /> Vetted</label>
             <label className="space-y-1.5 sm:col-span-2"><span className="text-[11px] text-muted">Notes</span><textarea value={vendorForm.notes} onChange={(event) => setVendorForm((current) => ({ ...current, notes: event.target.value }))} rows={3} className="ams-control w-full" /></label>
           </div>

@@ -586,7 +586,7 @@ test('Embedded invoice, expense, and receivable workflows do not leak UI state a
   const filters = vendors.indexOf('{!embedded && directoryFilters}');
   const registerHeader = vendors.indexOf('<VendorDirectorySurface embedded=');
   const directory = vendors.indexOf('data-ams-feature-slug="vendor-directory-list"');
-  assert.ok(registerHeader >= 0 && filters > registerHeader && directory > filters);
+  assert.ok(filters >= 0 && registerHeader > filters && directory > registerHeader);
   assert.doesNotMatch(vendors, /vendor-snapshot|vendor-kpis/);
 });
 

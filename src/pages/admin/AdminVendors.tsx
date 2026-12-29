@@ -42,7 +42,7 @@ import { getAdminSession, hasAdminPermission } from '../../lib/adminAuth';
 import { canAccessAmsRoute, getAmsRole } from '../../lib/amsNavigationAccess';
 import { toSlug } from '../../lib/slug';
 
-import { AdminModuleHeader, AdminPageShell, AdminSectionTabs, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminModuleHeader, AdminWorkspaceBreadcrumb, AdminPageShell, AdminSectionTabs, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 import { AdminPanel } from '../../components/admin/AdminModulePrimitives';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { DashboardControl } from '../../components/admin/DashboardControls';
@@ -84,7 +84,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [supplierDirty, setSupplierDirty] = useState(false);
   const [discardSupplier, setDiscardSupplier] = useState(false);
-  const closeSupplierEditor = () => { if (embedded && supplierDirty) setDiscardSupplier(true); else setIsModalOpen(false); };
+  const closeSupplierEditor = () => { if (supplierDirty) setDiscardSupplier(true); else setIsModalOpen(false); };
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [editingVendor, setEditingVendor] = useState<AgencyVendor | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -168,7 +168,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
   }, []);
 
   useEffect(() => {
-    if (!embedded || !canViewVendors || isModalOpen || isDrawerOpen || deleteTarget || isLoading) return;
+    if (!canViewVendors || isModalOpen || isDrawerOpen || deleteTarget || isLoading) return;
     const refresh = () => { if (document.visibilityState === 'visible') void loadVendors(true); };
     const timer = window.setInterval(refresh, 60_000);
     document.addEventListener('visibilitychange', refresh);
@@ -378,6 +378,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
       <VendorWorkspaceContainer embedded={embedded}>
         {!embedded && <AdminModuleHeader slug="vendors-header"
           className="mb-0"
+          eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency','Team & Resources','Vendors & Freelancers','Directory']}/>}
           title={t('admin.nav.vendors')}
           description={language === 'id' ? 'Kelola direktori vendor, keahlian, rate, kontrak, dan status verifikasi.' : 'Manage vendor profiles, skills, rates, contracts, and verification status.'}
         />}
@@ -385,7 +386,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
         <AdminSectionTabs
           ariaLabel="Vendors and freelancers worksheets"
           activeKey="directory"
-          className="w-full"
+          className="ams-operational-tabs w-full"
           items={[
             { key: 'directory', label: 'Directory', to: '/admin/vendors' },
             ...(canViewSkillMatrix ? [{ key: 'skills', label: 'Skills & Service Matrix', to: '/admin/vendors?view=skill-matrix' }] : []),
@@ -403,7 +404,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
     );
   }
 
-  const directoryFilters = !confirmedVendorEmpty && <AdminFilterToolbar ariaLabel="Vendor directory controls" slug={embedded ? "finance-vendor-directory-filters" : "vendor-directory-filters"} searchValue={effectiveSearchQuery} onSearchChange={onSearchChange || setSearchQuery} searchLabel={language === "id" ? "Cari vendor" : "Search vendors"} searchPlaceholder={language === "id" ? "Cari nama, keahlian, atau email..." : "Search name, skills, or email..."} activeFilterCount={[selectedCategory,selectedType,statusFilter,vettedFilter].filter(value => value !== 'All').length} onReset={() => {(onSearchChange || setSearchQuery)('');setSelectedCategory('All');setSelectedType('All');setStatusFilter('All');setVettedFilter('All');}} columns={4} compactFields={embedded}><AdminFilterField label="Service category"><CustomSelect
+  const directoryFilters = !confirmedVendorEmpty && <AdminFilterToolbar ariaLabel="Vendor directory controls" slug={embedded ? "finance-vendor-directory-filters" : "vendor-directory-filters"} searchValue={effectiveSearchQuery} onSearchChange={onSearchChange || setSearchQuery} searchLabel={language === "id" ? "Cari vendor" : "Search vendors"} searchPlaceholder={language === "id" ? "Cari nama, keahlian, atau email..." : "Search name, skills, or email..."} activeFilterCount={[selectedCategory,selectedType,statusFilter,vettedFilter].filter(value => value !== 'All').length} onReset={() => {(onSearchChange || setSearchQuery)('');setSelectedCategory('All');setSelectedType('All');setStatusFilter('All');setVettedFilter('All');}} columns={4} compactFields><AdminFilterField label="Service category"><CustomSelect stable
               value={selectedCategory}
               onChange={val => setSelectedCategory(val)}
               options={[
@@ -416,7 +417,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
                 { value: 'SEO & Copy', label: 'SEO & Copy' }
               ]}
              aria-label="Vendor category"/></AdminFilterField>
-<AdminFilterField label="Engagement type"><CustomSelect
+<AdminFilterField label="Engagement type"><CustomSelect stable
               value={selectedType}
               onChange={val => setSelectedType(val)}
               options={[
@@ -426,7 +427,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
                 { value: 'agency_partner', label: 'Agency Partner' }
               ]}
              aria-label="Vendor type"/></AdminFilterField>
-<AdminFilterField label="Status"><CustomSelect
+<AdminFilterField label="Status"><CustomSelect stable
               value={statusFilter}
               onChange={val => setStatusFilter(val)}
               options={[
@@ -436,7 +437,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
                 { value: 'inactive', label: 'Inactive' }
               ]}
              aria-label="Vendor status"/></AdminFilterField>
-<AdminFilterField label="Verification"><CustomSelect
+<AdminFilterField label="Verification"><CustomSelect stable
               value={vettedFilter}
               onChange={val => setVettedFilter(val)}
               options={[
@@ -451,6 +452,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
       {!embedded && (
         <AdminModuleHeader
           className="mb-0"
+          eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency','Team & Resources','Vendors & Freelancers','Directory']}/>}
           title={language === 'id' ? 'Direktori Vendor' : 'Vendor Directory'}
           description={language === 'id' ? 'Direktori personel vendor, freelance, kontraktor, dan partner operasional yang digunakan lintas project.' : 'Directory of vendor personnel, freelancers, contractors, and operational partners used across projects.'}
           actions={(
@@ -463,7 +465,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
         <AdminSectionTabs
           ariaLabel="Vendors and freelancers worksheets"
           activeKey="directory"
-          className="w-full"
+          className="ams-operational-tabs w-full"
           items={[
             { key: 'directory', label: 'Directory', to: '/admin/vendors' },
             ...(canViewSkillMatrix ? [{ key: 'skills', label: 'Skills & Service Matrix', to: '/admin/vendors?view=skill-matrix' }] : []),
@@ -490,9 +492,10 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
 
 
       {/* Vendors Grid */}
+      {!embedded&&loadError&&vendors.length>0&&<div role="status" className="flex items-center justify-between gap-3 rounded-control border border-warning/30 bg-panel p-3 text-xs text-muted"><span>Vendor source unavailable. Previously loaded profiles may be stale.</span><Button type="button" variant="secondary" onClick={()=>void loadVendors()}>Retry sources</Button></div>}
       {embedded && directoryFilters}
-      <div className={confirmedVendorEmpty ? "ams-v2-team-start-lanes" : "min-w-0"}><VendorDirectorySurface embedded={embedded} title={language === 'id' ? 'Direktori vendor' : embedded ? 'Supplier directory' : 'Vendor directory'} actions={<DashboardControl variant="primary" size="compact" icon={<Plus size={14}/>} disabled={!canManageVendors} onClick={handleOpenAdd}>{language === 'id' ? 'Tambah vendor' : 'New supplier'}</DashboardControl>} description={<span aria-live="polite">{isLoading ? 'Loading vendor directory…' : loadError ? 'Vendor source unavailable' : confirmedVendorEmpty ? '0 recorded vendor profiles' : filteredVendors.length + ' of ' + vendors.length + ' vendors'}</span>}>
       {!embedded && directoryFilters}
+      <div className={confirmedVendorEmpty ? "ams-v2-team-start-lanes" : "min-w-0"}><VendorDirectorySurface embedded={embedded} title={language === 'id' ? 'Direktori vendor' : embedded ? 'Supplier directory' : 'Vendor directory'} actions={<DashboardControl variant="primary" size="compact" icon={<Plus size={14}/>} disabled={!canManageVendors} onClick={handleOpenAdd}>{language === 'id' ? 'Tambah vendor' : 'New supplier'}</DashboardControl>} description={<span aria-live="polite">{isLoading ? 'Loading vendor directory…' : loadError ? 'Vendor source unavailable · previously loaded profiles may be stale' : confirmedVendorEmpty ? '0 recorded vendor profiles' : filteredVendors.length + ' of ' + vendors.length + ' vendors'}</span>}>
 
 <section data-ams-feature-slug="vendor-directory-list" data-ams-slug="vendor-directory-list" className={filteredVendors.length > 0 ? 'p-4' : undefined} aria-label='Vendor directory records'><div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {paginatedVendors.map(vendor => (
@@ -669,7 +672,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
           slug="vendor-detail-drawer"
           open={isDrawerOpen}
           onClose={() => setIsDrawerOpen(false)}
-          size="lg"
+          size={embedded?"lg":"2xl"}
           title={selectedVendor.name}
           description={selectedVendor.primaryCategory}
           footer={(
@@ -686,9 +689,9 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
             </div>
           )}
         >
-          <div className="space-y-4 text-xs font-sans">
+          <div className={embedded?"space-y-4 text-xs font-sans":"space-y-4 text-xs font-sans ams-accounting-inspection"}>
             <div>
-              <div className="py-4 space-y-4 text-xs font-sans">
+              <div className={embedded?"py-4 space-y-4 text-xs font-sans":"space-y-4 text-xs font-sans"}>
                 <div>
                   <span className="text-[10px] font-sans text-muted normal-case block mb-1">
                     {language === 'id' ? 'Kontak & Lokasi' : 'Contact & Location'}
@@ -750,8 +753,8 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
       <Drawer slug="vendor-editor-drawer"
         open={isModalOpen}
         onClose={closeSupplierEditor}
-        closeOnOutsideClick={!embedded || !supplierDirty}
-        size={embedded ? "2xl" : "lg"}
+        closeOnOutsideClick={!supplierDirty}
+        size="2xl"
         title={editingVendor ? (language === 'id' ? 'Edit Profil Vendor' : embedded ? 'Edit supplier' : 'Edit Vendor Profile') : (language === 'id' ? 'Tambah Vendor Baru' : embedded ? 'New supplier' : 'Add New Talent Vendor')}
         description={language === 'id' ? 'Kelola profil, keahlian, dan evaluasi SLA vendor.' : 'Manage vendor profile, skills, and SLA review.'}
         footer={(
@@ -765,7 +768,8 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
           </>
         )}
       >
-            <form id="vendor-form" data-ams-feature-slug="vendor-form" data-ams-slug="vendor-form" onSubmit={handleSaveVendor} onChange={() => setSupplierDirty(true)} className={embedded ? "ams-billing-editor ams-finance-spend-editor" : "space-y-3.5"}>
+            <form id="vendor-form" data-ams-feature-slug="vendor-form" data-ams-slug="vendor-form" onSubmit={handleSaveVendor} onChange={() => setSupplierDirty(true)} className={embedded ? "ams-billing-editor ams-finance-spend-editor" : "ams-billing-editor ams-finance-spend-editor ams-drawer-sections"}>
+              {!embedded&&<div className="ams-drawer-form-section"><h3 className="text-sm font-semibold text-fg">Contact information</h3><p className="text-xs text-muted">Canonical vendor identity and work contact.</p></div>}
               <div className="grid grid-cols-1 gap-3 ams-v2-vendor-form-pair">
                 <div>
                   <label className="text-[11px] font-sans text-muted normal-case block mb-1">
@@ -822,12 +826,13 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
                 </div>
               </div>
 
+              {!embedded&&<div className="ams-drawer-form-section border-t border-line"><h3 className="text-sm font-semibold text-fg">Service and engagement</h3><p className="text-xs text-muted">Recorded service category, engagement type and rate.</p></div>}
               <div className="grid grid-cols-1 gap-3 ams-v2-vendor-form-pair">
                 <div>
                   <label className="text-[11px] font-sans text-muted normal-case block mb-1">
                     {language === 'id' ? 'Kategori Layanan' : 'Category'}
                   </label>
-                  <CustomSelect stable={embedded}
+                  <CustomSelect stable withinDrawer={!embedded}
                     className="w-full" triggerClassName="w-full h-10" aria-label={language==='id' ? 'Kategori layanan' : 'Category'}
                     value={formCategory}
                     onChange={val => { setSupplierDirty(true); setFormCategory(val as any); }}
@@ -861,7 +866,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
                   <label className="text-[11px] font-sans text-muted normal-case block mb-1">
                     {language === 'id' ? 'Tipe Kemitraan' : 'Engagement Type'}
                   </label>
-                  <CustomSelect stable={embedded}
+                  <CustomSelect stable withinDrawer={!embedded}
                     className="w-full" triggerClassName="w-full h-10" aria-label={language==='id' ? 'Tipe kemitraan' : 'Engagement type'}
                     value={formType}
                     onChange={val => { setSupplierDirty(true); setFormType(val as any); }}
@@ -877,7 +882,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
                   <label className="text-[11px] font-sans text-muted normal-case block mb-1">
                     {language === 'id' ? 'Status' : 'Status'}
                   </label>
-                  <CustomSelect stable={embedded}
+                  <CustomSelect stable withinDrawer={!embedded}
                     className="w-full" triggerClassName="w-full h-10" aria-label="Status"
                     value={formStatus}
                     onChange={val => { setSupplierDirty(true); setFormStatus(val as any); }}
@@ -892,6 +897,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
 
               <div className="ams-v2-vendor-form-pair grid gap-3"><label className="block"><span className="text-[11px] text-muted">{language==='id' ? 'Rating review (1–5)' : 'Review rating (1–5)'}</span><input type="number" min={1} max={5} step="0.1" value={formRating} onChange={e=>setFormRating(Number(e.target.value))} className="ams-control mt-1 w-full"/><span className="mt-1 block text-xs text-muted">{language==='id' ? 'Konfirmasi atau sesuaikan nilai awal sistem.' : 'Confirm or adjust the existing AMS default before saving.'}</span></label><label className="block"><span className="text-[11px] text-muted">{language==='id' ? 'Lokasi' : 'Location'}</span><input type="text" value={formLocation} onChange={e=>setFormLocation(e.target.value)} placeholder={language==='id' ? 'Kota, negara' : 'City, country'} className="ams-control mt-1 w-full"/></label></div>
 
+              {!embedded&&<div className="ams-drawer-form-section border-t border-line"><h3 className="text-sm font-semibold text-fg">Verification and capabilities</h3><p className="text-xs text-muted">Record evidence-backed vetting, capabilities and review notes.</p></div>}
               {/* Vetted Status Verification Toggle */}
               <div className="p-4 rounded-card bg-panel border border-line flex items-center justify-between">
                 <div>

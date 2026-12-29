@@ -12,7 +12,7 @@ import { getAdminSession, hasAdminPermission } from '../../lib/adminAuth';
 import { toSlug } from '../../lib/slug';
 import Button from '../../components/ui/Button';
 import { Skeleton } from '../../components/ui/Skeleton';
-import { AdminMetricStrip, AdminModuleHeader, AdminPageShell, AdminPanel, AdminSectionTabs, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminMetricStrip, AdminModuleHeader, AdminWorkspaceBreadcrumb, AdminModuleNotice, AdminPageShell, AdminPanel, AdminSectionTabs, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 import { ProfileIdentity } from '../../components/admin/ProfileIdentity';
 import { Drawer } from '../../components/ui/Drawer';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
@@ -79,8 +79,14 @@ export const AdminTimeLogs: React.FC = () => {
   const [pageSize, setPageSize] = useState(10);
   const [projects, setProjects] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing,setRefreshing]=useState(false);
+  const [timeSourceAvailable,setTimeSourceAvailable]=useState<boolean|null>(null);
+  const [projectSourceAvailable,setProjectSourceAvailable]=useState<boolean|null>(null);
   const [saving, setSaving] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
+  const [formDirty,setFormDirty]=useState(false);
+  const [discardTimeDraft,setDiscardTimeDraft]=useState(false);
+  const closeTimeEditor=()=>{if(saving)return;if(formDirty)setDiscardTimeDraft(true);else setFormOpen(false);};
   const [status, setStatus] = useState<string | null>(null);
   const [statusTone, setStatusTone] = useState<'success' | 'error' | 'info'>('info');
   const [canRetryLoad, setCanRetryLoad] = useState(false);
@@ -107,15 +113,17 @@ export const AdminTimeLogs: React.FC = () => {
   const [notes, setNotes] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<TimeLog | null>(null);
 
-  const load = async (showLoading = true): Promise<boolean> => {
-    if (showLoading) setLoading(true);
-    showStatus(null);
+  const load = async (showLoading = true, background=false): Promise<boolean> => {
+    if (showLoading) setLoading(true); else setRefreshing(true);
+    if(!background || (statusTone==='error'&&canRetryLoad))showStatus(null);
     try {
       const [logsRes, projectsRes] = await Promise.all([
         api.timeLogs.getAll(),
         api.projects.getAll()
       ]);
       const logsLoaded = logsRes.success && Array.isArray(logsRes.data?.timeLogs);
+      setTimeSourceAvailable(Boolean(logsLoaded));
+      setProjectSourceAvailable(Boolean(projectsRes?.success&&Array.isArray(projectsRes.data?.projects)));
 
       if (logsLoaded) {
         setLogs(logsRes.data!.timeLogs.map((log: TimeLog) => ({
@@ -136,14 +144,16 @@ export const AdminTimeLogs: React.FC = () => {
       }
       return logsLoaded;
     } catch (error) {
+      setTimeSourceAvailable(false);setProjectSourceAvailable(false);
       showStatus(error instanceof Error ? error.message : 'Unable to load time logs. Previously loaded records are kept.', 'error', true);
       return false;
     } finally {
-      if (showLoading) setLoading(false);
+      if (showLoading) setLoading(false); else setRefreshing(false);
     }
   };
 
   useEffect(() => { void load(); }, []);
+  useEffect(()=>{if(loading||refreshing||formOpen||saving||deleteTarget||discardTimeDraft)return;const refresh=()=>{if(document.visibilityState==='visible')void load(false,true);};const timer=window.setInterval(refresh,60_000);document.addEventListener('visibilitychange',refresh);return()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',refresh);};},[loading,refreshing,formOpen,saving,deleteTarget,discardTimeDraft,statusTone,canRetryLoad]);
 
   const periodLogs = useMemo(() => logs.filter((log) => matchesDate(log.date)), [logs, matchesDate]);
 
@@ -238,6 +248,7 @@ export const AdminTimeLogs: React.FC = () => {
   };
 
   const handleProjectChange = (id: string) => {
+    setFormDirty(true);
     setProjectId(id);
     const project = projects.find(item => item.id === id);
     setProjectName(project?.name || '');
@@ -246,6 +257,7 @@ export const AdminTimeLogs: React.FC = () => {
   };
 
   const handleTaskChange = (id: string) => {
+    setFormDirty(true);
     setTaskId(id);
     const task = selectedProjectTasks.find((item) => item.id === id);
     if (task) setTaskTitle(task.title);
@@ -281,7 +293,7 @@ export const AdminTimeLogs: React.FC = () => {
         setTaskId('');
         setTaskTitle('');
         setNotes('');
-        setFormOpen(false);
+        setFormDirty(false);setFormOpen(false);
         showStatus('Time entry saved.', 'success');
       } else {
         const unknownOutcome = isUnknownMutationOutcome(res)
@@ -348,12 +360,13 @@ export const AdminTimeLogs: React.FC = () => {
     }
   };
 
-  const confirmedTimeEmpty = !loading && !(statusTone==='error' && canRetryLoad) && logs.length===0;
+  const confirmedTimeEmpty = !loading && timeSourceAvailable===true && logs.length===0;
   return (
     <AdminPageShell featureSlug="time-tracking-module" className="ams-v2-team-workspace">
       <AdminModuleHeader slug="time-tracking-header"
         className="mb-0"
-        title="Time tracking"
+        eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency','Team & Resources','Time Tracking',timeView==='time-logs'?'Time Logs':timeView==='billable-time'?'Billable / Non-billable':'Time by Project']}/>}
+        title={timeView==='time-logs'?'Time Logs':timeView==='billable-time'?'Billable / Non-billable':'Time by Project'}
         description={timeView === 'time-logs'
           ? 'Record project time, billable hours, and activity notes in one consistent delivery workspace.'
           : timeView === 'billable-time'
@@ -367,19 +380,12 @@ export const AdminTimeLogs: React.FC = () => {
                 variant="primary"
                 icon={<Plus size={15} />}
                 onClick={() => setFormOpen(true)}
+                disabled={projectSourceAvailable!==true}
               >
                 Add time entry
               </Button>
             )}
-            <Button
-              type="button"
-              variant="secondary"
-              icon={<RefreshCw size={14} />}
-              loading={loading}
-              onClick={() => void load()}
-            >
-              Refresh
-            </Button>
+
           </>
         }
       />
@@ -392,7 +398,7 @@ export const AdminTimeLogs: React.FC = () => {
       <AdminSectionTabs
         ariaLabel="Time Tracking worksheets"
         activeKey={timeView}
-        className="w-full"
+        className="ams-operational-tabs w-full"
         items={[
           { key: 'time-logs', label: 'Time Logs', to: '/admin/time-logs?timeView=time-logs' },
           { key: 'my-timesheet', label: 'My Timesheet', to: '/admin/time-logs', available: false },
@@ -407,51 +413,60 @@ export const AdminTimeLogs: React.FC = () => {
         <Drawer
           slug="time-entry-drawer"
           open={formOpen}
-          onClose={() => { if (!saving) setFormOpen(false); }}
+          onClose={closeTimeEditor}
           closeOnEscape={!saving}
-          size="xl"
+          size="2xl"
           title="New time entry"
           description="Record project time, billable hours, and activity notes."
           footer={(
             <>
-              <Button type="button" variant="secondary" onClick={() => setFormOpen(false)} disabled={saving}>Cancel</Button>
-              <Button type="submit" form="time-entry-form" variant="primary" loading={saving} disabled={saving}>Add entry</Button>
+              <Button type="button" variant="secondary" onClick={closeTimeEditor} disabled={saving}>Cancel</Button>
+              <Button type="submit" form="time-entry-form" variant="primary" loading={saving} disabled={saving||projectSourceAvailable!==true}>Add entry</Button>
             </>
           )}
         >
           {canManage && (
-            <form id="time-entry-form" data-ams-feature-slug="time-tracking-create-form" data-ams-slug="time-tracking-create-form" onSubmit={submit} className="space-y-5 p-4 sm:p-5">
-              <section data-ams-drawer-layout="sections" className="grid gap-4 rounded-card border border-line bg-bg p-4">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <form id="time-entry-form" data-ams-feature-slug="time-tracking-create-form" data-ams-slug="time-tracking-create-form" onSubmit={submit} className="ams-billing-editor ams-finance-spend-editor ams-drawer-sections" onChange={()=>setFormDirty(true)}>
+              {status&&statusTone==='error'&&<AdminModuleNotice tone="danger">{status}</AdminModuleNotice>}
+              {projectSourceAvailable!==true&&<AdminModuleNotice tone="warning">Project source unavailable. Close this form and retry the source before recording time.</AdminModuleNotice>}
+              <section data-ams-drawer-layout="sections" aria-labelledby="time-entry-project" className="ams-drawer-form-section">
+                <div><h3 id="time-entry-project" className="text-sm font-semibold text-fg">Project and activity</h3><p className="mt-1 text-xs text-muted">Choose a project and optionally link its task.</p></div>
+                <div className="ams-drawer-field-grid">
                   <label className="space-y-1.5">
                     <span className="text-xs font-medium text-muted">Project</span>
-                    <CustomSelect aria-label="Project" className="w-full" triggerClassName="w-full h-10" value={projectId} onChange={handleProjectChange} options={[{ value: "", label: "Select project" }, ...projects.map(project => ({ value: project.id, label: project.name }))]} />
+                    <CustomSelect stable withinDrawer aria-label="Project" disabled={projectSourceAvailable!==true} className="w-full" triggerClassName="w-full h-10 min-h-10" value={projectId} onChange={handleProjectChange} options={[{ value: "", label: "Select project" }, ...projects.map(project => ({ value: project.id, label: project.name }))]} />
                   </label>
                   <label className="space-y-1.5">
                     <span className="text-xs font-medium text-muted">Linked task</span>
-                    <CustomSelect value={taskId} onChange={handleTaskChange} options={[{ value: "", label: "No linked task" }, ...selectedProjectTasks.map(task => ({ value: task.id, label: task.title }))]} disabled={!projectId || selectedProjectTasks.length === 0} aria-label="Linked task" className="w-full" triggerClassName="w-full h-10" slug="time-entry-task-select" />
+                    <CustomSelect stable withinDrawer value={taskId} onChange={handleTaskChange} options={[{ value: "", label: "No linked task" }, ...selectedProjectTasks.map(task => ({ value: task.id, label: task.title }))]} disabled={projectSourceAvailable!==true||!projectId || selectedProjectTasks.length === 0} aria-label="Linked task" className="w-full" triggerClassName="w-full h-10" slug="time-entry-task-select" />
                   </label>
-                  <label className="space-y-1.5">
+                  <label className="space-y-1.5 ams-accounting-field-full">
                     <span className="text-xs font-medium text-muted">Task / activity</span>
                     <input value={taskTitle} onChange={event => { setTaskTitle(event.target.value); if (selectedProjectTasks.find(task => task.id === taskId)?.title !== event.target.value) setTaskId(''); }} placeholder="Describe the work" className="ams-control w-full" />
                   </label>
+                </div>
+              </section>
+              <section data-ams-drawer-layout="sections" aria-labelledby="time-entry-duration" className="ams-drawer-form-section border-t border-line">
+                <div><h3 id="time-entry-duration" className="text-sm font-semibold text-fg">Recorded time</h3><p className="mt-1 text-xs text-muted">Enter actual duration and date, not a capacity estimate.</p></div>
+                <div className="ams-drawer-field-grid">
                   <label className="space-y-1.5">
                     <span className="text-xs font-medium text-muted">Duration (minutes)</span>
                     <input type="number" min={1} max={1440} value={durationMinutes} onChange={event => setDurationMinutes(Number(event.target.value))} className="ams-control w-full" />
                   </label>
                   <label className="space-y-1.5">
                     <span className="text-xs font-medium text-muted">Date</span>
-                    <CustomDatePicker aria-label="Entry date" type="date" value={date} onChange={setDate} className="w-full" triggerClassName="w-full h-10 min-h-10"/>
+                    <CustomDatePicker stableDrawer aria-label="Entry date" type="date" value={date} onChange={value=>{setFormDirty(true);setDate(value);}} className="w-full" triggerClassName="w-full h-10 min-h-10"/>
                   </label>
                 </div>
-                <label className="space-y-1.5">
-                  <span className="text-xs font-medium text-muted">Notes</span>
-                  <input value={notes} onChange={event => setNotes(event.target.value)} placeholder="Optional context" className="ams-control w-full" />
-                </label>
+
                 <label className="flex min-h-10 items-center gap-2 rounded-control border border-line bg-panel px-3 text-xs text-fg">
                   <input type="checkbox" checked={billable} onChange={event => setBillable(event.target.checked)} className="accent-accent" />
                   Billable time
                 </label>
+              </section>
+              <section data-ams-drawer-layout="sections" aria-labelledby="time-entry-notes" className="ams-drawer-form-section border-t border-line">
+                <div><h3 id="time-entry-notes" className="text-sm font-semibold text-fg">Notes</h3><p className="mt-1 text-xs text-muted">Optional context about the recorded work.</p></div>
+                <textarea value={notes} onChange={event=>setNotes(event.target.value)} rows={3} aria-label="Notes" placeholder="Optional context" className="ams-control w-full min-h-[88px] resize-y"/>
               </section>
             </form>
           )}
@@ -465,19 +480,12 @@ export const AdminTimeLogs: React.FC = () => {
         )}
 
 
-              <div className={confirmedTimeEmpty ? "ams-v2-team-start-lanes" : "min-w-0"}><section data-ams-feature-slug="time-tracking-ledger" data-ams-slug="time-tracking-ledger" className="ams-operational-panel rounded-card border border-line bg-panel overflow-hidden">
-          <div className="px-4 sm:px-5 py-4 border-b border-line flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-            <div>
-              <h2 className="text-sm font-semibold">{timeView === 'time-logs' ? 'Time log register' : timeView === 'billable-time' ? 'Time entries by billing type' : projectFilter === 'all' ? 'Project time entries' : 'Selected project entries'}</h2>
-              <p className="text-xs text-muted mt-1">{loading ? 'Loading…' : confirmedTimeEmpty ? '0 recorded time entries' : `${filteredLogs.length} entries match the current scope`}</p>
-            </div>
-          </div>
       {!confirmedTimeEmpty && <AdminFilterToolbar slug="time-tracking-filters" ariaLabel="Time entry scope" searchLabel="Search time entries" searchPlaceholder="Search team member, project, task or notes…" searchValue={registerSearch} onSearchChange={setRegisterSearch}
         activeFilterCount={Number(personFilter!=='all')+Number(projectFilter!=='all')+Number(timeView==='billable-time' && billingFilter!=='all')+Number(reportPeriodEnabled)}
-        onReset={()=>{clearEntryPeriod();setRegisterSearch('');setPersonFilter('all');setProjectFilter('all');setBillingFilter('all');setPage(1);}} actions={<AdminComponentPeriodControl scopeLabel="Entry dates" />}>
-        <AdminFilterField label="Team member"><CustomSelect value={personFilter} onChange={setPersonFilter} options={[{ value: 'all', label: 'All team members' }, ...personOptions]} aria-label="Filter time entries by team member" slug="time-tracking-person-filter" className="w-full" triggerClassName="w-full justify-between" /></AdminFilterField>
-        <AdminFilterField label="Project"><CustomSelect value={projectFilter} onChange={setProjectFilter} options={[{ value: 'all', label: 'All projects' }, ...projectTimeSummary.map((item) => ({ value: item.key, label: item.projectName }))]} aria-label="Filter time entries by project" slug="time-tracking-project-filter" className="w-full" triggerClassName="w-full justify-between" /></AdminFilterField>
-        {timeView==='billable-time' && <AdminFilterField label="Billing classification"><CustomSelect
+        onReset={()=>{clearEntryPeriod();setRegisterSearch('');setPersonFilter('all');setProjectFilter('all');setBillingFilter('all');setPage(1);}} actions={<AdminComponentPeriodControl scopeLabel="Entry dates" matchDesktopWidth />}>
+        <AdminFilterField label="Team member"><CustomSelect stable value={personFilter} onChange={setPersonFilter} options={[{ value: 'all', label: 'All team members' }, ...personOptions]} aria-label="Filter time entries by team member" slug="time-tracking-person-filter" className="w-full" triggerClassName="w-full justify-between" /></AdminFilterField>
+        <AdminFilterField label="Project"><CustomSelect stable value={projectFilter} onChange={setProjectFilter} options={[{ value: 'all', label: 'All projects' }, ...projectTimeSummary.map((item) => ({ value: item.key, label: item.projectName }))]} aria-label="Filter time entries by project" slug="time-tracking-project-filter" className="w-full" triggerClassName="w-full justify-between" /></AdminFilterField>
+        {timeView==='billable-time' && <AdminFilterField label="Billing classification"><CustomSelect stable
                 value={billingFilter}
                 onChange={(value) => setBillingFilter(value as BillingFilter)}
                 options={[
@@ -492,6 +500,14 @@ export const AdminTimeLogs: React.FC = () => {
                 triggerClassName="w-full justify-between"
               /></AdminFilterField>}
       </AdminFilterToolbar>}
+              <div className={confirmedTimeEmpty ? "ams-v2-team-start-lanes" : "min-w-0"}><section data-ams-feature-slug="time-tracking-ledger" data-ams-slug="time-tracking-ledger" className="ams-operational-panel rounded-card border border-line bg-panel overflow-hidden">
+          <div className="px-4 sm:px-5 py-4 border-b border-line flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+            <div>
+              <h2 className="text-sm font-semibold">{timeView === 'time-logs' ? 'Time log register' : timeView === 'billable-time' ? 'Time entries by billing type' : projectFilter === 'all' ? 'Project time entries' : 'Selected project entries'}</h2>
+              <p className="text-xs text-muted mt-1">{loading ? 'Loading…' : timeSourceAvailable!==true?'Source unavailable · previously loaded records may be stale':confirmedTimeEmpty ? '0 recorded time entries' : `${filteredLogs.length} entries match the current scope`}</p>
+            </div>
+          </div>
+
           <p className="px-4 pb-3 text-xs text-muted">{confirmedTimeEmpty ? "Time totals will reflect recorded dates and selected member or project scope." : "Reporting totals use recorded dates, member and project scope; text search narrows the register only."}</p>
           {loading ? (
             <div className="space-y-0" role="status" aria-label="Loading time entries">
@@ -511,9 +527,9 @@ export const AdminTimeLogs: React.FC = () => {
             </div>
           ) : filteredLogs.length === 0 ? (
             <DashboardEmptyState inset eyebrow="Time log register" icon={<Timer size={17}/>}
-              title={statusTone==='error' && canRetryLoad ? 'Time entry source needs review' : timeView==='time-logs' && logs.length===0 ? 'No time entries yet' : confirmedTimeEmpty ? 'No time entries yet' : timeView==='billable-time' && billingFilter!=='all' ? 'No entries match this billing filter in the selected period' : projectFilter!=='all' ? 'No entries match the selected project in this period' : 'No matching time entries'}
-              description={statusTone==='error' && canRetryLoad ? 'Retry the source before confirming an empty log.' : logs.length===0 ? 'Add the first recorded delivery time entry using the existing form.' : 'Adjust the search, scope or reporting period to inspect time entries.'}
-              action={statusTone==='error' && canRetryLoad ? <Button variant="secondary" onClick={()=>void load()}>Retry</Button> : registerSearch || personFilter!=='all' || projectFilter!=='all' || billingFilter!=='all' ? <Button variant="secondary" onClick={()=>{setRegisterSearch('');setPersonFilter('all');setProjectFilter('all');setBillingFilter('all');setPage(1);}}>Reset filters</Button> : confirmedTimeEmpty && canManage ? <Button variant="secondary" icon={<Plus size={14}/>} onClick={()=>setFormOpen(true)}>Add time entry</Button> : undefined}/>
+              title={timeSourceAvailable!==true ? 'Time entry source needs review' : timeView==='time-logs' && logs.length===0 ? 'No time entries yet' : confirmedTimeEmpty ? 'No time entries yet' : timeView==='billable-time' && billingFilter!=='all' ? 'No entries match this billing filter in the selected period' : projectFilter!=='all' ? 'No entries match the selected project in this period' : 'No matching time entries'}
+              description={timeSourceAvailable!==true ? 'Retry the source before confirming an empty log.' : logs.length===0 ? 'Add the first recorded delivery time entry using the existing form.' : 'Adjust the search, scope or reporting period to inspect time entries.'}
+              action={timeSourceAvailable!==true ? <Button variant="secondary" onClick={()=>void load()}>Retry</Button> : registerSearch || personFilter!=='all' || projectFilter!=='all' || billingFilter!=='all' ? <Button variant="secondary" onClick={()=>{setRegisterSearch('');setPersonFilter('all');setProjectFilter('all');setBillingFilter('all');setPage(1);}}>Reset filters</Button> : confirmedTimeEmpty && canManage ? <Button variant="secondary" icon={<Plus size={14}/>} onClick={()=>setFormOpen(true)}>Add time entry</Button> : undefined}/>
 
           ) : (
             <>
@@ -606,8 +622,8 @@ export const AdminTimeLogs: React.FC = () => {
             ].map((item) => (
               <div key={item.key} className="min-w-0 rounded-control border border-line bg-bg p-3">
                 <div className="text-[11px] font-medium text-muted">{item.label}</div>
-                <div className="mt-1.5 text-lg font-semibold tabular-nums text-fg">{statusTone==='error' && canRetryLoad && logs.length===0 ? '—' : formatMinutes(item.minutes)}</div>
-                <div className="mt-1 text-[11px] text-muted">{item.entries} entries</div>
+                <div className="mt-1.5 text-lg font-semibold tabular-nums text-fg">{timeSourceAvailable!==true ? '—' : formatMinutes(item.minutes)}</div>
+                <div className="mt-1 text-[11px] text-muted">{timeSourceAvailable!==true?'—':item.entries} entries</div>
               </div>
             ))}
           </div>
@@ -620,8 +636,8 @@ export const AdminTimeLogs: React.FC = () => {
             <h2 className="text-sm font-semibold text-fg">Recorded time by project</h2>
             <p className="mt-1 text-xs leading-5 text-muted">Grouping uses canonical entries in the selected reporting period and team-member scope. Select a project card to update the register scope above.</p>
           </div>
-          {projectTimeSummary.length === 0 ? (
-            <DashboardEmptyState eyebrow="Project time" icon={<Timer size={17}/>} title={statusTone==='error' && canRetryLoad ? 'Project time unavailable' : 'No recorded project time'} description={statusTone==='error' && canRetryLoad ? 'Source needs review before confirming project time.' : 'No time entries exist in the selected reporting period and team-member scope.'} />
+          {timeSourceAvailable!==true||projectTimeSummary.length === 0 ? (
+            <DashboardEmptyState eyebrow="Project time" icon={<Timer size={17}/>} title={timeSourceAvailable!==true ? 'Project time unavailable' : 'No recorded project time'} description={timeSourceAvailable!==true ? 'Source needs review before confirming project time.' : 'No time entries exist in the selected reporting period and team-member scope.'} />
           ) : (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {projectTimeSummary.map((item) => {
@@ -672,13 +688,14 @@ export const AdminTimeLogs: React.FC = () => {
             icon: <CalendarDays size={15} />,
             toneClassName: 'text-muted'
           }
-        ].map(metric=>loading && logs.length===0 ? {...metric,value:'—',context:'Loading time entries'} : statusTone==='error' && canRetryLoad && logs.length===0 ? {...metric,value:'—',context:'Source needs review'} : metric)}
+        ].map(metric=>loading && logs.length===0 ? {...metric,value:'—',context:'Loading time entries'} : timeSourceAvailable!==true ? {...metric,value:'—',context:'Source needs review'} : metric)}
       />
 
 
 
       )}
 
+      <ConfirmDialog open={discardTimeDraft} onClose={()=>setDiscardTimeDraft(false)} title="Discard unsaved time entry?" description="The unsaved changes in this entry will be discarded." confirmLabel="Discard" onConfirm={()=>{setDiscardTimeDraft(false);setFormDirty(false);setFormOpen(false);setProjectId('');setProjectName('');setTaskId('');setTaskTitle('');setDurationMinutes(60);setDate(new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10));setBillable(true);setNotes('');}}/>
       <ConfirmDialog
         open={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}

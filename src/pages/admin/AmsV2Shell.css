@@ -630,9 +630,9 @@
 
 /* Accounting shares the canonical drawer sections and controls.
    Journal rows respond to actual drawer width, rather than viewport breakpoints. */
-.ams-drawer-body :is(.ams-accounting-editor,.ams-accounting-inspection){display:flex;flex-direction:column;gap:var(--ams-space-16,16px);min-width:0;}
-.ams-drawer-body :is(.ams-accounting-editor,.ams-accounting-inspection) .ams-drawer-form-section{gap:var(--ams-space-12,12px);}
-.ams-drawer-body :is(.ams-accounting-editor,.ams-accounting-inspection) .ams-drawer-form-section.border-t{padding-top:var(--ams-space-16,16px);}
+.ams-drawer-body :is(.ams-accounting-editor,.ams-accounting-inspection,.ams-drawer-sections){display:flex;flex-direction:column;gap:var(--ams-space-16,16px);min-width:0;}
+.ams-drawer-body :is(.ams-accounting-editor,.ams-accounting-inspection,.ams-drawer-sections) .ams-drawer-form-section{gap:var(--ams-space-12,12px);}
+.ams-drawer-body :is(.ams-accounting-editor,.ams-accounting-inspection,.ams-drawer-sections) .ams-drawer-form-section.border-t{padding-top:var(--ams-space-16,16px);}
 .ams-drawer-body .ams-accounting-field{display:flex;flex-direction:column;min-width:0;gap:var(--ams-space-8,8px);}
 .ams-drawer-body .ams-accounting-field>*,.ams-drawer-body label.ams-accounting-field>span:first-child{margin:0;}
 .ams-drawer-body .ams-accounting-field-full{grid-column:1/-1;}
@@ -647,4 +647,15 @@
   .ams-drawer-body .ams-accounting-line-account{grid-column:auto;}
   .ams-drawer-body .ams-accounting-balance:has(.ams-accounting-balance-status){grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;}
   .ams-drawer-body .ams-accounting-balance-status{grid-column:auto;}
+}
+
+/* Team & Resources uses the same register geometry as the approved workspaces. */
+@media(min-width:1100px){
+  .ams-shell.ams-v2 .ams-v2-team-workspace .ams-filter-toolbar{padding:0;margin:0;gap:var(--ams-v2-content-gap);}
+  .ams-shell.ams-v2 .ams-v2-team-workspace .ams-filter-toolbar-row{gap:var(--ams-v2-content-gap);}
+  .ams-shell.ams-v2 .ams-v2-team-workspace .ams-filter-toolbar-controls{gap:var(--ams-v2-control-gap);}
+  .ams-shell.ams-v2 .ams-v2-team-workspace .ams-filter-toolbar-search{height:var(--dashboard-control-height,36px);min-height:var(--dashboard-control-height,36px);}
+  .ams-shell.ams-v2 .ams-v2-team-workspace .ams-filter-toolbar-search input{height:100%;min-height:0;}
+  .ams-shell.ams-v2 .ams-v2-team-workspace .ams-v2-team-start-lanes{align-items:stretch;}
+  .ams-shell.ams-v2 .ams-v2-team-workspace .ams-v2-team-start-lanes>.ams-admin-panel,.ams-shell.ams-v2 .ams-v2-team-workspace .ams-v2-team-start-lanes>.ams-operational-panel{min-width:0;align-self:stretch;}
 }

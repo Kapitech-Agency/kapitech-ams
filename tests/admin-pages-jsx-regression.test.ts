@@ -746,7 +746,7 @@ test('Client, team, vendor and time-log registers lead their supporting summarie
   const vendorPrimaryFilters = vendors.indexOf('{!embedded && directoryFilters}');
   const vendorRegisterHeader = vendors.indexOf('<VendorDirectorySurface embedded=');
   const vendorDirectory = vendors.indexOf('data-ams-feature-slug="vendor-directory-list"');
-  assert.ok(vendorHeader >= 0 && vendorRegisterHeader > vendorHeader && vendorPrimaryFilters > vendorRegisterHeader && vendorDirectory > vendorPrimaryFilters);
+  assert.ok(vendorHeader >= 0 && vendorPrimaryFilters > vendorHeader && vendorRegisterHeader > vendorPrimaryFilters && vendorDirectory > vendorRegisterHeader);
   assert.equal(vendors.includes('data-ams-feature-slug="vendor-snapshot"'), false);
   assert.equal(teams.includes('SLA is not tracked by the current vendor data model'), false);
   assert.equal(teams.includes('className="w-[8%] text-center">SLA</th>'), false);
@@ -881,7 +881,7 @@ test('Time Tracking uses shared CustomSelect for linked tasks while preserving e
   assert.ok(time.includes('slug="time-entry-task-select"'));
   assert.ok(time.includes('aria-label="Linked task"'));
   assert.ok(time.includes('onChange={handleTaskChange}'));
-  assert.ok(time.includes('disabled={!projectId || selectedProjectTasks.length === 0}'));
+  assert.ok(time.includes('disabled={projectSourceAvailable!==true||!projectId || selectedProjectTasks.length === 0}'));
   assert.ok(time.includes('{ value: "", label: "No linked task" }'));
   assert.ok(time.includes('selectedProjectTasks.map(task => ({ value: task.id, label: task.title }))'));
 });
@@ -895,7 +895,7 @@ test('Vendor directory uses filters, a labelled primary register, and the shared
   const emptyState = vendors.indexOf('filteredVendors.length === 0 && (');
   const pagination = vendors.indexOf('slug="vendor-directory-pagination"');
   const detailDrawer = vendors.indexOf('slug="vendor-detail-drawer"');
-  assert.ok(registerHeader >= 0 && filters > registerHeader && directory > filters);
+  assert.ok(filters >= 0 && registerHeader > filters && directory > registerHeader);
   assert.ok(vendors.includes("aria-label='Vendor directory records'"));
   assert.ok(vendors.includes('aria-live="polite"'));
   assert.equal(vendors.includes('data-ams-feature-slug="vendor-snapshot"'), false);
@@ -1111,7 +1111,7 @@ test('Time Logs uses responsive cards, scope filters, honest billing classificat
   assert.ok(time.includes('slug="time-tracking-filters"'));
   assert.ok(time.includes('slug="time-tracking-person-filter"'));
   assert.ok(time.includes('slug="time-tracking-project-filter"'));
-  assert.ok(time.indexOf('slug="time-tracking-filters"') > time.indexOf('data-ams-feature-slug="time-tracking-ledger"'));
+  assert.ok(time.indexOf('slug="time-tracking-filters"') < time.indexOf('data-ams-feature-slug="time-tracking-ledger"'));
   assert.ok(time.indexOf('data-ams-feature-slug="time-tracking-ledger"') < time.indexOf('data-ams-feature-slug="time-by-project-summary"'));
   assert.ok(time.includes('data-ams-feature-slug="time-log-mobile-cards"'));
   assert.ok(time.includes('hidden min-[1280px]:block overflow-x-auto'));

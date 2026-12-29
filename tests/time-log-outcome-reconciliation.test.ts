@@ -10,7 +10,7 @@ test('Time Logs reconciles uncertain creates and deletes from canonical records'
   const page = await fs.readFile(path.join(root, 'src/pages/admin/AdminTimeLogs.tsx'), 'utf8');
 
   assert.ok(page.includes("const isUnknownMutationOutcome = (response: { success: boolean; status?: number }) =>"));
-  assert.ok(page.includes('const load = async (showLoading = true): Promise<boolean>'));
+  assert.ok(page.includes('const load = async (showLoading = true, background=false): Promise<boolean>'));
   assert.ok(page.includes('Previously loaded records are kept.'));
   assert.ok(page.includes('const unknownOutcome = isUnknownMutationOutcome(res)'));
   assert.ok(page.includes('await load(false)'));

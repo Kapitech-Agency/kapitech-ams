@@ -31,7 +31,7 @@ test('expense and supplier-payment surfaces keep native record currency independ
   assert.match(source, /date: expenseDate,[\s\S]*?currency,\s*\n\s*projectId: expenseProjectId/);
   const vendors = await read('src/pages/admin/AdminVendors.tsx');
   assert.match(vendors, /embedded \? formatNativeAmount\(vendor.hourlyRate, vendor.currency/);
-  assert.match(vendors, /embedded && supplierDirty/);
+  assert.match(vendors, /if \(supplierDirty\) setDiscardSupplier\(true\)/);
   assert.match(vendors, /Discard unsaved changes\?/);
 });
 
@@ -42,7 +42,7 @@ test('spending worksheet search and register share the same full-width edge and 
   const vendors = await read('src/pages/admin/AdminVendors.tsx');
   const embedded = vendors.indexOf('{embedded && directoryFilters}');
   const register = vendors.indexOf('<VendorDirectorySurface embedded=');
-  assert.ok(embedded > 0 && register > embedded && vendors.indexOf('{!embedded && directoryFilters}') > register);
+  assert.ok(embedded > 0 && register > embedded && vendors.indexOf('{!embedded && directoryFilters}') < register);
   const source = await read('src/pages/admin/AdminInvoicing.tsx');
   for (const register of ['finance-income-expenses-ledger', 'finance-vendor-payments-ledger']) {
     assert.ok(source.indexOf('slug="' + register + '-filters"') < source.indexOf('slug="' + register + '" featureSlug='));

@@ -29,8 +29,8 @@ test('Team Capacity historical tracked-time columns show concrete weekly date ra
 
 test('Team Capacity CSV identifies historical ranges and keeps planned-allocation ranges distinct', async () => {
   const source = await read('src/pages/admin/AdminTeams.tsx');
-  assert.ok(source.includes("week.label + ' (' + week.rangeLabel + ') tracked time vs 40h reference'"));
-  assert.ok(source.includes("week.label + ' (' + week.rangeLabel + ') planned allocation'"));
+  assert.match(source,/week\.label\s*\+\s*' \('\s*\+\s*week\.rangeLabel\s*\+\s*'\) tracked time vs 40h reference'/);
+  assert.match(source,/week\.label\s*\+\s*' \('\s*\+\s*week\.rangeLabel\s*\+\s*'\) planned allocation'/);
   assert.ok(source.includes("week.referencePercent + '% of 40h reference'"));
   assert.doesNotMatch(source, /tracked utilization/i);
   const planned = source.indexOf('slug="capacity-allocation-register"');

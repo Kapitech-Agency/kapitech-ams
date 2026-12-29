@@ -815,6 +815,8 @@ People Operations must not introduce a competing Employee Directory or second id
 - Billable / Non-billable
 - Time by Project
 
+**Desktop UI/UX delivery boundary (30 December 2026).** Team Directory, Roles & Departments, Capacity Allocation, Vendor Directory, Skills & Service Matrix and the three source-backed Time Tracking worksheets use the shared worksheet tabs, filter toolbar, record panels and drawer controls. Capacity separates the existing dated plans in the upcoming four-week window from historical recorded hours; plan search, historical member search and exports remain presentation scopes only. The existing 40-hour reference is not an availability forecast. Assignment editors expose all eligible projects through search, use the custom stable date controls and retain the existing assignment/plan save paths. Department grouping and skills searches use existing records, and internal role-focus context is not individual skill verification. Vendor Directory remains the canonical source used by Finance; standalone and embedded register filters use the same geometry with no duplicate source. Time Logs retains actual entries, recorded billing flags, date/member/project scope and the existing owner-based delete rules. Failed source reads do not establish empty records or zero totals. People Operations, true leave-based availability, unsupported vendor lifecycle worksheets and personal timesheet approval remain unavailable until authorized canonical records and policies exist; no placeholder workflows or records are invented.
+
 ### 11.2 People Operations
 
 Prepared for future expansion, even when some screens can be introduced in phases.
