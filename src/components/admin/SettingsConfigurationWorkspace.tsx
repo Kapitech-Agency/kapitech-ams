@@ -9,7 +9,8 @@ import { Drawer } from '../ui/Drawer';
 import Button from '../ui/Button';
 import { CustomSelect } from '../ui/CustomSelect';
 import { CustomDatePicker } from '../ui/CustomDatePicker';
-import { searchSettings, worksheetHref, type FieldDesign, type SettingsGroup, type WorksheetDesign } from '../../lib/settingsCatalog';
+import { SettingsEditorSection, SettingsField } from './SettingsEditorPrimitives';
+import { searchSettings, settingsFieldSections, worksheetHref, type FieldDesign, type SettingsGroup, type WorksheetDesign } from '../../lib/settingsCatalog';
 import { canAccessAmsRoute, getAmsRole } from '../../lib/amsNavigationAccess';
 import { getAdminSession } from '../../lib/adminAuth';
 import { api } from '../../lib/apiClient';
@@ -31,17 +32,26 @@ export function SettingsSearch({groups,query,onQueryChange}:{groups:readonly Set
 const PreviewFields:React.FC<{fields:readonly FieldDesign[];withinDrawer?:boolean}> = ({fields,withinDrawer=false}) => {
   const [values,setValues]=useState<Record<string,string>>({});
   const change=(label:string,value:string)=>setValues(prev=>({...prev,[label]:value}));
-  return <div className={withinDrawer ? 'ams-drawer-field-grid' : 'grid gap-3 sm:grid-cols-2'}>
-    {fields.map((field,index)=><label key={field.label+index} className={'min-w-0 text-xs font-medium text-muted flex flex-col gap-1.5'+(field.kind==='textarea'?' sm:col-span-2 ams-accounting-field-full':'')}>
-      <span>{field.label}</span>
+  return <div className={withinDrawer ? 'ams-drawer-field-grid' : 'ams-settings-inline-grid'}>
+    {fields.map((field,index)=><SettingsField key={field.label+index} label={field.label} full={field.kind==='textarea'}>
       {field.kind==='reference'||field.kind==='select'?
         <CustomSelect stable withinDrawer={withinDrawer} aria-label={field.label} className="w-full" triggerClassName="w-full h-10 min-h-10" value={values[field.label]??''} onChange={value=>change(field.label,value)} options={(field.options??[]).map(option=>({value:option,label:option}))} placeholder={field.kind==='reference'?'Source not connected':'Select option'} disabled={field.kind==='reference'}/>:
       field.kind==='date'?<CustomDatePicker stable stableDrawer={withinDrawer} aria-label={field.label} value={values[field.label]??''} onChange={value=>change(field.label,value)} className="w-full" triggerClassName="w-full h-10 min-h-10"/>:
-      field.kind==='textarea'?<textarea rows={3} value={values[field.label]??''} onChange={event=>change(field.label,event.target.value)} placeholder="Preview text only" className="ams-control w-full min-h-20 resize-y"/>:
-      <input value={values[field.label]??''} onChange={event=>change(field.label,event.target.value)} type={field.kind==='number'?'number':'text'} placeholder={field.kind==='number'?'Enter preview value':'Enter preview value'} className="ams-control w-full"/>}
-    </label>)}
+      field.kind==='textarea'?<textarea rows={3} value={values[field.label]??''} onChange={event=>change(field.label,event.target.value)} placeholder="Preview text only" className="ams-control w-full"/>:
+      <input value={values[field.label]??''} onChange={event=>change(field.label,event.target.value)} type={field.kind==='number'?'number':'text'} placeholder={field.kind==='number'?'Enter preview number':'Enter preview value'} className="ams-control w-full"/>}
+    </SettingsField>)}
   </div>;
-}
+};
+
+const PreviewEditor:React.FC<{worksheet:WorksheetDesign;withinDrawer?:boolean}> = ({worksheet,withinDrawer=false}) => (
+  <div className="ams-settings-editor ams-drawer-sections">
+    {settingsFieldSections(worksheet).map((section,index)=>
+      <SettingsEditorSection key={section.title} title={section.title} description={section.description} divider={index>0}>
+        <PreviewFields fields={section.fields} withinDrawer={withinDrawer}/>
+      </SettingsEditorSection>
+    )}
+  </div>
+);
 
 export const SettingsConfigurationWorkspace:React.FC<{group:SettingsGroup;worksheet:WorksheetDesign}> = ({group,worksheet}) => {
   const [open,setOpen]=useState(false);
@@ -60,7 +70,7 @@ export const SettingsConfigurationWorkspace:React.FC<{group:SettingsGroup;worksh
     <AdminModuleNotice tone="warning"><strong>Frontend design preview.</strong> This worksheet is not connected to a settings record or policy. Preview inputs are temporary and cannot be saved; do not enter real confidential information.</AdminModuleNotice>
     {worksheet.layout==='form' ? <div className="ams-settings-preview-columns">
       <AdminPanel title={worksheet.label} description={worksheet.description} className="ams-overview-panel ams-operational-panel" bodyClassName="p-4 space-y-4">
-        <PreviewFields key={key+resetKey} fields={worksheet.fields??[]}/>
+        <PreviewEditor key={key+resetKey} worksheet={worksheet}/>
         <div className="flex flex-wrap justify-end border-t border-line pt-3 gap-2"><Button variant="secondary" onClick={()=>setResetKey(value=>value+1)}>Reset preview</Button><Button disabled>Save settings</Button></div>
       </AdminPanel>{context}</div>:
       <>
@@ -72,12 +82,17 @@ export const SettingsConfigurationWorkspace:React.FC<{group:SettingsGroup;worksh
         </AdminPanel>
         {context}
       </>}
-    {worksheet.layout==='register'&&<Drawer open={open} onClose={()=>setOpen(false)} title={worksheet.label+' — preview'} description="Review configuration fields. No records will be saved." size="lg" slug={'settings-preview-drawer-'+key} footer={<><Button variant="secondary" onClick={()=>setOpen(false)}>Close preview</Button><Button disabled>Save settings</Button></>}>
-      <div className="ams-drawer-sections">
-        <AdminModuleNotice tone="info">Design only. Inputs are temporary; do not enter real confidential information.</AdminModuleNotice>
-        <section className="ams-drawer-form-section" data-ams-drawer-layout="sections"><h3 className="text-sm font-semibold text-fg">Configuration details</h3><p className="text-xs text-muted">{worksheet.description}</p><PreviewFields key={key+String(open)} fields={worksheet.fields??[]} withinDrawer/></section>
+    {worksheet.layout==='register'&&<Drawer
+      open={open} onClose={()=>setOpen(false)} title={worksheet.label}
+      description="Review configuration fields. No records will be saved."
+      size="2xl" slug={'settings-preview-drawer-'+key}
+      footer={<><Button variant="ghost" onClick={()=>setResetKey(value=>value+1)}>Reset preview</Button><Button variant="secondary" onClick={()=>setOpen(false)}>Close preview</Button><Button disabled>Save settings</Button></>}>
+      <div className="ams-settings-editor ams-drawer-sections">
+        <AdminModuleNotice tone="info"><strong>Design preview only.</strong> Inputs are temporary; do not enter real confidential information.</AdminModuleNotice>
+        <PreviewEditor key={key+String(open)+resetKey} worksheet={worksheet} withinDrawer/>
       </div>
     </Drawer>}
+
   </section>;
 }
 
@@ -135,8 +150,8 @@ export function NotificationChannelsWorkspace({authorized}:{authorized:boolean})
       </AdminPanel>)}
     </div>
     <div className="flex justify-end gap-2"><Button variant="secondary" loading={loading} onClick={()=>void load()}>Refresh</Button><Button disabled={!settings||Boolean(error)||loading} onClick={()=>{setMessage('');setDraft(settings)}}>Configure channels</Button></div>
-    <Drawer open={Boolean(draft)} onClose={()=>{if(!saving){setDraft(null);setConfirm(false)}}} size="lg" title="Notification channels" description="Update existing channel configuration. No test message is sent." slug="settings-channel-configuration" footer={confirm?<><Button variant="secondary" disabled={saving} onClick={()=>setConfirm(false)}>Back</Button><Button loading={saving} onClick={()=>void save()} icon={<CheckCircle2 size={15}/>}>Save changes</Button></>:<><Button variant="secondary" disabled={saving} onClick={()=>setDraft(null)}>Cancel</Button><Button type="submit" form="settings-notification-form" disabled={saving}>Review changes</Button></>}>
-      {confirm&&draft&&<div className="space-y-4">
+    <Drawer open={Boolean(draft)} onClose={()=>{if(!saving){setDraft(null);setConfirm(false)}}} size="xl" title={confirm?"Review notification channels":"Configure notification channels"} description="Update existing channel configuration. No test message is sent." slug="settings-channel-configuration" footer={confirm?<><Button variant="secondary" disabled={saving} onClick={()=>setConfirm(false)}>Back</Button><Button loading={saving} onClick={()=>void save()} icon={<CheckCircle2 size={15}/>}>Save changes</Button></>:<><Button variant="secondary" disabled={saving} onClick={()=>setDraft(null)}>Cancel</Button><Button type="submit" form="settings-notification-form" disabled={saving}>Review changes</Button></>}>
+      {confirm&&draft&&<div className="ams-settings-editor ams-drawer-sections">
         <AdminModuleNotice tone="warning"><strong>Review notification changes.</strong> Changes affect workspace-level dispatch configuration. No test message will be sent.</AdminModuleNotice>
         <AdminPanel title="Review channels" bodyClassName="p-4 space-y-3">
           <div className="flex items-center justify-between gap-3"><span className="text-xs text-muted">Email notifications</span><AdminStatusBadge tone="neutral">{draft.isEmailActive?'Enabled':'Disabled'}</AdminStatusBadge></div>
@@ -146,16 +161,21 @@ export function NotificationChannelsWorkspace({authorized}:{authorized:boolean})
         </AdminPanel>
         <p className="text-xs text-muted">Confirm only if these changes match your intended recipients and channels.</p>
       </div>}
-      {draft&&!confirm&&<form id="settings-notification-form" className="ams-drawer-sections" onSubmit={event=>{event.preventDefault();setConfirm(true)}}>
-        <section className="ams-drawer-form-section" data-ams-drawer-layout="sections"><h3 className="text-sm font-semibold text-fg">Email channel</h3><div className="ams-drawer-field-grid">
-          <label className="flex flex-col gap-1.5 text-xs text-muted"><span>Target email</span><input type="email" value={draft.targetEmail} onChange={e=>update({targetEmail:e.target.value})} className="ams-control w-full" maxLength={254}/></label>
-          <label className="flex flex-col gap-1.5 text-xs text-muted"><span>Formspree HTTPS endpoint</span><input type="url" value={draft.formspreeEndpoint} onChange={e=>update({formspreeEndpoint:e.target.value})} className="ams-control w-full"/></label>
-          <label className="flex items-center gap-2 text-xs text-fg"><input type="checkbox" checked={draft.isEmailActive} onChange={e=>update({isEmailActive:e.target.checked})}/>Enable email notifications</label>
-        </div></section>
-        <section className="ams-drawer-form-section border-t border-line" data-ams-drawer-layout="sections"><h3 className="text-sm font-semibold text-fg">Telegram channel</h3><div className="ams-drawer-field-grid">
-          <label className="flex flex-col gap-1.5 text-xs text-muted"><span>Target chat ID</span><input value={draft.telegramChatId} onChange={e=>update({telegramChatId:e.target.value})} className="ams-control w-full" maxLength={120}/></label>
-          <label className="flex items-center gap-2 text-xs text-fg"><input type="checkbox" checked={draft.isTelegramActive} onChange={e=>update({isTelegramActive:e.target.checked})}/>Enable Telegram notifications</label>
-        </div><AdminModuleNotice tone="info">Token configuration stays on the server. Token availability: {draft.hasTelegramToken?'Reported available':'Not reported as available'}.</AdminModuleNotice></section>
+      {draft&&!confirm&&<form id="settings-notification-form" className="ams-settings-editor ams-drawer-sections" onSubmit={event=>{event.preventDefault();setConfirm(true)}}>
+        <SettingsEditorSection title="Email notifications" description="Manage the recipient and existing Formspree delivery endpoint.">
+          <label className="ams-settings-toggle-row"><div><span className="text-sm font-medium text-fg">Enable email notifications</span><p className="mt-1 text-xs text-muted">Applies to the workspace email channel.</p></div><input type="checkbox" checked={draft.isEmailActive} onChange={e=>update({isEmailActive:e.target.checked})}/></label>
+          <div className="ams-drawer-field-grid">
+            <SettingsField label="Target email" full><input type="email" value={draft.targetEmail} onChange={e=>update({targetEmail:e.target.value})} className="ams-control w-full" maxLength={254} placeholder="name@company.com"/></SettingsField>
+            <SettingsField label="Formspree HTTPS endpoint" full><input type="url" value={draft.formspreeEndpoint} onChange={e=>update({formspreeEndpoint:e.target.value})} className="ams-control w-full" placeholder="https://formspree.io/…"/></SettingsField>
+          </div>
+        </SettingsEditorSection>
+        <SettingsEditorSection title="Telegram notifications" description="Manage the authorized target chat. The integration token stays on the server." divider>
+          <label className="ams-settings-toggle-row"><div><span className="text-sm font-medium text-fg">Enable Telegram notifications</span><p className="mt-1 text-xs text-muted">Applies to the workspace Telegram channel.</p></div><input type="checkbox" checked={draft.isTelegramActive} onChange={e=>update({isTelegramActive:e.target.checked})}/></label>
+          <div className="ams-drawer-field-grid">
+            <SettingsField label="Target chat ID" full><input value={draft.telegramChatId} onChange={e=>update({telegramChatId:e.target.value})} className="ams-control w-full" maxLength={120} placeholder="Enter chat ID"/></SettingsField>
+          </div>
+          <div className="flex items-center justify-between gap-3 rounded-control border border-line bg-bg p-3"><div><p className="text-xs font-medium text-fg">Server token</p><p className="mt-1 text-xs text-muted">Secret values are managed securely on the server.</p></div><AdminStatusBadge tone="neutral">{draft.hasTelegramToken?'Available':'Not reported'}</AdminStatusBadge></div>
+        </SettingsEditorSection>
       </form>}
     </Drawer>
 

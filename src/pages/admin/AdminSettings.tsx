@@ -23,7 +23,6 @@ import {
   ShieldAlert,
   ShieldCheck,
   Smartphone,
-  Terminal,
   Trash2,
   UserCheck,
   UserPlus,
@@ -55,6 +54,7 @@ import { CustomSelect } from '../../components/ui/CustomSelect';
 import { createQrCode, qrCodeToPath } from '../../lib/qrcodegen';
 import { visibleSettingsGroups, resolveSettingsWorksheet, worksheetHref } from '../../lib/settingsCatalog';
 import { SettingsSearch, SettingsConfigurationWorkspace, NotificationChannelsWorkspace } from '../../components/admin/SettingsConfigurationWorkspace';
+import { SettingsEditorSection, SettingsField } from '../../components/admin/SettingsEditorPrimitives';
 
 type SettingsTab = 'overview' | 'audit' | 'security' | 'integrations';
 type IntegrationView = 'overview' | 'website-cms' | 'kopra-h2h';
@@ -1341,7 +1341,7 @@ export const AdminSettings: React.FC = () => {
               <AdminFilterToolbar slug="settings-audit-filter-bar" searchValue={auditQuery} onSearchChange={setAuditQuery} searchLabel="Search audit actor, event, details or origin/IP" searchPlaceholder="Search actor, event, details, or IP..."
                 activeFilterCount={Number(auditActorFilter !== 'all') + Number(auditEventFilter !== 'all') + Number(auditOutcome !== 'all') + Number(reportPeriodEnabled)} onReset={() => { clearAuditPeriod(); setAuditQuery(''); setAuditActorFilter('all'); setAuditEventFilter('all'); setAuditOutcome('all'); setAuditPage(1); }}
               actions={<><AdminComponentPeriodControl scopeLabel="Event dates" /><Button type="button" variant="secondary" onClick={handleExportLogs} disabled={filteredLogs.length === 0} icon={<Download size={15}/>}>Export CSV</Button></>}>
-                <AdminFilterField label="Actor"><CustomSelect
+                <AdminFilterField label="Actor"><CustomSelect stable
               value={auditActorFilter}
               onChange={setAuditActorFilter}
               options={[
@@ -1352,7 +1352,7 @@ export const AdminSettings: React.FC = () => {
               aria-label="Filter audit actor"
               slug="settings-audit-actor-filter"
             /></AdminFilterField>
-                <AdminFilterField label="Event"><CustomSelect
+                <AdminFilterField label="Event"><CustomSelect stable
               value={auditEventFilter}
               onChange={setAuditEventFilter}
               options={[
@@ -1363,7 +1363,7 @@ export const AdminSettings: React.FC = () => {
               aria-label="Filter audit event"
               slug="settings-audit-event-filter"
             /></AdminFilterField>
-                <AdminFilterField label="Outcome"><CustomSelect
+                <AdminFilterField label="Outcome"><CustomSelect stable
               value={auditOutcome}
               onChange={(value) => setAuditOutcome(value as AuditOutcome)}
               options={[
@@ -1677,7 +1677,7 @@ export const AdminSettings: React.FC = () => {
                             inputMode="numeric"
                             autoComplete="one-time-code"
                             maxLength={6}
-                            className="w-full bg-bg text-center font-mono text-base tracking-[0.35em]"
+                            className="ams-control w-full bg-bg text-center font-mono tracking-[0.35em]"
                             placeholder="000000"
                           />
                         </label>
@@ -1714,7 +1714,7 @@ export const AdminSettings: React.FC = () => {
                           inputMode="numeric"
                           autoComplete="one-time-code"
                           maxLength={6}
-                          className="w-full bg-bg font-mono tracking-[0.2em]"
+                          className="ams-control w-full bg-bg font-mono tracking-[0.2em]"
                           placeholder="000000"
                         />
                       </label>
@@ -1814,7 +1814,7 @@ export const AdminSettings: React.FC = () => {
                 <div className="px-4 pt-3 pb-2">
               <AdminFilterToolbar slug="settings-account-filter-bar" searchValue={accountSearch} onSearchChange={setAccountSearch} searchLabel="Search account name, username or email" searchPlaceholder="Search name, username, or email..."
                 activeFilterCount={Number(accountRoleFilter !== 'all') + Number(accountStatusFilter !== 'all')} onReset={() => { setAccountSearch(''); setAccountRoleFilter('all'); setAccountStatusFilter('all'); setAccountPage(1); }} resetDisabled={!hasAccountFilters}>
-                <AdminFilterField label="Role"><CustomSelect
+                <AdminFilterField label="Role"><CustomSelect stable
                     value={accountRoleFilter}
                     onChange={setAccountRoleFilter}
                     options={[
@@ -1825,7 +1825,7 @@ export const AdminSettings: React.FC = () => {
                     aria-label="Filter accounts by role"
                     slug="settings-account-role-filter"
                   /></AdminFilterField>
-                <AdminFilterField label="Status"><CustomSelect
+                <AdminFilterField label="Status"><CustomSelect stable
                     value={accountStatusFilter}
                     onChange={(value) => setAccountStatusFilter(value as AdminAccount['status'] | 'all')}
                     options={[
@@ -1997,7 +1997,7 @@ export const AdminSettings: React.FC = () => {
                 <DashboardEmptyState eyebrow="Account permissions" icon={<ShieldCheck size={17}/>} title="No accounts available" description="Create an authorized account before reviewing its permissions." />
               ) : <>
                 <div className="flex flex-wrap items-end justify-between gap-3">
-                  <label className="min-w-0 flex-1 max-w-md"><span className="mb-1 block text-xs text-muted">Account</span><CustomSelect aria-label="Account for permission review" value={roleAccount.id} options={accounts.map(account => ({value: account.id, label: account.name || account.username}))} onChange={setRoleAccountId} className="w-full" triggerClassName="w-full" /></label>
+                  <label className="min-w-0 flex-1 max-w-md"><span className="mb-1 block text-xs text-muted">Account</span><CustomSelect stable aria-label="Account for permission review" value={roleAccount.id} options={accounts.map(account => ({value: account.id, label: account.name || account.username}))} onChange={setRoleAccountId} className="w-full" triggerClassName="w-full" /></label>
                   <AdminStatusBadge tone="neutral">{roleAccount.role}</AdminStatusBadge>
                 </div>
                 <div className="grid gap-3 lg:grid-cols-3">
@@ -2157,7 +2157,7 @@ export const AdminSettings: React.FC = () => {
                 </label>
                   <label>
                     <span className="mb-1 block text-xs font-medium text-muted">Default language</span>
-                    <CustomSelect
+                    <CustomSelect stable
                       value={metaSettings.defaultLanguage}
                       onChange={(value) => setMetaSettings({ ...metaSettings, defaultLanguage: value as 'en' | 'id' })}
                       options={[
@@ -2262,7 +2262,8 @@ export const AdminSettings: React.FC = () => {
       <Drawer
         open={isAddAccountModalOpen}
         onClose={() => !isCreatingAccount && setIsAddAccountModalOpen(false)}
-        size="lg"
+        size="xl"
+        slug="settings-add-account-drawer"
         title="Add admin access account"
         description="Create an admin account using existing AMS role permissions."
         footer={
@@ -2276,78 +2277,36 @@ export const AdminSettings: React.FC = () => {
           </>
         }
       >
-        <form id="add-admin-account-form" data-ams-feature-slug="settings-add-account-form" data-ams-slug="settings-add-account-form" onSubmit={submitNewAccount} className="space-y-4">
-          <div>
-            <label className="mb-2 block text-xs font-medium text-muted">Select stakeholder role</label>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {[
-                ['Stakeholder Executive', 'Executive stakeholder and approval access', Users],
-                ['Teknisi IT / Systems Engineer', 'Infrastructure, cloud, and diagnostics', Terminal],
-                ['Tier 2: Project Manager (PM)', 'Delivery, pipeline, and task management', Layers],
-                ['Tier 3: Operational Staff', 'Assigned operational task access', UserCheck]
-              ].map(([role, description, Icon]) => {
-                const selected = newAccRole === role;
-                const RoleIcon = Icon as React.ComponentType<{ size?: number; className?: string }>;
-                return (
-                  <button
-                    key={String(role)}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => handleRoleChangeForNewAccount(role as AdminTier)}
-                    className={'rounded-card border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ' + (
-                      selected
-                        ? 'border-accent/30 bg-accent/10'
-                        : 'border-line bg-panel hover:bg-bg'
-                    )}
-                  >
-                    <div className="flex items-center gap-2">
-                      <RoleIcon size={15} className={selected ? 'text-accent-text' : 'text-muted'} />
-                      <span className="text-xs font-semibold text-fg">{String(role)}</span>
-                    </div>
-                    <p className="mt-1 text-xs leading-4 text-muted">{String(description)}</p>
-                  </button>
-                );
-              })}
+        <form id="add-admin-account-form" data-ams-feature-slug="settings-add-account-form" data-ams-slug="settings-add-account-form" onSubmit={submitNewAccount} className="ams-settings-editor ams-drawer-sections">
+          {accountFormMessage && <AdminModuleNotice tone={accountFormMessage.success?'success':'danger'}><span role={accountFormMessage.success?'status':'alert'}>{accountFormMessage.text}</span></AdminModuleNotice>}
+          <SettingsEditorSection title="Account identity" description="Enter the person's account details. All three fields are required.">
+            <div className="ams-drawer-field-grid">
+              <SettingsField label="Full name *" full><input required value={newAccName} onChange={event=>setNewAccName(event.target.value)} className="ams-control w-full" placeholder="Enter full name"/></SettingsField>
+              <SettingsField label="Username *"><input required value={newAccUsername} onChange={event=>setNewAccUsername(event.target.value)} className="ams-control w-full" placeholder="Enter username"/></SettingsField>
+              <SettingsField label="Email address *"><input required type="email" value={newAccEmail} onChange={event=>setNewAccEmail(event.target.value)} className="ams-control w-full" placeholder="name@company.com"/></SettingsField>
             </div>
-          </div>
-
-          {accountFormMessage && (
-            <div className={'rounded-control border px-3 py-2.5 text-xs ' + (accountFormMessage.success ? 'border-success/20 bg-success/10 text-success' : 'border-danger/20 bg-danger/10 text-danger')} role={accountFormMessage.success ? 'status' : 'alert'}>
-              {accountFormMessage.text}
+          </SettingsEditorSection>
+          <SettingsEditorSection title="Role & permissions" description="Select an existing stakeholder role. Permissions are managed by the server." divider>
+            <div className="ams-drawer-field-grid">
+              <SettingsField label="Stakeholder role" full>
+                <CustomSelect stable withinDrawer aria-label="Stakeholder role" value={newAccRole} onChange={value=>handleRoleChangeForNewAccount(value as AdminTier)} options={[
+                  {value:'Stakeholder Executive',label:'Stakeholder Executive',description:'Executive stakeholder and approval access'},
+                  {value:'Teknisi IT / Systems Engineer',label:'Teknisi IT / Systems Engineer',description:'Infrastructure, cloud, and diagnostics'},
+                  {value:'Tier 2: Project Manager (PM)',label:'Tier 2: Project Manager (PM)',description:'Delivery, pipeline, and task management'},
+                  {value:'Tier 3: Operational Staff',label:'Tier 3: Operational Staff',description:'Assigned operational task access'}
+                ]} className="w-full" triggerClassName="w-full h-10 min-h-10"/>
+              </SettingsField>
             </div>
-          )}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label>
-              <span className="mb-1 block text-xs font-medium text-muted">Full name</span>
-              <input required value={newAccName} onChange={(event) => setNewAccName(event.target.value)} className="ams-control w-full bg-bg" placeholder="Enter full name" />
-            </label>
-            <label>
-              <span className="mb-1 block text-xs font-medium text-muted">Username</span>
-              <input required value={newAccUsername} onChange={(event) => setNewAccUsername(event.target.value)} className="ams-control w-full bg-bg" placeholder="Enter username" />
-            </label>
-            <label>
-              <span className="mb-1 block text-xs font-medium text-muted">Email</span>
-              <input required type="email" value={newAccEmail} onChange={(event) => setNewAccEmail(event.target.value)} className="ams-control w-full bg-bg" placeholder="name@company.com" />
-            </label>
-            <label>
-              <span className="mb-1 block text-xs font-medium text-muted">Temporary password</span>
-              <input type="password" autoComplete="new-password" required minLength={12} maxLength={128} value={newAccPassword} onChange={(event) => setNewAccPassword(event.target.value)} className="ams-control w-full bg-bg" />
-            </label>
-          </div>
-
-          <div className="rounded-control border border-line bg-bg p-4">
-            <div className="flex items-start gap-2">
-              <ShieldAlert size={15} className="mt-0.5 text-info" />
-              <div>
-                <p className="text-xs font-semibold text-fg">Server-managed role policy</p>
-                <p className="mt-1 text-xs leading-5 text-muted">Permissions are applied by the server from the selected role. The browser does not override the access policy.</p>
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-line bg-bg p-3">
+              <div className="flex items-start gap-2"><ShieldAlert size={16} className="shrink-0 text-muted mt-0.5"/><div><p className="text-xs font-semibold text-fg">Assigned division</p><p className="mt-1 text-xs text-muted">Derived from the existing role workflow.</p></div></div>
+              <AdminStatusBadge tone="neutral">{newAccDivision}</AdminStatusBadge>
             </div>
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              <span className="rounded-badge border border-line bg-panel px-2 py-1 text-xs font-medium text-muted">{newAccRole}</span>
-              <span className="rounded-badge border border-info/20 bg-info/10 px-2 py-1 text-xs font-medium text-info">{newAccDivision}</span>
+          </SettingsEditorSection>
+          <SettingsEditorSection title="Account security" description="Set a temporary password for the new account." divider>
+            <div className="ams-drawer-field-grid">
+              <SettingsField label="Temporary password *" full help="Use 12–128 characters."><input type="password" autoComplete="new-password" required minLength={12} maxLength={128} value={newAccPassword} onChange={event=>setNewAccPassword(event.target.value)} className="ams-control w-full"/></SettingsField>
             </div>
-          </div>
+          </SettingsEditorSection>
         </form>
       </Drawer>
 
@@ -2378,55 +2337,36 @@ export const AdminSettings: React.FC = () => {
       <Drawer
         open={Boolean(selectedAuditLog)}
         onClose={() => setSelectedAuditLog(null)}
-        size="lg"
+        size="xl"
         title={selectedAuditLog?.action || 'Audit event details'}
         description={selectedAuditLog ? formatUtc(selectedAuditLog.timestamp) : undefined}
         slug="settings-audit-event-details"
         footer={<Button type="button" variant="secondary" onClick={() => setSelectedAuditLog(null)}>Close</Button>}
       >
         {selectedAuditLog && (
-          <div data-ams-feature-slug="settings-audit-event-details" className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-              <div>
-                <p className="text-xs text-muted">Recorded outcome</p>
-                <div className="mt-1">
-                  <StatusBadge
-                    tone={selectedAuditLog.severity === 'critical' ? 'danger' : selectedAuditLog.severity === 'warning' ? 'warning' : 'success'}
-                    label={selectedAuditLog.severity === 'critical' ? 'Critical' : selectedAuditLog.severity === 'warning' ? 'Warning' : 'Success'}
-                  />
-                </div>
+          <div data-ams-feature-slug="settings-audit-event-details" className="ams-settings-editor ams-drawer-sections">
+            <SettingsEditorSection title="Event summary" description="Read-only security and administration event.">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-line bg-bg p-3">
+                <span className="text-xs font-medium text-muted">Recorded outcome</span>
+                <StatusBadge tone={selectedAuditLog.severity === 'critical' ? 'danger' : selectedAuditLog.severity === 'warning' ? 'warning' : 'success'} label={selectedAuditLog.severity === 'critical' ? 'Critical' : selectedAuditLog.severity === 'warning' ? 'Warning' : 'Success'}/>
               </div>
-              <span className="font-mono text-xs text-muted">{selectedAuditLog.id}</span>
-            </div>
-
-            <dl className="grid gap-3 sm:grid-cols-2">
-              <div className="min-w-0 rounded-control border border-line bg-bg p-3">
-                <dt className="text-xs text-muted">Actor</dt>
-                <dd className="mt-1 break-words text-xs font-medium text-fg">{selectedAuditLog.actor || 'System'}</dd>
-              </div>
-              <div className="min-w-0 rounded-control border border-line bg-bg p-3">
-                <dt className="text-xs text-muted">Actor role</dt>
-                <dd className="mt-1 break-words text-xs font-medium text-fg">{selectedAuditLog.actorRole || 'Not recorded'}</dd>
-              </div>
-              <div className="min-w-0 rounded-control border border-line bg-bg p-3">
-                <dt className="text-xs text-muted">Timestamp (UTC)</dt>
-                <dd className="mt-1 break-words text-xs font-medium text-fg">{formatUtc(selectedAuditLog.timestamp)}</dd>
-              </div>
-              <div className="min-w-0 rounded-control border border-line bg-bg p-3">
-                <dt className="text-xs text-muted">Origin / IP</dt>
-                <dd className="mt-1 break-all font-mono text-xs text-fg">{selectedAuditLog.ip || 'Internal cluster'}</dd>
-              </div>
-              <div className="min-w-0 rounded-control border border-line bg-bg p-3 sm:col-span-2">
-                <dt className="text-xs text-muted">User agent</dt>
-                <dd className="mt-1 break-all text-xs leading-5 text-fg">{selectedAuditLog.userAgent || 'Not recorded'}</dd>
-              </div>
-            </dl>
-
-            <section className="rounded-control border border-line bg-bg p-4">
-              <h3 className="text-xs font-semibold text-fg">Recorded details</h3>
-              <p className="mt-2 whitespace-pre-wrap break-words text-xs leading-5 text-muted">{selectedAuditLog.details || 'No additional details recorded.'}</p>
-            </section>
-            <p className="text-xs leading-5 text-muted">Read-only audit metadata. This view does not change the recorded event.</p>
+              <dl className="ams-drawer-field-grid">
+                <div><dt className="text-xs text-muted">Event reference</dt><dd className="mt-1 break-all font-mono text-xs text-fg">{selectedAuditLog.id}</dd></div>
+                <div><dt className="text-xs text-muted">Timestamp (UTC)</dt><dd className="mt-1 text-sm text-fg">{formatUtc(selectedAuditLog.timestamp)}</dd></div>
+              </dl>
+            </SettingsEditorSection>
+            <SettingsEditorSection title="Actor & origin" description="Metadata recorded by the server." divider>
+              <dl className="ams-drawer-field-grid">
+                <div><dt className="text-xs text-muted">Actor</dt><dd className="mt-1 break-words text-sm text-fg">{selectedAuditLog.actor || 'System'}</dd></div>
+                <div><dt className="text-xs text-muted">Actor role</dt><dd className="mt-1 break-words text-sm text-fg">{selectedAuditLog.actorRole || 'Not recorded'}</dd></div>
+                <div className="ams-accounting-field-full"><dt className="text-xs text-muted">Origin / IP</dt><dd className="mt-1 break-all font-mono text-xs text-fg">{selectedAuditLog.ip || 'Internal cluster'}</dd></div>
+                <div className="ams-accounting-field-full"><dt className="text-xs text-muted">User agent</dt><dd className="mt-1 break-all text-xs leading-5 text-fg">{selectedAuditLog.userAgent || 'Not recorded'}</dd></div>
+              </dl>
+            </SettingsEditorSection>
+            <SettingsEditorSection title="Recorded details" description="Additional information attached to this audit entry." divider>
+              <p className="whitespace-pre-wrap break-words rounded-control border border-line bg-bg p-3 text-xs leading-5 text-fg">{selectedAuditLog.details || 'No additional details recorded.'}</p>
+              <AdminModuleNotice tone="info">This view does not change the recorded event.</AdminModuleNotice>
+            </SettingsEditorSection>
           </div>
         )}
       </Drawer>

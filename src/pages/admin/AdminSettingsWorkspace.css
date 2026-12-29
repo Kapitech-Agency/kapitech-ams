@@ -103,3 +103,53 @@
   .ams-shell.ams-v2 .ams-settings-workspace-content .ams-settings-metric-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .ams-shell.ams-v2 .ams-settings-workspace-content .ams-settings-metric-strip--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* Settings uses the canonical 40px controls even when Tailwind base styles
+   are overridden by an input reset. This selector applies only to Settings. */
+:is(.ams-settings-workspace,.ams-settings-editor) :is(input.ams-control,textarea.ams-control) {
+  display:block; width:100%; min-width:0; max-width:100%;
+  padding:9px 12px; border:1px solid var(--line);
+  border-radius:var(--radius-control,8px);
+  background:var(--bg); color:var(--text);
+  font-size:13px; line-height:18px;
+  outline:none; box-shadow:none;
+  transition:border-color .15s ease,background-color .15s ease;
+}
+:is(.ams-settings-workspace,.ams-settings-editor) input.ams-control {
+  height:40px; min-height:40px;
+}
+:is(.ams-settings-workspace,.ams-settings-editor) textarea.ams-control {
+  min-height:88px; resize:vertical;
+}
+:is(.ams-settings-workspace,.ams-settings-editor) :is(input.ams-control,textarea.ams-control):focus {
+  border-color:var(--muted); outline:none; box-shadow:none;
+}
+:is(.ams-settings-workspace,.ams-settings-editor) :is(input.ams-control,textarea.ams-control)[aria-invalid="true"] {
+  border-color:var(--danger);
+}
+:is(.ams-settings-workspace,.ams-settings-editor) :is(input.ams-control,textarea.ams-control):disabled {
+  opacity:.55; cursor:not-allowed;
+}
+:is(.ams-settings-workspace,.ams-settings-editor) :is(input.ams-control,textarea.ams-control)::placeholder {
+  color:var(--muted);
+}
+.ams-settings-editor { min-width:0; display:flex; flex-direction:column; gap:var(--ams-space-16,16px); container:ams-settings-editor / inline-size; }
+.ams-settings-editor-section { display:grid; min-width:0; grid-template-columns:minmax(0,1fr); gap:var(--ams-space-12,12px); }
+.ams-settings-editor-section.border-t { padding-top:var(--ams-space-16,16px); }
+.ams-settings-form-field { display:flex; flex-direction:column; min-width:0; gap:6px; }
+.ams-settings-form-field > span:first-child { margin:0; font-size:12px; line-height:16px; font-weight:500; color:var(--muted); }
+.ams-settings-form-field.ams-accounting-field-full { grid-column:1/-1; }
+.ams-settings-inline-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--ams-space-12,12px); min-width:0; }
+@container ams-settings-editor (min-width:520px) {
+  .ams-settings-inline-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+.ams-drawer-body .ams-settings-form-field { gap:6px; }
+.ams-drawer-body .ams-settings-form-field > span:first-child { margin-block-end:0; }
+.ams-drawer-body .ams-settings-editor-section .ams-drawer-field-grid { align-items:start; }
+.ams-settings-editor .ams-settings-toggle-row { display:flex; min-width:0; align-items:center; justify-content:space-between; gap:12px; padding:12px; border:1px solid var(--line); border-radius:var(--radius-control,8px); background:var(--bg); }
+.ams-settings-editor .ams-settings-toggle-row input[type="checkbox"] { flex:none; }
+.ams-settings-editor .ams-settings-toggle-row > span:first-child { margin:0; }
+@media(max-width:599px) {
+  :is(.ams-settings-workspace,.ams-settings-editor) input.ams-control { height:44px; min-height:44px; font-size:16px; }
+  :is(.ams-settings-workspace,.ams-settings-editor) textarea.ams-control { font-size:16px; }
+}

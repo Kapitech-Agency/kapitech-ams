@@ -6,11 +6,11 @@
     "Import reachability is conservative and does not prove each export/selector is used. Never auto-delete based on this report."
   ],
   "summary": {
-    "sourceFiles": 145,
-    "reachableFiles": 141,
-    "componentFiles": 53,
+    "sourceFiles": 146,
+    "reachableFiles": 142,
+    "componentFiles": 54,
     "sharedComponentFiles": 19,
-    "cssBytes": 833529
+    "cssBytes": 836395
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -602,6 +602,19 @@
       ]
     },
     {
+      "file": "src/components/admin/SettingsEditorPrimitives.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "SettingsEditorSection",
+        "SettingsField"
+      ],
+      "consumers": [
+        "src/components/admin/SettingsConfigurationWorkspace.tsx",
+        "src/pages/admin/AdminSettings.tsx"
+      ]
+    },
+    {
       "file": "src/components/admin/tasks/TaskExecutionViews.tsx",
       "kind": "domain",
       "reachable": true,
@@ -1095,15 +1108,15 @@
     {
       "file": "src/pages/admin/AdminSettingsWorkspace.css",
       "reachable": true,
-      "bytes": 4891,
-      "rules": 31,
+      "bytes": 8060,
+      "rules": 54,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/pages/admin/AmsV2Shell.css",
       "reachable": true,
-      "bytes": 71586,
-      "rules": 504,
+      "bytes": 71283,
+      "rules": 502,
       "exactDuplicateRules": 0
     }
   ],
@@ -1793,11 +1806,11 @@
         "AdminMetricCard": 1,
         "AdminMetricStrip": 4,
         "AdminModuleHeader": 1,
-        "AdminModuleNotice": 6,
+        "AdminModuleNotice": 8,
         "AdminPageShell": 1,
         "AdminPanel": 11,
         "AdminSectionTabs": 2,
-        "AdminStatusBadge": 7,
+        "AdminStatusBadge": 8,
         "AdminTablePagination": 2,
         "AdminWorkspaceNavigationContext.Provider": 1,
         "AdminWorkspaceTabs": 1,
@@ -1806,7 +1819,7 @@
         "Check": 4,
         "Clock3": 4,
         "Copy": 3,
-        "CustomSelect": 7,
+        "CustomSelect": 8,
         "DashboardControl": 3,
         "DashboardEmptyState": 5,
         "Database": 8,
@@ -1822,9 +1835,10 @@
         "Modal": 1,
         "NotificationChannelsWorkspace": 1,
         "Palette": 1,
-        "RoleIcon": 1,
         "Save": 2,
         "SettingsConfigurationWorkspace": 1,
+        "SettingsEditorSection": 6,
+        "SettingsField": 5,
         "SettingsSearch": 1,
         "ShieldAlert": 1,
         "ShieldCheck": 9,

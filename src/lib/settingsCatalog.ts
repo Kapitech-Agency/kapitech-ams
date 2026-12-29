@@ -131,3 +131,53 @@ export function searchSettings(groups:readonly SettingsGroup[],query:string) {
  if(!normalized)return [];
  return groups.flatMap(group=>group.worksheets.filter(sheet=>[group.label,sheet.label,sheet.description,...(sheet.fields??[]).map(f=>f.label)].some(label=>label.toLowerCase().includes(normalized))).map(worksheet=>({group,worksheet})));
 }
+
+/** Presentation grouping only. Every original field is retained once; no
+ * requiredness, validation, configuration value, or policy is inferred. */
+type SectionDefinition = { title:string; description:string; indices:readonly number[] };
+const part=(title:string,description:string,...indices:number[]):SectionDefinition=>({title,description,indices});
+const FIELD_SECTIONS:Readonly<Record<string,readonly SectionDefinition[]>> = {
+ 'company-profile':[part('Company identity','Registered and public-facing names.',0,1,2,3),part('Business contact','Contact and registered address.',4,5,6,7)],
+ 'company-branding':[part('Brand identity','Approved visual asset and display name.',0,1,2,3),part('Document presentation','Document header and brand guidelines.',4,5)],
+ 'locations':[part('Location identity','Name and type of workplace.',0,1,4),part('Regional information','Location, time zone and address.',2,3,5)],
+ 'business-calendar':[part('Calendar details','Identify the calendar and applicable location.',0,1,2,7),part('Working schedule','Define the intended weekly hours and exceptions.',3,4,5,6)],
+ 'localization':[part('Regional defaults','Workspace language and time zone.',0,1),part('Display formats','Consistent calendar and time formatting.',2,3,4)],
+ 'service-catalog':[part('Service identity','Classify the proposed service.',0,1,2,4),part('Service context','Describe its intended scope.',3)],
+ 'departments':[part('Department and role','Reference identity and code.',0,1,2),part('Ownership','Responsible team lead and status.',3,4)],
+ 'project-types':[part('Classification','Identify the taxonomy value.',0,1,2),part('Presentation and availability','Order and lifecycle of the reference.',3,4)],
+ 'relationship-classifications':[part('Relationship identity','Name, record type and reference code.',0,1,2),part('Classification criteria','Eligibility and availability.',3,4)],
+ 'tags':[part('Label identity','Choose a label and its module scope.',0,1),part('Classification','Category and availability.',2,3)],
+ 'inbox':[part('Routing defaults','Inquiry category and responsible team.',0,1,3),part('Response expectations','Response timing, template and escalation.',2,4,5)],
+ 'projects':[part('Delivery defaults','Type, initial stage and milestone reference.',0,1,2),part('Planning and ownership','Planning buffer, responsible role and handover.',3,4,5)],
+ 'clients':[part('Onboarding defaults','Checklist and initial classification.',0,1),part('Account management','Review cadence, ownership and handover.',2,3,4)],
+ 'team':[part('Working arrangements','Calendar, standard hours and timesheet cadence.',0,1,2),part('Review and availability','Review mode, leave policy and capacity.',3,4,5)],
+ 'cms':[part('Editorial defaults','Language, category and editorial owner.',0,1,2),part('Review and publishing','Quality checks and review requirements.',3,4)],
+ 'approval-rules':[part('Rule identity','Name, module and trigger.',0,1,2,6),part('Review conditions','Reviewer, threshold and approval criteria.',3,4,5)],
+ 'assignment':[part('Rule and condition','Scope and triggering event.',0,1,2,5),part('Assignment destination','Primary team and fallback owner.',3,4)],
+ 'escalation':[part('Rule and trigger','Identify the escalation criteria.',0,1,2,5),part('Escalation handling','Recipient and exception policy.',3,4)],
+ 'recurring':[part('Schedule identity','Identify the schedule and task template.',0,1,5),part('Recurrence and ownership','Cadence, start date and owner.',2,3,4)],
+ 'currency':[part('Currency presentation','Display and supported source currencies.',0,1),part('Rate verification','Source, refresh and permitted age.',2,3,4)],
+ 'payment-defaults':[part('Payment definition','Reference name and term or method type.',0,1,4),part('Terms and instructions','Due interval and intended instructions.',2,3)],
+ 'fiscal-defaults':[part('Reporting periods','Fiscal start, reporting cadence and time zone.',0,1,2),part('Ledger boundary','Base currency and close-policy reference.',3,4)],
+ 'tax':[part('Tax identity','Label and treatment.',0,1,5),part('Effective rate and evidence','Rate, effective date and policy reference.',2,3,4)],
+ 'numbering':[part('Document sequence','Document type, prefix and format.',0,1,2,3),part('Sequence controls','Reset cadence and uniqueness rules.',4,5)],
+ 'document-categories':[part('Category identity','Name and owning module.',0,1),part('Access and availability','Policy reference and status.',2,3)],
+ 'commercial-templates':[part('Template identity','Document type, language and version.',0,1,2,3),part('Template content and review','Approved asset, layout and review status.',4,5,6)],
+ 'contract-templates':[part('Agreement identity','Template type, language and version.',0,1,2,3),part('Review information','Approved asset and review notes.',4,5)],
+ 'document-naming':[part('Naming and version format','Document category and naming conventions.',0,1,2),part('Record integrity','Required metadata, duplicates and archival.',3,4,5)],
+ 'document-retention':[part('Document scope','Category and authorized role.',0,1),part('Lifecycle policy','Retention, expiry and legal hold.',2,3,4)],
+ 'account-lifecycle':[part('Account request','Account, requested event and effective date.',0,1,2),part('Review information','Approver and justification.',3,4)],
+ 'event-notifications':[part('Event definition','Event and module scope.',0,1),part('Delivery policy','Channel, recipients, timing and conditions.',2,3,4,5)],
+ 'recipients':[part('Recipient scope','Role or team, event and channel.',0,1,2),part('Delivery preferences','Frequency and escalation.',3,4)],
+ 'message-templates':[part('Template identity','Event, channel and language.',0,1,2,3),part('Message content','Subject and permitted template variables.',4,5)],
+ 'api-webhooks':[part('Integration identity','Integration name, scope and environment.',0,1,2),part('Authorization and verification','Server configuration reference and redaction policy.',3,4)],
+ 'data-transfer':[part('Request details','Data scope, operation and approved file.',0,1,2),part('Validation and authorization','Mapping and authorizing role.',3,4)],
+ 'storage-retention':[part('Storage policy','Classification, retention and disposition.',0,1,2),part('Governance','Responsible role and legal hold.',3,4)]
+};
+export function settingsFieldSections(worksheet:WorksheetDesign):{title:string;description:string;fields:readonly FieldDesign[]}[] {
+  if (!worksheet.fields?.length) return [];
+  const fields=worksheet.fields;
+  const definitions=FIELD_SECTIONS[worksheet.key];
+  if (!definitions) return [{title:'Configuration details',description:worksheet.description,fields}];
+  return definitions.map(({title,description,indices})=>({title,description,fields:indices.map(index=>fields[index]).filter(Boolean)}));
+}

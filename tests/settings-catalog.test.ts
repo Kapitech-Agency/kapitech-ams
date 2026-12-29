@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs/promises';
-import { SETTINGS_GROUPS, visibleSettingsGroups, worksheetHref, resolveSettingsWorksheet, searchSettings, type SettingsCapabilities, type SettingsTabKey } from '../src/lib/settingsCatalog';
+import { SETTINGS_GROUPS, visibleSettingsGroups, worksheetHref, resolveSettingsWorksheet, searchSettings, settingsFieldSections, type SettingsCapabilities, type SettingsTabKey } from '../src/lib/settingsCatalog';
 import { canAccessAmsRoute } from '../src/lib/amsNavigationAccess';
 const admin:SettingsCapabilities={canAccessServer:true,canManageAdminAccounts:true,canViewAuditLogs:true,mfaSetupRequired:false};
 test('ten settings groups and every worksheet have unique canonical deep links and meaningful layouts',()=>{
@@ -55,4 +55,39 @@ test('unconnected previews cannot persist values or perform operations; notifica
   assert.match(channels,/if\(!authorized\|\|!draft\|\|!confirm\|\|saving\)return/);
   assert.match(channels,/api.notifications.updateSettings\(/);
   assert.doesNotMatch(channels,/telegramBotToken|type="password"|api\.notifications\.send/);
+});
+
+test('every settings form and register has intentional sections and retains every original field exactly once',()=>{
+  const worksheets=SETTINGS_GROUPS.flatMap(g=>g.worksheets).filter(w=>w.fields?.length);
+  assert.equal(worksheets.length,36);
+  for(const worksheet of worksheets){
+    const sections=settingsFieldSections(worksheet);
+    assert.ok(sections.length>=2,worksheet.key);
+    assert.ok(sections.every(section=>section.title&&section.description&&section.fields.length),worksheet.key);
+    const all=sections.flatMap(section=>section.fields);
+    assert.equal(all.length,worksheet.fields!.length,worksheet.key);
+    assert.deepEqual(all.map(field=>field.label).sort(),worksheet.fields!.map(field=>field.label).sort(),worksheet.key);
+  }
+});
+test('all Settings native text controls and right drawers use the same rounded, neutral-focus geometry',async()=>{
+  const base=new URL('../src/',import.meta.url);
+  const page=await fs.readFile(new URL('pages/admin/AdminSettings.tsx',base),'utf8');
+  const workspace=await fs.readFile(new URL('components/admin/SettingsConfigurationWorkspace.tsx',base),'utf8');
+  const style=await fs.readFile(new URL('pages/admin/AdminSettingsWorkspace.css',base),'utf8');
+  for(const code of [page,workspace]){
+    const controls=[...code.matchAll(/<(?:input|textarea)\b[\s\S]*?\/>/g)].map(match=>match[0]).filter(tag=>!/type="(?:checkbox|radio|hidden|file)"/.test(tag));
+    assert.ok(controls.length>=4);
+    assert.ok(controls.every(control=>control.includes('ams-control')));
+  }
+  assert.match(style,/border-radius:var\(--radius-control,8px\)/);
+  assert.match(style,/input\.ams-control\s*\{[\s\S]*?height:40px; min-height:40px/);
+  assert.match(style,/textarea\.ams-control\s*\{[\s\S]*?min-height:88px/);
+  assert.match(style,/:focus\s*\{[\s\S]*?border-color:var\(--muted\); outline:none; box-shadow:none/);
+  assert.match(page,/size="xl"\s+slug="settings-add-account-drawer"/);
+  assert.match(page,/SettingsEditorSection title="Account identity"[\s\S]*?SettingsEditorSection title="Role & permissions"[\s\S]*?SettingsEditorSection title="Account security"/);
+  assert.match(page,/CustomSelect stable withinDrawer aria-label="Stakeholder role"/);
+  assert.match(page,/SettingsEditorSection title="Event summary"[\s\S]*?SettingsEditorSection title="Actor & origin"[\s\S]*?SettingsEditorSection title="Recorded details"/);
+  assert.match(workspace,/size="2xl" slug=\{'settings-preview-drawer-'/);
+  assert.match(workspace,/SettingsEditorSection title="Email notifications"[\s\S]*?SettingsEditorSection title="Telegram notifications"/);
+  assert.match(workspace,/settingsFieldSections\(worksheet\)/);
 });

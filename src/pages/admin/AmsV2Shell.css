@@ -263,8 +263,6 @@
 .ams-shell.ams-v2 .ams-v2-settings-form-section h3+p{margin-top:-8px;}
 .ams-shell.ams-v2 .ams-v2-settings-form-section label{min-width:0;}
 .ams-shell.ams-v2 .ams-v2-settings-form-section label>span:first-child{font-size:12px;line-height:17px;}
-.ams-shell.ams-v2 .ams-v2-settings-form-section :is(input:not([type="checkbox"]),textarea){min-height:40px;border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:9px 12px;font-size:13px;}
-.ams-shell.ams-v2 .ams-v2-settings-form-section textarea{min-height:84px;resize:vertical;}
 .ams-shell.ams-v2 .ams-v2-settings-form-section input[type="checkbox"]{flex-shrink:0;}
 .ams-shell.ams-v2 .ams-v2-settings-meta-form{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start;}
 .ams-shell.ams-v2 .ams-v2-settings-meta-actions{grid-column:1/-1;}
