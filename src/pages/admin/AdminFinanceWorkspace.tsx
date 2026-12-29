@@ -603,8 +603,8 @@ const REGISTER_FORMS: Record<string, { title: string; description: string; field
     ]
   },
   'operational-budget': {
-    title:'Operational Budget',
-    description:'Budget is maintained by month and category. Actual is calculated from recorded expenses.',
+    title:'Budget line',
+    description:'Set the IDR budget for a month, expense category and project or company-wide costs. Actuals come from recorded expenses.',
     fields:[
       {key:'month',label:'Month',type:'month',required:true},
       {key:'category',label:'Category',type:'text',required:true},
@@ -615,8 +615,8 @@ const REGISTER_FORMS: Record<string, { title: string; description: string; field
     ]
   },
   'project-finance': {
-    title:'Project Finance Setup',
-    description:'Store the contract value, vendor commitments, and other obligations used to calculate project profit.',
+    title:'Configure project financials',
+    description:'Save the planned contract value and commitments in IDR. Source activity and actual expenses are shown separately.',
     fields:[
       {key:'projectId',label:'AMS project (optional)',type:'select',optionSource:'projects'},
       {key:'projectName',label:'Project name / reference',type:'text',required:true},
@@ -632,7 +632,7 @@ const REGISTER_FORMS: Record<string, { title: string; description: string; field
     ]
   },
   'team-fee': {
-    title:'Project Team Fee',
+    title:'Team fee milestone',
     description:'Each team-fee milestone is a separate record with its own reference, target date, actual payment date and payment state. Team Fee is separate from Team Reward.',
     fields:[
       {key:'projectId',label:'AMS project (optional)',type:'select',optionSource:'projects'},
@@ -878,7 +878,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
   }, [loadData]);
 
   useEffect(() => {
-    if (!canViewFinancials || activeGroup.key !== 'overview' && activeGroup.key !== 'banking' && !['accounts-payable','vendors'].includes(activeTab.key)) return;
+    if (!canViewFinancials || activeGroup.key !== 'overview' && activeGroup.key !== 'banking' && activeGroup.key !== 'projects' && !['accounts-payable','vendors'].includes(activeTab.key)) return;
     const refreshWhenVisible = () => { if (document.visibilityState === 'visible' && (activeGroup.key === 'overview' || (!editor && !vendorContractEditor && !pendingConfirmation && !refreshing && !loading))) void loadData(true); };
     const interval = window.setInterval(refreshWhenVisible, 60_000);
     document.addEventListener('visibilitychange', refreshWhenVisible);
@@ -1656,7 +1656,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
 
   const renderRegisterEditor = () => {
     if (!editor) return null;
-    const supplierEditor = ['vendor-bill','vendor-bill-payment','cash-bank-opening','cash-bank-transaction','cash-reconciliation','petty-cash-voucher'].includes(editor.type);
+    const supplierEditor = ['vendor-bill','vendor-bill-payment','cash-bank-opening','cash-bank-transaction','cash-reconciliation','petty-cash-voucher','project-finance','operational-budget','team-fee','project-allocation'].includes(editor.type);
     const definition = REGISTER_FORMS[editor.type];
     if (!definition) return null;
     return (
@@ -2731,6 +2731,10 @@ const FinanceWorkbookWorkspace: React.FC = () => {
       }
       case 'project-finance': {
         const projectSourceBlocked = sourceErrors.some((error) => error.startsWith('Projects:'));
+        const financeSourceBlocked=registerErrors.some(error=>error.startsWith('Finance register project-finance:'));
+        const invoiceSourceBlocked=sourceErrors.some(error=>error.startsWith('Invoices:'));
+        const expenseSourceBlocked=sourceErrors.some(error=>error.startsWith('Expenses:'));
+        const billSourceBlocked=registerErrors.some(error=>error.startsWith('Finance register vendor-bill:')||error.startsWith('Finance register vendor-bill-payment:'));
         const financeRecords=getRegisterRecords('project-finance');
         const vendorBills=getRegisterRecords('vendor-bill');
         const vendorBillPayments=getRegisterRecords('vendor-bill-payment');
@@ -2771,29 +2775,29 @@ const FinanceWorkbookWorkspace: React.FC = () => {
           const startDate=String(payload.startDate||project.startDate||'').slice(0,10);
           const endDate=String(payload.endDate||project.targetEndDate||'').slice(0,10);
           const projectNotes=String(payload.notes||'').trim();
-          const checkLabel=!record?'Setup required':workbookSummary.check;
-          const checkTone: 'success'|'warning'|'danger'=!record||workbookSummary.check==='No vendor bills linked'||workbookSummary.check==='Bills exceed commitment'?'warning':workbookSummary.check==='Payments exceed bill total'?'danger':'success';
+          const checkLabel=projectSourceBlocked||financeSourceBlocked||billSourceBlocked?'Source unavailable':!record?'Setup required':workbookSummary.check;
+          const checkTone: 'success'|'warning'|'danger'=projectSourceBlocked||financeSourceBlocked||billSourceBlocked||!record||workbookSummary.check==='No vendor bills linked'||workbookSummary.check==='Bills exceed commitment'?'warning':workbookSummary.check==='Payments exceed bill total'?'danger':'success';
           return {id:project.id,cells:[
             projectLabel(project),project.clientCompany||project.clientName||'—',pic||'—',
-            contractValue===null?<AdminStatusBadge tone="warning">Setup required</AdminStatusBadge>:formatMoney(contractValue),
-            vendorCommitment===null?'—':formatMoney(vendorCommitment),
-            otherObligations===null?'—':formatMoney(otherObligations),
-            contractValue===null?'—':formatMoney(workbookSummary.netProjectProfit),
-            formatMoney(billedIDR),formatMoney(collectedIDR),formatMoney(costsIDR),
-            formatMoney(workbookSummary.vendorPaid),formatMoney(workbookSummary.vendorOutstanding),
-            formatMoney(sumAmounts(projectBillsIDR,(bill)=>Number(bill.payload.total)||0)),
+            financeSourceBlocked?'—':contractValue===null?<AdminStatusBadge tone="warning">Setup required</AdminStatusBadge>:formatMoney(contractValue),
+            financeSourceBlocked||vendorCommitment===null?'—':formatMoney(vendorCommitment),
+            financeSourceBlocked||otherObligations===null?'—':formatMoney(otherObligations),
+            financeSourceBlocked||contractValue===null?'—':formatMoney(workbookSummary.netProjectProfit),
+            invoiceSourceBlocked?'—':formatMoney(billedIDR),invoiceSourceBlocked?'—':formatMoney(collectedIDR),expenseSourceBlocked?'—':formatMoney(costsIDR),
+            billSourceBlocked?'—':formatMoney(workbookSummary.vendorPaid),billSourceBlocked?'—':formatMoney(workbookSummary.vendorOutstanding),
+            billSourceBlocked?'—':formatMoney(sumAmounts(projectBillsIDR,(bill)=>Number(bill.payload.total)||0)),
             <StatusBadge value={project.status}/>,
             [startDate?formatDate(startDate):'—',endDate?formatDate(endDate):'—'].join(' → '),
             projectNotes||'—',
             <AdminStatusBadge tone={checkTone}>{checkLabel}</AdminStatusBadge>,
-            record?registerRecordActions('project-finance',record):canManageFinanceRecords?<Button variant="primary" type="button" icon={<Plus size={14} />} onClick={()=>openRegisterForm('project-finance',undefined,{projectId:project.id,projectName:project.name,clientName:project.clientCompany||project.clientName,pic:project.teamLead,startDate:project.startDate,endDate:project.targetEndDate,projectStatus:project.status})}>Configure</Button>:<span className="text-muted">View only</span>
+            financeSourceBlocked||projectSourceBlocked?<span className="text-muted">Source unavailable</span>:record?registerRecordActions('project-finance',record):canManageFinanceRecords?<Button variant="primary" type="button" icon={<Plus size={14} />} onClick={()=>openRegisterForm('project-finance',undefined,{projectId:project.id,projectName:project.name,clientName:project.clientCompany||project.clientName,pic:project.teamLead,startDate:project.startDate,endDate:project.targetEndDate,projectStatus:project.status})}>Configure</Button>:<span className="text-muted">View only</span>
           ]};
         });
-        const orphanRecords=financeRecords.filter((record)=>!projects.some((project)=>(record.projectId&&record.projectId===project.id)||String(record.payload.projectName||'').toLowerCase()===String(project.name||'').toLowerCase())&&matching([record.payload.projectName,record.recordKey,record.projectId,record.payload.clientName,record.status]));
+        const orphanRecords=(projectSourceBlocked||financeSourceBlocked?[]:financeRecords).filter((record)=>!projects.some((project)=>(record.projectId&&record.projectId===project.id)||String(record.payload.projectName||'').toLowerCase()===String(project.name||'').toLowerCase())&&matching([record.payload.projectName,record.recordKey,record.projectId,record.payload.clientName,record.status]));
         return (
           <div className="space-y-4">
             <WorkbookNote tone={projectSourceBlocked ? 'warning' : 'info'} title={projectSourceBlocked ? (hasSuccessfulProjectSource ? 'Project source is stale' : 'Project source unavailable') : 'Project finance and source coverage'}>
-              Contract value, vendor commitment and other obligations are planning inputs stored once in Project Finance. Billed revenue, dated collections and recorded expenses follow the selected reporting period ({periodLabel}) and use linked AMS source records. Current AP outstanding is shown separately from vendor commitment to avoid treating the same supplier obligation as both a commitment and a paid cost. Collections without dated payment records are not assigned to a reporting month.
+              Contract value, vendor commitment and other obligations are planning inputs stored once in Project Finance. Billed revenue, dated collections and recorded expenses follow the selected reporting period ({reportPeriodEnabled ? periodLabel : 'all dates'}) and use linked AMS source records. Current AP outstanding is shown separately from vendor commitment to avoid treating the same supplier obligation as both a commitment and a paid cost. Collections without dated payment records are not assigned to a reporting month.
               {projectSourceBlocked && (
                 <div className="mt-3 flex flex-col gap-2 rounded-control border border-warning/25 bg-warning/5 p-3 sm:flex-row sm:items-center sm:justify-between" role="status">
                   <p className="text-xs leading-5 text-muted">
@@ -2805,12 +2809,34 @@ const FinanceWorkbookWorkspace: React.FC = () => {
                 </div>
               )}
             </WorkbookNote>
-<FinanceWorksheetSections label="Project profitability" sections={[
+<FinanceWorksheetSections label="Project profitability" showLabel={false} sections={[
 { key: 'portfolio', label: 'Project portfolio', content: <>
-<FinanceDataTable title="Project Finance" description="Planned profit is Contract Value less Vendor Commitment and Other Obligations. Vendor Paid and Vendor Outstanding are calculated from linked IDR vendor bills and their recorded payments; period invoice and expense figures remain live source activity." columns={[{label:'Project'},{label:'Client'},{label:'PIC'},{label:'Contract value',align:'right'},{label:'Vendor commitment',align:'right'},{label:'Other obligations',align:'right'},{label:'Net project profit · plan',align:'right'},{label:'Billed ex. tax · period',align:'right'},{label:'Collected · period',align:'right'},{label:'Recorded expenses · period',align:'right'},{label:'Vendor paid · current',align:'right'},{label:'Vendor outstanding · current',align:'right'},{label:'Vendor bills · current',align:'right'},{label:'Project status'},{label:'Project dates'},{label:'Notes'},{label:'Check'},{label:'Setup / actions'}]} rows={rows} emptyAction={!projectSourceBlocked && projects.length===0 && (hasAdminPermission('canManageProjects') || hasAdminPermission('canManageKanbanTasks')) ? <DashboardControl to="/admin/projects?projects=all" variant="quiet" icon={<FileText size={15}/>}>Open Project Registry</DashboardControl> : undefined} emptyMessage={projectSourceBlocked && !hasSuccessfulProjectSource ? 'Project source is unavailable; retry before treating Project Finance as empty.' : 'No AMS projects were returned. Finance records can be saved and linked when a project is available.'} compactCardLayout={{titleIndex:0,subtitleIndexes:[1,2],statusIndexes:[13,16],groups:[{label:'Planned financials',indexes:[3,4,5,6]},{label:'Reporting-period activity',indexes:[7,8,9,10,11,12]}],detailIndexes:[14,15],actionIndex:17}}/>
+<AdminFilterToolbar slug="finance-project-plan-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search projects" searchPlaceholder="Project, client, or status" activeFilterCount={0} onReset={()=>setSearchText('')}/>
+<FinanceDataTable title="Project financial plan" description="IDR · saved contract value less vendor commitment and other obligations. Planned profit is not an accounting or cash-flow result."
+ columns={[{label:'Project / client'},{label:'PIC'},{label:'Contract value',align:'right'},{label:'Vendor commitment',align:'right'},{label:'Other obligations',align:'right'},{label:'Planned profit',align:'right'},{label:'Status / check'},{label:'Schedule / notes'},{label:'Actions'}]}
+ rows={rows.map(row=>({id:row.id,cells:[<span className="block min-w-0 space-y-1"><span className="block font-semibold text-fg">{row.cells[0]}</span><span className="block text-xs font-normal text-muted">{row.cells[1]}</span></span>,row.cells[2],row.cells[3],row.cells[4],row.cells[5],row.cells[6],<span className="flex flex-col items-start gap-1">{row.cells[13]}{row.cells[16]}</span>,<div className="min-w-0 space-y-1"><p className="text-xs text-muted">{row.cells[14]}</p><p className="text-xs break-words">{row.cells[15]}</p></div>,row.cells[17]]}))}
+ emptyTitle={projectSourceBlocked||financeSourceBlocked?'Project finance source unavailable':'No matching projects'}
+ emptyAction={!projectSourceBlocked && projects.length===0 && (hasAdminPermission('canManageProjects') || hasAdminPermission('canManageKanbanTasks')) ? <DashboardControl to="/admin/projects?projects=all" variant="quiet" icon={<FileText size={15}/>}>Open Project Registry</DashboardControl> : undefined}
+ emptyMessage={projectSourceBlocked && !hasSuccessfulProjectSource ? 'Project source is unavailable; retry before treating Project Finance as empty.' : 'No AMS projects match. Finance records can be linked when a project is available.'}
+ compactCardLayout={{titleIndex:0,subtitleIndexes:[1],statusIndexes:[6],groups:[{label:'Planned financials',indexes:[2,3,4,5]}],detailIndexes:[7],actionIndex:8}}/>
+</> },
+{ key: 'activity', label: 'Recorded activity', content: <>
+<AdminFilterToolbar slug="finance-project-activity-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search recorded project activity" searchPlaceholder="Project, client, or status" activeFilterCount={0} onReset={()=>setSearchText('')} actions={<AdminComponentPeriodControl scopeLabel="Activity dates" matchDesktopWidth/>}/>
+<FinanceDataTable title="Recorded project activity" description="IDR source records only. Billed excludes tax; collections are dated payments on invoices included in the selected issue-date scope. Expenses follow their recorded date."
+ columns={[{label:'Project'},{label:'Client'},{label:'Billed ex. tax',align:'right'},{label:'Collected',align:'right'},{label:'Recorded expenses',align:'right'},{label:'Project status'}]} rows={rows.map(row=>({id:row.id,cells:[0,1,7,8,9,13].map(index=>row.cells[index])}))}
+ emptyTitle={projectSourceBlocked||invoiceSourceBlocked||expenseSourceBlocked?'Activity source unavailable':'No matching project activity'} emptyMessage="Linked invoice and expense activity appears here. Other transaction currencies are not converted or added to these IDR amounts."
+ compactCardLayout={{titleIndex:0,subtitleIndexes:[1],statusIndexes:[5],groups:[{label:'Reporting-period activity',indexes:[2,3,4]}]}}/>
+</> },
+{ key: 'suppliers', label: 'Supplier obligations', content: <>
+<AdminFilterToolbar slug="finance-project-supplier-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search project obligations" searchPlaceholder="Project, client, or status" activeFilterCount={0} onReset={()=>setSearchText('')}/>
+<FinanceDataTable title="Project supplier obligations" description="Current IDR balances, across all dates. Vendor commitment is planned; supplier bills and linked payments are recorded obligations, not additional commitments."
+ columns={[{label:'Project'},{label:'Client'},{label:'Vendor commitment',align:'right'},{label:'Supplier bills',align:'right'},{label:'Paid',align:'right'},{label:'Outstanding',align:'right'},{label:'Check'}]} rows={rows.map(row=>({id:row.id,cells:[0,1,4,12,10,11,16].map(index=>row.cells[index])}))}
+ emptyTitle={billSourceBlocked||projectSourceBlocked?'Obligation source unavailable':'No matching projects'} emptyMessage="Link supplier bills to projects to review their recorded obligations." actions={<DashboardControl to="/admin/finance?tab=accounts-payable" variant="action" size="compact" icon={<ArrowUpRight size={14}/>}>Supplier Bills</DashboardControl>}
+ compactCardLayout={{titleIndex:0,subtitleIndexes:[1],statusIndexes:[6],groups:[{label:'Supplier balances',indexes:[2,3,4,5]}]}}/>
 </> },
 { key: 'unlinked', label: 'Linking exceptions', content: <>
-<FinanceDataTable emptyMessage="No unlinked records were found in the loaded project Finance register." title="Unlinked project finance records" description="These records remain visible until they can be linked to the correct AMS project." columns={[{label:'Project key'},{label:'Contract value',align:'right'},{label:'Vendor commitment',align:'right'},{label:'Other obligations',align:'right'},{label:'Status'},{label:'Actions'}]} rows={orphanRecords.map((record)=>({id:record.id,cells:[String(record.payload.projectName||record.recordKey),formatMoney(Number(record.payload.contractValue)||0),formatMoney(Number(record.payload.vendorCommitment)||0),formatMoney(Number(record.payload.otherObligations)||0),<StatusBadge value={record.status}/>,registerRecordActions('project-finance',record)]}))}/>
+<AdminFilterToolbar slug="finance-project-linking-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search linking exceptions" searchPlaceholder="Project reference, client, or status" activeFilterCount={0} onReset={()=>setSearchText('')}/>
+<FinanceDataTable emptyTitle={projectSourceBlocked||financeSourceBlocked?'Linking source unavailable':'No unlinked project records'} emptyMessage={projectSourceBlocked||financeSourceBlocked?'Retry the project and Finance sources before identifying unlinked records.':'No unlinked records were found in the loaded project Finance register.'} title="Unlinked project finance records" description="These records remain visible until they can be linked to the correct AMS project." columns={[{label:'Project key'},{label:'Contract value',align:'right'},{label:'Vendor commitment',align:'right'},{label:'Other obligations',align:'right'},{label:'Status'},{label:'Actions'}]} rows={orphanRecords.map((record)=>({id:record.id,cells:[String(record.payload.projectName||record.recordKey),formatMoney(Number(record.payload.contractValue)||0),formatMoney(Number(record.payload.vendorCommitment)||0),formatMoney(Number(record.payload.otherObligations)||0),<StatusBadge value={record.status}/>,registerRecordActions('project-finance',record)]}))}/>
 </> }
 ]} />
           </div>
@@ -2818,17 +2844,19 @@ const FinanceWorkbookWorkspace: React.FC = () => {
       }
       case 'operational-budget': {
         const expenseSourceBlocked = sourceErrors.some((error) => error.startsWith('Expenses:'));
+        const budgetSourceBlocked = registerErrors.some(error=>error.startsWith('Finance register operational-budget:'));
         const budgetRecords = getRegisterRecords('operational-budget');
-        const actualByMonthCategory = new Map<string,{month:string;category:string;projectId:string;amount:number;count:number}>();
+        const actualByMonthCategory = new Map<string,{month:string;category:string;projectId:string;amount:number;count:number;foreignCurrencyCount:number}>();
         for (const expense of expenses) {
           const month = getMonthKey(expense.date);
           if (!month) continue;
           const category = String(expense.category || 'Unclassified');
           const projectId = String(expense.projectId || '');
           const key = month + '|' + category.toLowerCase() + '|' + (projectId || 'company');
-          const current = actualByMonthCategory.get(key) || { month, category, projectId, amount: 0, count: 0 };
+          const current = actualByMonthCategory.get(key) || { month, category, projectId, amount: 0, count: 0, foreignCurrencyCount:0 };
           current.amount += Number(expense.amount) || 0;
           current.count += 1;
+          if (String((expense as any).currency || 'IDR').toUpperCase() !== 'IDR') current.foreignCurrencyCount++;
           actualByMonthCategory.set(key, current);
         }
         const budgetKey = (record: WorkbookRecord) => String(record.payload.month || record.periodKey || '') + '|' + String(record.payload.category || '').toLowerCase() + '|' + (String(record.payload.projectId || record.projectId || '') || 'company');
@@ -2850,13 +2878,14 @@ const FinanceWorkbookWorkspace: React.FC = () => {
           return {
             key, month, category: String(budgetRecord?.payload.category || actual?.category || categoryKey),
             projectId: recordProjectId, projectName, budgetRecord,
-            budget: Number(budgetRecord?.payload.budgetAmount) || 0, actual: actual?.amount || 0, count: actual?.count || 0,
+            budget: Number(budgetRecord?.payload.budgetAmount) || 0, actual: actual?.amount || 0, count: actual?.count || 0, foreignCurrencyCount:actual?.foreignCurrencyCount || 0,
             pic: String(budgetRecord?.payload.pic || ''), notes: String(budgetRecord?.payload.notes || '')
           };
         }).filter((item) => item.month && matchesDate(item.month + '-01') && matching([item.month,item.category,item.projectName,item.projectId,item.pic,item.notes]))
           .sort((a,b) => b.month.localeCompare(a.month) || a.projectName.localeCompare(b.projectName) || a.category.localeCompare(b.category));
         return (
           <div className="space-y-4">
+            <AdminFilterToolbar slug="finance-budget-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search budget lines" searchPlaceholder="Month, category, project or PIC" activeFilterCount={0} onReset={()=>setSearchText('')} actions={<AdminComponentPeriodControl scopeLabel="Budget months" matchDesktopWidth/>}/>
             <WorkbookNote title="Monthly budget versus actual">
               Budget lines and actual expenses are compared by month, category and project. Expenses without a project remain in the company-wide bucket instead of being silently mixed into a project's budget.
               {expenseSourceBlocked && (
@@ -2872,15 +2901,15 @@ const FinanceWorkbookWorkspace: React.FC = () => {
             </WorkbookNote>
             <FinanceDataTable
               title="Operational Budget"
-              description="Variance is budget less recorded expense actual for the same calendar month, expense category and project."
+              description="IDR · variance is budget less recorded expenses for the same month, category and project. Non-IDR expense buckets are withheld from comparison until verified FX is available."
               columns={[{label:'Month'},{label:'Category'},{label:'Project'},{label:'PIC'},{label:'Budget',align:'right'},{label:'Actual',align:'right'},{label:'Variance',align:'right'},{label:'Expense rows',align:'right'},{label:'Actions'}]}
               rows={records.map((item) => {
-                const actualCell = expenseSourceBlocked
+                const actualCell = item.foreignCurrencyCount ? <AdminStatusBadge tone="warning">Non-IDR expenses · not comparable</AdminStatusBadge> : expenseSourceBlocked
                   ? hasSuccessfulExpenseSource
                     ? <div className="space-y-1"><div>{formatMoney(item.actual)}</div><AdminStatusBadge tone="warning">Stale actual · refresh required</AdminStatusBadge></div>
                     : <AdminStatusBadge tone="warning">Actuals unavailable</AdminStatusBadge>
                   : formatMoney(item.actual);
-                const varianceCell = !item.budgetRecord
+                const varianceCell = budgetSourceBlocked || item.foreignCurrencyCount ? '—' : !item.budgetRecord
                   ? '—'
                   : expenseSourceBlocked
                     ? <AdminStatusBadge tone="warning">{hasSuccessfulExpenseSource ? 'Variance unavailable · stale source' : 'Budget variance unavailable'}</AdminStatusBadge>
@@ -2892,18 +2921,18 @@ const FinanceWorkbookWorkspace: React.FC = () => {
                   id: item.key,
                   cells: [
                     item.month,item.category || '—',item.projectName,item.pic || '—',
-                    item.budgetRecord ? formatMoney(item.budget) : <AdminStatusBadge tone="warning">Budget not set</AdminStatusBadge>,
+                    budgetSourceBlocked?'—':item.budgetRecord ? formatMoney(item.budget) : <AdminStatusBadge tone="warning">Budget not set</AdminStatusBadge>,
                     actualCell,
                     varianceCell,
                     expenseRowsCell,
-                    item.budgetRecord ? registerRecordActions('operational-budget',item.budgetRecord) : canManageFinanceRecords
+                    budgetSourceBlocked?<span className="text-muted">Source unavailable</span>:item.budgetRecord ? registerRecordActions('operational-budget',item.budgetRecord) : canManageFinanceRecords
                       ? <Button variant="primary" type="button" icon={<Plus size={14} />} onClick={() => openRegisterForm('operational-budget',undefined,{month:item.month,category:item.category,projectId:item.projectId})}>Set budget</Button>
                       : <span className="text-muted">View only</span>
                   ]
                 };
               })}
-              emptyMessage="No budget lines or dated expense records exist for the current search."
-              actions={registerAddButton('operational-budget','Add budget line',{month:defaultFinanceMonth})}
+              emptyTitle={budgetSourceBlocked||expenseSourceBlocked?"Budget or expense source unavailable":"No matching budget lines"}
+              emptyMessage={budgetSourceBlocked||expenseSourceBlocked?"Retry the affected sources before relying on actuals or variance.":"Create a budget line for a month and category, or review recorded expenses when available."}
             />
           </div>
         );
@@ -3319,6 +3348,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         );
       }
       case 'project-allocation': {
+        const allocationSourceBlocked=registerErrors.some(error=>error.startsWith('Finance register project-allocation:'));
         const records=getRegisterRecords('project-allocation').filter((record)=>matching([record.payload.projectName,record.projectId,record.status]));
         return (
           <div className="space-y-4">
@@ -3326,15 +3356,10 @@ const FinanceWorkbookWorkspace: React.FC = () => {
               Net Project Profit is calculated from contract value less vendor commitment, other obligations and the saved Team Fee milestones for that project. Team Fee is deducted before reserve/reward allocation; negative project results never create negative distributions. Project amounts use saved contract values and obligations, not the general AMS project budget.
               Current saved allocation records do not include an effective month or quarter. This worksheet shows the saved allocation per project, not historical per-period snapshots; the reporting-period control does not create or infer allocation history.
             </WorkbookNote>
-<FinanceWorksheetSections label="Profit allocation workspace" sections={[
+<FinanceWorksheetSections label="Profit allocation workspace" showLabel={false} sections={[
 { key: 'allocations', label: 'Saved allocations', content: <>
-<FinanceDataTable title="Project Allocation" description="Amounts and percentages come from each project's saved allocation. The default split above applies only to new records." columns={[{label:'Project'},{label:'Net project profit',align:'right'},{label:'Petty cash reserve',align:'right'},{label:'Emergency fund',align:'right'},{label:'Team Reward',align:'right'},{label:'Company operational fund',align:'right'},{label:'Emergency fund status'},{label:'Actions'}]} rows={records.map((record)=> {
-            <AdminMetricStrip metrics={[
-              {id:'alloc-petty',label:'Default petty cash reserve',value:'10%',context:'For new allocations',icon:<WalletCards size={15}/>},
-              {id:'alloc-emergency',label:'Default emergency fund',value:'10%',context:'For new allocations',icon:<ShieldAlert size={15}/>},
-              {id:'alloc-reward',label:'Default Team Reward',value:'10%',context:'For new allocations',icon:<CircleDollarSign size={15}/>},
-              {id:'alloc-company',label:'Default company fund',value:'70%',context:'Remainder for new allocations',icon:<Landmark size={15}/>}
-            ]}/>
+<AdminFilterToolbar slug="finance-profit-allocation-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search saved allocations" searchPlaceholder="Project or allocation status" activeFilterCount={0} onReset={()=>setSearchText('')}/>
+<FinanceDataTable title="Project Allocation" description="IDR · saved project allocations, independent of reporting dates. The default split applies only to new records; see the allocation policy." columns={[{label:'Project'},{label:'Net project profit',align:'right'},{label:'Petty cash reserve',align:'right'},{label:'Emergency fund',align:'right'},{label:'Team Reward',align:'right'},{label:'Company operational fund',align:'right'},{label:'Emergency fund status'},{label:'Actions'}]} rows={records.map((record)=> {
                const pettyPercent = record.payload.pettyCashPercent == null ? null : Number(record.payload.pettyCashPercent);
                const emergencyPercent = record.payload.emergencyPercent == null ? null : Number(record.payload.emergencyPercent);
                const rewardPercent = record.payload.teamRewardPercent == null ? null : Number(record.payload.teamRewardPercent);
@@ -3344,23 +3369,30 @@ const FinanceWorkbookWorkspace: React.FC = () => {
                  : null;
                const allocationCell = (amount: unknown, percent: number | null) => (
                  <div className="space-y-0.5">
-                   <div className="tabular-nums">{formatMoney(Number(amount) || 0)}</div>
-                   <div className="text-[11px] text-muted">{percent === null ? 'Share not recorded' : percent + '% of net profit'}</div>
+                   <div className="tabular-nums">{allocationSourceBlocked || amount == null ? '—' : formatMoney(Number(amount) || 0)}</div>
+                   <div className="text-[11px] text-muted">{allocationSourceBlocked ? 'Share unavailable' : percent === null ? 'Share not recorded' : percent + '% of net profit'}</div>
                  </div>
                );
                return {id:record.id,cells:[
                  String(record.payload.projectName||record.projectId||'—'),
-                 formatMoney(Number(record.payload.netProjectProfit)||0),
+                 allocationSourceBlocked||record.payload.netProjectProfit==null?'—':formatMoney(Number(record.payload.netProjectProfit)||0),
                  allocationCell(record.payload.pettyCashReserve ?? record.payload.pettyCash, pettyPercent),
                  allocationCell(record.payload.emergencyFund, emergencyPercent),
                  allocationCell(record.payload.teamReward, rewardPercent),
                  allocationCell(record.payload.companyOperationalFund, companyPercent),
                  <StatusBadge value={record.payload.emergencyStatus||record.status}/>,
-                 registerRecordActions('project-allocation',record)
+                 allocationSourceBlocked?<span className="text-muted">Source unavailable</span>:registerRecordActions('project-allocation',record)
                ]};
-             })} emptyMessage="No project allocation has been saved yet. Configure it from the current contract value and project obligations." actions={registerAddButton('project-allocation','Calculate project allocation')}/>
+             })} emptyTitle={allocationSourceBlocked?"Allocation source unavailable":"No saved project allocations"} emptyMessage={allocationSourceBlocked?"Retry the allocation register before relying on saved results.":"Create an allocation from saved project financials and recorded team-fee milestones."} actions={<DashboardControl to="/admin/finance?tab=project-finance" variant="action" size="compact" icon={<ArrowUpRight size={14}/>}>Project Financials</DashboardControl>}/>
 </> },
-{ key: 'distribution', label: 'Team reward policy', content: <>
+{ key: 'distribution', label: 'Allocation policy', content: <>
+<AdminPanel title="Default allocation split" description="For newly configured allocations, not an existing project's saved percentages." className="ams-operational-panel ams-overview-panel"><div className="px-4 pb-4 text-xs text-muted">Positive project results only. Team Fee is deducted before allocation under the current policy.</div></AdminPanel>
+<AdminMetricStrip className="gap-4" metrics={[
+              {id:'alloc-petty',label:'Default petty cash reserve',value:'10%',context:'For new allocations',icon:<WalletCards size={15}/>},
+              {id:'alloc-emergency',label:'Default emergency fund',value:'10%',context:'For new allocations',icon:<ShieldAlert size={15}/>},
+              {id:'alloc-reward',label:'Default Team Reward',value:'10%',context:'For new allocations',icon:<CircleDollarSign size={15}/>},
+              {id:'alloc-company',label:'Default company fund',value:'70%',context:'Remainder for new allocations',icon:<Landmark size={15}/>}
+            ]}/>
 <FinanceDataTable title="Team Reward distribution" description="Standard distribution when Team Reward uses the default 10% allocation." columns={[{label:'Recipient group'},{label:'Percentage of Net Project Profit'},{label:'Share of Team Reward'}]} rows={[
               {id:'sales',cells:['Sales','5%','50%']},
               {id:'vendor',cells:['Vendor / PIC','2.5%','25%']},
@@ -3379,7 +3411,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         const feeExpenses=expenses.filter((expense)=>classifyWorkbookExpense(expense)==='projectTeamFee'&&matchesDate(expense.date)&&matching([expense.date,expense.projectId,expense.description,expense.category,expense.amount]));
         return (
           <div className="space-y-4">
-            <WorkbookNote title="Separate team allocations">
+            <WorkbookNote tone={teamFeeSourceBlocked||expenseSourceBlocked?'warning':'info'} title="Separate team allocations">
               The member-level Team Fee register is persistent and stores project, member, role, fee amount, due date and payment state. Expense records classified as Project Team Fee are shown separately as source costs; they are not automatically assumed to settle a member-level entitlement.
               Period filtering for member milestones uses due date, or record creation date when a due date is not recorded. The displayed paid date does not drive this schedule filter; expense source rows follow their recorded expense date.
               {(teamFeeSourceBlocked || expenseSourceBlocked) && (
@@ -3392,12 +3424,14 @@ const FinanceWorkbookWorkspace: React.FC = () => {
                 </div>
               )}
             </WorkbookNote>
-<FinanceWorksheetSections label="Team fee workspace" sections={[
+<FinanceWorksheetSections label="Team fee workspace" showLabel={false} sections={[
 { key: 'allocations', label: 'Member allocations', content: <>
-<FinanceDataTable title="Project Team Fee allocation" description="One row per project and team member; status is maintained independently from Team Reward. Period filtering uses due date, or record creation date when no due date is stored; paid date is informational." columns={[{label:'Project'},{label:'Member'},{label:'Milestone / reference'},{label:'Role'},{label:'Fee amount',align:'right'},{label:'Due date'},{label:'Paid date'},{label:'Payment status'},{label:'Actions'}]} rows={feeRecords.map((record)=>({id:record.id,cells:[String(record.payload.projectName||record.projectId||'—'),String(record.payload.memberName||'—'),String(record.payload.paymentReference||'—'),String(record.payload.role||'—'),formatMoney(Number(record.payload.feeAmount)||0),formatDate(record.payload.dueDate),formatDate(record.payload.paidDate),<StatusBadge value={record.payload.paymentStatus||record.status}/>,registerRecordActions('team-fee',record)]}))} emptyMessage={teamFeeSourceBlocked ? hasSuccessfulTeamFeeSource ? 'Last successful Team Fee register returned no matching allocations; refresh to confirm the empty state.' : 'Team Fee allocation source unavailable. Retry Finance sources before treating this register as empty.' : 'No individual Team Fee allocation has been recorded.'} actions={registerAddButton('team-fee','Add team fee')}/>
+<AdminFilterToolbar slug="finance-team-fee-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search member milestones" searchPlaceholder="Project, member, role or status" activeFilterCount={0} onReset={()=>setSearchText('')} actions={<AdminComponentPeriodControl scopeLabel="Milestone due dates" matchDesktopWidth/>}/>
+<FinanceDataTable title="Project Team Fee allocation" description="One row per project and team member; status is maintained independently from Team Reward. Period filtering uses due date, or record creation date when no due date is stored; paid date is informational." columns={[{label:'Project'},{label:'Member'},{label:'Milestone / reference'},{label:'Role'},{label:'Fee amount',align:'right'},{label:'Due date'},{label:'Paid date'},{label:'Payment status'},{label:'Actions'}]} rows={feeRecords.map((record)=>({id:record.id,cells:[String(record.payload.projectName||record.projectId||'—'),String(record.payload.memberName||'—'),String(record.payload.paymentReference||'—'),String(record.payload.role||'—'),teamFeeSourceBlocked?'—':formatMoney(Number(record.payload.feeAmount)||0),formatDate(record.payload.dueDate),formatDate(record.payload.paidDate),<StatusBadge value={record.payload.paymentStatus||record.status}/>,teamFeeSourceBlocked?<span className="text-muted">Source unavailable</span>:registerRecordActions('team-fee',record)]}))} emptyMessage={teamFeeSourceBlocked ? hasSuccessfulTeamFeeSource ? 'Last successful Team Fee register returned no matching allocations; refresh to confirm the empty state.' : 'Team Fee allocation source unavailable. Retry Finance sources before treating this register as empty.' : 'No individual Team Fee allocation has been recorded.'}/>
 </> },
 { key: 'expenses', label: 'Recorded expense sources', content: <>
-<FinanceDataTable title="Project Team Fee expense sources" description="Actual expense records that are explicitly classified as Project Team Fee." columns={[{label:'Date'},{label:'Project'},{label:'Description'},{label:'Amount',align:'right'},{label:'Record state'}]} rows={feeExpenses.map((expense)=>({id:expense.id,cells:[formatDate(expense.date),projects.find((project)=>project.id===expense.projectId)?.name||expense.projectId||'Not linked',expense.description,formatMoney(Number(expense.amount)||0,String((expense as any).currency||'IDR')),<StatusBadge value={(expense as any).status||'recorded'}/>]}))} emptyMessage={expenseSourceBlocked ? hasSuccessfulExpenseSource ? 'Last successful expense response had no matching Team Fee source rows; refresh to confirm current coverage.' : 'Expense source unavailable. Retry Finance sources before treating this table as empty.' : 'No expense source record is classified as Project Team Fee.'}/>
+<AdminFilterToolbar slug="finance-team-fee-expenses-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search team fee expenses" searchPlaceholder="Project, description or category" activeFilterCount={0} onReset={()=>setSearchText('')} actions={<AdminComponentPeriodControl scopeLabel="Expense dates" matchDesktopWidth/>}/>
+<FinanceDataTable title="Project Team Fee expense sources" description="Actual expense records that are explicitly classified as Project Team Fee." columns={[{label:'Date'},{label:'Project'},{label:'Description'},{label:'Amount',align:'right'},{label:'Record state'}]} rows={feeExpenses.map((expense)=>({id:expense.id,cells:[formatDate(expense.date),projects.find((project)=>project.id===expense.projectId)?.name||expense.projectId||'Not linked',expense.description,expenseSourceBlocked?'—':formatNativeAmount(Number(expense.amount)||0,String((expense as any).currency||'IDR')==='USD'?'USD':'IDR'),<StatusBadge value={(expense as any).status||'recorded'}/>]}))} emptyMessage={expenseSourceBlocked ? hasSuccessfulExpenseSource ? 'Last successful expense response had no matching Team Fee source rows; refresh to confirm current coverage.' : 'Expense source unavailable. Retry Finance sources before treating this table as empty.' : 'No expense source record is classified as Project Team Fee.'}/>
 </> }
 ]} />
           </div>
@@ -3780,7 +3814,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
   }
 
   const financePage = (
-    <AdminPageShell featureSlug="excel-aligned-finance-workspace" className={'ams-finance-workspace ams-operational-workspace' + (['accounts-payable','expenses','vendors','cash-bank','petty-cash'].includes(activeTab.key) ? ' ams-finance-spend-workspace' : '') + (activeGroup.key==='banking' ? ' ams-finance-banking-workspace' : '')}>
+    <AdminPageShell featureSlug="excel-aligned-finance-workspace" className={'ams-finance-workspace ams-operational-workspace' + (['accounts-payable','expenses','vendors','cash-bank','petty-cash','project-finance','operational-budget','team-fee','project-allocation'].includes(activeTab.key) ? ' ams-finance-spend-workspace' : '') + (activeGroup.key==='banking' ? ' ams-finance-banking-workspace' : '')}>
       <AdminModuleHeader
         slug="finance-workspace-header"
         eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency','Finance',activeGroup.label,worksheetLabel]}/>}
@@ -3795,8 +3829,11 @@ const FinanceWorkbookWorkspace: React.FC = () => {
             {activeTab.key==='accounts-payable' && registerAddButton('vendor-bill','New supplier bill')}
             {activeTab.key==='cash-bank' && bankView==='movements' && registerAddButton('cash-bank-transaction','Record movement')}
             {activeTab.key==='petty-cash' && registerAddButton('petty-cash-voucher','New voucher')}
-            {activeTab.key==='project-finance' && registerAddButton('project-finance','Add project finance record')}
-            {!['quotations', 'revenue', 'accounts-receivable', 'expenses', 'accounts-payable', 'vendors', 'cash-bank', 'petty-cash', 'executive-summary', 'dashboard'].includes(activeTab.key) && <Button variant="secondary" type="button" icon={<RefreshCw size={14}/>} onClick={() => void loadData(true)} loading={refreshing}>Refresh data</Button>}
+            {activeTab.key==='project-finance' && registerAddButton('project-finance','Configure project')}
+            {activeTab.key==='operational-budget' && registerAddButton('operational-budget','New budget line',{month:defaultFinanceMonth})}
+            {activeTab.key==='team-fee' && registerAddButton('team-fee','New team fee')}
+            {activeTab.key==='project-allocation' && registerAddButton('project-allocation','New allocation')}
+            {!['quotations', 'revenue', 'accounts-receivable', 'expenses', 'accounts-payable', 'vendors', 'cash-bank', 'petty-cash', 'project-finance', 'operational-budget', 'team-fee', 'project-allocation', 'executive-summary', 'dashboard'].includes(activeTab.key) && <Button variant="secondary" type="button" icon={<RefreshCw size={14}/>} onClick={() => void loadData(true)} loading={refreshing}>Refresh data</Button>}
           </div>
         )}
         className="mb-0"
@@ -3806,8 +3843,8 @@ const FinanceWorkbookWorkspace: React.FC = () => {
       </div>
       <div className="min-w-0 space-y-4" key={worksheetKey}>
       {displayCurrency === 'USD' && <AdminModuleNotice tone="info">USD display conversion is unavailable until a verified exchange rate and timestamp are configured. Amounts remain in their original currency; accounting records are unchanged.</AdminModuleNotice>}
-      {activeGroup.key !== 'receivables' && !['expenses','accounts-payable','vendors','cash-bank','petty-cash'].includes(activeTab.key) && !['chart-of-accounts','monthly-closing','executive-summary','dashboard'].includes(activeTab.key) && (activeTab.key !== 'cash-bank' || bankView === 'movements' || bankView === 'reconciliation') && (!SEARCHABLE_FINANCE_TABS.has(activeTab.key) || activeTab.key === 'vendors' || (activeTab.key === 'cash-bank' && bankView === 'reconciliation')) && <div className="ams-local-period-row" data-ams-slug="finance-worksheet-period"><AdminComponentPeriodControl scopeLabel={activeTab.key==='annual-summary' ? 'Report year' : 'Worksheet period'} yearOnly={activeTab.key==='annual-summary'} report={['dashboard','monthly-pnl','cash-flow','balance-sheet','annual-summary'].includes(activeTab.key)} matchDesktopWidth /></div>}
-      {(activeTab.key !== 'cash-bank' || bankView === 'movements') && SEARCHABLE_FINANCE_TABS.has(activeTab.key) && !['vendors','accounts-payable','cash-bank','petty-cash'].includes(activeTab.key) && <AdminFilterToolbar slug="finance-worksheet-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search this view" searchPlaceholder="Search this worksheet…" activeFilterCount={Number(reportPeriodEnabled)} onReset={() => setSearchText('')} actions={activeTab.key !== 'chart-of-accounts' ? <AdminComponentPeriodControl scopeLabel="Worksheet period" report={activeTab.key==='balance-sheet'} matchDesktopWidth /> : undefined} />}
+      {activeGroup.key !== 'receivables' && !['expenses','accounts-payable','vendors','cash-bank','petty-cash','project-finance','operational-budget','team-fee','project-allocation'].includes(activeTab.key) && !['chart-of-accounts','monthly-closing','executive-summary','dashboard'].includes(activeTab.key) && (activeTab.key !== 'cash-bank' || bankView === 'movements' || bankView === 'reconciliation') && (!SEARCHABLE_FINANCE_TABS.has(activeTab.key) || activeTab.key === 'vendors' || (activeTab.key === 'cash-bank' && bankView === 'reconciliation')) && <div className="ams-local-period-row" data-ams-slug="finance-worksheet-period"><AdminComponentPeriodControl scopeLabel={activeTab.key==='annual-summary' ? 'Report year' : 'Worksheet period'} yearOnly={activeTab.key==='annual-summary'} report={['dashboard','monthly-pnl','cash-flow','balance-sheet','annual-summary'].includes(activeTab.key)} matchDesktopWidth /></div>}
+      {(activeTab.key !== 'cash-bank' || bankView === 'movements') && SEARCHABLE_FINANCE_TABS.has(activeTab.key) && !['vendors','accounts-payable','cash-bank','petty-cash','project-finance','operational-budget','team-fee','project-allocation'].includes(activeTab.key) && <AdminFilterToolbar slug="finance-worksheet-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search this view" searchPlaceholder="Search this worksheet…" activeFilterCount={Number(reportPeriodEnabled)} onReset={() => setSearchText('')} actions={activeTab.key !== 'chart-of-accounts' ? <AdminComponentPeriodControl scopeLabel="Worksheet period" report={activeTab.key==='balance-sheet'} matchDesktopWidth /> : undefined} />}
       <div className="min-w-0 space-y-4" data-ams-feature-slug={activeTab.key} data-ams-slug="finance-active-worksheet">
         {(Boolean(registerActionError && !editor) || registerErrors.length > 0 || sourceErrors.length > 0) && (
           <AdminModuleNotice

@@ -51,5 +51,5 @@ test('Banking separates account evidence, recorded movements, supplier settlemen
   assert.match(petty,/to=\{financeBankingUrl\('reconciliation'\)\}/);
   assert.doesNotMatch(petty,/openRegisterForm\('cash-reconciliation'/);
   assert.match(source,/activeGroup.key !== 'banking'/);
-  assert.match(source,/supplierEditor = \['vendor-bill','vendor-bill-payment','cash-bank-opening','cash-bank-transaction','cash-reconciliation','petty-cash-voucher'\]/);
+  assert.match(source,/supplierEditor = \['vendor-bill','vendor-bill-payment','cash-bank-opening','cash-bank-transaction','cash-reconciliation','petty-cash-voucher',/);
 });

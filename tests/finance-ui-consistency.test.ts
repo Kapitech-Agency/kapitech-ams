@@ -95,7 +95,7 @@ test('The Finance worksheet search controls the embedded vendor directory withou
   assert.match(vendors, /embedded\?: boolean; searchTerm\?: string/);
   assert.match(vendors, /const effectiveSearchQuery = searchTerm \?\? searchQuery/);
   assert.match(vendors, /v\.name\.toLowerCase\(\)\.includes\(effectiveSearchQuery\.toLowerCase\(\)\)/);
-  assert.match(workspace, /!\['vendors','accounts-payable','cash-bank','petty-cash'\]\.includes\(activeTab.key\) && <AdminFilterToolbar/);
+  assert.match(workspace, /!\['vendors','accounts-payable','cash-bank','petty-cash','project-finance','operational-budget','team-fee','project-allocation'\]\.includes\(activeTab.key\) && <AdminFilterToolbar/);
   assert.match(vendors, /searchValue=\{effectiveSearchQuery\} onSearchChange=\{onSearchChange \|\| setSearchQuery\}/);
 });
 
@@ -224,10 +224,10 @@ test('Project Finance provides a compact card register with the same rows, sorti
   assert.match(component, /visibleRows\.map\(\(row\) => \(/);
   assert.match(component, /setSort\(\(current\) => \(\{ index, direction: current\?\.index === index \? current\.direction : 'asc' \}\)\)/);
   assert.match(component, /desktopOnly=\{Boolean\(compactCardLayout\)\}/);
-  assert.match(projectView, /compactCardLayout=\{\{titleIndex:0,subtitleIndexes:\[1,2\],statusIndexes:\[13,16\]/);
-  assert.match(projectView, /label:'Planned financials',indexes:\[3,4,5,6\]/);
-  assert.match(projectView, /label:'Reporting-period activity',indexes:\[7,8,9,10,11,12\]/);
-  assert.match(projectView, /detailIndexes:\[14,15\],actionIndex:17/);
+  assert.match(projectView, /compactCardLayout=\{\{titleIndex:0,subtitleIndexes:\[1\],statusIndexes:\[6\]/);
+  assert.match(projectView, /label:'Planned financials',indexes:\[2,3,4,5\]/);
+  assert.match(projectView, /label:'Reporting-period activity',indexes:\[2,3,4\]/);
+  assert.match(projectView, /detailIndexes:\[7\],actionIndex:8/);
   assert.match(projectView, /calculateProjectFinanceWorkbookSummary/);
 });
 
@@ -567,7 +567,7 @@ test('Project Allocation explains defaults and displays the saved percentage per
   assert.match(allocation, /record\.payload\.emergencyPercent == null \? null : Number\(record\.payload\.emergencyPercent\)/);
   assert.match(allocation, /record\.payload\.teamRewardPercent == null \? null : Number\(record\.payload\.teamRewardPercent\)/);
   assert.match(allocation, /percent === null \? 'Share not recorded' : percent \+ '% of net profit'/);
-  assert.match(allocation, /The default split above applies only to new records/);
+  assert.match(allocation, /The default split applies only to new records/);
   assert.match(allocation, /Current saved allocation records do not include an effective month or quarter/);
   assert.match(allocation, /not historical per-period snapshots/);
   assert.doesNotMatch(allocation, /matchesDate\(record\.payload\.effectivePeriod/);
