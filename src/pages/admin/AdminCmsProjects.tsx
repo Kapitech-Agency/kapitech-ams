@@ -30,7 +30,7 @@ import { useLanguage } from '../../lib/LanguageContext';
 import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { CustomSelect } from '../../components/ui/CustomSelect';
-import { AdminPanel, AdminDataTableShell, AdminRegisterLoading, AdminModuleHeader, AdminModuleNotice, AdminStatusBadge, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminPanel, AdminDataTableShell, AdminRegisterLoading, AdminModuleHeader, AdminWorkspaceBreadcrumb, AdminModuleNotice, AdminStatusBadge, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 
 
 /** Keep missing and failed source media explicit without replacing CMS data. */
@@ -93,6 +93,8 @@ export const AdminCmsProjects: React.FC = () => {
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
   const [deletingProject, setDeletingProject] = useState(false);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
+  const [coverMediaError,setCoverMediaError]=useState('');
+  const coverInputRef=React.useRef<HTMLInputElement>(null);
   const [galleryInput, setGalleryInput] = useState('');
 
   // Tag inputs state
@@ -123,6 +125,8 @@ export const AdminCmsProjects: React.FC = () => {
   }, []);
 
   const handleOpenAdd = () => {
+    setStatusMessage(null);
+    setCoverMediaError('');
     const newTemplate: ProjectItem = {
       id: 'project-' + Date.now().toString(36),
       title: '',
@@ -162,6 +166,8 @@ export const AdminCmsProjects: React.FC = () => {
   };
 
   const handleOpenEdit = (project: ProjectItem) => {
+    setStatusMessage(null);
+    setCoverMediaError('');
     setTechInput('');
     setDeliverableInput('');
     setMetricLabel('');
@@ -231,21 +237,22 @@ export const AdminCmsProjects: React.FC = () => {
 
   const handleFileUpload = (file: File) => {
     if (!file.type.startsWith('image/')) {
-      setStatusMessage(language === 'id' ? 'Hanya file gambar yang didukung (PNG, JPG, WebP, SVG).' : 'Only image files are supported (PNG, JPG, WebP, SVG).');
+      setCoverMediaError(language === 'id' ? 'Hanya file gambar yang didukung (PNG, JPG, WebP, SVG).' : 'Only image files are supported (PNG, JPG, WebP, SVG).');
       return;
     }
     if (file.size > 350 * 1024) {
-      setStatusMessage(language === 'id' ? 'Upload gambar lokal maksimal 350KB. Untuk file lebih besar, gunakan URL gambar yang sudah di-host.' : 'Local image uploads are limited to 350KB. For larger files, use a hosted image URL.');
+      setCoverMediaError(language === 'id' ? 'Upload gambar lokal maksimal 350KB. Untuk file lebih besar, gunakan URL gambar yang sudah di-host.' : 'Local image uploads are limited to 350KB. For larger files, use a hosted image URL.');
       return;
     }
 
     const reader = new FileReader();
     reader.onerror = () => {
-      setStatusMessage(language === 'id' ? 'Gambar gagal diproses.' : 'The image could not be processed.');
+      setCoverMediaError(language === 'id' ? 'Gambar gagal diproses.' : 'The image could not be processed.');
     };
     reader.onload = (e) => {
       if (e.target?.result && editingProject) {
         const nextImage = e.target.result as string;
+        setCoverMediaError('');
         setEditingProject({
           ...editingProject,
           image: nextImage
@@ -421,6 +428,7 @@ export const AdminCmsProjects: React.FC = () => {
       <AdminModuleHeader slug="cms-projects-header"
         className="mb-0"
         title="Case Studies"
+        eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency','Website CMS','Case Studies']}/>}
         description={language === 'id'
           ? 'Kelola showcase studi kasus dan portofolio agency untuk kapitech.id/work.'
           : 'Manage case studies, portfolio showcases, and technical deliverables at kapitech.id/work.'}
@@ -437,7 +445,7 @@ export const AdminCmsProjects: React.FC = () => {
       />
       <AdminPanel title="Case study directory" className="ams-operational-panel ams-overview-panel ams-cms-register" actions={<span role="status" className="text-xs text-muted tabular-nums">{isLoading ? 'Loading case studies…' : loadError ? 'Register unavailable' : <>{filteredProjects.length} of {projects.length} case studies</>}</span>}>
       <CmsRegisterScope slug="cms-projects-publication-filter" ariaLabel="Case study publication status" value={publicationFilter} onChange={value=>{setPublicationFilter(value as 'all'|'published'|'draft');setPage(1);}} options={cmsPublicationOptions(projects.length,projects.filter(project=>project.isPublished !== false).length,!isLoading&&!loadError)} countsNote={!isLoading&&!loadError}/>
-      <AdminFilterToolbar
+      <AdminFilterToolbar compactFields
         slug="cms-projects-filters"
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
@@ -446,7 +454,7 @@ export const AdminCmsProjects: React.FC = () => {
         activeFilterCount={Number(filterPillar !== 'All')}
         onReset={() => { setSearchQuery(''); setFilterPillar('All'); setPublicationFilter('all'); setPage(1); }}
       >
-        <AdminFilterField label="Service pillar"><CustomSelect aria-label="Filter by service pillar" value={filterPillar} onChange={value => setFilterPillar(value as typeof filterPillar)} options={[{ value:'All', label:'All pillars' }, { value:'Visual Experience',label:'Visual Experience' },{value:'Innovation Development',label:'Innovation Development'}]} /></AdminFilterField>
+        <AdminFilterField label="Service pillar"><CustomSelect stable aria-label="Filter by service pillar" value={filterPillar} onChange={value => setFilterPillar(value as typeof filterPillar)} options={[{ value:'All', label:'All pillars' }, { value:'Visual Experience',label:'Visual Experience' },{value:'Innovation Development',label:'Innovation Development'}]} /></AdminFilterField>
       </AdminFilterToolbar>
 
 {statusMessage && (
@@ -598,13 +606,14 @@ export const AdminCmsProjects: React.FC = () => {
             <Button type="button" variant="secondary" onClick={() => setIsModalOpen(false)}>Close preview</Button>
           )}
       >
+        {statusMessage&&<AdminModuleNotice tone="danger" onDismiss={()=>setStatusMessage(null)}>{statusMessage}</AdminModuleNotice>}
             <div className="flex items-center justify-end border-b border-line pb-4">
               <div className="flex items-center rounded-control bg-panel border border-line p-0.5" role="tablist" aria-label="Case study editor">
                 <button
                   type="button"
                   role="tab"
                   id="case-study-details-tab"
-                  aria-controls="case-study-details-panel"
+                  aria-controls="case-study-form"
                   aria-selected={modalTab === 'details'}
                   tabIndex={modalTab === 'details' ? 0 : -1}
                   onClick={() => setModalTab('details')}
@@ -645,7 +654,7 @@ export const AdminCmsProjects: React.FC = () => {
             {modalTab === 'preview' ? (
               <div role="tabpanel" id="case-study-preview-panel" aria-labelledby="case-study-preview-tab" tabIndex={0} data-ams-drawer-preview className="space-y-5 py-4">
                 <div className="rounded-card border border-line bg-bg p-3 text-[11px] text-muted">
-                  Live case study preview. This is the content structure that will feed the public <code className="text-fg">/work</code> detail modal.
+                  Draft case study preview. This is the content structure intended for the public <code className="text-fg">/work</code> detail modal.
                 </div>
 
                 <div className="overflow-hidden rounded-card border border-line bg-bg">
@@ -725,8 +734,8 @@ export const AdminCmsProjects: React.FC = () => {
                 </div>
               </div>
             ) : (
-              <form id="case-study-form" role="tabpanel" aria-labelledby="case-study-details-tab" tabIndex={0} data-ams-feature-slug="cms-project-form" data-ams-slug="cms-project-form" onSubmit={handleSaveModal} className="space-y-5">
-                <section className="space-y-3">
+              <form id="case-study-form" role="tabpanel" aria-labelledby="case-study-details-tab" tabIndex={0} data-ams-feature-slug="cms-project-form" data-ams-slug="cms-project-form" onSubmit={handleSaveModal} className="ams-drawer-sections ams-cms-editor">
+                <section className="ams-drawer-form-section">
                   <div>
                     <h4 className="text-sm font-semibold text-fg">Identity & publishing</h4>
                     <p className="mt-1 text-[11px] leading-5 text-muted">Core fields used by the directory, filters, featured spotlight, and public case study detail.</p>
@@ -785,7 +794,7 @@ export const AdminCmsProjects: React.FC = () => {
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div>
                       <label className="mb-1 block text-muted font-semibold">Studio Pillar</label>
-                      <CustomSelect
+                      <CustomSelect stable withinDrawer
                         value={editingProject.pillar}
                         onChange={(value) => setEditingProject({ ...editingProject, pillar: value as ProjectItem['pillar'] })}
                         options={[
@@ -821,7 +830,7 @@ export const AdminCmsProjects: React.FC = () => {
                   </div>
                 </section>
 
-                <section className="space-y-3 border-t border-line pt-5">
+                <section className="ams-drawer-form-section border-t border-line">
                   <div>
                     <h4 className="text-sm font-semibold text-fg">Cover media</h4>
                     <p className="mt-1 text-[11px] leading-5 text-muted">Use a hosted image URL for production-sized media. Local file upload remains available for smaller assets.</p>
@@ -831,7 +840,8 @@ export const AdminCmsProjects: React.FC = () => {
                     onDragOver={(e) => { e.preventDefault(); setIsDraggingFile(true); }}
                     onDragLeave={() => setIsDraggingFile(false)}
                     onDrop={handleDrop}
-                    className={['rounded-control border-2 border-dashed p-4 text-center transition-colors', isDraggingFile ? 'border-accent bg-accent/10' : 'border-line bg-panel'].join(' ')}
+                    data-drag-active={isDraggingFile}
+                    className={'ams-file-dropzone'}
                   >
                     <div className="flex flex-col items-center justify-center gap-2">
                       {editingProject.image ? (
@@ -841,23 +851,16 @@ export const AdminCmsProjects: React.FC = () => {
                       ) : (
                         <UploadCloud className="text-muted" size={28} />
                       )}
-                      <div className="text-fg">
-                        <span>Drag & drop image here, or </span>
-                        <label className="cursor-pointer font-semibold text-danger hover:underline">
-                          browse file
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={(e) => {
-                              if (e.target.files?.[0]) handleFileUpload(e.target.files[0]);
-                            }}
-                          />
-                        </label>
+                      <div className="ams-file-dropzone-copy">
+                        <strong>{isDraggingFile?'Release to select image':'Drag and drop a cover image'}</strong>
+                        <p>Local image up to 350 KB · or provide a hosted URL below</p>
                       </div>
+                      <input ref={coverInputRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-label="Choose cover image" onChange={event=>{const file=event.currentTarget.files?.[0];if(file)handleFileUpload(file);event.currentTarget.value='';}}/>
+                      <Button type="button" variant="secondary" onClick={()=>coverInputRef.current?.click()}>{editingProject.image?'Replace image':'Browse files'}</Button>
                     </div>
                   </div>
 
+                  {coverMediaError&&<AdminModuleNotice tone="danger">{coverMediaError}</AdminModuleNotice>}
                   <input
                     type="url"
                     value={editingProject.image}
@@ -867,7 +870,7 @@ export const AdminCmsProjects: React.FC = () => {
                   />
                 </section>
 
-                <section className="space-y-3 border-t border-line pt-5">
+                <section className="ams-drawer-form-section border-t border-line">
                   <div>
                     <h4 className="text-sm font-semibold text-fg">Proof gallery</h4>
                     <p className="mt-1 text-[11px] leading-5 text-muted">Add the screenshots, campaign frames, product views, site captures, or other visual proof that supports the case study.</p>
@@ -904,7 +907,7 @@ export const AdminCmsProjects: React.FC = () => {
                   )}
                 </section>
 
-                <section className="space-y-4 border-t border-line pt-5">
+                <section className="ams-drawer-form-section border-t border-line">
                   <div>
                     <h4 className="text-sm font-semibold text-fg">Narrative</h4>
                     <p className="mt-1 text-[11px] leading-5 text-muted">Keep the English and Indonesian variants aligned. These fields feed the public case study modal directly.</p>
@@ -961,7 +964,7 @@ export const AdminCmsProjects: React.FC = () => {
                   </div>
                 </section>
 
-                <section className="space-y-3 border-t border-line pt-5">
+                <section className="ams-drawer-form-section border-t border-line">
                   <div>
                     <h4 className="text-sm font-semibold text-fg">03 · Execution & delivery</h4>
                     <p className="mt-1 text-[11px] leading-5 text-muted">List the concrete outputs that were executed, produced, designed, engineered, or handed over to the client.</p>
@@ -996,7 +999,7 @@ export const AdminCmsProjects: React.FC = () => {
                   )}
                 </section>
 
-                <section className="space-y-3 border-t border-line pt-5">
+                <section className="ams-drawer-form-section border-t border-line">
                   <div>
                     <h4 className="text-sm font-semibold text-fg">Technology & tooling</h4>
                     <p className="mt-1 text-[11px] leading-5 text-muted">Add the tools, frameworks, production stack, or platforms that materially supported delivery.</p>
@@ -1030,7 +1033,7 @@ export const AdminCmsProjects: React.FC = () => {
                   )}
                 </section>
 
-                <section className="space-y-3 border-t border-line pt-5">
+                <section className="ams-drawer-form-section border-t border-line">
                   <div>
                     <h4 className="text-sm font-semibold text-fg">04 · Outcome & client impact</h4>
                     <p className="mt-1 text-[11px] leading-5 text-muted">Use measurable business, product, operational, audience, or experience results where available.</p>

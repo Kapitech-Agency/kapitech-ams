@@ -971,6 +971,8 @@ Draft → review/preview → publish → verified sync/status → update or unpu
 - Preserve records according to privacy and retention policy.
 - Report only data the system is allowed to aggregate.
 
+**Desktop delivery boundary:** five canonical CMS workspaces use one header/breadcrumb, saved CMS state scope, compact search and filters, shared register geometry, and sectioned editors with neutral input focus and stable dropdowns. The media fields use the same drop-zone treatment with original image constraints; selecting media does not publish it. Testimonials explicitly distinguish attribution from consent. Recruitment History is an explicit frontend-only design on the existing Applicants-authorized route, with an event register, local month/filter design, and source-unavailable state; it never infers event chronology from current applicant status and does not fetch or mutate a history source. Existing publish/save actions, access policy and canonical content records are unchanged.
+
 ---
 
 ## 14. Module 09 — Settings

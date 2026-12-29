@@ -367,8 +367,9 @@ test('Website CMS Careers normalizes unsupported worksheet queries without chang
   assert.ok(careers.includes("if (tab === 'jobs' && !canManageJobs) return;"));
   assert.ok(careers.includes("key: 'recruitment-history'"));
   assert.ok(careers.includes("label: isId ? 'Riwayat Rekrutmen' : 'Recruitment History'"));
-  assert.ok(careers.includes("available: false"));
-  assert.ok(careers.includes('data-ams-navigation-status="target-only"'));
+  assert.ok(careers.includes("tab === 'applicants' || tab === 'recruitment-history'"));
+  assert.ok(careers.includes("next.set('preview','recruitment-history')"));
+  assert.ok(careers.includes("<RecruitmentHistoryPreview"));
 
   const cms = getAmsModuleSubnavigation('cms', 'Admin');
   assert.deepEqual(cms.map((item) => item.label), [

@@ -35,7 +35,7 @@ import { api } from '../../lib/apiClient';
 import { Drawer } from '../../components/ui/Drawer';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Button from '../../components/ui/Button';
-import { AdminPanel, AdminDataTableShell, AdminRegisterLoading, AdminModuleHeader, AdminModuleNotice, AdminStatusBadge, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminPanel, AdminDataTableShell, AdminRegisterLoading, AdminModuleHeader, AdminWorkspaceBreadcrumb, AdminModuleNotice, AdminStatusBadge, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 
 
 type CmsServiceRecord = ServiceItemData & {
@@ -369,9 +369,8 @@ export const AdminCmsServices: React.FC = () => {
       <AdminModuleHeader slug="cms-services-header"
         className="mb-0"
         title="Services"
-        description={
-          <>Manage service content, categories, capabilities, and saved publication state for the public <code className="rounded-badge border border-line bg-panel px-1.5 py-0.5 text-fg">/services</code> page.</>
-        }
+        eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency','Website CMS','Services']}/>}
+        description="Manage service content, categories, capabilities, and saved publication state for the public catalog."
         actions={
           <Button
             type="button"
@@ -385,7 +384,7 @@ export const AdminCmsServices: React.FC = () => {
       />
       <AdminPanel title="Service directory" className="ams-operational-panel ams-overview-panel ams-cms-register" actions={<span role="status" className="text-xs text-muted tabular-nums">{isLoading ? 'Loading services…' : loadError ? 'Register unavailable' : <>{filtered.length} of {servicesList.length} services</>}</span>}>
       <CmsRegisterScope slug="cms-services-publication-filter" ariaLabel="Service publication status" value={publicationFilter} onChange={value=>{setPublicationFilter(value as 'all'|'published'|'draft');setPage(1);}} options={cmsPublicationOptions(servicesList.length,servicesList.filter(service=>service.isPublished === true).length,!isLoading&&!loadError)} countsNote={!isLoading&&!loadError}/>
-      <AdminFilterToolbar
+      <AdminFilterToolbar compactFields
         slug="cms-services-filters"
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
@@ -394,7 +393,7 @@ export const AdminCmsServices: React.FC = () => {
         activeFilterCount={Number(selectedCategory !== 'All')}
         onReset={() => { setSearchQuery(''); setSelectedCategory('All'); setPublicationFilter('all'); setPage(1); }}
       >
-        <AdminFilterField label="Category"><CustomSelect aria-label="Filter by category" value={selectedCategory} onChange={setSelectedCategory} options={categories.map(value => ({value,label:value==='All'?'All categories':value}))} /></AdminFilterField>
+        <AdminFilterField label="Category"><CustomSelect stable aria-label="Filter by category" value={selectedCategory} onChange={setSelectedCategory} options={categories.map(value => ({value,label:value==='All'?'All categories':value}))} /></AdminFilterField>
       </AdminFilterToolbar>
 
 {statusMessage && (
@@ -566,14 +565,14 @@ export const AdminCmsServices: React.FC = () => {
             >
               Delete offering
             </Button>
-            <Button type="button" variant="secondary" onClick={() => { const service = selectedServiceForDetail; setSelectedServiceForDetail(null); openServiceEditor(service); }}><Edit3 size={13} /> Edit service</Button>
+            <Button type="button" variant="primary" onClick={() => { const service = selectedServiceForDetail; setSelectedServiceForDetail(null); openServiceEditor(service); }}><Edit3 size={13} /> Edit service</Button>
             <Button type="button" variant="secondary" loading={publishingServiceId === selectedServiceForDetail.id} disabled={!selectedServiceForDetail.id || publishingServiceId !== null} onClick={() => void handleTogglePublished(selectedServiceForDetail)}>{selectedServiceForDetail.isPublished === true ? 'Unpublish' : 'Publish'}</Button>
             <Button type="button" variant="secondary" onClick={() => setSelectedServiceForDetail(null)}>Close</Button>
             <a
               href={`https://kapitech.id/services/${selectedServiceForDetail.slug}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-9 min-h-9 items-center justify-center gap-1.5 rounded-control bg-accent px-3 text-xs font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="inline-flex h-9 min-h-9 items-center justify-center gap-1.5 rounded-control border border-line bg-panel px-3 text-xs font-semibold text-fg transition-colors hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <span>Open public page</span>
               <ExternalLink size={12} />
@@ -660,8 +659,9 @@ export const AdminCmsServices: React.FC = () => {
       {/* Add New Service Modal */}
       <Drawer slug="cms-service-editor-drawer"
         open={isAddModalOpen}
-        onClose={resetServiceEditor}
-        size="lg"
+        onClose={()=>!savingService&&resetServiceEditor()}
+        closeOnEscape={!savingService}
+        size="2xl"
         title={editingService ? 'Edit agency service' : 'Add agency service'}
         description={editingService ? 'Update the service while preserving rich content fields not shown in this editor.' : 'Create a service entry for the public agency catalog.'}
         footer={(
@@ -671,7 +671,10 @@ export const AdminCmsServices: React.FC = () => {
           </>
         )}
       >
-            <form id="service-form" data-ams-feature-slug="cms-service-form" data-ams-slug="cms-service-form" onSubmit={handleSaveService} className="space-y-4 text-xs font-sans">
+            <form id="service-form" data-ams-feature-slug="cms-service-form" data-ams-slug="cms-service-form" onSubmit={handleSaveService} className="ams-drawer-sections ams-cms-editor text-xs">
+              {statusMessage&&<AdminModuleNotice tone="danger" onDismiss={()=>setStatusMessage(null)}>{statusMessage}</AdminModuleNotice>}
+              <section className="ams-drawer-form-section" data-ams-drawer-layout="sections">
+                <h3 className="text-sm font-semibold text-fg">Service identity</h3>
               <div>
                 <label className="block text-muted mb-1 font-medium">Service Title *</label>
                 <input
@@ -701,10 +704,13 @@ export const AdminCmsServices: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-muted mb-1 font-medium">Category</label>
-                  <CustomSelect value={newCategory} onChange={(value) => setNewCategory(value as any)} options={[{value:'Development',label:'Development'},{value:'Design',label:'Design'},{value:'Branding',label:'Branding'},{value:'Solutions',label:'Solutions'}]} className="w-full" />
+                  <CustomSelect stable withinDrawer value={newCategory} onChange={(value) => setNewCategory(value as any)} options={[{value:'Development',label:'Development'},{value:'Design',label:'Design'},{value:'Branding',label:'Branding'},{value:'Solutions',label:'Solutions'}]} className="w-full" />
                 </div>
               </div>
 
+              </section>
+              <section className="ams-drawer-form-section border-t border-line" data-ams-drawer-layout="sections">
+                <h3 className="text-sm font-semibold text-fg">Service content</h3>
               <div>
                 <label className="block text-muted mb-1 font-medium">Hero Headline</label>
                 <input
@@ -722,7 +728,7 @@ export const AdminCmsServices: React.FC = () => {
                   rows={2}
                   value={newSubtitle}
                   onChange={(e) => setNewSubtitle(e.target.value)}
-                  placeholder="Explain client value proposition, measurable KPI improvements, and SLA guarantee..."
+                  placeholder="Describe the service scope and client value."
                   className="ams-control w-full text-xs"
                 />
               </div>
@@ -762,13 +768,17 @@ export const AdminCmsServices: React.FC = () => {
                 </div>
               </div>
 
+              </section>
+              <section className="ams-drawer-form-section border-t border-line" data-ams-drawer-layout="sections">
+                <h3 className="text-sm font-semibold text-fg">Publication</h3>
               <label className="flex items-start gap-2 rounded-control border border-line bg-panel p-3">
                 <input type="checkbox" checked={newIsPublished} onChange={(event) => setNewIsPublished(event.target.checked)} className="mt-0.5 h-4 w-4 accent-accent" />
                 <span>
                   <span className="block text-xs font-medium text-fg">Publish on public website</span>
-                  <span className="mt-0.5 block text-[10px] leading-4 text-muted">{newIsPublished ? 'This service will be visible in the public service catalog after saving.' : 'Save as draft. The service remains in AMS and is hidden from public service responses.'}</span>
+                  <span className="mt-0.5 block text-[10px] leading-4 text-muted">{newIsPublished ? 'Request publication on save; verify the public catalog after saving.' : 'Save as draft. The service remains in AMS and is hidden from public service responses.'}</span>
                 </span>
               </label>
+            </section>
             </form>
       </Drawer>
 

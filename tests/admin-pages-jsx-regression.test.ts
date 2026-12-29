@@ -321,8 +321,8 @@ test('All drawers use canonical geometry, typography, and named width presets', 
   assert.equal(cmsServices.includes('cms-service-detail-modal'), false);
   assert.ok(cmsProjects.includes('data-ams-drawer-preview'));
   assert.ok(cmsProjects.includes('size="4xl"'));
-  assert.ok(cmsServices.includes('size="lg"'));
-  assert.ok(cmsTestimonials.includes('size="lg"'));
+  assert.ok(cmsServices.includes('size="2xl"'));
+  assert.ok(cmsTestimonials.includes('size="2xl"'));
   assert.equal((careers.match(/data-ams-drawer-size="large"/g) || []).length, 2);
 });
 

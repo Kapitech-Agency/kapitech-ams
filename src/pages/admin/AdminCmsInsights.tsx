@@ -20,7 +20,7 @@ import { api } from '../../lib/apiClient';
 import { useLanguage } from '../../lib/LanguageContext';
 import {
   AdminPanel, AdminDataTableShell, AdminRegisterLoading, AdminModuleNotice,
-  AdminModuleHeader,
+  AdminModuleHeader, AdminWorkspaceBreadcrumb,
   AdminPageShell,
   AdminStatusBadge,
   AdminTablePagination
@@ -165,7 +165,7 @@ const BlockEditor: React.FC<{
       {blocks.map((item, index) => (
         <section key={index} className="rounded-card border border-line bg-bg p-3">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <CustomSelect
+            <CustomSelect stable withinDrawer
               size="xs"
               value={item.type}
               onChange={(value) => onChange(blocks.map((block, blockIndex) => blockIndex === index ? makeEmptyBlock(value as InsightBlockType) : block))}
@@ -193,14 +193,14 @@ const BlockEditor: React.FC<{
 
           {item.type === 'heading' && (
             <div className="grid gap-2 sm:grid-cols-[120px_1fr]">
-              <CustomSelect size="xs" value={String(item.level || 2)} onChange={(value) => update(index, { level: Number(value) as 2 | 3 })} options={[{ value: '2', label: 'H2' }, { value: '3', label: 'H3' }]} />
+              <CustomSelect stable withinDrawer size="xs" value={String(item.level || 2)} onChange={(value) => update(index, { level: Number(value) as 2 | 3 })} options={[{ value: '2', label: 'H2' }, { value: '3', label: 'H3' }]} />
               <input value={item.text || ''} onChange={(e) => update(index, { text: e.target.value })} className="ams-control w-full text-xs" placeholder="Heading text" />
             </div>
           )}
 
           {item.type === 'list' && (
             <div className="space-y-2">
-              <CustomSelect size="xs" value={item.ordered ? 'ordered' : 'unordered'} onChange={(value) => update(index, { ordered: value === 'ordered' })} options={[{ value: 'unordered', label: 'Bulleted list' }, { value: 'ordered', label: 'Numbered list' }]} />
+              <CustomSelect stable withinDrawer size="xs" value={item.ordered ? 'ordered' : 'unordered'} onChange={(value) => update(index, { ordered: value === 'ordered' })} options={[{ value: 'unordered', label: 'Bulleted list' }, { value: 'ordered', label: 'Numbered list' }]} />
               <textarea value={(item.items || []).join('\n')} onChange={(e) => update(index, { items: e.target.value.split('\n').filter(Boolean) })} rows={5} className="ams-control w-full text-xs" placeholder="One list item per line" />
             </div>
           )}
@@ -244,7 +244,7 @@ const BlockEditor: React.FC<{
 
           {item.type === 'callout' && (
             <div className="space-y-2">
-              <CustomSelect
+              <CustomSelect stable withinDrawer
                 size="xs"
                 value={item.tone || 'neutral'}
                 onChange={(value) => update(index, { tone: value as InsightBlock['tone'] })}
@@ -304,7 +304,7 @@ const BlockEditor: React.FC<{
             {item.label}
           </Button>
         ))}
-        <CustomSelect
+        <CustomSelect stable withinDrawer
           size="xs"
           value=""
           onChange={(value) => value && onChange([...blocks, makeEmptyBlock(value as InsightBlockType)])}
@@ -328,6 +328,7 @@ const InsightEditor: React.FC<{
   const tagsInput = (value.tags || []).map(tag => tag.name).join(', ');
   const faqs: InsightFaqItem[] = value.faq || [];
   const [mediaError, setMediaError] = useState('');
+  const [draggingMedia,setDraggingMedia]=useState<'coverImage'|'ogImage'|null>(null);
 
   const handleImageUpload = (file: File, field: 'coverImage' | 'ogImage') => {
     const allowed = new Set(['image/png', 'image/jpeg', 'image/webp']);
@@ -353,19 +354,20 @@ const InsightEditor: React.FC<{
   };
 
   return (
-    <div className="space-y-5 pb-4">
-      <section className="rounded-card border border-line bg-bg p-4">
-        <div className="grid gap-4 sm:grid-cols-2">
+    <div className="ams-drawer-sections ams-cms-editor pb-4">
+      <section className="ams-drawer-form-section">
+        <SectionTitle icon={<FileText size={14}/>} title="Article identity" />
+        <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Language">
-            <CustomSelect className="w-full" triggerClassName="w-full" size="md" value={value.language} onChange={(next) => update({ language: next as InsightLanguage })} options={[
+            <CustomSelect stable withinDrawer className="w-full" triggerClassName="w-full" size="md" value={value.language} onChange={(next) => update({ language: next as InsightLanguage })} options={[
               { value: 'id', label: 'Bahasa Indonesia' },
               { value: 'en', label: 'English' }
             ]} />
           </Field>
           <Field label="Status">
-            <CustomSelect className="w-full" triggerClassName="w-full" size="md" value={value.status} onChange={(next) => update({ status: next as InsightStatus })} options={[
+            <CustomSelect stable withinDrawer className="w-full" triggerClassName="w-full" size="md" value={value.status} onChange={(next) => update({ status: next as InsightStatus })} options={[
               { value: 'draft', label: 'Draft', badge: 'DRAFT', badgeColor: 'border border-warning/20 bg-warning/10 text-warning' },
-              { value: 'published', label: 'Published', badge: 'LIVE', badgeColor: 'border border-success/20 bg-success/10 text-success' },
+              { value: 'published', label: 'Published', badge: 'PUBLISH', badgeColor: 'border border-success/20 bg-success/10 text-success' },
               { value: 'archived', label: 'Archived', badge: 'ARCHIVED', badgeColor: 'border border-danger/20 bg-danger/10 text-danger' }
             ]} />
           </Field>
@@ -399,11 +401,11 @@ const InsightEditor: React.FC<{
         </div>
       </section>
 
-      <section className="rounded-card border border-line bg-bg p-4">
+      <section className="ams-drawer-form-section border-t border-line">
         <SectionTitle icon={<FileText size={14} />} title="Editorial" />
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <Field label="Category">
-            <CustomSelect
+            <CustomSelect stable withinDrawer
               className="w-full" triggerClassName="w-full" size="md"
               value={value.categoryId || ''}
               onChange={(next) => update({ categoryId: next || null })}
@@ -415,7 +417,7 @@ const InsightEditor: React.FC<{
             />
           </Field>
           <Field label="Author">
-            <CustomSelect
+            <CustomSelect stable withinDrawer
               className="w-full" triggerClassName="w-full" size="md"
               value={value.authorId || ''}
               onChange={(next) => update({ authorId: next || null })}
@@ -470,7 +472,7 @@ const InsightEditor: React.FC<{
         </div>
       </section>
 
-      <section className="rounded-card border border-line bg-bg p-4">
+      <section className="ams-drawer-form-section border-t border-line">
         <SectionTitle icon={<Pencil size={14} />} title="Key Takeaways" />
         <textarea
           value={(value.keyTakeaways || []).join('\n')}
@@ -481,14 +483,14 @@ const InsightEditor: React.FC<{
         />
       </section>
 
-      <section className="rounded-card border border-line bg-bg p-4">
+      <section className="ams-drawer-form-section border-t border-line">
         <SectionTitle icon={<FileText size={14} />} title="Article Body" />
         <div className="mt-3">
           <BlockEditor blocks={value.content || []} onChange={(content) => update({ content })} />
         </div>
       </section>
 
-      <section className="rounded-card border border-line bg-bg p-4">
+      <section className="ams-drawer-form-section border-t border-line">
         <SectionTitle icon={<HelpCircle size={14} />} title="FAQ" />
         <div className="mt-3 space-y-3">
           {faqs.map((item, index) => (
@@ -502,7 +504,7 @@ const InsightEditor: React.FC<{
         </div>
       </section>
 
-      <section className="rounded-card border border-line bg-bg p-4">
+      <section className="ams-drawer-form-section border-t border-line">
         <SectionTitle icon={<Search size={14} />} title="SEO & Media" />
         {mediaError && <p className="mt-3 rounded-control border border-danger/20 bg-danger/10 p-3 text-xs leading-5 text-danger">{mediaError}</p>}
 
@@ -513,25 +515,14 @@ const InsightEditor: React.FC<{
             const currentValue = value[field] || '';
             return (
               <div key={field} className="rounded-control border border-line bg-panel p-3">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="text-xs font-semibold text-fg">{label}</p>
-                    <p className="mt-1 text-[10px] leading-5 text-muted">Local PNG/JPG/WebP up to 350KB or use a hosted URL.</p>
-                  </div>
-                  <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-control border border-line bg-bg px-3 py-2 text-[11px] font-semibold text-fg transition-colors hover:border-accent/30 hover:text-accent-text">
-                    <UploadCloud size={13} />
-                    Upload image
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      className="sr-only"
-                      onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        if (file) handleImageUpload(file, field);
-                        event.currentTarget.value = '';
-                      }}
-                    />
-                  </label>
+                <div className="ams-file-dropzone" data-drag-active={draggingMedia===field}
+                  onDragOver={event=>{event.preventDefault();setDraggingMedia(field);}}
+                  onDragLeave={event=>{if(!(event.relatedTarget instanceof Node)||!event.currentTarget.contains(event.relatedTarget))setDraggingMedia(null);}}
+                  onDrop={event=>{event.preventDefault();setDraggingMedia(null);const file=event.dataTransfer.files?.[0];if(file)handleImageUpload(file,field);}}>
+                  <span className="ams-file-dropzone-icon"><UploadCloud size={22}/></span>
+                  <div className="ams-file-dropzone-copy"><strong>{draggingMedia===field?'Release to select image':label}</strong><p>Drag and drop PNG/JPG/WebP up to 350 KB, or use a hosted URL.</p></div>
+                  <input id={'cms-insight-file-'+field} type="file" accept="image/png,image/jpeg,image/webp" aria-label={'Choose '+label.toLowerCase()} tabIndex={-1} className="sr-only" onChange={event=>{const file=event.target.files?.[0];if(file)handleImageUpload(file,field);event.currentTarget.value='';}}/>
+                  <Button type="button" variant="secondary" onClick={()=>document.getElementById('cms-insight-file-'+field)?.click()}>{currentValue?'Replace image':'Browse files'}</Button>
                 </div>
                 {currentValue && (
                   <div className="mt-3 overflow-hidden rounded-control border border-line bg-bg">
@@ -566,7 +557,7 @@ const InsightEditor: React.FC<{
         </div>
       </section>
 
-      <section className="rounded-card border border-line bg-bg p-4">
+      <section className="ams-drawer-form-section border-t border-line">
         <SectionTitle icon={<Link size={14} />} title="Related Insights" />
         <textarea
           value={(value.relatedInsightIds || []).join(', ')}
@@ -679,6 +670,7 @@ export const AdminCmsInsights: React.FC = () => {
   ], []);
 
   const handleOpenAdd = () => {
+    setStatusMessage(null);
     setVariantMode(false);
     setEditing(emptyInsight(language === 'id' ? 'id' : 'en'));
     setEditorOpen(true);
@@ -692,6 +684,7 @@ export const AdminCmsInsights: React.FC = () => {
   };
 
   const handleOpenVariant = (item: InsightItem) => {
+    setStatusMessage(null);
     setVariantMode(true);
     setEditing({
       ...emptyInsight(item.language === 'id' ? 'en' : 'id', item.contentGroupId),
@@ -773,6 +766,7 @@ export const AdminCmsInsights: React.FC = () => {
         slug="cms-insights-header"
         className="mb-0"
         title="Insights"
+        eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency','Website CMS','Insights']}/>}
         description={language === 'id'
           ? 'Kelola artikel editorial, SEO, bahasa, taxonomy, dan publishing workflow Kapitech Insight.'
           : 'Manage editorial articles, SEO, language variants, taxonomy, and the Kapitech Insight publishing workflow.'}
@@ -780,7 +774,7 @@ export const AdminCmsInsights: React.FC = () => {
       />
       <AdminPanel title="Editorial directory" className="ams-operational-panel ams-overview-panel ams-cms-register" actions={<span role="status" className="text-xs text-muted tabular-nums">{loading ? 'Loading Insights…' : loadError ? 'Register unavailable' : <>{total} {total === 1 ? 'Insight' : 'Insights'}</>}</span>}>
       <CmsRegisterScope slug="cms-insights-publication-filter" ariaLabel="Insight publication status" value={statusFilter} onChange={value=>{setStatusFilter(value);setPage(1);}} options={statusOptions.map(option=>({...option,label:option.value===''?'All':option.label}))}/>
-      <AdminFilterToolbar
+      <AdminFilterToolbar compactFields
         slug="cms-insights-filters"
         searchValue={search}
         onSearchChange={(value) => { setSearch(value); setPage(1); }}
@@ -790,8 +784,8 @@ export const AdminCmsInsights: React.FC = () => {
         onReset={() => { setSearch(''); setLanguageFilter(''); setStatusFilter(''); setCategoryFilter(''); setAuthorFilter(''); setFeaturedFilter(''); setPage(1); }}
         columns={3}
       >
-        <AdminFilterField label="Language"><CustomSelect aria-label="Filter Insights by language" size="sm" value={languageFilter} onChange={(value) => { setLanguageFilter(value); setPage(1); }} options={languageOptions} /></AdminFilterField>
-        <AdminFilterField label="Category"><CustomSelect aria-label="Filter Insights by category"
+        <AdminFilterField label="Language"><CustomSelect stable aria-label="Filter Insights by language" size="sm" value={languageFilter} onChange={(value) => { setLanguageFilter(value); setPage(1); }} options={languageOptions} /></AdminFilterField>
+        <AdminFilterField label="Category"><CustomSelect stable aria-label="Filter Insights by category"
               size="sm"
               value={categoryFilter}
               onChange={(value) => { setCategoryFilter(value); setPage(1); }}
@@ -800,13 +794,13 @@ export const AdminCmsInsights: React.FC = () => {
                 label: category.displayName || category.name.en || category.name.id || category.slug
               }))]}
             /></AdminFilterField>
-        <AdminFilterField label="Author"><CustomSelect aria-label="Filter Insights by author"
+        <AdminFilterField label="Author"><CustomSelect stable aria-label="Filter Insights by author"
               size="sm"
               value={authorFilter}
               onChange={(value) => { setAuthorFilter(value); setPage(1); }}
               options={[{ value: '', label: 'All authors' }, ...authors.map(author => ({ value: author.id, label: author.name }))]}
             /></AdminFilterField>
-        <AdminFilterField label="Featured"><CustomSelect aria-label="Filter Insights by featured"
+        <AdminFilterField label="Featured"><CustomSelect stable aria-label="Filter Insights by featured"
               size="sm"
               value={featuredFilter}
               onChange={(value) => { setFeaturedFilter(value); setPage(1); }}
@@ -944,6 +938,7 @@ export const AdminCmsInsights: React.FC = () => {
         slug="cms-insight-editor-drawer"
         open={editorOpen && Boolean(editing)}
         onClose={() => !saving && setEditorOpen(false)}
+        closeOnEscape={!saving}
         size="2xl"
         title={editing?.id ? 'Edit Insight' : variantMode ? 'Create Language Variant' : 'Create Insight'}
         description="Editorial content is stored as structured blocks and delivered through the public API."
@@ -954,6 +949,7 @@ export const AdminCmsInsights: React.FC = () => {
           </>
         ) : null}
       >
+        {statusMessage&&<AdminModuleNotice tone="danger" onDismiss={()=>setStatusMessage(null)}>{statusMessage}</AdminModuleNotice>}
         {editing && <InsightEditor value={editing} categories={categories} authors={authors} onChange={setEditing} language={editing.language} variantMode={variantMode} />}
       </Drawer>
     </AdminPageShell>

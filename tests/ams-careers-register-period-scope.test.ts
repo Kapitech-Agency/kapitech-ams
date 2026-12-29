@@ -21,7 +21,8 @@ test('Careers Jobs and Applicants remain complete registers outside global repor
 test('Careers preserves role-aware tabs and unavailable recruitment-history boundary', async () => {
   const source = await read('src/pages/admin/AdminCmsCareers.tsx');
   assert.ok(source.includes("canAccessAmsRoute(role, '/admin/cms/careers')"));
-  assert.ok(source.includes("available: false"));
+  assert.ok(source.includes("requestedTab==='applicants' && searchParams.get('preview')==='recruitment-history'"));
+  assert.ok(source.includes("<RecruitmentHistoryPreview"));
   assert.ok(source.includes("if (activeTab === 'applicants') void loadApplicants();"));
   assert.ok(source.includes("(result.data.leads as Applicant[]).filter(item => (item as any).type === 'career')"));
 });

@@ -10,7 +10,7 @@ import { CustomSelect } from '../../components/ui/CustomSelect';
 import { Drawer } from '../../components/ui/Drawer';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { Button } from '../../components/ui/Button';
-import { AdminPanel, AdminDataTableShell, AdminRegisterLoading, AdminModuleHeader, AdminModuleNotice, AdminStatusBadge, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminPanel, AdminDataTableShell, AdminRegisterLoading, AdminModuleHeader, AdminWorkspaceBreadcrumb, AdminModuleNotice, AdminStatusBadge, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 import { ProfileIdentity } from '../../components/admin/ProfileIdentity';
 
 const normalizeCmsTestimonial = (item: TestimonialItem): TestimonialItem => ({
@@ -98,6 +98,7 @@ export const AdminCmsTestimonials: React.FC = () => {
   };
 
   const handleOpenAdd = () => {
+    setStatusMessage(null);
     const template: TestimonialItem = {
       id: 'testi_' + Date.now().toString(36),
       quote: '',
@@ -114,6 +115,7 @@ export const AdminCmsTestimonials: React.FC = () => {
   };
 
   const handleOpenEdit = (item: TestimonialItem) => {
+    setStatusMessage(null);
     setEditingItem({ ...item });
     setIsModalOpen(true);
   };
@@ -176,6 +178,7 @@ export const AdminCmsTestimonials: React.FC = () => {
       <AdminModuleHeader slug="cms-testimonials-header"
         className="mb-0"
         title="Testimonials"
+        eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency','Website CMS','Testimonials']}/>}
         description={language === 'id'
           ? 'Kelola ulasan klien, feedback kepuasan, dan rekomendasi eksekutif yang tampil di homepage.'
           : 'Manage client reviews, enterprise feedback, and executive recommendations on the homepage.'}
@@ -192,7 +195,7 @@ export const AdminCmsTestimonials: React.FC = () => {
       />
       <AdminPanel title="Testimonial directory" className="ams-operational-panel ams-overview-panel ams-cms-register" actions={<span role="status" className="text-xs text-muted tabular-nums">{isLoading ? 'Loading testimonials…' : loadError ? 'Register unavailable' : <>{filteredTestimonials.length} of {testimonials.length} testimonials</>}</span>}>
       <CmsRegisterScope slug="cms-testimonials-publication-filter" ariaLabel="Testimonial publication status" value={publicationFilter} onChange={value=>{setPublicationFilter(value as 'all'|'published'|'draft');setPage(1);}} options={cmsPublicationOptions(testimonials.length,testimonials.filter(item=>item.isPublished === true).length,!isLoading&&!loadError, language==='id' ? {all:'Semua',published:'Dipublikasikan',draft:'Draf'} : undefined)} countsNote={!isLoading&&!loadError}/>
-      <AdminFilterToolbar
+      <AdminFilterToolbar compactFields
         slug="cms-testimonials-filters"
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
@@ -333,7 +336,8 @@ export const AdminCmsTestimonials: React.FC = () => {
         <Drawer slug="cms-testimonial-editor-drawer"
           open={isModalOpen}
           onClose={() => !isSaving && setIsModalOpen(false)}
-          size="lg"
+          closeOnEscape={!isSaving}
+          size="2xl"
           title={editingItem.author ? `Edit: ${editingItem.author}` : (language === 'id' ? 'Tambah Testimoni Klien' : 'Add client testimonial')}
           footer={(
             <>
@@ -347,7 +351,10 @@ export const AdminCmsTestimonials: React.FC = () => {
           )}
         >
           <div className="space-y-4">
-            <form id="testimonial-form" data-ams-feature-slug="cms-testimonial-form" data-ams-slug="cms-testimonial-form" onSubmit={handleSaveModal} className="space-y-4">
+            <form id="testimonial-form" data-ams-feature-slug="cms-testimonial-form" data-ams-slug="cms-testimonial-form" onSubmit={handleSaveModal} className="ams-drawer-sections ams-cms-editor">
+              {statusMessage&&<AdminModuleNotice tone="danger" onDismiss={()=>setStatusMessage(null)}>{statusMessage}</AdminModuleNotice>}
+              <section className="ams-drawer-form-section" data-ams-drawer-layout="sections">
+                <h3 className="text-sm font-semibold text-fg">{language==='id'?'Identitas klien':'Client attribution'}</h3>
               <div>
                 <label className="block text-xs font-sans text-muted mb-1 font-semibold">
                   {language === 'id' ? 'Nama Klien / Eksekutif *' : 'Client / Executive Name *'}
@@ -402,6 +409,9 @@ export const AdminCmsTestimonials: React.FC = () => {
                 />
               </div>
 
+              </section>
+              <section className="ams-drawer-form-section border-t border-line" data-ams-drawer-layout="sections">
+                <h3 className="text-sm font-semibold text-fg">{language==='id'?'Kutipan testimoni':'Testimonial content'}</h3>
               <div>
                 <label className="block text-xs font-sans text-muted mb-1 font-semibold">
                   {language === 'id' ? 'Isi Kutipan Testimoni *' : 'Testimonial Quote *'}
@@ -416,6 +426,8 @@ export const AdminCmsTestimonials: React.FC = () => {
                 />
               </div>
 
+            <AdminModuleNotice tone="info">{language==='id'?'Pastikan izin publikasi klien sebelum menerbitkan. Persetujuan tidak tercatat di editor ini.':'Confirm client permission before publishing. Consent is not recorded in this editor.'}</AdminModuleNotice>
+              </section>
             </form>
           </div>
         </Drawer>

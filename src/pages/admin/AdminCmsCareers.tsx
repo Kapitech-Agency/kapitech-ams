@@ -1,3 +1,4 @@
+import { RecruitmentHistoryPreview } from '../../components/admin/cms/RecruitmentHistoryPreview';
 import { CmsRegisterScope, cmsPublicationOptions } from '../../components/admin/cms/CmsRegisterScope';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -16,7 +17,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { CustomSelect } from '../../components/ui/CustomSelect';
-import { AdminPanel, AdminDataTableShell, AdminRegisterLoading, AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminPanel, AdminDataTableShell, AdminRegisterLoading, AdminModuleHeader, AdminWorkspaceBreadcrumb, AdminModuleNotice, AdminPageShell, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 
 type CareerPosition = {
   id: string;
@@ -61,7 +62,7 @@ type Applicant = {
   internalNotes?: string;
 };
 
-type WorkspaceTab = 'jobs' | 'applicants';
+type WorkspaceTab = 'jobs' | 'applicants' | 'recruitment-history';
 type JobStatusFilter = 'all' | 'published' | 'draft';
 
 const inputClass = 'h-10 w-full rounded-control border border-line bg-bg px-3 text-xs text-fg placeholder:text-muted/60 outline-none transition-colors focus:border-accent focus:ring-1 focus:ring-accent/20';
@@ -171,9 +172,10 @@ export const AdminCmsCareers: React.FC = () => {
   const canManageJobs = canAccessAmsRoute(role, '/admin/cms/careers');
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
+  const historyPreview = requestedTab==='applicants' && searchParams.get('preview')==='recruitment-history';
 
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(
-    canManageJobs && requestedTab !== 'applicants' ? 'jobs' : 'applicants'
+    historyPreview ? 'recruitment-history' : canManageJobs && requestedTab !== 'applicants' ? 'jobs' : 'applicants'
   );
   const [positions, setPositions] = useState<CareerPosition[]>([]);
   const [jobsLoading, setJobsLoading] = useState(true);
@@ -245,7 +247,7 @@ export const AdminCmsCareers: React.FC = () => {
   }, [canManageJobs]);
 
   useEffect(() => {
-    const nextTab: WorkspaceTab = canManageJobs && requestedTab !== 'applicants' ? 'jobs' : 'applicants';
+    const nextTab: WorkspaceTab = historyPreview ? 'recruitment-history' : canManageJobs && requestedTab !== 'applicants' ? 'jobs' : 'applicants';
     setActiveTab((current) => current === nextTab ? current : nextTab);
 
     const hasCanonicalQuery = canManageJobs
@@ -259,7 +261,7 @@ export const AdminCmsCareers: React.FC = () => {
       else next.delete('tab');
       return next;
     }, { replace: true });
-  }, [canManageJobs, requestedTab, setSearchParams]);
+  }, [canManageJobs, requestedTab, historyPreview, setSearchParams]);
 
   useEffect(() => {
     if (activeTab === 'applicants') void loadApplicants();
@@ -270,8 +272,10 @@ export const AdminCmsCareers: React.FC = () => {
     setActiveTab(tab);
     setSearchParams((current) => {
       const next = new URLSearchParams(current);
-      if (tab === 'applicants') next.set('tab', 'applicants');
+      if (tab === 'applicants' || tab === 'recruitment-history') next.set('tab', 'applicants');
       else next.delete('tab');
+      if (tab === 'recruitment-history') next.set('preview','recruitment-history');
+      else next.delete('preview');
       return next;
     });
   };
@@ -321,12 +325,14 @@ export const AdminCmsCareers: React.FC = () => {
   ];
 
   const openCreateEditor = () => {
+    setStatusMessage(null);
     setEditorMode('create');
     setDraft(emptyCareer());
     setEditorOpen(true);
   };
 
   const openEditEditor = (position: CareerPosition) => {
+    setStatusMessage(null);
     setEditorMode('edit');
     setDraft(normalizeCareer(position));
     setEditorOpen(true);
@@ -484,8 +490,9 @@ export const AdminCmsCareers: React.FC = () => {
       <AdminModuleHeader
         slug="cms-careers-header"
         className="mb-0"
-        title={isId ? 'Careers' : 'Careers'}
-        description={canManageJobs
+        title={activeTab==='jobs'?(isId?'Lowongan':'Job openings'):activeTab==='applicants'?(isId?'Pelamar':'Applicants'):(isId?'Riwayat Rekrutmen':'Recruitment History')}
+        eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency','Website CMS','Careers',activeTab==='jobs'?'Job openings':activeTab==='applicants'?'Applicants':'Recruitment History']}/>}
+        description={activeTab==='recruitment-history'?(isId?'Pratinjau catatan tahapan dan keputusan rekrutmen.':'Preview of recruitment stage and decision history.'):canManageJobs
           ? (isId
             ? 'Kelola lowongan public site dan tindak lanjuti kandidat dari formulir Careers.'
             : 'Manage public job openings and applicants submitted through the Careers page.')
@@ -509,18 +516,8 @@ export const AdminCmsCareers: React.FC = () => {
         {([
           ...(canManageJobs ? [{ key: 'jobs' as const, label: isId ? 'Lowongan' : 'Job openings', count: jobsLoading || jobsError ? null : positions.length }] : []),
           { key: 'applicants' as const, label: isId ? 'Pelamar' : 'Applicants', count: applicantsLoaded && !applicantsLoading && !applicantsError ? applicants.length : null },
-          { key: 'recruitment-history' as const, label: isId ? 'Riwayat Rekrutmen' : 'Recruitment History', count: null, available: false }
-        ] as Array<{ key: WorkspaceTab | 'recruitment-history'; label: string; count: number | null; available?: boolean }>).map(tab => tab.available === false ? (
-          <span
-            key={tab.key}
-            aria-disabled="true"
-            title={isId ? 'Riwayat rekrutmen belum tersedia.' : 'Recruitment history is not available yet.'}
-            data-ams-navigation-status="target-only"
-            className="ams-worksheet-tab"
-          >
-            {tab.label}
-          </span>
-        ) : (
+          { key: 'recruitment-history' as const, label: isId ? 'Riwayat Rekrutmen' : 'Recruitment History', count: null }
+        ] as Array<{ key: WorkspaceTab; label: string; count: number | null }>).map(tab => (
           <button
             key={tab.key}
             type="button"
@@ -533,7 +530,7 @@ export const AdminCmsCareers: React.FC = () => {
             onKeyDown={(event) => {
               if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
               event.preventDefault();
-              const tabKeys: WorkspaceTab[] = canManageJobs ? ['jobs', 'applicants'] : ['applicants'];
+              const tabKeys: WorkspaceTab[] = canManageJobs ? ['jobs', 'applicants', 'recruitment-history'] : ['applicants', 'recruitment-history'];
               const currentIndex = tabKeys.indexOf(tab.key as WorkspaceTab);
               const nextIndex = event.key === 'Home'
                 ? 0
@@ -565,7 +562,7 @@ export const AdminCmsCareers: React.FC = () => {
         <section className="space-y-3" data-ams-feature-slug="cms-careers-list" role="tabpanel" id="careers-jobs-panel" aria-labelledby="careers-jobs-tab" tabIndex={0}>
           <AdminPanel title="Job opening register" description="Manage current public openings." className="ams-operational-panel ams-overview-panel ams-cms-register">
           <CmsRegisterScope slug="careers-job-status-filter" ariaLabel={isId ? 'Status publikasi lowongan' : 'Job publication status'} value={jobStatusFilter} onChange={value=>setJobStatusFilter(value as JobStatusFilter)} options={cmsPublicationOptions(positions.length,positions.filter(position=>position.isPublished).length,!jobsLoading&&!jobsError,isId ? {all:'Semua',published:'Dipublikasikan',draft:'Draf'} : undefined)} countsNote={!jobsLoading&&!jobsError}/>
-          <AdminFilterToolbar slug="cms-careers-job-filters" searchValue={jobSearch} onSearchChange={setJobSearch} searchLabel="Search job openings" searchPlaceholder={isId ? 'Cari judul, departemen, atau slug...' : 'Search title, department, or slug...'}
+          <AdminFilterToolbar compactFields slug="cms-careers-job-filters" searchValue={jobSearch} onSearchChange={setJobSearch} searchLabel="Search job openings" searchPlaceholder={isId ? 'Cari judul, departemen, atau slug...' : 'Search title, department, or slug...'}
             activeFilterCount={0} onReset={() => { setJobSearch(''); setJobStatusFilter('all'); }}>
           </AdminFilterToolbar>
           <p className="px-4 pb-2 text-xs leading-5 text-muted" data-ams-slug="careers-applicant-count-basis">
@@ -696,13 +693,15 @@ export const AdminCmsCareers: React.FC = () => {
           )}
           </AdminPanel>
         </section>
+      ) : activeTab==='recruitment-history' ? (
+        <RecruitmentHistoryPreview isId={isId} onOpenApplicants={()=>handleWorkspaceTabChange('applicants')}/>
       ) : (
         <section className="space-y-3" data-ams-feature-slug="cms-careers-applicants" role="tabpanel" id="careers-applicants-panel" aria-labelledby="careers-applicants-tab" tabIndex={0}>
           <AdminPanel title="Applicant register" description="Review submitted applicants and recorded application status." className="ams-operational-panel ams-overview-panel ams-cms-register">
           <CmsRegisterScope slug="careers-applicant-status-filter" label={isId ? 'Tahap lamaran' : 'Application status'} ariaLabel={isId ? 'Status pelamar' : 'Applicant status'} value={applicantStatusFilter} onChange={setApplicantStatusFilter} options={[{value:'all',label:isId?'Semua':'All',count:applicantsLoaded&&!applicantsLoading&&!applicantsError?applicants.length:undefined},...statusOptions.map(option=>({...option,count:applicantsLoaded&&!applicantsLoading&&!applicantsError?applicants.filter(applicant=>applicant.status===option.value).length:undefined}))]} countsNote={applicantsLoaded&&!applicantsLoading&&!applicantsError}/>
-          <AdminFilterToolbar slug="cms-careers-applicant-filters" searchValue={applicantSearch} onSearchChange={setApplicantSearch} searchLabel="Search applicants" searchPlaceholder={isId ? 'Cari nama, email, atau posisi...' : 'Search applicant, email, or position...'}
+          <AdminFilterToolbar compactFields slug="cms-careers-applicant-filters" searchValue={applicantSearch} onSearchChange={setApplicantSearch} searchLabel="Search applicants" searchPlaceholder={isId ? 'Cari nama, email, atau posisi...' : 'Search applicant, email, or position...'}
             activeFilterCount={0} onReset={() => { setApplicantSearch(''); setApplicantStatusFilter('all'); }}
-            actions={<button type="button" onClick={() => void loadApplicants(true)} disabled={applicantsLoading} className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-control border border-line bg-bg px-3 text-xs text-muted hover:text-fg disabled:opacity-50"><RefreshCw size={13} className={applicantsLoading ? 'animate-spin' : ''} />{isId ? 'Refresh' : 'Refresh'}</button>}>
+            actions={<button type="button" onClick={() => void loadApplicants(true)} disabled={applicantsLoading} className="inline-flex h-9 min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-control border border-line bg-bg px-3 text-xs text-muted hover:text-fg disabled:opacity-50"><RefreshCw size={13} className={applicantsLoading ? 'animate-spin' : ''} />{isId ? 'Refresh' : 'Refresh'}</button>}>
           </AdminFilterToolbar>
 
           {applicantsLoading && !applicantsLoaded ? (
@@ -774,7 +773,7 @@ export const AdminCmsCareers: React.FC = () => {
                       <div className="mt-3">
                         <label className="text-[10px] font-medium text-muted" htmlFor={'careers-applicant-card-status-' + applicant.id}>{isId ? 'Ubah status' : 'Update status'}</label>
                         <div className="mt-1">
-                          <CustomSelect
+                          <CustomSelect stable
                             value={applicant.status || 'new'}
                             disabled={updatingApplicantId === applicant.id}
                             onChange={(value) => void updateApplicantStatus(applicant, value)}
@@ -828,7 +827,7 @@ export const AdminCmsCareers: React.FC = () => {
                           </td>
                           <td className="px-4 py-3 whitespace-nowrap text-[10px] text-muted">{applicant.createdAt ? new Date(applicant.createdAt).toLocaleDateString(isId ? 'id-ID' : 'en-US', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}</td>
                           <td className="px-4 py-3">
-                            <CustomSelect
+                            <CustomSelect stable
                               value={applicant.status || 'new'}
                               disabled={updatingApplicantId === applicant.id}
                               onChange={(value) => void updateApplicantStatus(applicant, value)}
@@ -885,6 +884,7 @@ export const AdminCmsCareers: React.FC = () => {
       <Drawer
         open={!!selectedApplicant}
         onClose={() => !savingApplicantNotes && setSelectedApplicant(null)}
+        closeOnEscape={!savingApplicantNotes}
         title={selectedApplicant?.fullName || (isId ? 'Detail pelamar' : 'Applicant details')}
         description={selectedApplicant ? [selectedApplicant.positionTitle, selectedApplicant.email].filter(Boolean).join(' · ') : undefined}
         size="3xl"
@@ -898,6 +898,7 @@ export const AdminCmsCareers: React.FC = () => {
           </>
         }
       >
+        {statusMessage&&<AdminModuleNotice tone={statusMessage.tone} onDismiss={()=>setStatusMessage(null)}>{statusMessage.text}</AdminModuleNotice>}
         {selectedApplicant && (() => {
           const resume = safeExternalUrl(selectedApplicant.resumeUrl);
           const portfolio = safeExternalUrl(selectedApplicant.portfolioUrl);
@@ -950,6 +951,7 @@ export const AdminCmsCareers: React.FC = () => {
       <Drawer
         open={editorOpen}
         onClose={() => !saving && setEditorOpen(false)}
+        closeOnEscape={!saving}
         title={editorMode === 'create' ? (isId ? 'Tambah lowongan baru' : 'Add a job opening') : (isId ? 'Edit lowongan' : 'Edit job opening')}
         description={isId ? 'Konten bilingual ini ditampilkan pada halaman Career public site.' : 'Edit bilingual content shown on the public Careers page.'}
         size="4xl"
@@ -961,7 +963,8 @@ export const AdminCmsCareers: React.FC = () => {
           </>
         }
       >
-        <form id="cms-career-position-form" data-ams-feature-slug="cms-career-position-form" onSubmit={savePosition} className="cms-career-editor-form space-y-5">
+        <form id="cms-career-position-form" data-ams-feature-slug="cms-career-position-form" onSubmit={savePosition} className="cms-career-editor-form ams-drawer-sections ams-cms-editor">
+          {statusMessage&&<AdminModuleNotice tone={statusMessage.tone} onDismiss={()=>setStatusMessage(null)}>{statusMessage.text}</AdminModuleNotice>}
           <section className="grid gap-3 rounded-card border border-line bg-bg p-4 sm:grid-cols-[minmax(0,1fr)_240px]">
             <Field label="URL slug" required>
               <input className={inputClass + ' font-mono'} value={draft.slug} onChange={event => updateDraft('slug', slugify(event.target.value))} placeholder="ui-ux-product-designer" required />
@@ -970,7 +973,7 @@ export const AdminCmsCareers: React.FC = () => {
               <input type="checkbox" checked={draft.isPublished} onChange={event => updateDraft('isPublished', event.target.checked)} className="h-4 w-4 accent-accent" />
               <span>
                 <span className="block text-xs font-medium text-fg">{isId ? 'Publikasikan lowongan' : 'Publish opening'}</span>
-                <span className="block mt-0.5 text-[10px] text-muted">{draft.isPublished ? 'Visible on public site' : 'Saved as draft'}</span>
+                <span className="block mt-0.5 text-[10px] text-muted">{draft.isPublished ? 'Publish on save' : 'Save as draft'}</span>
               </span>
             </label>
           </section>
