@@ -294,7 +294,8 @@
     flex:0 0 auto;width:max-content;max-width:100%;
   }
   .ams-shell.ams-v2 .ams-inbox-message-redesign [aria-label="Message controls"] .ams-filter-toolbar-controls>.ams-dashboard-control--filter{
-    min-inline-size:6.75rem;
+    /* Natural width for label/icon/badge; search absorbs the badge width. */
+    min-inline-size:0;flex:0 0 auto;
   }
   .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split{
     gap:var(--ams-v2-grid-gap);

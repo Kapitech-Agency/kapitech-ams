@@ -10,7 +10,7 @@
     "reachableFiles": 126,
     "componentFiles": 47,
     "sharedComponentFiles": 18,
-    "cssBytes": 796771
+    "cssBytes": 796857
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -921,7 +921,7 @@
     {
       "file": "src/components/admin/inbox/MessageWorkspace.css",
       "reachable": true,
-      "bytes": 40381,
+      "bytes": 40467,
       "rules": 289,
       "exactDuplicateRules": 0
     },
