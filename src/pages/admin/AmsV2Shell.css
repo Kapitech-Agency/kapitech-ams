@@ -350,7 +350,7 @@
   .ams-shell.ams-v2 .ams-sidebar-search{margin-bottom:0;min-height:38px;}
   .ams-shell.ams-v2 .ams-sidebar-navigation{display:flex;flex-direction:column;gap:13px;}
   .ams-shell.ams-v2 .ams-sidebar-navigation>.ams-sidebar-nav-group{margin-block:0;}
-  .ams-shell.ams-v2 .ams-sidebar-group-label{padding:2px 10px 4px;font-size:10px;line-height:15px;font-weight:600;letter-spacing:.01em;}
+  .ams-shell.ams-v2 .ams-sidebar-group-label{padding:2px 10px 4px;font-size:11px;line-height:16px;font-weight:600;letter-spacing:.01em;}
   .ams-shell.ams-v2 :is(.ams-sidebar-navigation,.ams-sidebar-system-navigation) a[data-ams-nav-item]{min-height:38px;gap:8px;padding-inline:8px;font-size:13px;}
   .ams-shell.ams-v2 :is(.ams-sidebar-navigation,.ams-sidebar-system-navigation) a[data-ams-nav-item]>span:first-child{width:25px;height:25px;}
   .ams-shell.ams-v2 .ams-sidebar-footer{padding:8px 13px 12px;}
@@ -389,3 +389,9 @@
   .ams-shell.ams-v2 .ams-account-menu-mobile{max-width:calc(100vw - 24px);box-shadow:0 7px 24px #18233a1a;}
   .ams-shell.ams-v2 .ams-account-menu-mobile [role="menuitem"]{min-height:44px;}
 }
+
+/* WCAG AA: inactive sidebar text is above 4.5:1 on the light sidebar,
+   rather than inheriting the 4.45:1 global muted/background combination. */
+.ams-shell.ams-v2 :is(.ams-sidebar-expanded,.ams-mobile-drawer) :is(.ams-sidebar-group-label,.ams-sidebar-workspace__meta,.ams-sidebar-nav-note,.ams-profile-identity-label>span:last-child,.ams-sidebar-search kbd){color:var(--ams-v2-quiet);}
+.ams-shell.ams-v2 :is(.ams-sidebar-expanded,.ams-mobile-drawer) a[data-ams-nav-item]:not([aria-current="page"]):not(:hover){color:var(--ams-v2-quiet);}
+.ams-shell.ams-v2 :is(.ams-sidebar-expanded,.ams-mobile-drawer) a[data-ams-nav-item]:not([aria-current="page"])>span:first-child{color:var(--ams-v2-quiet);}

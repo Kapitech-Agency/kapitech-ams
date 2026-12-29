@@ -104,3 +104,10 @@ test('account menu consolidates account actions without fake identity or an extr
   assert.match(profile, /'ArrowDown', 'ArrowUp', 'Home', 'End'/);
   assert.match(layout, /logoutConfirmOpen/);
 });
+
+test('sidebar preserves readable contrast independently of muted page metadata', async () => {
+  const css = await read('src/pages/admin/AmsV2Shell.css');
+  assert.match(css, /--ams-v2-quiet:#535d6b/);
+  assert.match(css, /--ams-v2-quiet:#c2c8d3/);
+  assert.match(css, /a\[data-ams-nav-item\]:not\(\[aria-current="page"\]\):not\(:hover\)\{color:var\(--ams-v2-quiet\)/);
+});
