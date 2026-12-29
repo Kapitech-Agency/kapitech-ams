@@ -190,3 +190,28 @@
 .ams-shell.ams-v2 .ams-cms-module .ams-v2-cms-record-title{display:block;text-align:left;max-width:100%;font-size:13px;line-height:19px;font-weight:650;color:var(--text);overflow-wrap:anywhere;border-radius:5px;}
 .ams-shell.ams-v2 .ams-cms-module button.ams-v2-cms-record-title:hover,.ams-shell.ams-v2 .ams-cms-module button:hover>.ams-v2-cms-record-title{text-decoration:underline;text-underline-offset:3px;}
 .ams-shell.ams-v2 .ams-cms-module button.ams-v2-cms-record-title:focus-visible{outline:2px solid var(--muted);outline-offset:2px;}
+
+/* Settings V2: evidence before maintenance, compact status rows, readable form groups. */
+.ams-shell.ams-v2 .ams-v2-settings-evidence-grid{display:grid;gap:16px;align-items:start;grid-template-columns:minmax(0,1fr);}
+@media(min-width:1100px){.ams-shell.ams-v2 .ams-v2-settings-evidence-grid--empty{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);}}
+.ams-shell.ams-v2 .ams-v2-settings-gate-grid>div{min-width:0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:58px;}
+.ams-shell.ams-v2 .ams-v2-settings-gate-grid>div>span:first-child,.ams-shell.ams-v2 .ams-v2-settings-gate-grid>div>div>span:first-child{font-size:12px;line-height:17px;}
+.ams-shell.ams-v2 .ams-v2-settings-gate-grid>div>div>span:last-child{font-size:13px;line-height:18px;}
+.ams-shell.ams-v2 .ams-v2-settings-overview .ams-v2-metric-value,.ams-shell.ams-v2 .ams-v2-settings-integrations .ams-v2-metric-value{font-size:clamp(22px,1.85vw,28px);line-height:1.18;}
+.ams-shell.ams-v2 :is(.ams-v2-settings-overview,.ams-v2-settings-security,.ams-v2-settings-integrations) h2{font-size:16px;line-height:22px;letter-spacing:-.01em;}
+.ams-shell.ams-v2 :is(.ams-v2-settings-overview,.ams-v2-settings-security,.ams-v2-settings-integrations) h2+p{font-size:12px;line-height:18px;}
+.ams-shell.ams-v2 .ams-v2-settings-identity>div{border-radius:10px;border:1px solid var(--line);padding:12px;background:var(--bg);}
+.ams-shell.ams-v2 .ams-v2-settings-identity dt{color:var(--muted);font-size:12px;line-height:17px;}
+.ams-shell.ams-v2 .ams-v2-settings-identity dd{margin-top:5px;font-size:13px;font-weight:600;line-height:19px;color:var(--text);overflow-wrap:anywhere;}
+.ams-shell.ams-v2 .ams-v2-settings-form-section{display:grid;gap:12px;min-width:0;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--bg);}
+.ams-shell.ams-v2 .ams-v2-settings-form-section h3{font-size:14px;font-weight:650;line-height:20px;color:var(--text);}
+.ams-shell.ams-v2 .ams-v2-settings-form-section h3+p{margin-top:-8px;}
+.ams-shell.ams-v2 .ams-v2-settings-form-section label{min-width:0;}
+.ams-shell.ams-v2 .ams-v2-settings-form-section label>span:first-child{font-size:12px;line-height:17px;}
+.ams-shell.ams-v2 .ams-v2-settings-form-section :is(input:not([type="checkbox"]),textarea){min-height:40px;border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:9px 12px;font-size:13px;}
+.ams-shell.ams-v2 .ams-v2-settings-form-section textarea{min-height:84px;resize:vertical;}
+.ams-shell.ams-v2 .ams-v2-settings-form-section input[type="checkbox"]{flex-shrink:0;}
+.ams-shell.ams-v2 .ams-v2-settings-meta-form{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start;}
+.ams-shell.ams-v2 .ams-v2-settings-meta-actions{grid-column:1/-1;}
+.ams-shell.ams-v2 .ams-v2-settings-meta-form>[role="alert"],.ams-shell.ams-v2 .ams-v2-settings-meta-form>[role="status"]{grid-column:1/-1;}
+@media(min-width:1100px){.ams-shell.ams-v2 .ams-v2-settings-meta-form{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);}}

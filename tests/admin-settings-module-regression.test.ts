@@ -177,7 +177,7 @@ test('Notification settings availability stays separate from provider delivery r
   assert.match(source, /status=\{notificationLabel\}/);
   assert.match(source, /\{ label: 'Notifications', key: 'notifications' \}/);
   assert.match(source, /const gate = productionReadiness\?\.gates\?\.\[key\]/);
-  assert.match(source, /\{label:'Notification settings',value:notificationStatus === 'available' \? 'Settings available'/);
+  assert.match(source, /\{label:'Notification settings',value:notificationStatus === 'available' \? 'Available'/);
   assert.doesNotMatch(source, /notificationStatus === 'connected'|Provider credentials remain server-side/,
     'A successful settings read does not prove provider delivery is connected.');
 });
@@ -473,4 +473,19 @@ test('System settings status cards and security-maintenance affordances retain a
   assert.match(source, /<details className="ams-settings-password-disclosure[\s\S]*?<form onSubmit=\{handleUpdateSecurity\}/);
   assert.match(source, /type="password" autoComplete="new-password" required minLength=\{12\} maxLength=\{128\} value=\{newAccPassword\}/);
   assert.match(source, /<AdminMetricStrip className="mt-4" metrics=\{\[/);
+});
+
+test('Taskly Settings uses concise source-bound summary and form sections', async () => {
+  const source = await read('src/pages/admin/AdminSettings.tsx');
+  const css = await read('src/pages/admin/AmsV2Shell.css');
+  assert.match(source, /ams-v2-settings-evidence-grid--empty/);
+  assert.match(css, /ams-v2-settings-evidence-grid--empty\{grid-template-columns:minmax\(0,1\.65fr\) minmax\(0,1fr\)/);
+  assert.match(source, /className="ams-v2-settings-identity[\s\S]*?<dt>Username<\/dt>[\s\S]*?\{username \|\| 'Not reported'\}/);
+  assert.match(source, /metaLoadState === 'loading'[\s\S]*?metaLoadState === 'unavailable'[\s\S]*?settings-meta-unavailable[\s\S]*?onClick=\{\(\) => void loadMeta\(\)\}[\s\S]*?<form onSubmit=\{handleSaveMeta\}/);
+  assert.match(source, /setMetaLoadState\('ready'\)/);
+  assert.match(source, /setMetaLoadState\('unavailable'\)/);
+  assert.match(source, /Public identity[\s\S]*?Default language[\s\S]*?triggerClassName="w-full"[\s\S]*?Contact & visitor experience/);
+  assert.match(source, /tone="warning" slug="settings-overview-unavailable"/);
+  assert.match(source, /<DashboardEmptyState inset eyebrow="Audit log"/);
+  assert.ok(source.indexOf('settings-account-directory') < source.indexOf('ams-settings-password-disclosure'));
 });

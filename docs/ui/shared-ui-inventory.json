@@ -10,7 +10,7 @@
     "reachableFiles": 124,
     "componentFiles": 46,
     "sharedComponentFiles": 18,
-    "cssBytes": 667819
+    "cssBytes": 670863
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -948,8 +948,8 @@
     {
       "file": "src/pages/admin/AmsV2Shell.css",
       "reachable": true,
-      "bytes": 19145,
-      "rules": 141,
+      "bytes": 22189,
+      "rules": 164,
       "exactDuplicateRules": 0
     }
   ],
@@ -1599,18 +1599,18 @@
         "AdminMetricCard": 1,
         "AdminMetricStrip": 1,
         "AdminModuleHeader": 1,
-        "AdminModuleNotice": 2,
+        "AdminModuleNotice": 3,
         "AdminPageShell": 1,
         "AdminSectionTabs": 1,
         "AdminTablePagination": 2,
         "AlertCircle": 6,
-        "Button": 22,
+        "Button": 23,
         "Check": 4,
         "CheckCircle2": 2,
         "Clock3": 3,
         "Copy": 3,
         "CustomSelect": 6,
-        "DashboardEmptyState": 1,
+        "DashboardEmptyState": 2,
         "Database": 4,
         "Download": 2,
         "Drawer": 2,
