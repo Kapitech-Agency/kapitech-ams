@@ -33,3 +33,20 @@ test('V2 Today exposes priority inbox work before the task filter, then source-b
  assert.match(overview.slice(inbox,taskFilters),/saved=unread/);
  assert.match(overview.slice(inbox,taskFilters),/hidden=\{operationalSnapshot.tasks !== null && dashboardWorkTasks.length === 0\}/);
 });
+test('V2 Analytics reveals actual pipeline detail on demand, keeps independent lanes and gates reports by authorization',async()=>{
+ const source=await readFile('src/components/admin/GlobalExecutiveDashboard.tsx','utf8');
+ const start=source.indexOf('const AnalyticsView: React.FC');
+ const end=source.indexOf('type DashboardCalendarPeriodFilterProps',start);
+ const a=source.slice(start,end);
+ const css=await readFile('src/components/admin/DashboardTasklyWorkspace.css','utf8');
+ const main=a.indexOf('aria-label="Financial and delivery analysis"'), context=a.indexOf('aria-label="Sales and receivables analysis"');
+ const financial=a.indexOf('dashboard-analytics-financial-report'), projects=a.indexOf('dashboard-analytics-project-status-report'), inquiry=a.indexOf('dashboard-v2-inquiry-summary'), recv=a.indexOf('dashboard-analytics-receivables-report'), details=a.indexOf('id="dashboard-inquiry-details"');
+ assert.ok(main>=0&&financial>main&&projects>financial&&context>projects&&inquiry>context&&recv>inquiry&&details>recv);
+ assert.match(a,/\{canOpenInbox \? \(\s*<details id="dashboard-inquiry-details"/);
+ assert.match(a,/aria-expanded=\{inquiryDetailsOpen\}/);
+ assert.match(a,/\{\(canOpenInvoiceRegister \|\| canOpenExpenseRegister\) \? \(/);
+ assert.match(a,/\{canOpenProjects \? \(\s*<section className="min-w-0" data-ams-feature-slug="dashboard-analytics-project-status-report"/);
+ assert.match(a,/\{canOpenInvoiceRegister \? \(\s*<section className="min-w-0" data-ams-feature-slug="dashboard-analytics-receivables-report"/);
+ assert.match(css,/ams-v2-analytics-layout:has\(\.ams-v2-analytics-main:not\(:empty\)\):has\(\.ams-v2-analytics-context:not\(:empty\)\)\{grid-template-columns:minmax\(0,1.9fr\) minmax\(0,1fr\)/);
+ assert.match(a,/aria-busy="true" aria-label="Loading analytics"/);
+});

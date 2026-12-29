@@ -14,14 +14,14 @@ test('Dashboard Analytics uses a dedicated readable analytical grid without nest
   const end = source.indexOf('type DashboardCalendarPeriodFilterProps', start);
   assert.ok(start >= 0 && end > start, 'AnalyticsView should be identifiable.');
   const analytics = source.slice(start, end);
-  const rowOne = analytics.indexOf('aria-label="Financial movement and receivables"');
+  const rowOne = analytics.indexOf('aria-label="Financial and delivery analysis"');
   const financial = analytics.indexOf('data-ams-feature-slug="dashboard-analytics-financial-report"');
   const receivables = analytics.indexOf('data-ams-feature-slug="dashboard-analytics-receivables-report"');
-  const rowTwo = analytics.indexOf('aria-label="Project status and inquiry pipeline"');
+  const rowTwo = analytics.indexOf('aria-label="Sales and receivables analysis"');
   const projects = analytics.indexOf('data-ams-feature-slug="dashboard-analytics-project-status-report"');
   const inquiry = analytics.indexOf('data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report"');
-  assert.ok(rowOne >= 0 && financial > rowOne && receivables > financial && rowTwo > receivables && projects > rowTwo && inquiry > projects,
-    'Analytics preserves the source and reading order of financial, receivables, project and inquiry reports.');
+  assert.ok(rowOne >= 0 && financial > rowOne && projects > financial && rowTwo > projects && receivables > rowTwo && inquiry > receivables,
+    'Analytics provides financial/delivery analysis, contextual sales/receivables, and then detailed inquiry charts.');
   assert.match(analytics, /className="min-w-0" data-ams-feature-slug="dashboard-analytics-financial-report"/);
   assert.match(analytics, /className="min-w-0" data-ams-feature-slug="dashboard-analytics-receivables-report"/);
   assert.match(analytics, /className="min-w-0" data-ams-feature-slug="dashboard-analytics-project-status-report"/);

@@ -725,9 +725,9 @@ test('Task Queue and Upcoming Deadlines empty states share the same top inset', 
   const taskEmptyEnd = task.indexOf(') : activeDashboardTasks.length === 0 ?', taskEmptyStart);
   assert.ok(taskEmptyStart >= 0 && taskEmptyEnd > taskEmptyStart);
   const taskEmptyState = task.slice(taskEmptyStart, taskEmptyEnd);
-  assert.ok(taskEmptyState.includes('<div className="px-4 py-4" role="status">'));
+  assert.ok(taskEmptyState.includes('<div className="ams-v2-empty-task-row px-4 py-4" role="status">'));
   assert.doesNotMatch(taskEmptyState, /py-8/);
-  assert.ok(deadlines.includes('<div className="px-4 py-4"><DashboardEmptyState eyebrow="DELIVERY TIMELINE"'),
+  assert.ok(deadlines.includes('<div className="ams-v2-compact-upcoming px-4 py-4"><DashboardEmptyState eyebrow="DELIVERY TIMELINE"'),
     'The empty deadline state uses the same 16px top inset as the task queue.');
 });
 
@@ -1282,7 +1282,8 @@ test('Dashboard Performance header and reporting period follow the shared Overvi
   assert.ok(header.includes("title={view === 'analytics' ? 'Analytics' : dashboardGreeting"));
   assert.ok(header.includes('overviewContext') && header.includes('Financial activity, delivery status and sales demand.'));
   assert.ok(dashboard.indexOf('data-ams-feature-slug="dashboard-workspace-shortcuts"') > headerEnd, 'Secondary shortcuts move beside view tabs without crowding primary actions.');
-  assert.equal(header.includes("view === 'overview' ?"), false, 'Quick shortcuts and header layout must not change between Dashboard tabs.');
+  assert.ok(header.includes("view === 'overview' ?"));
+  assert.ok(header.includes("Financial reports") && header.includes("Create invoice"));
   assert.ok(dashboard.includes('reportPeriodMode={reportPeriodMode}'));
   assert.ok(dashboard.includes('const canOpenTasks = canOpenDashboardRoute('));
   assert.ok(dashboard.includes('const canOpenProjects = canOpenDashboardRoute('));
@@ -1296,13 +1297,13 @@ test('Dashboard Analytics reuses approved Overview rows, proportions, panels and
   assert.ok(start >= 0 && end > start, 'Analytics workspace should have a bounded source section.');
   const analytics = dashboard.slice(start, end);
 
-  const rowOne = analytics.indexOf('<section className="ams-overview-card-row grid min-w-0 gap-4 min-[1100px]:grid-cols-12" aria-label="Financial movement and receivables">');
+  const rowOne = analytics.indexOf('<section className="ams-overview-card-row ams-v2-analytics-main" aria-label="Financial and delivery analysis">');
   const financial = analytics.indexOf('data-ams-feature-slug="dashboard-analytics-financial-report"');
   const receivables = analytics.indexOf('data-ams-feature-slug="dashboard-analytics-receivables-report"');
-  const rowTwo = analytics.indexOf('<section className="ams-overview-card-row grid min-w-0 gap-4 min-[1100px]:grid-cols-12" aria-label="Project status and inquiry pipeline">');
+  const rowTwo = analytics.indexOf('<aside className="ams-overview-card-row ams-v2-analytics-context" aria-label="Sales and receivables analysis">');
   const projects = analytics.indexOf('data-ams-feature-slug="dashboard-analytics-project-status-report"');
   const inquiry = analytics.indexOf('data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report"');
-  assert.ok(rowOne >= 0 && financial > rowOne && receivables > financial && rowTwo > receivables && projects > rowTwo && inquiry > projects,
+  assert.ok(rowOne >= 0 && financial > rowOne && projects > financial && rowTwo > projects && receivables > rowTwo && inquiry > receivables,
     'Analytics keeps source reading order and uses shared Overview cards.');
   assert.match(analytics, /<section className="min-w-0" data-ams-feature-slug="dashboard-analytics-financial-report"/);
   assert.match(analytics, /<section className="min-w-0" data-ams-feature-slug="dashboard-analytics-receivables-report"/);
@@ -1313,7 +1314,7 @@ test('Dashboard Analytics reuses approved Overview rows, proportions, panels and
   assert.equal(dashboard.includes('DASHBOARD_ANALYTICS_REPORT_OPTIONS'), false);
   assert.equal(analytics.includes('setReport('), false);
   assert.equal((analytics.match(/className="h-full ams-overview-panel"/g) || []).length, 4,
-    'All four Analytics cards should use the Overview full-height composition within their grid rows.');
+    'All four source reports retain the shared panel contract; independent lanes own their natural heights.');
   assert.match(analytics, /title="Outstanding receivables"\s+className="h-full ams-overview-panel"/,
     'Outstanding Receivables retains shared panel styling.');
   assert.doesNotMatch(styles, /\.ams-overview-card-row\[aria-label="Financial movement and receivables"\] > section\[data-ams-feature-slug="dashboard-analytics-receivables-report"\] \.ams-overview-panel\s*\{\s*height:\s*auto;/,
@@ -1373,7 +1374,8 @@ test('Dashboard Analytics outer spacing follows the shared adaptive Dashboard ca
   const spacing = styles.slice(styles.lastIndexOf(marker));
   assert.ok(spacing.length > 0);
   assert.match(spacing, /\.ams-dashboard-analytics-workspace\s*\{[\s\S]*?display:\s*flex;[\s\S]*?flex-direction:\s*column;[\s\S]*?gap:\s*var\(--ams-dashboard-gap,\s*12px\);/);
-  assert.ok(analytics.includes('className="ams-overview-card-row grid min-w-0 gap-4 min-[1100px]:grid-cols-12"'));
+  assert.ok(analytics.includes('className="ams-overview-card-row ams-v2-analytics-main"'));
+  assert.ok(analytics.includes('className="ams-overview-card-row ams-v2-analytics-context"'));
   assert.match(spacing, /\.ams-dashboard-analytics-workspace\s*>\s*\.ams-overview-card-row\s*\{[\s\S]*?margin:\s*0;[\s\S]*?margin-block-start:\s*0;/);
   assert.match(styles, /\.ams-shell \.ams-dashboard\s*\{[\s\S]*?--ams-dashboard-gap:\s*var\(--ams-dashboard-grid-gap\);/,
     'Analytics must reuse the Dashboard spacing token instead of defining a competing value.');
@@ -1389,10 +1391,10 @@ test('Dashboard Analytics exposes the canonical inquiry pipeline only when Inbox
   const analytics = dashboard.slice(start, end);
   const projectStart = analytics.indexOf('data-ams-feature-slug="dashboard-analytics-project-status-report"');
   const inquiryStart = analytics.indexOf('data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report"');
-  assert.ok(projectStart >= 0 && inquiryStart > projectStart, 'Project Status and Inquiry Pipeline should share the second Overview-style row.');
+  assert.ok(projectStart >= 0 && inquiryStart > projectStart, 'Detailed inquiry report follows the source-backed project and sales overview.');
   const inquiry = analytics.slice(inquiryStart);
 
-  assert.ok(analytics.includes(`      {canOpenInbox ? (\n        <section className="min-w-0" data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report"`),
+  assert.ok(analytics.includes(`      {canOpenInbox ? (\n        <details id="dashboard-inquiry-details"`),
     'The inquiry report must render only when the existing Inbox access gate allows it.');
   assert.equal(analytics.includes('setReport('), false, 'The nested report-selector state must be removed.');
   assert.ok(analytics.includes("record.type === 'inquiry'"));

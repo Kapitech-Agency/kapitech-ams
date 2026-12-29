@@ -257,13 +257,13 @@ test('Dashboard Performance and Analytics use AMS operational and finance record
   assert.equal(analyticsView.includes('data-ams-feature-slug="dashboard-analytics-controls"'), false, 'Nested report-selection tabs are removed.');
   assert.equal(analyticsView.includes('data-ams-feature-slug="dashboard-analytics-report-grid"'), false, 'Analytics should use Overview rows, not a custom grid.');
   assert.equal(analyticsView.includes('aria-label="Analytics report"'), false, 'The nested report selector is no longer rendered.');
-  const rowOne = analyticsView.indexOf('aria-label="Financial movement and receivables"');
+  const rowOne = analyticsView.indexOf('aria-label="Financial and delivery analysis"');
   const analyticsFinancial = analyticsView.indexOf('data-ams-feature-slug="dashboard-analytics-financial-report"');
   const analyticsReceivables = analyticsView.indexOf('data-ams-feature-slug="dashboard-analytics-receivables-report"');
-  const rowTwo = analyticsView.indexOf('aria-label="Project status and inquiry pipeline"');
+  const rowTwo = analyticsView.indexOf('aria-label="Sales and receivables analysis"');
   const analyticsProjects = analyticsView.indexOf('data-ams-feature-slug="dashboard-analytics-project-status-report"');
   const analyticsInquiry = analyticsView.indexOf('data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report"');
-  assert.ok(rowOne >= 0 && analyticsFinancial > rowOne && analyticsReceivables > analyticsFinancial && rowTwo > analyticsReceivables && analyticsProjects > rowTwo && analyticsInquiry > analyticsProjects,
+  assert.ok(rowOne >= 0 && analyticsFinancial > rowOne && analyticsProjects > analyticsFinancial && rowTwo > analyticsProjects && analyticsReceivables > rowTwo && analyticsInquiry > analyticsReceivables,
     'Analytics follows the source order without forcing a narrow inquiry report.');
   assert.ok(analyticsView.includes('className=\"min-w-0\" data-ams-feature-slug=\"dashboard-analytics-financial-report\"'));
   assert.ok(analyticsView.includes('className=\"min-w-0\" data-ams-feature-slug=\"dashboard-analytics-receivables-report\"'));

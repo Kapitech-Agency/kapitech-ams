@@ -1,3 +1,8 @@
+## V2 Taskly rebuild — Dashboard audit & Analytics — 29 December 2026, 07:30 WIB
+
+- V2 shell and Overview [d3500d4](https://github.com/Kapitech-Agency/kapitech-ams/commit/d3500d433b8224f946bc0ea4c7570832fce3ee6a) deployed, exact live bundle index-CMtF-cZU.js, 1,031 passing tests (20 PostgreSQL opt-in skipped), all three CI workflows successful. Live 1363×936: first-run light default, four actual values, two priority inquiry rows (13 unassigned, 12 new); Unassigned clicked to the canonical filtered Inbox. Dark theme and light restore checked; no root/main horizontal overflow.
+- Audit identified inconsistent greeting (role label used instead of personal display name), prematurely unavailable status while loading, overlarge true-empty task and deadline states, and Analytics default pipeline report >1,000px tall. Corrected greeting to use only recorded profile display name or generic time-based greeting; loading state and compact empty geometry; Analytics independent financial/delivery and sales/receivables lanes, four glance signals, actual pipeline summary and optional full detail disclosure, source filters and exact-value tables retained. Analytics buttons focus on authorized report actions rather than duplicate create actions. Await local validation, push and visual retest; then move to Inbox.
+
 ## V2 Taskly rebuild — 29 December 2026, 07:20 WIB
 
 - User rejected the previous design as dense/unclear, approved a new complete UI blueprint and explicitly requested no approval pauses before 15:00 WIB. The existing source, role policy and data semantics remain binding. Supersede previous visual composition; light default with optional persistent V2 dark choice. No backend changes.

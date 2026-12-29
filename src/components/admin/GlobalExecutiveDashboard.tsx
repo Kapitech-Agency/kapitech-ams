@@ -1143,6 +1143,7 @@ const AnalyticsView: React.FC<{
   canOpenExpenseRegister: boolean;
   canOpenProjects: boolean;
 }> = ({ snapshot, reportPeriodMode, reportPeriodValue, reportPeriodLabel, reportPeriodEnabled, currency, canOpenInbox, canOpenInvoiceRegister, canOpenExpenseRegister, canOpenProjects }) => {
+  const [inquiryDetailsOpen, setInquiryDetailsOpen] = useState(false);
   const [financialPeriodMode, setFinancialPeriodMode] = useState<ReportingPeriodMode>('month');
   const [financialPeriodValue, setFinancialPeriodValue] = useState(() => getCurrentDashboardPeriodValue('month'));
   const financialPeriodRange = useMemo(() => getReportingPeriodRange(financialPeriodValue, financialPeriodMode, 'en-GB'), [financialPeriodMode, financialPeriodValue]);
@@ -1269,7 +1270,11 @@ const AnalyticsView: React.FC<{
   const periodExpenseTotal = financialTrend.reduce((sum, point) => sum + (point.secondary ?? 0), 0);
   const periodDifferenceTotal = financialTrend.reduce((sum, point) => sum + (point.tertiary ?? 0), 0);
 
-  if (snapshot.loading) return <DashboardUnavailable loading title="Loading analytics" description="Invoice, expense, and portfolio records are being loaded from AMS." compact />;
+  if (snapshot.loading) return <div className="ams-v2-analytics-loading" role="status" aria-busy="true" aria-label="Loading analytics">
+    <span className="sr-only">Loading financial, delivery and inquiry records.</span>
+    <div className="ams-dashboard-glance-grid" aria-hidden="true">{Array.from({length:[canOpenInvoiceRegister,canOpenExpenseRegister,canOpenProjects,canOpenInbox].filter(Boolean).length},(_,index)=><div key={index} className="ams-dashboard-glance-card ams-v2-skeleton-card"><span/><span/><span/></div>)}</div>
+    <div className="ams-v2-analytics-skeleton" aria-hidden="true"><div><span/><span/><span/></div><div><span/><span/><span/></div></div>
+  </div>;
 
   return (
     <>
@@ -1280,8 +1285,9 @@ const AnalyticsView: React.FC<{
         {canOpenInbox ? <DashboardGlanceMetric label="Sales inquiries" value={snapshot.inboxLeads === null ? '—' : inquiryRecords.length} detail={snapshot.inboxLeads === null ? 'Inbox source unavailable' : openInquiryCount+' open inquiries'} href="/admin/inbox?view=client" icon={<Users size={16}/>} tone="inbox"/> : null}
       </section>
       <div className="ams-dashboard-analytics-workspace" data-ams-feature-slug="dashboard-analytics-workspace">
-
-      <section className="ams-overview-card-row grid min-w-0 gap-4 min-[1100px]:grid-cols-12" aria-label="Financial movement and receivables">
+      <div className="ams-v2-analytics-layout">
+        <section className="ams-overview-card-row ams-v2-analytics-main" aria-label="Financial and delivery analysis">
+          {(canOpenInvoiceRegister || canOpenExpenseRegister) ? (
         <section className="min-w-0" data-ams-feature-slug="dashboard-analytics-financial-report" aria-label="Financial movement report">
           <AdminPanel headerDivider={false}
             title="Issued invoices vs recorded expenses"
@@ -1378,57 +1384,9 @@ const AnalyticsView: React.FC<{
             )}
           </AdminPanel>
         </section>
-        <section className="min-w-0" data-ams-feature-slug="dashboard-analytics-receivables-report" aria-label="Receivables report">
-          <AdminPanel headerDivider={false}
-            title="Outstanding receivables"
-            className="h-full ams-overview-panel"
-            description="Current outstanding balance from issued invoices."
-            actions={(
-              <DashboardControl to="/admin/finance?tab=accounts-receivable" variant="action" size="compact" icon={<ReceiptText size={14}/>} className="ams-dashboard-card-action">Open Accounts Receivable</DashboardControl>
-            )}
-            bodyClassName="p-4 sm:p-5"
-          >
-            {snapshot.invoices === null ? (
-              <DashboardUnavailable title="Receivables unavailable" description="The invoice source did not return data for the current role." compact />
-            ) : invoiceRows.length === 0 ? (
-              <DashboardEmptyState
-                eyebrow="RECEIVABLES"
-                icon={<ReceiptText size={17} aria-hidden="true" />}
-                title="No invoice records returned"
-                description="No records returned; balance is not confirmed as zero."
-              />
-            ) : inCurrencyIssuedInvoices.length === 0 ? (
-              <DashboardEmptyState
-                eyebrow="RECEIVABLES"
-                icon={<ReceiptText size={17} aria-hidden="true" />}
-                title="No issued invoices in selected currency"
-                description={'The invoice source returned no issued invoice records in ' + currency + '. Quotations and non-issued invoice rows are excluded from receivables.'}
-              />
-            ) : (
-              <div className="space-y-3">
-                <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
-                  <div className="min-w-0 rounded-control border border-line bg-bg p-3 sm:p-4">
-                    <p className="text-[11px] text-muted">Open invoice balance · {currency}</p>
-                    <p className="mt-2 break-words text-2xl font-semibold tabular-nums text-fg">{formatLiveMoney(receivables, currency)}</p>
-                  </div>
-                  <div className="min-w-0 rounded-control border border-line bg-bg p-3 sm:p-4">
-                    <p className="text-[11px] text-muted">Open invoice records</p>
-                    <p className="mt-2 text-2xl font-semibold tabular-nums text-fg">{openInvoiceCount}</p>
-                    <p className="mt-1 text-[11px] leading-4 text-muted">Issued invoices with an outstanding balance</p>
-                  </div>
-                </div>
-                <div className="space-y-1">
-                  <h3 className="text-xs font-medium text-fg">Definition and source</h3>
-                  <p className="text-xs leading-5 text-muted">
-                    Source: current AMS invoice records. The balance excludes paid, draft, cancelled, and voided statuses, and uses available balance fields with the existing invoice amount and paid amount fallback. This current snapshot is not filtered by the selected financial trend period.
-                  </p>
-                </div>
-              </div>
-            )}
-          </AdminPanel>
-        </section>
-      </section>
-      <section className="ams-overview-card-row grid min-w-0 gap-4 min-[1100px]:grid-cols-12" aria-label="Project status and inquiry pipeline">
+
+          ) : null}
+          {canOpenProjects ? (
         <section className="min-w-0" data-ams-feature-slug="dashboard-analytics-project-status-report" aria-label="Project status report">
           <AdminPanel headerDivider={false}
             title="Project status"
@@ -1496,10 +1454,85 @@ const AnalyticsView: React.FC<{
           </AdminPanel>
         </section>
 
+
+          ) : null}
+        </section>
+        <aside className="ams-overview-card-row ams-v2-analytics-context" aria-label="Sales and receivables analysis">
+          {canOpenInbox ? (
+            <section className="min-w-0" data-ams-feature-slug="dashboard-v2-inquiry-summary">
+              <AdminPanel headerDivider={false} title="Inquiry pipeline" description="Current sales inquiries" className="ams-overview-panel" bodyClassName="px-4 pb-4" actions={<DashboardControl to="/admin/inbox?view=client" variant="quiet" size="compact" icon={<ArrowUpRight size={14}/>}>Open Inbox</DashboardControl>}>
+                {snapshot.inboxLeads === null ? <DashboardUnavailable title="Inquiry source unavailable" description="No sales counts can be confirmed." compact/> : (
+                  <div className="ams-v2-pipeline-summary">
+                    <div className="ams-v2-progress-total"><strong>{inquiryRecords.length}</strong><span>sales inquiries</span></div>
+                    {inquiryRecords.length > 0 ? <div className="ams-v2-progress-track" role="img" aria-label={openInquiryCount + ' open out of ' + inquiryRecords.length + ' sales inquiry records'}><span style={{width:openInquiryCount/inquiryRecords.length*100+'%'}}/></div> : <p className="ams-v2-progress-note">No inquiry records yet</p>}
+                    <div className="ams-v2-pipeline-line"><span>Open inquiries</span><b>{openInquiryCount}</b></div>
+                    <div className="ams-v2-pipeline-line"><span>Linked to client</span><b>{linkedInquiryCount}</b></div>
+                    <button type="button" className="ams-v2-panel-link" aria-expanded={inquiryDetailsOpen} aria-controls="dashboard-inquiry-details" onClick={() => { setInquiryDetailsOpen(true); requestAnimationFrame(() => document.getElementById('dashboard-inquiry-details')?.scrollIntoView({block:'start'})); }}>Review detailed breakdown <ChevronRight size={14}/></button>
+                  </div>
+                )}
+              </AdminPanel>
+            </section>
+          ) : null}
+          {canOpenInvoiceRegister ? (
+        <section className="min-w-0" data-ams-feature-slug="dashboard-analytics-receivables-report" aria-label="Receivables report">
+          <AdminPanel headerDivider={false}
+            title="Outstanding receivables"
+            className="h-full ams-overview-panel"
+            description="Current outstanding balance from issued invoices."
+            actions={(
+              <DashboardControl to="/admin/finance?tab=accounts-receivable" variant="action" size="compact" icon={<ReceiptText size={14}/>} className="ams-dashboard-card-action">Open Accounts Receivable</DashboardControl>
+            )}
+            bodyClassName="p-4 sm:p-5"
+          >
+            {snapshot.invoices === null ? (
+              <DashboardUnavailable title="Receivables unavailable" description="The invoice source did not return data for the current role." compact />
+            ) : invoiceRows.length === 0 ? (
+              <DashboardEmptyState
+                eyebrow="RECEIVABLES"
+                icon={<ReceiptText size={17} aria-hidden="true" />}
+                title="No invoice records returned"
+                description="No records returned; balance is not confirmed as zero."
+              />
+            ) : inCurrencyIssuedInvoices.length === 0 ? (
+              <DashboardEmptyState
+                eyebrow="RECEIVABLES"
+                icon={<ReceiptText size={17} aria-hidden="true" />}
+                title="No issued invoices in selected currency"
+                description={'The invoice source returned no issued invoice records in ' + currency + '. Quotations and non-issued invoice rows are excluded from receivables.'}
+              />
+            ) : (
+              <div className="space-y-3">
+                <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div className="min-w-0 rounded-control border border-line bg-bg p-3 sm:p-4">
+                    <p className="text-[11px] text-muted">Open invoice balance · {currency}</p>
+                    <p className="mt-2 break-words text-2xl font-semibold tabular-nums text-fg">{formatLiveMoney(receivables, currency)}</p>
+                  </div>
+                  <div className="min-w-0 rounded-control border border-line bg-bg p-3 sm:p-4">
+                    <p className="text-[11px] text-muted">Open invoice records</p>
+                    <p className="mt-2 text-2xl font-semibold tabular-nums text-fg">{openInvoiceCount}</p>
+                    <p className="mt-1 text-[11px] leading-4 text-muted">Issued invoices with an outstanding balance</p>
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <h3 className="text-xs font-medium text-fg">Definition and source</h3>
+                  <p className="text-xs leading-5 text-muted">
+                    Source: current AMS invoice records. The balance excludes paid, draft, cancelled, and voided statuses, and uses available balance fields with the existing invoice amount and paid amount fallback. This current snapshot is not filtered by the selected financial trend period.
+                  </p>
+                </div>
+              </div>
+            )}
+          </AdminPanel>
+        </section>
+
+          ) : null}
+        </aside>
+      </div>
       {canOpenInbox ? (
+        <details id="dashboard-inquiry-details" className="ams-v2-analysis-disclosure" open={inquiryDetailsOpen} onToggle={event=>setInquiryDetailsOpen(event.currentTarget.open)}>
+          <summary>Detailed sales inquiry analysis <ChevronDown size={16}/></summary>
         <section className="min-w-0" data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report" aria-label="Inquiry pipeline report">
           <AdminPanel headerDivider={false}
-            title="Inquiry pipeline"
+            title="Inquiry breakdown"
             className="h-full ams-overview-panel"
             description="Sales inquiries · volume by reporting period; status and service demand reflect the current records."
             actions={(
@@ -1650,8 +1683,9 @@ const AnalyticsView: React.FC<{
             )}
           </AdminPanel>
         </section>
+
+        </details>
       ) : null}
-      </section>
       </div>
     </>
   );
@@ -2710,7 +2744,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
     .slice(0, 4);
 
   const dashboardUser = getAdminSession()?.user;
-  const dashboardFirstName = String(dashboardUser?.profileDisplayName || dashboardUser?.name || '').trim().split(/\s+/)[0];
+  const dashboardFirstName = String(dashboardUser?.profileDisplayName || '').trim().split(/\s+/)[0];
   const dashboardHour = new Date().getHours();
   const dashboardGreeting = dashboardHour < 12 ? 'Good morning' : dashboardHour < 18 ? 'Good afternoon' : 'Good evening';
   const dashboardDayLabel = new Intl.DateTimeFormat('en-GB', {weekday:'long',day:'numeric',month:'long'}).format(new Date());
@@ -2724,7 +2758,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
       <AdminModuleHeader slug="dashboard-header" variant="workspace"
         className="mb-0 ams-dashboard-page-header"
         title={view === 'analytics' ? 'Analytics' : dashboardGreeting + (dashboardFirstName ? ', ' + dashboardFirstName : '')}
-        eyebrow={<span className="ams-dashboard-breadcrumb">Kapitech Agency <ChevronRight size={12} aria-hidden="true"/> Dashboard</span>}
+        eyebrow={<span className="ams-dashboard-breadcrumb">Kapitech Agency <ChevronRight size={12} aria-hidden="true"/> Dashboard{view === 'analytics' ? <> <ChevronRight size={12} aria-hidden="true"/> Analytics</> : null}</span>}
         description={view === 'analytics' ? "Financial activity, delivery status and sales demand." : overviewContext}
         actions={(
           <div
@@ -2733,12 +2767,17 @@ export const GlobalExecutiveDashboard: React.FC = () => {
             aria-label="Dashboard quick actions"
           >
             <div className="ams-dashboard-header-primary-actions" role="group" aria-label="Primary dashboard actions">
+            {view === 'overview' ? <>
             {canOpenProjects ? (
               <DashboardControl to={canCreateProject?'/admin/projects?create=1':'/admin/projects'} variant="action" size="standard" icon={<FolderKanban size={14}/>} className="ams-dashboard-header-action ams-dashboard-header-action--project" ariaLabel={canCreateProject?'Create project':'Open projects'} title={canCreateProject?'Create a new project':'Open the Projects workspace'}>{canCreateProject?'New project':'Projects'}</DashboardControl>
             ) : null}
             {canOpenInvoiceRegister ? (
               <DashboardControl to={canCreateInvoice?'/admin/finance?tab=accounts-receivable&action=create-invoice':'/admin/finance?tab=accounts-receivable'} variant={canCreateInvoice?'primary':'action'} size="standard" icon={<ReceiptText size={14}/>} className="ams-dashboard-header-action ams-dashboard-header-action--invoice" ariaLabel={canCreateInvoice?'Create invoice':'Open invoices'} title={canCreateInvoice?'Create a new invoice':'Open the invoice register'} showArrow={false}>{canCreateInvoice?'Create invoice':'Invoices'}</DashboardControl>
             ) : null}
+            </> : <>
+              {canOpenDashboardRoute('/admin/finance?tab=executive-summary') ? <DashboardControl to="/admin/finance?tab=executive-summary" variant="action" size="standard" icon={<CircleDollarSign size={15}/>}>Finance overview</DashboardControl> : null}
+              {canOpenDashboardRoute('/admin/finance?tab=monthly-pnl') ? <DashboardControl to="/admin/finance?tab=monthly-pnl" variant="primary" size="standard" icon={<FileText size={15}/>}>Financial reports</DashboardControl> : canOpenProjects ? <DashboardControl to="/admin/projects?projects=overview" variant="action" size="standard" icon={<FolderKanban size={15}/>}>Projects</DashboardControl> : null}
+            </>}
             </div>
 
             <div className="ams-dashboard-header-utility-actions" role="group" aria-label="Dashboard utility actions">
@@ -2820,7 +2859,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
               href="/admin/tasks?taskscope=due" icon={<CalendarDays size={17}/>} tone="finance" /> : null}
             {canOpenTasks ? <DashboardGlanceMetric label="Completed tasks"
               value={completedTaskCount ?? '—'}
-              detail={completedTaskCount === null ? 'Task source unavailable' : dashboardTaskSourceCount === 0 ? 'No tasks recorded' : 'Current task register'}
+              detail={completedTaskCount === null ? (operationalSnapshot.loading ? 'Loading tasks' : 'Task source unavailable') : dashboardTaskSourceCount === 0 ? 'No tasks recorded' : 'Current task register'}
               href="/admin/tasks?taskscope=completed" icon={<CheckCircle2 size={17}/>} tone="delivery" /> : null}
             {canOpenFinanceOverview && !canOpenTasks ? <DashboardGlanceMetric
               label={canOpenInvoiceRegister ? 'Outstanding receivables' : 'Expenses recorded'}
@@ -2867,7 +2906,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                 {!canOpenTasks || operationalSnapshot.tasks === null ? (
                   <div className="p-4"><DashboardUnavailable loading={canOpenTasks && operationalSnapshot.loading} title={canOpenTasks && operationalSnapshot.loading ? 'Loading task queue' : 'Task queue unavailable'} description={canOpenTasks && operationalSnapshot.loading ? 'Retrieving current task records from AMS.' : 'The canonical Tasks source is not available to this role or did not return records.'} compact /></div>
                 ) : dashboardWorkTasks.length === 0 ? (
-                  <div className="px-4 py-4" role="status">
+                  <div className="ams-v2-empty-task-row px-4 py-4" role="status">
                     <DashboardEmptyState eyebrow="TASK QUEUE" icon={<CheckCircle2 size={17} aria-hidden="true" />} title="No tasks yet" description="Open Tasks to plan your next delivery." />
                   </div>
                 ) : activeDashboardTasks.length === 0 ? (
@@ -2938,7 +2977,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                 {operationalSnapshot.projects === null ? (
                   <div className="p-4"><DashboardUnavailable loading={operationalSnapshot.loading} title={operationalSnapshot.loading ? 'Loading delivery schedule' : 'Delivery schedule unavailable'} description={operationalSnapshot.loading ? 'Retrieving current records from AMS.' : 'Project and milestone records were not returned. Deadlines are not inferred.'} compact /></div>
                 ) : rawProjectRows.length === 0 ? (
-                  <div className="px-4 py-4"><DashboardEmptyState eyebrow="DELIVERY TIMELINE" icon={<CalendarDays size={17} aria-hidden="true" />} title="No delivery dates to display" description="No project records. Delivery dates cannot be determined." action={canOpenProjects ? <DashboardControl to="/admin/projects?projects=all" variant="action" size="compact" icon={<FolderKanban size={14}/>} className="ams-dashboard-card-action">Open Projects</DashboardControl> : undefined} /></div>
+                  <div className="ams-v2-compact-upcoming px-4 py-4"><DashboardEmptyState eyebrow="DELIVERY TIMELINE" icon={<CalendarDays size={17} aria-hidden="true" />} title="No delivery dates to display" description="No project records. Delivery dates cannot be determined." action={canOpenProjects ? <DashboardControl to="/admin/projects?projects=all" variant="action" size="compact" icon={<FolderKanban size={14}/>} className="ams-dashboard-card-action">Open Projects</DashboardControl> : undefined} /></div>
                 ) : (
                   <>
                     <div className="ams-dashboard-deadline-summary" data-ams-feature-slug="dashboard-delivery-horizon-visualization">
@@ -3133,7 +3172,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
               {canOpenTasks ? <section className="min-w-0" data-ams-feature-slug="dashboard-v2-work-progress">
                 <AdminPanel headerDivider={false} title="Work progress" description="Current task register" className="ams-overview-panel" actions={<DashboardControl to="/admin/tasks" variant="quiet" size="compact" icon={<ArrowUpRight size={14}/>}>View Tasks</DashboardControl>} bodyClassName="px-4 pb-4">
                   <div className="ams-v2-progress-total"><strong>{completedTaskCount ?? '—'}</strong><span>completed {dashboardTaskSourceCount ? 'of ' + dashboardTaskSourceCount : 'tasks'}</span></div>
-                  {dashboardTaskSourceCount !== null && dashboardTaskSourceCount > 0 ? <div className="ams-v2-progress-track" role="img" aria-label={(completedTaskCount ?? 0) + ' completed out of ' + dashboardTaskSourceCount + ' task records'}><span style={{width:((completedTaskCount ?? 0)/dashboardTaskSourceCount*100)+'%'}}/></div> : <div className="ams-v2-progress-note">{dashboardTaskSourceCount === null ? 'Task source unavailable' : 'No recorded tasks yet'}</div>}
+                  {dashboardTaskSourceCount !== null && dashboardTaskSourceCount > 0 ? <div className="ams-v2-progress-track" role="img" aria-label={(completedTaskCount ?? 0) + ' completed out of ' + dashboardTaskSourceCount + ' task records'}><span style={{width:((completedTaskCount ?? 0)/dashboardTaskSourceCount*100)+'%'}}/></div> : <div className="ams-v2-progress-note">{dashboardTaskSourceCount === null ? (operationalSnapshot.loading ? 'Loading tasks' : 'Task source unavailable') : 'No recorded tasks yet'}</div>}
                   <div className="ams-v2-progress-legend"><span><i className="ams-v2-progress-dot"/>Completed <b>{completedTaskCount ?? '—'}</b></span><span><i/>Open <b>{operationalSnapshot.tasks === null ? '—' : activeDashboardTasks.length}</b></span>{otherClosedTaskCount !== null && otherClosedTaskCount > 0 ? <span><i/>Other closed <b>{otherClosedTaskCount}</b></span> : null}</div>
                 </AdminPanel>
               </section> : null}

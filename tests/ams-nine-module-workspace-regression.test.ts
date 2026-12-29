@@ -648,7 +648,8 @@ test('Dashboard header stays consistent with the Overview shell across workspace
   assert.ok(headerStart >= 0 && headerEnd > headerStart);
   const header = dashboard.slice(headerStart, headerEnd);
   assert.ok(dashboard.indexOf('data-ams-feature-slug="dashboard-workspace-shortcuts"')>headerEnd);
-  assert.equal(header.includes("view === 'overview' ?"), false, 'Header shortcuts must remain available across Dashboard tabs.');
+  assert.ok(header.includes("view === 'overview' ?") && header.includes("Financial reports"));
+  assert.ok(dashboard.includes("dashboard-workspace-shortcuts"));
   const adminLayout = await read('src/pages/admin/AdminLayout.tsx');
   assert.ok(adminLayout.includes('const isDashboardOverview ='));
   assert.ok(adminLayout.includes('{!isDashboardOverview ? <AdminReportingPeriodBar /> : null}'));
