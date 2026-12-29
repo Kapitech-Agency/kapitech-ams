@@ -2081,8 +2081,8 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         ) : (
           <>
             <div data-ams-feature-slug="finance-executive-summary-period" className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-muted"><strong className="text-fg">Reporting period: {dashboardPeriodLabel}</strong> · {dashboardRange ? formatDate(dashboardRange.startDate) + ' – ' + formatDate(dashboardRange.endDate) : 'Reporting period unavailable'} · Currency: IDR · Outstanding balance is a current snapshot</p>
-              <div className="flex flex-wrap items-center gap-2"><AdminComponentPeriodControl scopeLabel="Report period" report matchDesktopWidth /><DashboardControl variant="action" size="compact" to="/admin/finance?tab=dashboard">Compare period</DashboardControl></div>
+              <div className="min-w-0 space-y-1"><p className="text-sm font-semibold text-fg">Reporting period: {dashboardPeriodLabel}</p><p className="text-xs text-muted">{dashboardRange ? formatDate(dashboardRange.startDate) + ' – ' + formatDate(dashboardRange.endDate) : 'Reporting period unavailable'} · IDR · Receivables reflect current balances</p></div>
+              <AdminComponentPeriodControl scopeLabel="Report period" report matchDesktopWidth />
             </div>
             <AdminMetricStrip metrics={metrics} itemClassName="[&_.ams-metric-context]:whitespace-normal" />
             {renderBankEvidence()}
@@ -2430,7 +2430,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
           {renderBankEvidence()}
           <AdminPanel title="Manual bank records" description="Existing AMS cash ledger; no bank account feed has been activated." className="ams-operational-panel ams-overview-panel">
             <div className="p-4 flex flex-wrap items-center gap-2">
-              <DashboardControl to={financeBankingUrl('movements')} variant="action" icon={<ArrowUpRight size={15}/>}>Bank transactions</DashboardControl>
+              <DashboardControl to={financeBankingUrl('movements')} variant="action">Bank transactions</DashboardControl>
               {canManageFinanceRecords && <DashboardControl variant="action" onClick={() => openCashOpeningForm('1000')}>{opening === null ? 'Set opening balance' : 'Edit opening balance'}</DashboardControl>}
             </div>
           </AdminPanel>
