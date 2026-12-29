@@ -103,15 +103,15 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
   const [formPhone, setFormPhone] = useState('');
   const [formType, setFormType] = useState<VendorType>('freelancer');
   const [formCategory, setFormCategory] = useState<AgencyVendor['primaryCategory']>('Frontend Dev');
-  const [formSkills, setFormSkills] = useState('React, TypeScript, Tailwind CSS');
-  const [formRate, setFormRate] = useState<number>(450000);
+  const [formSkills, setFormSkills] = useState('');
+  const [formRate, setFormRate] = useState<number | ''>('');
   const [formRating, setFormRating] = useState<number>(5.0);
-  const [formLocation, setFormLocation] = useState('Jakarta, Indonesia');
+  const [formLocation, setFormLocation] = useState('');
   const [formPortfolio, setFormPortfolio] = useState('');
   const [formGithub, setFormGithub] = useState('');
   const [formNotes, setFormNotes] = useState('');
   const [formStatus, setFormStatus] = useState<VendorStatus>('active');
-  const [formIsVetted, setFormIsVetted] = useState<boolean>(true);
+  const [formIsVetted, setFormIsVetted] = useState<boolean>(false);
 
   const loadVendors = async (silent = false) => {
     if (!silent) {
@@ -201,15 +201,15 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
     setFormPhone('');
     setFormType('freelancer');
     setFormCategory('Frontend Dev');
-    setFormSkills('React, TypeScript, Tailwind CSS');
-    setFormRate(450000);
+    setFormSkills('');
+    setFormRate('');
     setFormRating(5.0);
-    setFormLocation('Jakarta, Indonesia');
+    setFormLocation('');
     setFormPortfolio('');
     setFormGithub('');
     setFormNotes('');
     setFormStatus('active');
-    setFormIsVetted(true);
+    setFormIsVetted(false);
     setIsModalOpen(true);
   };
 
@@ -229,7 +229,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
     setFormGithub(v.githubUrl || '');
     setFormNotes(v.notes || '');
     setFormStatus(v.status);
-    setFormIsVetted(v.isVetted ?? true);
+    setFormIsVetted(v.isVetted ?? false);
     setIsModalOpen(true);
   };
 
@@ -748,7 +748,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
         )}
       >
             <form id="vendor-form" data-ams-feature-slug="vendor-form" data-ams-slug="vendor-form" onSubmit={handleSaveVendor} className="space-y-3.5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 ams-v2-vendor-form-pair">
                 <div>
                   <label className="text-[11px] font-sans text-muted normal-case block mb-1">
                     {language === 'id' ? 'Nama Lengkap *' : 'Full Name *'}
@@ -777,7 +777,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 ams-v2-vendor-form-pair">
                 <div>
                   <label className="text-[11px] font-sans text-muted normal-case block mb-1">Email *</label>
                   <input
@@ -804,12 +804,13 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 ams-v2-vendor-form-pair">
                 <div>
                   <label className="text-[11px] font-sans text-muted normal-case block mb-1">
                     {language === 'id' ? 'Kategori Layanan' : 'Category'}
                   </label>
                   <CustomSelect
+                    className="w-full" triggerClassName="w-full h-10" aria-label={language==='id' ? 'Kategori layanan' : 'Category'}
                     value={formCategory}
                     onChange={val => setFormCategory(val as any)}
                     options={[
@@ -830,18 +831,20 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
                   <input
                     type="number"
                     value={formRate}
-                    onChange={e => setFormRate(Number(e.target.value))}
+                    onChange={e => setFormRate(e.target.value==='' ? '' : Number(e.target.value))}
+                    placeholder={language==='id' ? 'Tarif yang disepakati' : 'Agreed rate'}
                     className="w-full px-3 py-2 rounded-control bg-panel border border-line text-xs font-sans text-fg focus:outline-none focus:border-accent"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 ams-v2-vendor-form-pair">
                 <div>
                   <label className="text-[11px] font-sans text-muted normal-case block mb-1">
                     {language === 'id' ? 'Tipe Kemitraan' : 'Engagement Type'}
                   </label>
                   <CustomSelect
+                    className="w-full" triggerClassName="w-full h-10" aria-label={language==='id' ? 'Tipe kemitraan' : 'Engagement type'}
                     value={formType}
                     onChange={val => setFormType(val as any)}
                     options={[
@@ -857,6 +860,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
                     {language === 'id' ? 'Status' : 'Status'}
                   </label>
                   <CustomSelect
+                    className="w-full" triggerClassName="w-full h-10" aria-label="Status"
                     value={formStatus}
                     onChange={val => setFormStatus(val as any)}
                     options={[
@@ -868,6 +872,8 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
                 </div>
               </div>
 
+              <div className="ams-v2-vendor-form-pair grid gap-3"><label className="block"><span className="text-[11px] text-muted">{language==='id' ? 'Rating review (1–5)' : 'Review rating (1–5)'}</span><input type="number" min={1} max={5} step="0.1" value={formRating} onChange={e=>setFormRating(Number(e.target.value))} className="ams-control mt-1 w-full"/><span className="mt-1 block text-xs text-muted">{language==='id' ? 'Konfirmasi atau sesuaikan nilai awal sistem.' : 'Confirm or adjust the existing AMS default before saving.'}</span></label><label className="block"><span className="text-[11px] text-muted">{language==='id' ? 'Lokasi' : 'Location'}</span><input type="text" value={formLocation} onChange={e=>setFormLocation(e.target.value)} placeholder={language==='id' ? 'Kota, negara' : 'City, country'} className="ams-control mt-1 w-full"/></label></div>
+
               {/* Vetted Status Verification Toggle */}
               <div className="p-4 rounded-card bg-panel border border-line flex items-center justify-between">
                 <div>
@@ -878,7 +884,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
                   <p className="text-[11px] text-muted mt-0.5">
                     {language === 'id'
                       ? 'Tandai bahwa portfolio, NDA, dan review SLA telah divalidasi oleh partner agensi.'
-                      : 'Flag that NDA, portfolio deliverables, and background check have been passed.'}
+                      : 'Select only after the NDA, portfolio deliverables, and background review have been verified.'}
                   </p>
                 </div>
                 <input

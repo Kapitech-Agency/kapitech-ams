@@ -4,6 +4,7 @@ import { useReportingPeriod } from '../../lib/ReportingPeriodContext';
 import { Plus, Trash2, RefreshCw, CalendarDays, Timer, ReceiptText } from 'lucide-react';
 import { api } from '../../lib/apiClient';
 import { CustomSelect } from '../../components/ui/CustomSelect';
+import CustomDatePicker from '../../components/ui/CustomDatePicker';
 import { Modal } from '../../components/ui/Modal';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { getAdminSession, hasAdminPermission } from '../../lib/adminAuth';
@@ -423,11 +424,11 @@ export const AdminTimeLogs: React.FC = () => {
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="space-y-1.5">
                     <span className="text-xs font-medium text-muted">Project</span>
-                    <CustomSelect value={projectId} onChange={handleProjectChange} options={[{ value: "", label: "Select project" }, ...projects.map(project => ({ value: project.id, label: project.name }))]} />
+                    <CustomSelect aria-label="Project" className="w-full" triggerClassName="w-full h-10" value={projectId} onChange={handleProjectChange} options={[{ value: "", label: "Select project" }, ...projects.map(project => ({ value: project.id, label: project.name }))]} />
                   </label>
                   <label className="space-y-1.5">
                     <span className="text-xs font-medium text-muted">Linked task</span>
-                    <CustomSelect value={taskId} onChange={handleTaskChange} options={[{ value: "", label: "No linked task" }, ...selectedProjectTasks.map(task => ({ value: task.id, label: task.title }))]} disabled={!projectId || selectedProjectTasks.length === 0} aria-label="Linked task" className="w-full" triggerClassName="w-full" slug="time-entry-task-select" />
+                    <CustomSelect value={taskId} onChange={handleTaskChange} options={[{ value: "", label: "No linked task" }, ...selectedProjectTasks.map(task => ({ value: task.id, label: task.title }))]} disabled={!projectId || selectedProjectTasks.length === 0} aria-label="Linked task" className="w-full" triggerClassName="w-full h-10" slug="time-entry-task-select" />
                   </label>
                   <label className="space-y-1.5">
                     <span className="text-xs font-medium text-muted">Task / activity</span>
@@ -439,7 +440,7 @@ export const AdminTimeLogs: React.FC = () => {
                   </label>
                   <label className="space-y-1.5">
                     <span className="text-xs font-medium text-muted">Date</span>
-                    <input type="date" value={date} onChange={event => setDate(event.target.value)} className="ams-control w-full" />
+                    <CustomDatePicker aria-label="Entry date" type="date" value={date} onChange={setDate} className="w-full" triggerClassName="w-full h-10 min-h-10"/>
                   </label>
                 </div>
                 <label className="space-y-1.5">
@@ -490,7 +491,7 @@ export const AdminTimeLogs: React.FC = () => {
                 triggerClassName="w-full justify-between"
               /></AdminFilterField>}
       </AdminFilterToolbar>}
-          <p className="px-4 pb-3 text-xs text-muted">Reporting totals use recorded dates, member and project scope; text search narrows the register only.</p>
+          <p className="px-4 pb-3 text-xs text-muted">{confirmedTimeEmpty ? "Time totals will reflect recorded dates and selected member or project scope." : "Reporting totals use recorded dates, member and project scope; text search narrows the register only."}</p>
           {loading ? (
             <div className="space-y-0" role="status" aria-label="Loading time entries">
               {[1, 2, 3, 4].map((row) => (

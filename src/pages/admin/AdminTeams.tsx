@@ -1301,7 +1301,7 @@ export const AdminTeams: React.FC = () => {
       )}
 
       {loading ? (
-        <AdminPanel title="Loading team records" description="Reading the roster and the recorded project and time context." className="ams-operational-panel" bodyClassName="px-5 pb-5">
+        <AdminPanel title="Loading team records" description="Reading the current roster, resource and recorded delivery sources for this view." className="ams-operational-panel" bodyClassName="px-5 pb-5">
           <div className="grid gap-3" role="status" aria-live="polite" aria-label="Loading team data">{[1,2,3].map(row=><div key={row} className="flex items-center gap-3 rounded-control border border-line p-3"><Skeleton className="h-10 w-10 shrink-0 rounded-full"/><div className="flex-1 space-y-2"><Skeleton className="h-3 w-36 max-w-full"/><Skeleton className="h-3 w-24 max-w-full"/></div><Skeleton className="h-7 w-24"/></div>)}</div>
         </AdminPanel>
       ) : currentView === 'team-directory' ? (
@@ -1318,7 +1318,7 @@ export const AdminTeams: React.FC = () => {
             activeFilterCount={[teamDepartment, teamPod, teamStatus].filter(value => value !== 'all').length}
             onReset={() => { setTeamSearch(''); setTeamDepartment('all'); setTeamPod('all'); setTeamStatus('all'); }}
             actions={(
-              <div className="hidden min-[1280px]:flex"><DashboardFilterGroup ariaLabel="Team display" value={teamDisplay} onChange={value=>setTeamDisplay(value as 'table'|'grid')} options={[{value:'table',label:<><Table size={14}/> Table</>},{value:'grid',label:<><LayoutGrid size={14}/> Grid</>}]} /></div>
+              <div className="hidden min-[1280px]:flex"><DashboardFilterGroup ariaLabel="Team display" value={teamDisplay} onChange={value=>setTeamDisplay(value as 'table'|'grid')} options={[{value:'table',label:<span className="inline-flex items-center gap-1.5 whitespace-nowrap"><Table size={14}/>Table</span>},{value:'grid',label:<span className="inline-flex items-center gap-1.5 whitespace-nowrap"><LayoutGrid size={14}/>Grid</span>}]} /></div>
             )}
           >
             <AdminFilterField label="Department">

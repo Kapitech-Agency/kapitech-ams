@@ -130,3 +130,17 @@ test('V2 vendor and time first-use surfaces depend on verified empty sources and
   assert.match(time,/confirmedTimeEmpty && canManage \? <Button/);
   assert.match(time,/No hours are estimated/);
 });
+
+test('Team audit keeps display controls horizontal and new vendor form free of unverified profile presets',()=>{
+  const vendors=fs.readFileSync(path.resolve(process.cwd(),'src/pages/admin/AdminVendors.tsx'),'utf8');
+  const time=fs.readFileSync(path.resolve(process.cwd(),'src/pages/admin/AdminTimeLogs.tsx'),'utf8');
+  const add=vendors.slice(vendors.indexOf('const handleOpenAdd'),vendors.indexOf('const handleOpenEdit'));
+  assert.match(add,/setFormSkills\(''\)/);
+  assert.match(add,/setFormRate\(''\)/);
+  assert.match(add,/setFormLocation\(''\)/);
+  assert.match(add,/setFormIsVetted\(false\)/);
+  assert.match(vendors,/Confirm or adjust the existing AMS default before saving/);
+  assert.match(source,/label:<span className="inline-flex items-center gap-1.5 whitespace-nowrap"><Table/);
+  assert.match(time,/CustomDatePicker aria-label="Entry date"/);
+  assert.match(time,/confirmedTimeEmpty \? "Time totals will reflect recorded dates/);
+});

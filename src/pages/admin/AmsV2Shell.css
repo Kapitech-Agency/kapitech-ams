@@ -150,3 +150,8 @@
 .ams-shell.ams-v2 .ams-v2-team-workspace .ams-v2-team-totals>div>span{font-size:13px;color:var(--muted);}
 .ams-shell.ams-v2 .ams-v2-team-workspace .ams-v2-team-totals>div>strong{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text);}
 .ams-shell.ams-v2 .ams-v2-team-workspace .ams-teams-table tbody td{font-size:13px;line-height:20px;}
+
+.ams-shell.ams-v2 #vendor-form .ams-v2-vendor-form-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.ams-shell.ams-v2 #vendor-form .ams-v2-vendor-form-pair>*{min-width:0;}
+@media(max-width:599px){.ams-shell.ams-v2 #vendor-form .ams-v2-vendor-form-pair{grid-template-columns:minmax(0,1fr);}}
+.ams-shell.ams-v2 .ams-v2-team-workspace .ams-dashboard-control__label>span.inline-flex{display:inline-flex;align-items:center;white-space:nowrap;}
