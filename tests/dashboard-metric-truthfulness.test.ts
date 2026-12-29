@@ -191,7 +191,7 @@ test('Dashboard Overview does not duplicate unverified project progress or budge
 test('invalid Dashboard money values remain unavailable instead of being displayed as zero', () => {
   assert.match(
     dashboard,
-    /const formatLiveMoney = \(value: number, currency: string\) => \{\s*if \(!Number\.isFinite\(value\)\) return '—';\s*return new Intl\.NumberFormat\('en-US', \{ style: 'currency', currency: currency \|\| 'IDR', maximumFractionDigits: 0 \}\)\.format\(value\);\s*\};/
+    /const formatNativeDashboardMoney = \(value: number, currency: string\) => \{\s*if \(!Number\.isFinite\(value\)\) return '—';\s*return new Intl\.NumberFormat\('en-US', \{ style: 'currency', currency: currency \|\| 'IDR', maximumFractionDigits: 0 \}\)\.format\(value\);\s*\};/
   );
   assert.doesNotMatch(dashboard, /Number\.isFinite\(value\) \? value : 0/);
 });

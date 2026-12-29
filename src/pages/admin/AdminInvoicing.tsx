@@ -1,3 +1,5 @@
+import { useReferenceCurrency } from '../../components/admin/ReferenceCurrencyControls';
+import { appendReferenceEquivalent } from '../../lib/displayExchangeRates';
 import { AdminComponentPeriodControl } from '../../components/admin/AdminReportingPeriodBar';
 import { TrendChart } from '../../components/charts/DashboardCharts';
 import { DropdownPortal } from '../../components/ui/DropdownPortal';
@@ -253,7 +255,7 @@ const getPreviousQuarter = (range: ReturnType<typeof getQuarterRange>) => {
   return getQuarterRange(new Date(range.start.getFullYear(), range.start.getMonth() - 1, 15));
 };
 
-const formatFinanceCardAmount = (amount: number, currency: CurrencyCode) => {
+const formatNativeFinanceCardAmount = (amount: number, currency: CurrencyCode) => {
   if (!Number.isFinite(amount)) return '—';
   const prefix = currency === 'USD' ? '$ ' : 'Rp ';
   const abs = Math.abs(amount);
@@ -564,6 +566,11 @@ type AdminInvoicingProps = {
   headerCreateAction?: boolean;
 };
 export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, embeddedIncomeExpenseMode, headerCreateAction = false }) => {
+  const reference = useReferenceCurrency();
+  const formatFinanceCardAmount = (amount: number, currency: CurrencyCode) => {
+    const native = formatNativeFinanceCardAmount(amount,currency);
+    return embeddedView ? appendReferenceEquivalent(native,amount,currency,reference.currency,reference.snapshot) : native;
+  };
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedClientId = String(searchParams.get('clientId') || '').trim();
   const hasClientContextParameter = searchParams.has('clientId');

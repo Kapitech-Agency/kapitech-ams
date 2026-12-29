@@ -58,7 +58,7 @@ import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState'
 import '../../components/admin/ProjectsOverview.css';
 import { ProfileIdentity } from '../../components/admin/ProfileIdentity';
 import { api } from '../../lib/apiClient';
-import { formatAmount, getActiveCurrency, CURRENCY_EVENT, CurrencyCode } from '../../lib/currency';
+import { formatNativeAmount, type CurrencyCode } from '../../lib/currency';
 import { getAdminSession, hasAdminPermission } from '../../lib/adminAuth';
 import { canAccessAmsRoute, getAmsRole } from '../../lib/amsNavigationAccess';
 import { useDragToScroll } from '../../lib/useDragToScroll';
@@ -448,7 +448,7 @@ export const AdminProjects: React.FC = () => {
   const canManageKanbanTasks = hasAdminPermission('canManageKanbanTasks');
   const canManageTasks = canManageKanbanTasks;
   const [searchParams, setSearchParams] = useSearchParams();
-  const [currency, setCurrency] = useState<CurrencyCode>(getActiveCurrency());
+  const currency: CurrencyCode = 'IDR'; // ProjectStore budgets and payment triggers are native IDR.
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
   const [projectExpenses, setProjectExpenses] = useState<any[] | null>(null);
   const [expenseLoading, setExpenseLoading] = useState(true);
@@ -713,17 +713,11 @@ export const AdminProjects: React.FC = () => {
     const refreshTimer = window.setInterval(refreshVisibleProjects, 30000);
     window.addEventListener('focus', refreshVisibleProjects);
     document.addEventListener('visibilitychange', refreshVisibleProjects);
-    const handleCurrency = (event: Event) => {
-      const detail = (event as CustomEvent<{ currency?: CurrencyCode }>).detail;
-      setCurrency(detail?.currency || getActiveCurrency());
-    };
-    window.addEventListener(CURRENCY_EVENT, handleCurrency);
     return () => {
       projectMounted.current = false;
       window.clearInterval(refreshTimer);
       window.removeEventListener('focus', refreshVisibleProjects);
       document.removeEventListener('visibilitychange', refreshVisibleProjects);
-      window.removeEventListener(CURRENCY_EVENT, handleCurrency);
       if (toastTimeoutRef.current !== null) window.clearTimeout(toastTimeoutRef.current);
     };
   }, []);
@@ -1906,7 +1900,7 @@ export const AdminProjects: React.FC = () => {
             <div className="grid gap-3 sm:grid-cols-2">
               {[
                 ['Progress', selectedProjectDetail.progressPercent + '%'],
-                ['Budget', formatAmount(selectedProjectDetail.budget, currency)],
+                ['Budget', formatNativeAmount(selectedProjectDetail.budget, currency)],
                 ['Start date', formatDate(selectedProjectDetail.startDate)],
                 ['Deadline', formatDate(selectedProjectDetail.targetEndDate)],
                 ['Client contact', selectedProjectDetail.clientName || 'Not provided'],
@@ -2017,7 +2011,7 @@ export const AdminProjects: React.FC = () => {
                           <div className="mt-1 text-[10px] text-muted">
                             Due {formatDate(milestone.dueDate)}
                             {typeof milestone.paymentTrigger === 'number' && milestone.paymentTrigger > 0
-                              ? ' · Payment trigger ' + formatAmount(milestone.paymentTrigger, currency)
+                              ? ' · Payment trigger ' + formatNativeAmount(milestone.paymentTrigger, currency)
                               : ''}
                           </div>
                         </div>
@@ -2365,7 +2359,7 @@ export const AdminProjects: React.FC = () => {
           onRefresh={() => void syncProjects()} onOpen={project => openProjectDetail(project as ProjectRecord)}
           onEdit={canManageProjects ? project => openEditProject(project as ProjectRecord) : undefined}
           canAccess={href => { const target = new URL(href, 'https://ams.kapitech.local'); return canAccessAmsRoute(currentAmsRole, target.pathname, target.search); }} recordedCost={getRecordedExpense}
-          formatMoney={value => formatAmount(value,currency)} formatDate={formatDate} />
+          formatMoney={value => formatNativeAmount(value,currency)} formatDate={formatDate} />
       )}
 
       {view === 'all' && (
@@ -2440,7 +2434,7 @@ export const AdminProjects: React.FC = () => {
             {loading || !serverMode || filteredProjects.length === 0 ? (
               <ProjectRegistryRecords layout={projectLayout === 'grid' ? 'grid' : 'table'} showCreateTile={!registryStatusView && !activeProjectFilters} onCreate={canManageProjects ? openNewProject : undefined} rows={pagedProjectTableRows} available={serverMode} loading={loading} hasRecords={projects.length > 0}
                 hasFilters={activeProjectFilters > 0} onReset={clearProjectFilters} onRetry={()=>void syncProjects()} getRecordedCost={getRecordedExpense}
-                formatDate={formatDate} formatMoney={value => formatAmount(value, currency)} isOverdue={isOverdue}
+                formatDate={formatDate} formatMoney={value => formatNativeAmount(value, currency)} isOverdue={isOverdue}
                 onOpen={openProjectDetail} onDelivery={goToSprint} onEdit={canManageProjects ? openEditProject : undefined} />
             ) : projectLayout === 'board' ? (
               <div ref={projectKanbanScrollRef} className="ams-project-kanban-board overflow-x-auto overflow-y-visible cursor-grab" tabIndex={0} role="region" aria-label="Scrollable project board" data-ams-slug="projects-board-scroll">
@@ -2551,7 +2545,7 @@ export const AdminProjects: React.FC = () => {
                                   )}
                                 >
                                   <ProjectRegistryCard project={project} recordedCost={getRecordedExpense(project.id)}
-                                    formatDate={formatDate} formatMoney={value => formatAmount(value, currency)} isOverdue={isOverdue}
+                                    formatDate={formatDate} formatMoney={value => formatNativeAmount(value, currency)} isOverdue={isOverdue}
                 onOpen={openProjectDetail} onDelivery={goToSprint} onEdit={canManageProjects ? openEditProject : undefined}
                                     dragHandle={(
                                       <button type="button"
@@ -2613,7 +2607,7 @@ export const AdminProjects: React.FC = () => {
             ) : (
               <ProjectRegistryRecords layout={projectLayout === 'grid' ? 'grid' : 'table'} showCreateTile={!registryStatusView && !activeProjectFilters} onCreate={canManageProjects ? openNewProject : undefined} rows={pagedProjectTableRows} available={serverMode} loading={loading} hasRecords={projects.length > 0}
                 hasFilters={activeProjectFilters > 0} onReset={clearProjectFilters} onRetry={()=>void syncProjects()} getRecordedCost={getRecordedExpense}
-                formatDate={formatDate} formatMoney={value => formatAmount(value, currency)} isOverdue={isOverdue}
+                formatDate={formatDate} formatMoney={value => formatNativeAmount(value, currency)} isOverdue={isOverdue}
                 onOpen={openProjectDetail} onDelivery={goToSprint} onEdit={canManageProjects ? openEditProject : undefined} />
             )}
             {(projectLayout === 'table' || projectLayout === 'grid') && (
@@ -2630,7 +2624,7 @@ export const AdminProjects: React.FC = () => {
                 {
                   id: 'active-value',
                   label: 'Open project budgets',
-                  value: serverMode && activeProjects.length ? formatAmount(metrics.value, currency) : '—',
+                  value: serverMode && activeProjects.length ? formatNativeAmount(metrics.value, currency) : '—',
                   change: serverMode ? activeProjects.length + ' open' : loading ? 'Loading records' : 'Unavailable',
                   changeToneClassName: serverMode ? 'text-success' : 'text-muted',
                   context: serverMode ? activeProjects.length ? 'Recorded budgets on open projects' : 'No open project baseline' : loading ? 'Loading live project records' : 'Live project data unavailable',
@@ -3120,9 +3114,9 @@ export const AdminProjects: React.FC = () => {
         <>
           <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              ['Committed', formatAmount(activeProjects.reduce((sum, project) => sum + project.budget, 0), currency), 'Active portfolio'],
-              ['Recorded cost', budgetRows.some(row => row.actual === null) ? '—' : formatAmount(budgetRows.filter(row => row.project.status !== 'completed').reduce((sum, row) => sum + (row.actual || 0), 0), currency), expenseLoading ? 'Loading Finance records' : projectExpenses === null ? (expenseError || 'Finance source unavailable') : 'Linked project expenses'],
-              ['Remaining', budgetRows.some(row => row.remaining === null) ? '—' : formatAmount(budgetRows.filter(row => row.project.status !== 'completed').reduce((sum, row) => sum + (row.remaining || 0), 0), currency), 'Budget less recorded cost'],
+              ['Committed', formatNativeAmount(activeProjects.reduce((sum, project) => sum + project.budget, 0), currency), 'Active portfolio'],
+              ['Recorded cost', budgetRows.some(row => row.actual === null) ? '—' : formatNativeAmount(budgetRows.filter(row => row.project.status !== 'completed').reduce((sum, row) => sum + (row.actual || 0), 0), currency), expenseLoading ? 'Loading Finance records' : projectExpenses === null ? (expenseError || 'Finance source unavailable') : 'Linked project expenses'],
+              ['Remaining', budgetRows.some(row => row.remaining === null) ? '—' : formatNativeAmount(budgetRows.filter(row => row.project.status !== 'completed').reduce((sum, row) => sum + (row.remaining || 0), 0), currency), 'Budget less recorded cost'],
               ['At risk', String(budgetRows.filter(row => row.project.health !== 'Good').length), 'Projects to review'],
             ].map(([label, value, context]) => (
               <article key={label} className="rounded-card border border-line bg-panel p-4">
@@ -3151,10 +3145,10 @@ export const AdminProjects: React.FC = () => {
                       <span className={'inline-flex shrink-0 rounded-badge border px-2 py-1 text-[10px] font-semibold ' + healthClass(row.project.health)}>{row.project.health || 'Good'}</span>
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-3 border-y border-line py-3">
-                      <div className="min-w-0"><p className="text-[10px] text-muted">Budget</p><p className="mt-1 break-words text-xs font-medium tabular-nums text-fg">{formatAmount(row.project.budget, currency)}</p></div>
-                      <div className="min-w-0"><p className="text-[10px] text-muted">Actual to date</p><p className="mt-1 break-words text-xs tabular-nums text-fg">{row.actual === null ? '—' : formatAmount(row.actual, currency)}</p>{row.actual !== null && <p className="mt-1 text-[10px] text-muted">{row.expenseCount} records</p>}</div>
-                      <div className="min-w-0"><p className="text-[10px] text-muted">Remaining</p><p className={'mt-1 break-words text-xs tabular-nums ' + (row.remaining !== null && row.remaining < 0 ? 'font-semibold text-danger' : 'text-fg')}>{row.remaining === null ? '—' : formatAmount(row.remaining, currency)}</p></div>
-                      <div className="min-w-0"><p className="text-[10px] text-muted">Variance</p><p className={'mt-1 break-words text-xs font-semibold tabular-nums ' + (row.variance !== null && row.variance < 0 ? 'text-danger' : row.variance === null ? 'text-muted' : 'text-success')}>{row.variance === null ? '—' : formatAmount(row.variance, currency)}</p></div>
+                      <div className="min-w-0"><p className="text-[10px] text-muted">Budget</p><p className="mt-1 break-words text-xs font-medium tabular-nums text-fg">{formatNativeAmount(row.project.budget, currency)}</p></div>
+                      <div className="min-w-0"><p className="text-[10px] text-muted">Actual to date</p><p className="mt-1 break-words text-xs tabular-nums text-fg">{row.actual === null ? '—' : formatNativeAmount(row.actual, currency)}</p>{row.actual !== null && <p className="mt-1 text-[10px] text-muted">{row.expenseCount} records</p>}</div>
+                      <div className="min-w-0"><p className="text-[10px] text-muted">Remaining</p><p className={'mt-1 break-words text-xs tabular-nums ' + (row.remaining !== null && row.remaining < 0 ? 'font-semibold text-danger' : 'text-fg')}>{row.remaining === null ? '—' : formatNativeAmount(row.remaining, currency)}</p></div>
+                      <div className="min-w-0"><p className="text-[10px] text-muted">Variance</p><p className={'mt-1 break-words text-xs font-semibold tabular-nums ' + (row.variance !== null && row.variance < 0 ? 'text-danger' : row.variance === null ? 'text-muted' : 'text-success')}>{row.variance === null ? '—' : formatNativeAmount(row.variance, currency)}</p></div>
                     </div>
                     <div className="mt-3 grid gap-3 sm:grid-cols-2">
                       <div className="min-w-0">
@@ -3196,9 +3190,9 @@ export const AdminProjects: React.FC = () => {
                             {row.project.health || 'Good'}
                           </span>
                         </td>
-                        <td className="text-xs tabular-nums font-medium text-fg">{formatAmount(row.project.budget, currency)}</td>
-                        <td className="text-xs tabular-nums text-fg">{row.actual === null ? '—' : formatAmount(row.actual, currency)}{row.actual !== null && <span className="ml-1 text-[10px] text-muted">{row.expenseCount} records</span>}</td>
-                        <td className={'text-xs tabular-nums ' + (row.remaining !== null && row.remaining < 0 ? 'font-semibold text-danger' : 'text-fg')}>{row.remaining === null ? '—' : formatAmount(row.remaining, currency)}</td>
+                        <td className="text-xs tabular-nums font-medium text-fg">{formatNativeAmount(row.project.budget, currency)}</td>
+                        <td className="text-xs tabular-nums text-fg">{row.actual === null ? '—' : formatNativeAmount(row.actual, currency)}{row.actual !== null && <span className="ml-1 text-[10px] text-muted">{row.expenseCount} records</span>}</td>
+                        <td className={'text-xs tabular-nums ' + (row.remaining !== null && row.remaining < 0 ? 'font-semibold text-danger' : 'text-fg')}>{row.remaining === null ? '—' : formatNativeAmount(row.remaining, currency)}</td>
                         <td>
                           <div className="min-w-[145px]">
                             <div className="flex items-center justify-between text-[10px] text-muted">
@@ -3225,7 +3219,7 @@ export const AdminProjects: React.FC = () => {
                           </div>
                         </td>
                         <td className={'text-xs tabular-nums font-semibold ' + (row.variance !== null && row.variance < 0 ? 'text-danger' : row.variance === null ? 'text-muted' : 'text-success')}>
-                          {row.variance === null ? '—' : formatAmount(row.variance, currency)}
+                          {row.variance === null ? '—' : formatNativeAmount(row.variance, currency)}
                         </td>
                       </tr>
                     );
@@ -3257,7 +3251,7 @@ export const AdminProjects: React.FC = () => {
             <div className="ams-registry-result-context" role="status"><span>{serverMode ? filteredArchivedProjects.length + ' of ' + archivedProjects.length + ' completed records' : loading ? 'Loading project history' : 'Project history unavailable'}</span><span>Target deadlines are planned dates, not completion timestamps.</span></div>
             <ProjectRegistryRecords archived rows={pagedArchiveTableRows} layout={projectLayout === 'table' ? 'table' : 'grid'} available={serverMode} loading={loading} hasRecords={projects.some(project => project.status === 'completed')}
                 onRetry={()=>void syncProjects()} hasFilters={Boolean(archiveSearch || archiveHealthFilter || reportPeriodEnabled)} onReset={() => { clearProjectPeriod(); setArchiveSearch(''); setArchiveHealthFilter(''); }} getRecordedCost={getRecordedExpense}
-                formatDate={formatDate} formatMoney={value => formatAmount(value, currency)} isOverdue={isOverdue}
+                formatDate={formatDate} formatMoney={value => formatNativeAmount(value, currency)} isOverdue={isOverdue}
                 onOpen={openProjectDetail} onDelivery={goToSprint} onEdit={canManageProjects ? openEditProject : undefined} />
           <AdminTablePagination total={filteredArchivedProjects.length} page={archiveTablePage} pageSize={archiveTablePageSize} onPageChange={setArchiveTablePage} onPageSizeChange={setArchiveTablePageSize} itemLabel="completed projects" slug="projects-archived-pagination" stablePageSizeMenu fitPageSizeMenuWidth />
           </AdminPanel>
@@ -3280,7 +3274,7 @@ export const AdminProjects: React.FC = () => {
                 {
                   id: 'archived-value',
                   label: 'Completed project budgets',
-                  value: serverMode && archivedProjects.length ? formatAmount(archiveStats.totalValue, currency) : '—',
+                  value: serverMode && archivedProjects.length ? formatNativeAmount(archiveStats.totalValue, currency) : '—',
                   change: serverMode ? archiveStats.clients + ' clients' : loading ? 'Loading records' : 'Unavailable',
                   changeToneClassName: serverMode ? 'text-info' : 'text-muted',
                   context: serverMode ? 'Historical portfolio value' : loading ? 'Loading live project records' : 'Live project data unavailable',

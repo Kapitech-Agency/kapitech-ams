@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import './GlobalExecutiveDashboard.css';
 import './DashboardTasklyWorkspace.css';
 import { DashboardEmptyState } from './DashboardEmptyState';
+import { ReferenceCurrencySelect, ReferenceRateStatus, useReferenceCurrency } from './ReferenceCurrencyControls';
+import { appendReferenceEquivalent } from '../../lib/displayExchangeRates';
 import { getInboxMessageSubject } from './inbox/inboxPresentation';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -209,7 +211,7 @@ const progressClasses = {
   info: 'bg-info',
 } as const;
 
-const formatLiveMoney = (value: number, currency: string) => {
+const formatNativeDashboardMoney = (value: number, currency: string) => {
   if (!Number.isFinite(value)) return '—';
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency || 'IDR', maximumFractionDigits: 0 }).format(value);
 };
@@ -1139,6 +1141,8 @@ const AnalyticsView: React.FC<{
   canOpenExpenseRegister: boolean;
   canOpenProjects: boolean;
 }> = ({ snapshot, currency, canOpenInbox, canOpenInvoiceRegister, canOpenExpenseRegister, canOpenProjects }) => {
+  const reference = useReferenceCurrency();
+  const formatLiveMoney = (value: number, native: string) => appendReferenceEquivalent(formatNativeDashboardMoney(value, native), value, native, reference.currency, reference.snapshot);
   const [inquiryDetailsOpen, setInquiryDetailsOpen] = useState(false);
   const [financialPeriodMode, setFinancialPeriodMode] = useState<ReportingPeriodMode>('month');
   const [financialPeriodValue, setFinancialPeriodValue] = useState(() => getCurrentDashboardPeriodValue('month'));
@@ -1285,6 +1289,7 @@ const AnalyticsView: React.FC<{
             className="h-full ams-overview-panel"
             actions={(
               <div className="ams-dashboard-card-header-actions ams-dashboard-analytics-financial-actions">
+                <ReferenceCurrencySelect state={reference} label="Dashboard display currency"/>
                 <div className="ams-card-period-controls">
                   <DashboardCalendarPeriodFilter
                     ariaLabel="Financial movement reporting period"
@@ -1306,6 +1311,7 @@ const AnalyticsView: React.FC<{
               <span><CalendarDays size={12} aria-hidden="true" />{selectedPeriodDescription}</span>
               <span className="ams-dashboard-analytics-financial-meta__currency">{currency}</span>
             </div>
+            <ReferenceRateStatus state={reference} compact/>
 
             {!financialDataAvailable ? (
               <div className="ams-finance-chart-stage ams-dashboard-analytics-financial-chart is-empty is-unavailable"><DashboardUnavailable title="Financial movement unavailable" description="Invoice and expense sources are not both available to this role or service." compact /></div>
@@ -1833,6 +1839,8 @@ const DashboardGlanceMetric: React.FC<{label:string; value:string|number; detail
 );
 
 export const GlobalExecutiveDashboard: React.FC = () => {
+  const reference = useReferenceCurrency();
+  const formatLiveMoney = (value: number, native: string) => appendReferenceEquivalent(formatNativeDashboardMoney(value, native), value, native, reference.currency, reference.snapshot);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const canManageProjects = hasAdminPermission('canManageProjects');
@@ -3438,6 +3446,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                   bodyClassName="ams-dashboard-finance-body p-4 sm:p-5"
                   actions={(
                     <div className="ams-dashboard-card-header-actions ams-dashboard-finance-header-actions">
+                      <ReferenceCurrencySelect state={reference} label="Dashboard display currency"/>
                       <div className="ams-card-period-controls" data-ams-feature-slug="dashboard-finance-period-controls">
                         <DashboardCalendarPeriodFilter caption="Period" ariaLabel="Finance reporting period" mode={overviewFinancePeriodMode} value={overviewFinancePeriodValue} periodLabel={overviewFinancePeriodLabel} options={overviewFinancePeriodOptions} onModeChange={(mode, value) => { setOverviewFinancePeriodMode(mode); setOverviewFinancePeriodValue(value); }} onValueChange={setOverviewFinancePeriodValue} />
                       </div>
@@ -3445,6 +3454,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                     </div>
                   )}
                 >
+                  <ReferenceRateStatus state={reference} compact/>
                   <div className="ams-finance-primary-grid ams-finance-review-grid grid min-w-0 gap-4">
                     <div className="ams-finance-primary-metric ams-finance-summary min-w-0">
                       <div className="ams-finance-summary__metrics">

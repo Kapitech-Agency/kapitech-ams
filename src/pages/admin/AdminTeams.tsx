@@ -50,7 +50,7 @@ import { api } from '../../lib/apiClient';
 import { getAdminSession, hasAdminPermission } from '../../lib/adminAuth';
 import { canAccessAmsRoute, getAmsRole } from '../../lib/amsNavigationAccess';
 import { AgencyVendor, VendorStatus, VendorType } from '../../lib/vendorStore';
-import { formatAmount } from '../../lib/currency';
+import { formatNativeAmount } from '../../lib/currency';
 
 type TeamView = 'team-directory' | 'roles-departments' | 'vendor-directory' | 'capacity-allocation' | 'skill-matrix' | 'time-logs';
 type TeamDataSource = 'members' | 'vendors' | 'projects' | 'timeLogs';
@@ -1579,7 +1579,7 @@ export const AdminTeams: React.FC = () => {
                       const contract = vendorCurrentContract(vendor);
                       const tier = vendorTierOf(vendor);
                       const renewalAction = agreement === 'renewal' ? 'Renew' : agreement === 'review' ? 'Review' : 'Manage Contract';
-                      const rateValue = contract ? formatAmount(contract.rateAmount, contract.currency) : formatAmount(vendor.hourlyRate, vendor.currency);
+                      const rateValue = contract ? formatNativeAmount(contract.rateAmount, contract.currency) : formatNativeAmount(vendor.hourlyRate, vendor.currency);
                       const rateSuffix = contract ? (contract.rateType === 'monthly_retainer' ? '/ mo' : contract.rateType === 'project' ? '/ project' : '/ hr') : '/ hr';
                       return (
                         <tr key={vendor.id} data-ams-slug={vendor.slug} className="transition-colors hover:bg-bg/40">
@@ -1659,9 +1659,9 @@ export const AdminTeams: React.FC = () => {
                           slug: 'vendor-directory-kpi-external-burn',
                           label: 'Monthly External Burn',
                           value: currentViewDataUnavailable ? '—' : Object.keys(vendorMonthlyBurn).length === 1
-                            ? formatAmount(vendorMonthlyBurn[Object.keys(vendorMonthlyBurn)[0]], Object.keys(vendorMonthlyBurn)[0] as 'IDR' | 'USD')
+                            ? formatNativeAmount(vendorMonthlyBurn[Object.keys(vendorMonthlyBurn)[0]], Object.keys(vendorMonthlyBurn)[0] as 'IDR' | 'USD')
                             : Object.keys(vendorMonthlyBurn).length > 1 ? 'Mixed' : '—',
-                          context: currentViewDataUnavailable ? 'Live source unavailable' : Object.entries(vendorMonthlyBurn).map(([currency, amount]) => formatAmount(Number(amount), currency as 'IDR' | 'USD')).join(' · ') || 'No active monthly retainers',
+                          context: currentViewDataUnavailable ? 'Live source unavailable' : Object.entries(vendorMonthlyBurn).map(([currency, amount]) => formatNativeAmount(Number(amount), currency as 'IDR' | 'USD')).join(' · ') || 'No active monthly retainers',
                           
                           icon: <TrendingUp size={15} />
                         },
@@ -2272,7 +2272,7 @@ export const AdminTeams: React.FC = () => {
           <div className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-control border border-line bg-bg p-3"><p className="text-[10px] text-muted">Contact</p><p className="mt-1 text-sm font-medium text-fg">{vendorDetail.name}</p><p className="mt-1 text-xs text-muted">{vendorDetail.email}</p></div>
-              <div className="rounded-control border border-line bg-bg p-3"><p className="text-[10px] text-muted">Commercial</p><p className="mt-1 text-sm font-medium tabular-nums text-fg">{formatAmount(vendorDetail.hourlyRate, vendorDetail.currency)}/hr</p><p className="mt-1 text-xs text-warning">{vendorDetail.rating.toFixed(1)} rating</p></div>
+              <div className="rounded-control border border-line bg-bg p-3"><p className="text-[10px] text-muted">Commercial</p><p className="mt-1 text-sm font-medium tabular-nums text-fg">{formatNativeAmount(vendorDetail.hourlyRate, vendorDetail.currency)}/hr</p><p className="mt-1 text-xs text-warning">{vendorDetail.rating.toFixed(1)} rating</p></div>
               <div className="rounded-control border border-line bg-bg p-3"><p className="text-[10px] text-muted">Location</p><p className="mt-1 text-sm text-fg">{vendorDetail.location || 'Not set'}</p></div>
               <div className="rounded-control border border-line bg-bg p-3"><p className="text-[10px] text-muted">Status</p><div className="mt-1 flex flex-wrap gap-1.5"><span className={'inline-flex rounded-badge border px-2 py-1 text-[10px] font-semibold ' + vendorStatusTone[vendorDetail.status]}>{vendorStatusLabel[vendorDetail.status]}</span>{(vendorDetail.isVetted ?? true) && <span className="inline-flex rounded-badge border border-accent/20 bg-accent/10 px-2 py-1 text-[10px] font-semibold text-accent-text">Vetted</span>}</div></div>
             </div>
@@ -2284,7 +2284,7 @@ export const AdminTeams: React.FC = () => {
               <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Scrollable vendor contracts table">
                 <table className="ams-teams-table min-w-[640px] border-separate border-spacing-0 text-xs align-middle">
                   <thead><tr><th>Contract</th><th>Period</th><th>Rate</th><th>Status</th></tr></thead>
-                  <tbody>{vendorDetail.contracts.map((contract) => <tr key={contract.id}><td className="font-medium text-fg">{contract.title}</td><td className="tabular-nums text-muted">{formatDate(contract.startDate)}{contract.endDate ? ' · ' + formatDate(contract.endDate) : ''}</td><td className="tabular-nums text-fg">{formatAmount(contract.rateAmount, contract.currency)}</td><td><span className="rounded-badge border border-line bg-bg px-2 py-1 text-[10px] text-muted">{contract.status}</span></td></tr>)}</tbody>
+                  <tbody>{vendorDetail.contracts.map((contract) => <tr key={contract.id}><td className="font-medium text-fg">{contract.title}</td><td className="tabular-nums text-muted">{formatDate(contract.startDate)}{contract.endDate ? ' · ' + formatDate(contract.endDate) : ''}</td><td className="tabular-nums text-fg">{formatNativeAmount(contract.rateAmount, contract.currency)}</td><td><span className="rounded-badge border border-line bg-bg px-2 py-1 text-[10px] text-muted">{contract.status}</span></td></tr>)}</tbody>
                 </table>
               </div>
             )}

@@ -6,9 +6,9 @@
     "Import reachability is conservative and does not prove each export/selector is used. Never auto-delete based on this report."
   ],
   "summary": {
-    "sourceFiles": 146,
-    "reachableFiles": 142,
-    "componentFiles": 54,
+    "sourceFiles": 148,
+    "reachableFiles": 144,
+    "componentFiles": 55,
     "sharedComponentFiles": 19,
     "cssBytes": 823781
   },
@@ -304,6 +304,7 @@
       "consumers": [
         "src/components/admin/AdminFilterToolbar.tsx",
         "src/components/admin/GlobalExecutiveDashboard.tsx",
+        "src/components/admin/ReferenceCurrencyControls.tsx",
         "src/components/admin/SettingsConfigurationWorkspace.tsx",
         "src/components/admin/TasksWorkspace.tsx",
         "src/components/admin/clients/ClientDirectoryRegister.tsx",
@@ -565,6 +566,22 @@
       ]
     },
     {
+      "file": "src/components/admin/ReferenceCurrencyControls.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "InquiryReferenceEquivalent",
+        "ReferenceCurrencySelect",
+        "ReferenceRateStatus"
+      ],
+      "consumers": [
+        "src/components/admin/GlobalExecutiveDashboard.tsx",
+        "src/components/admin/inbox/MessageWorkspace.tsx",
+        "src/pages/admin/AdminFinanceWorkspace.tsx",
+        "src/pages/admin/AdminInvoicing.tsx"
+      ]
+    },
+    {
       "file": "src/components/admin/RequireAdminAuth.tsx",
       "kind": "domain",
       "reachable": true,
@@ -821,6 +838,7 @@
       "consumers": [
         "src/components/admin/AdminModulePrimitives.tsx",
         "src/components/admin/GlobalExecutiveDashboard.tsx",
+        "src/components/admin/ReferenceCurrencyControls.tsx",
         "src/components/admin/SettingsConfigurationWorkspace.tsx",
         "src/components/admin/TasksWorkspace.tsx",
         "src/components/admin/clients/ClientOnboardingWorkspace.tsx",
@@ -1159,6 +1177,8 @@
         "Link": 11,
         "Palette": 1,
         "ReceiptText": 9,
+        "ReferenceCurrencySelect": 2,
+        "ReferenceRateStatus": 2,
         "RefreshCw": 5,
         "Search": 2,
         "TrendChart": 4,
@@ -1556,7 +1576,7 @@
         "AdminInvoicing": 5,
         "AdminMetricStrip": 9,
         "AdminModuleHeader": 2,
-        "AdminModuleNotice": 8,
+        "AdminModuleNotice": 7,
         "AdminPageShell": 2,
         "AdminPanel": 13,
         "AdminProjectProfitability": 1,
@@ -1572,7 +1592,7 @@
         "Button": 29,
         "CircleDollarSign": 3,
         "CustomDatePicker": 4,
-        "CustomSelect": 9,
+        "CustomSelect": 8,
         "DashboardControl": 36,
         "DashboardEmptyState": 7,
         "Download": 9,
@@ -1585,6 +1605,8 @@
         "Landmark": 7,
         "Modal": 1,
         "Plus": 10,
+        "ReferenceCurrencySelect": 1,
+        "ReferenceRateStatus": 1,
         "RefreshCw": 5,
         "ShieldAlert": 9,
         "StatusBadge": 18,

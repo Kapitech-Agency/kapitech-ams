@@ -6,7 +6,7 @@ import { useReportingPeriod } from '../../lib/ReportingPeriodContext';
 // Shared module chrome renders the canonical ams-page-header primitive.
 import { Activity, ArrowDown, Check, CheckCircle2, CircleAlert, CircleDashed, CalendarDays, ExternalLink, FileText, Mail as MailIcon, MessageSquare, Phone, Globe, Plus, ShieldAlert, Users, X } from 'lucide-react';
 import { AgencyClient, createClientSlug, normalizeAgencyClient } from '../../lib/clientStore';
-import { formatAmount, getActiveCurrency, CURRENCY_EVENT, CurrencyCode } from '../../lib/currency';
+import { formatNativeAmount } from '../../lib/currency';
 import { useLanguage } from '../../lib/LanguageContext';
 import { hasAdminPermission } from '../../lib/adminAuth';
 import { api } from '../../lib/apiClient';
@@ -293,7 +293,7 @@ export const AdminClients: React.FC = () => {
   const canViewClientDocuments = hasAdminPermission('canManageProjects') || hasAdminPermission('canManageCrm') || hasAdminPermission('canAccessServerAndApi');
   const { t, language } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [currency, setCurrency] = useState<CurrencyCode>(getActiveCurrency());
+  const currency = 'IDR' as const; // ClientStore recorded spend and SLA amounts are native IDR.
   const [clients, setClients] = useState<AgencyClient[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | AgencyClient['status']>('all');
@@ -418,15 +418,9 @@ export const AdminClients: React.FC = () => {
     const timer = window.setInterval(refresh, 30000);
     window.addEventListener('focus',refresh);
     document.addEventListener('visibilitychange',refresh);
-    const handleCurrencyChange = (event: Event) => {
-      const customEvent = event as CustomEvent<{ currency?: CurrencyCode }>;
-      setCurrency(customEvent.detail?.currency || getActiveCurrency());
-    };
-    window.addEventListener(CURRENCY_EVENT, handleCurrencyChange);
     return () => {
       read.mounted=false;read.epoch++;read.active=false;
       window.clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);
-      window.removeEventListener(CURRENCY_EVENT, handleCurrencyChange);
     };
   }, [language]);
 
@@ -1212,7 +1206,7 @@ export const AdminClients: React.FC = () => {
                             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted">
                               {dateRange && <span className="inline-flex items-center gap-1"><CalendarDays size={11} aria-hidden="true" />{dateRange}</span>}
                               {contract.signedAt && <span>Signed {formatDate(contract.signedAt, language)}</span>}
-                              {Number.isFinite(Number(contract.contractValue)) && <span className="font-medium tabular-nums text-fg">{formatAmount(Number(contract.contractValue) || 0, contract.currency === 'USD' ? 'USD' : 'IDR')}</span>}
+                              {Number.isFinite(Number(contract.contractValue)) && <span className="font-medium tabular-nums text-fg">{formatNativeAmount(Number(contract.contractValue) || 0, contract.currency === 'USD' ? 'USD' : 'IDR')}</span>}
                             </div>
                           </div>
                           {isSecureContractDocumentUrl(contract.documentUrl) && (
@@ -1371,7 +1365,7 @@ export const AdminClients: React.FC = () => {
                 </div>
                 <div>
                   <p className="text-xs text-muted">Cumulative billed value</p>
-                  <p className="mt-1 text-base font-medium tabular-nums text-fg">{typeof selectedClient.totalSpend === 'number' && Number.isFinite(selectedClient.totalSpend) ? formatAmount(selectedClient.totalSpend, currency) : (language === 'id' ? 'Belum tercatat' : 'Not recorded')}</p>
+                  <p className="mt-1 text-base font-medium tabular-nums text-fg">{typeof selectedClient.totalSpend === 'number' && Number.isFinite(selectedClient.totalSpend) ? formatNativeAmount(selectedClient.totalSpend, currency) : (language === 'id' ? 'Belum tercatat' : 'Not recorded')}</p>
                 </div>
               </div>
             </AdminPanel>
@@ -1381,11 +1375,11 @@ export const AdminClients: React.FC = () => {
                 <div className="mt-2 grid grid-cols-2 gap-4">
                   <div>
                     <p className="text-xs text-muted">Current spend</p>
-                    <p className="mt-1 text-sm tabular-nums text-fg">{typeof selectedClient.currentDailyAdSpend === 'number' && Number.isFinite(selectedClient.currentDailyAdSpend) ? formatAmount(selectedClient.currentDailyAdSpend, currency) : (language === 'id' ? 'Belum dicatat' : 'Not recorded')}</p>
+                    <p className="mt-1 text-sm tabular-nums text-fg">{typeof selectedClient.currentDailyAdSpend === 'number' && Number.isFinite(selectedClient.currentDailyAdSpend) ? formatNativeAmount(selectedClient.currentDailyAdSpend, currency) : (language === 'id' ? 'Belum dicatat' : 'Not recorded')}</p>
                   </div>
                   <div>
                     <p className="text-xs text-muted">Agreed cap</p>
-                    <p className="mt-1 text-sm tabular-nums text-fg">{typeof selectedClient.slaDailyAdSpendBudget === 'number' && Number.isFinite(selectedClient.slaDailyAdSpendBudget) ? formatAmount(selectedClient.slaDailyAdSpendBudget, currency) : (language === 'id' ? 'Belum ditetapkan' : 'Not configured')}</p>
+                    <p className="mt-1 text-sm tabular-nums text-fg">{typeof selectedClient.slaDailyAdSpendBudget === 'number' && Number.isFinite(selectedClient.slaDailyAdSpendBudget) ? formatNativeAmount(selectedClient.slaDailyAdSpendBudget, currency) : (language === 'id' ? 'Belum ditetapkan' : 'Not configured')}</p>
                   </div>
                 </div>
               </AdminPanel>

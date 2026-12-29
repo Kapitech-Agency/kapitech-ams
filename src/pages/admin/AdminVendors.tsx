@@ -30,7 +30,7 @@ import {
 } from 'lucide-react';
 import { VENDOR_EVENT_NAME } from '../../lib/vendorStore';
 import type { AgencyVendor, VendorContract, VendorType, VendorStatus } from '../../lib/vendorStore';
-import { formatAmount, formatNativeAmount, getActiveCurrency, CurrencyCode, CURRENCY_EVENT } from '../../lib/currency';
+import { formatNativeAmount } from '../../lib/currency';
 import { useLanguage } from '../../lib/LanguageContext';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import { Drawer } from '../../components/ui/Drawer';
@@ -68,7 +68,6 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
     hasAdminPermission('canManageProjects') ||
     hasAdminPermission('canManageKanbanTasks');
   const [vendors, setVendors] = useState<AgencyVendor[]>([]);
-  const [currency, setCurrency] = useState<CurrencyCode>(getActiveCurrency());
   const [searchQuery, setSearchQuery] = useState('');
   const effectiveSearchQuery = searchTerm ?? searchQuery;
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -155,17 +154,6 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
     window.addEventListener(VENDOR_EVENT_NAME, handleVendorUpdate);
     return () => window.removeEventListener(VENDOR_EVENT_NAME, handleVendorUpdate);
   }, [canViewVendors, language]);
-
-  useEffect(() => {
-    const handleCurrency = (e: Event) => {
-      const custom = e as CustomEvent<{ currency: CurrencyCode }>;
-      if (custom.detail?.currency) {
-        setCurrency(custom.detail.currency);
-      }
-    };
-    window.addEventListener(CURRENCY_EVENT, handleCurrency);
-    return () => window.removeEventListener(CURRENCY_EVENT, handleCurrency);
-  }, []);
 
   useEffect(() => {
     if (!canViewVendors || isModalOpen || isDrawerOpen || deleteTarget || isLoading) return;
@@ -560,7 +548,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
                     {language === 'id' ? 'Tarif Jam' : 'Hourly Rate'}
                   </span>
                   <span className="text-xs font-sans font-semibold text-success mt-0.5 block">
-                    {embedded ? formatNativeAmount(vendor.hourlyRate, vendor.currency || 'IDR', true) : formatAmount(vendor.hourlyRate, currency)}/hr
+                    {formatNativeAmount(vendor.hourlyRate, vendor.currency || 'IDR', embedded)}/hr
                   </span>
                 </div>
               </div>
@@ -725,7 +713,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
                     <div>
                       <span className="text-[10px] font-sans text-muted">Standard Hourly</span>
                       <p className="text-sm font-sans font-semibold text-success">
-                        {embedded ? formatNativeAmount(selectedVendor.hourlyRate, selectedVendor.currency || 'IDR', true) : formatAmount(selectedVendor.hourlyRate, currency)}/hr
+                        {formatNativeAmount(selectedVendor.hourlyRate, selectedVendor.currency || 'IDR', embedded)}/hr
                       </p>
                     </div>
                     <div className="text-right">

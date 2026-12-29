@@ -30,7 +30,7 @@ test('expense and supplier-payment surfaces keep native record currency independ
   assert.match(source, /id="finance-expense-date" value=\{expenseDate\} onChange=\{value => \{ setExpenseDirty\(true\)/);
   assert.match(source, /date: expenseDate,[\s\S]*?currency,\s*\n\s*projectId: expenseProjectId/);
   const vendors = await read('src/pages/admin/AdminVendors.tsx');
-  assert.match(vendors, /embedded \? formatNativeAmount\(vendor.hourlyRate, vendor.currency/);
+  assert.match(vendors, /formatNativeAmount\(vendor.hourlyRate, vendor.currency/);
   assert.match(vendors, /if \(supplierDirty\) setDiscardSupplier\(true\)/);
   assert.match(vendors, /Discard unsaved changes\?/);
 });

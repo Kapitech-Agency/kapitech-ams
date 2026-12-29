@@ -186,7 +186,7 @@ test('Project details expose client, schedule, team, technology, and milestone c
   assert.ok(source.includes('>Technology stack</div>'));
   assert.ok(source.includes('aria-label="Project milestones"'));
   assert.ok(source.includes("milestone.completed ? 'Completed' : overdueMilestone ? 'Overdue' : 'Upcoming'"));
-  assert.ok(source.includes("formatAmount(milestone.paymentTrigger, currency)"));
+  assert.ok(source.includes("formatNativeAmount(milestone.paymentTrigger, currency)"));
 });
 
 test('Project edits preserve the original server timestamp for optimistic concurrency', async () => {

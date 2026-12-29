@@ -17,7 +17,7 @@ test('Finance Executive Summary separates selected-period measures from current 
   assert.ok(summary.includes('Reporting period: {dashboardPeriodLabel}'));
   assert.ok(summary.includes('expensesRecordedInPeriod'));
   assert.ok(summary.includes('getInvoiceDate(invoice) >= dashboardRange.startDate && getInvoiceDate(invoice) <= dashboardRange.endDate'));
-  assert.ok(summary.includes("value: !dashboardRange || (invoiceSourceError && idrInvoices.length === 0) ? 'Unavailable' : formatMoney(billedInPeriod)"));
+  assert.ok(summary.includes("value: !dashboardRange || (invoiceSourceError && idrInvoices.length === 0) ? 'Unavailable' : formatDisplayMoney(billedInPeriod)"));
   assert.ok(summary.includes('clientPaymentsInPeriod'));
   assert.ok(summary.includes('getPaymentRows(invoice)'));
   assert.ok(summary.includes("const expensesInPeriod = dashboardRange"));
