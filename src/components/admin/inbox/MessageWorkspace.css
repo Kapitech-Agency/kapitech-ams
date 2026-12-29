@@ -288,10 +288,13 @@
 @media(min-width:1120px){
   /* Keep search immediately available; the shared toolbar wraps on smaller workspaces. */
   .ams-shell.ams-v2 .ams-inbox-message-redesign [aria-label="Message controls"] .ams-filter-toolbar-search{
-    flex-basis:12rem;min-width:min(12rem,100%);
+    flex-basis:10rem;min-width:min(10rem,100%);
   }
   .ams-shell.ams-v2 .ams-inbox-message-redesign [aria-label="Message controls"] .ams-filter-toolbar-controls{
     flex:0 0 auto;width:max-content;max-width:100%;
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign [aria-label="Message controls"] .ams-filter-toolbar-controls>.ams-dashboard-control--filter{
+    min-inline-size:6.75rem;
   }
   .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split{
     gap:var(--ams-v2-grid-gap);

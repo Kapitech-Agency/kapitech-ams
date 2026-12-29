@@ -1147,7 +1147,7 @@
 .ams-stable-select.ams-dashboard-fit-select>button,
 .ams-stable-select.ams-dashboard-fit-select>.ams-dashboard-select-sizer { grid-area:1/1; }
 .ams-stable-select.ams-dashboard-fit-select>.ams-dashboard-select-sizer {
-  visibility:hidden;pointer-events:none;display:grid;min-width:0;font-size:13px;font-weight:500;padding-inline:28px;
+  visibility:hidden;pointer-events:none;display:grid;min-width:0;font-size:13px;font-weight:500;padding-inline:32px;
 }
 .ams-stable-select.ams-dashboard-fit-select>.ams-dashboard-select-sizer>span{grid-area:1/1;white-space:nowrap;}
 .ams-portal-root .ams-stable-select-popover {
