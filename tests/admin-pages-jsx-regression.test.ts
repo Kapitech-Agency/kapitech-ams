@@ -187,7 +187,7 @@ test('All AMS record-entry forms use Drawer instead of Modal', () => {
     });
   }
   const commandPalette = fs.readFileSync(commandPalettePath, 'utf8');
-  assert.ok(commandPalette.includes('<Modal') && commandPalette.includes('aria-label="Command results"') && commandPalette.includes('AMS search'), 'Command palette retains its dedicated searchable overlay.');
+  assert.ok(commandPalette.includes('<Modal') && commandPalette.includes('role="listbox"') && commandPalette.includes("'Command results'") && commandPalette.includes('AMS search'), 'Command palette retains its dedicated searchable overlay.');
 
   assert.deepEqual(findings, [], 'Record-entry forms and interactive business inputs must be hosted by Drawer, not Modal. The keyboard-first command palette is the only exception.');
 

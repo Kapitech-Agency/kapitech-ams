@@ -11,7 +11,6 @@ import {
   Users,
     Inbox,
   Settings,
-  Command,
   ArrowRight,
   FileText,
   FolderOpen,
@@ -43,7 +42,7 @@ interface QuickAction {
   title: string;
   category: string;
   icon: React.ComponentType<{ size?: number; className?: string }>;
-  shortcut: string;
+  label: string;
   action: () => void;
   moduleKey?: string;
 }
@@ -65,6 +64,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
   const [searchUnavailable, setSearchUnavailable] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const resultsId = 'ams-global-search-results';
+  const optionId = (index: number) => resultsId + '-option-' + index;
   const selectableItemsRef = useRef<Array<
     { kind: 'result'; result: SearchResult } | { kind: 'action'; action: QuickAction }
   >>([]);
@@ -127,70 +129,70 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       title: language === 'id' ? 'Buka Dashboard Overview' : 'Open Dashboard Overview',
       category: language === 'id' ? 'Navigasi' : 'Navigation',
       icon: LayoutDashboard,
-      shortcut: 'G D',
+      label: 'Dashboard',
       moduleKey: 'dashboard',
       action: () => { navigate('/admin/dashboard'); onClose(); }
-    },
-    {
-      id: 'nav_projects',
-      title: language === 'id' ? 'Lihat Client Projects & Task Execution' : 'View Client Projects & Tasks',
-      category: language === 'id' ? 'Navigasi' : 'Navigation',
-      icon: Layers,
-      shortcut: 'G P',
-      moduleKey: 'projects',
-      action: () => { navigate('/admin/projects'); onClose(); }
-    },
-    {
-      id: 'nav_invoicing',
-      title: language === 'id' ? 'Buka Finance' : 'Open Finance',
-      category: language === 'id' ? 'Navigasi' : 'Navigation',
-      icon: Receipt,
-      shortcut: 'G I',
-      moduleKey: 'invoicing',
-      action: () => { navigate('/admin/finance'); onClose(); }
-    },
-    {
-      id: 'nav_clients',
-      title: language === 'id' ? 'Buka Direktori Klien' : 'Open Client Directory',
-      category: language === 'id' ? 'Navigasi' : 'Navigation',
-      icon: Users,
-      shortcut: 'G U',
-      moduleKey: 'clients',
-      action: () => { navigate('/admin/clients/all-clients'); onClose(); }
-    },
-    {
-      id: 'nav_documents',
-      title: language === 'id' ? 'Brankas Dokumen & Aset' : 'Documents & Asset Vault',
-      category: language === 'id' ? 'Navigasi' : 'System',
-      icon: FolderOpen,
-      shortcut: 'G D O',
-      moduleKey: 'documents',
-      action: () => { navigate('/admin/documents'); onClose(); }
     },
     {
       id: 'nav_inbox',
       title: language === 'id' ? 'Lihat Inbox Formulir Masuk' : 'View Inbound Inquiries Inbox',
       category: language === 'id' ? 'Navigasi' : 'Navigation',
       icon: Inbox,
-      shortcut: 'G M',
+      label: 'Inbox',
       moduleKey: 'inbox',
       action: () => { navigate('/admin/inbox'); onClose(); }
+    },
+    {
+      id: 'nav_projects',
+      title: language === 'id' ? 'Lihat Client Projects & Task Execution' : 'View Client Projects & Tasks',
+      category: language === 'id' ? 'Navigasi' : 'Navigation',
+      icon: Layers,
+      label: language === 'id' ? 'Proyek' : 'Projects',
+      moduleKey: 'projects',
+      action: () => { navigate('/admin/projects'); onClose(); }
+    },
+    {
+      id: 'nav_clients',
+      title: language === 'id' ? 'Buka Direktori Klien' : 'Open Client Directory',
+      category: language === 'id' ? 'Navigasi' : 'Navigation',
+      icon: Users,
+      label: language === 'id' ? 'Klien' : 'Clients',
+      moduleKey: 'clients',
+      action: () => { navigate('/admin/clients/all-clients'); onClose(); }
+    },
+    {
+      id: 'nav_invoicing',
+      title: language === 'id' ? 'Buka Finance' : 'Open Finance',
+      category: language === 'id' ? 'Navigasi' : 'Navigation',
+      icon: Receipt,
+      label: language === 'id' ? 'Keuangan' : 'Finance',
+      moduleKey: 'invoicing',
+      action: () => { navigate('/admin/finance'); onClose(); }
     },
     {
       id: 'nav_team',
       title: language === 'id' ? 'Buka Team & Resources' : 'Open Team & Resources',
       category: language === 'id' ? 'Navigasi' : 'Navigation',
       icon: Users,
-      shortcut: 'G T',
+      label: language === 'id' ? 'Tim & Sumber Daya' : 'Team & Resources',
       moduleKey: 'timelogs',
       action: () => { navigate('/admin/team'); onClose(); }
+    },
+    {
+      id: 'nav_documents',
+      title: language === 'id' ? 'Brankas Dokumen & Aset' : 'Documents & Asset Vault',
+      category: language === 'id' ? 'Navigasi' : 'System',
+      icon: FolderOpen,
+      label: language === 'id' ? 'Dokumen' : 'Documents',
+      moduleKey: 'documents',
+      action: () => { navigate('/admin/documents'); onClose(); }
     },
     {
       id: 'nav_cms_projects',
       title: language === 'id' ? 'Kelola Project Portfolio & Case Studies' : 'Manage Project Portfolio & Case Studies',
       category: language === 'id' ? 'CMS' : 'CMS',
       icon: Layers,
-      shortcut: 'G P O',
+      label: language === 'id' ? 'Studi Kasus' : 'Case Studies',
       moduleKey: 'cms_projects',
       action: () => { navigate('/admin/cms/projects'); onClose(); }
     },
@@ -199,7 +201,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       title: language === 'id' ? 'Kelola Services Catalog' : 'Manage Services Catalog',
       category: language === 'id' ? 'CMS' : 'CMS',
       icon: Briefcase,
-      shortcut: 'G S V',
+      label: language === 'id' ? 'Katalog Layanan' : 'Services',
       moduleKey: 'services',
       action: () => { navigate('/admin/cms/services'); onClose(); }
     },
@@ -208,7 +210,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       title: language === 'id' ? 'Kelola Testimonials' : 'Manage Testimonials',
       category: language === 'id' ? 'CMS' : 'CMS',
       icon: Users,
-      shortcut: 'G T S',
+      label: language === 'id' ? 'Testimoni' : 'Testimonials',
       moduleKey: 'testimonials',
       action: () => { navigate('/admin/cms/testimonials'); onClose(); }
     },
@@ -217,7 +219,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       title: language === 'id' ? 'Pengaturan Sistem & Audit Trail' : 'System Settings & Audit Trail',
       category: language === 'id' ? 'Sistem' : 'System',
       icon: Settings,
-      shortcut: 'G S',
+      label: language === 'id' ? 'Pengaturan' : 'Settings',
       moduleKey: 'settings',
       action: () => { navigate('/admin/settings'); onClose(); }
     }
@@ -226,6 +228,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
   const filteredActions = quickActions.filter((item) => {
     if (item.moduleKey && !isAllowed(item.moduleKey)) return false;
     return (
+      item.label.toLowerCase().includes(query.toLowerCase()) ||
       item.title.toLowerCase().includes(query.toLowerCase()) ||
       item.category.toLowerCase().includes(query.toLowerCase())
     );
@@ -236,6 +239,19 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
     ...filteredActions.map((action) => ({ kind: 'action' as const, action }))
   ];
   selectableItemsRef.current = selectableItems;
+
+  // Keep the highlighted command inside the list viewport without moving focus
+  // from the search input or scrolling the containing page.
+  useEffect(() => {
+    if (!isOpen) return;
+    const list = listRef.current;
+    const selected = document.getElementById(optionId(activeIndex));
+    if (!list || !selected) return;
+    const bounds = list.getBoundingClientRect();
+    const row = selected.getBoundingClientRect();
+    if (row.top < bounds.top) list.scrollTop -= bounds.top - row.top;
+    else if (row.bottom > bounds.bottom) list.scrollTop += row.bottom - bounds.bottom;
+  }, [isOpen, activeIndex, searchResults.length, query]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -257,6 +273,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         return;
       }
 
+      // Only the combobox handles option navigation. Enter on Close or Clear
+      // must activate that native button, never a highlighted destination.
+      if (event.target !== inputRef.current) return;
       if (event.key === 'ArrowDown') {
         event.preventDefault();
         const items = selectableItemsRef.current;
@@ -295,8 +314,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeIndex, isOpen, navigate, onClose]);
 
-  const getBadgeColor = (_type: string) => 'bg-panel text-muted border-line';
-
   const runSelected = (index: number) => {
     const selected = selectableItems[index];
     if (!selected) return;
@@ -308,6 +325,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
     }
   };
 
+  const isId = language === 'id';
+  const hasOptions = selectableItems.length > 0;
+
   return (
     <Modal
       open={isOpen}
@@ -315,164 +335,138 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       size="xl"
       slug="ams-global-command-palette"
       dialogClassName="ams-v2-command-palette"
-      title={language === 'id' ? 'Pencarian AMS' : 'Search AMS'}
-      description={language === 'id' ? 'Cari data AMS atau lompat langsung ke modul kerja.' : 'Search AMS records or jump directly to a work module.'}
+      title={isId ? 'Pencarian AMS' : 'Search AMS'}
       initialFocusRef={inputRef}
-      footer={(
-        <div className="flex w-full flex-wrap items-center justify-between gap-2 text-[10px] text-muted">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {['↑↓ Navigate', '↵ Select', 'ESC Close'].map((hint) => (
-              <span key={hint} className="rounded-badge border border-line bg-bg px-2 py-1">{hint}</span>
-            ))}
-          </div>
-          <div className="hidden items-center gap-1 rounded-badge border border-line bg-bg px-2 py-1 font-semibold text-muted sm:flex">
-            <Command size={11} />
-            <span>KAPITECH AMS</span>
-          </div>
+      footer={
+        <div className="ams-command-hints">
+          <span><kbd>↑ ↓</kbd> {isId ? 'Navigasi' : 'Navigate'}</span>
+          <span><kbd>↵</kbd> {isId ? 'Pilih' : 'Select'}</span>
+          <span><kbd>Esc</kbd> {isId ? 'Tutup' : 'Close'}</span>
         </div>
-      )}
+      }
     >
-      <div className="space-y-4">
-        <div className="ams-v2-command-search-field rounded-control border border-line bg-bg">
-          <div className="flex min-h-12 items-center gap-3 px-3">
+      <div className="ams-command-content">
+        <div className="ams-v2-command-search-field">
+          <div className="ams-command-input-row">
             {isSearching ? (
-              <Loader2 size={17} className="shrink-0 animate-spin text-accent-text" />
+              <Loader2 size={18} className="ams-command-input-icon animate-spin" aria-hidden="true" />
             ) : (
-              <Search size={17} className="shrink-0 text-muted" />
+              <Search size={18} className="ams-command-input-icon" aria-hidden="true" />
             )}
             <input
               ref={inputRef}
               type="text"
+              role="combobox"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={
-                language === 'id'
-                  ? 'Cari invoice, proyek, klien, atau modul...'
-                  : 'Search invoices, projects, clients, or modules...'
-              }
-              className="ams-v2-command-search-input min-h-10 min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-fg outline-none shadow-none focus:border-0 focus:shadow-none"
-              aria-label={language === 'id' ? 'Pencarian AMS' : 'AMS search'}
+              placeholder={isId
+                ? 'Cari invoice, proyek, klien, atau modul…'
+                : 'Search invoices, projects, clients, or modules…'}
+              className="ams-v2-command-search-input min-w-0 flex-1 border-0 bg-transparent p-0 outline-none shadow-none focus:border-0 focus:shadow-none"
+              aria-label={isId ? 'Pencarian AMS' : 'AMS search'}
+              aria-autocomplete="list"
+              aria-expanded={hasOptions}
+              aria-controls={hasOptions ? resultsId : undefined}
+              aria-activedescendant={selectableItems[activeIndex] ? optionId(activeIndex) : undefined}
               autoComplete="off"
             />
-            {query && (
+            {query ? (
               <Button
                 type="button"
-                variant="secondary"
-                onClick={() => setQuery('')}
-                aria-label="Clear search"
-                title="Clear search"
-                icon={<X size={14} />}
-                className="h-8 w-8 shrink-0 p-0"
+                variant="ghost"
+                onClick={() => { setQuery(''); inputRef.current?.focus(); }}
+                aria-label={isId ? 'Hapus pencarian' : 'Clear search'}
+                title={isId ? 'Hapus pencarian' : 'Clear search'}
+                icon={<X size={16} />}
+                className="ams-command-clear"
               />
+            ) : (
+              <kbd className="ams-command-launch-key">Ctrl / ⌘ K</kbd>
             )}
-            <kbd className="hidden shrink-0 rounded-badge border border-line bg-bg px-2 py-1 text-[10px] font-semibold text-muted sm:inline-flex">Ctrl / ⌘ K</kbd>
           </div>
         </div>
 
         {searchUnavailable && (
-          <div className="rounded-control border border-warning/20 bg-warning/5 px-3 py-2.5 text-xs leading-5 text-muted" role="status">
-            {language === 'id' ? 'Pencarian data tidak tersedia. Menu navigasi tetap dapat digunakan.' : 'Record search is unavailable. Navigation commands are still available.'}
+          <div className="ams-command-notice" role="status">
+            {isId ? 'Pencarian data tidak tersedia. Menu navigasi tetap dapat digunakan.' : 'Record search is unavailable. Navigation commands are still available.'}
           </div>
         )}
-        <div className="max-h-[min(46vh,420px)] overflow-y-auto custom-scrollbar" role="listbox" aria-label="Command results">
-          {searchResults.length > 0 && (
-            <div>
-              <div className="mb-2 flex items-center justify-between px-1">
-                <span className="text-[10px] font-semibold text-muted">
-                  {language === 'id' ? 'Data AMS' : 'AMS records'}
-                </span>
-                <span className="text-[10px] text-muted">{searchResults.length}</span>
-              </div>
-              <div className="space-y-1">
+
+        {hasOptions ? (
+          <div ref={listRef} id={resultsId} className="ams-command-list custom-scrollbar" role="listbox" aria-label={isId ? 'Hasil pencarian' : 'Command results'}>
+            {searchResults.length > 0 && (
+              <div role="group" aria-labelledby="ams-command-records-title" className="ams-command-group">
+                <div className="ams-command-group-heading" id="ams-command-records-title">
+                  <span>{isId ? 'Data AMS' : 'AMS records'}</span>
+                  <span>{searchResults.length}</span>
+                </div>
                 {searchResults.map((result, index) => {
                   const isActive = index === activeIndex;
                   return (
                     <button
                       key={`${result.type}_${result.id}`}
+                      id={optionId(index)}
                       type="button"
+                      tabIndex={-1}
                       role="option"
                       aria-selected={isActive}
                       onMouseEnter={() => setActiveIndex(index)}
                       onClick={() => runSelected(index)}
-                      className={`group flex w-full items-center justify-between rounded-control border p-3 text-left transition-[background-color,border-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${isActive ? 'border-line bg-panel-hover' : 'border-transparent bg-panel hover:border-line hover:bg-panel-hover'}`}
+                      className="ams-command-option"
                     >
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-line bg-bg text-muted">
-                          <FileText size={14} />
-                        </div>
-                        <span className={`shrink-0 rounded-badge border px-2 py-0.5 text-[9px] font-medium normal-case ${getBadgeColor(result.type)}`}>
-                          {result.type}
-                        </span>
-                        <div className="min-w-0">
-                          <div className="truncate text-xs font-semibold text-fg">{result.name}</div>
-                          <div className="flex items-center gap-2 text-[10px] text-muted">
-                            {result.status && <span>Status: {result.status}</span>}
-                            {result.owner && <span>• {result.owner}</span>}
-                          </div>
-                        </div>
-                      </div>
-                      <ArrowRight size={12} className={`shrink-0 transition-colors ${isActive ? 'text-fg' : 'text-muted'}`} />
+                      <FileText size={16} className="ams-command-option-icon" aria-hidden="true" />
+                      <span className="ams-command-option-copy">
+                        <span className="ams-command-option-title">{result.name}</span>
+                        <span className="ams-command-option-meta">{[result.type, result.status, result.owner].filter(Boolean).join(' · ')}</span>
+                      </span>
+                      <ArrowRight size={15} className="ams-command-option-arrow" aria-hidden="true" />
                     </button>
                   );
                 })}
               </div>
-            </div>
-          )}
+            )}
 
-          <div>
-            <div className="mb-2 mt-5 flex items-center justify-between px-1">
-              <span className="text-[11px] font-medium text-muted">
-                {language === 'id' ? 'Navigasi & perintah' : 'Navigation & commands'}
-              </span>
-            </div>
-
-            {filteredActions.length === 0 && searchResults.length === 0 ? (
-              <div className="flex min-h-40 flex-col items-center justify-center rounded-card border border-dashed border-line bg-bg/40 px-6 text-center">
-                <SearchX size={20} className="text-muted" />
-                <p className="mt-3 text-xs font-medium text-fg">
-                  {searchUnavailable ? (language === 'id' ? 'Data tidak tersedia' : 'Record search unavailable') : isSearching ? (language === 'id' ? 'Sedang mencari…' : 'Searching…') : (language === 'id' ? 'Tidak ada hasil' : 'No results')}
-                </p>
-                <p className="mt-1 max-w-sm text-[11px] leading-5 text-muted">
-                  {language === 'id' ? 'Coba kata kunci lain atau gunakan menu navigasi.' : 'Try a different keyword or use the navigation commands.'}
-                </p>
-              </div>
-            ) : (
-              filteredActions.map((item, index) => {
-                const selectableIndex = searchResults.length + index;
-                const isActive = selectableIndex === activeIndex;
-                const Icon = item.icon;
-
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="option"
-                    aria-selected={isActive}
-                    onMouseEnter={() => setActiveIndex(selectableIndex)}
-                    onClick={() => runSelected(selectableIndex)}
-                    className={`group flex w-full items-center justify-between rounded-control p-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${isActive ? 'bg-panel-hover' : 'hover:bg-panel-hover'}`}
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-control border transition-colors ${isActive ? 'border-line bg-panel text-fg' : 'border-line bg-bg text-muted'}`}>
-                        <Icon size={15} />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="truncate text-xs font-semibold text-fg">{item.title}</div>
-                        <div className="text-[10px] text-muted">{item.category}</div>
-                      </div>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className="rounded-badge border border-line bg-bg px-2 py-0.5 text-[10px] text-muted">
-                        {item.shortcut}
+            {filteredActions.length > 0 && (
+              <div role="group" aria-labelledby="ams-command-navigation-title" className="ams-command-group">
+                <div id="ams-command-navigation-title" className="ams-command-group-heading">
+                  {isId ? 'Navigasi' : 'Navigation'}
+                </div>
+                {filteredActions.map((item, index) => {
+                  const selectableIndex = searchResults.length + index;
+                  const isActive = selectableIndex === activeIndex;
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      id={optionId(selectableIndex)}
+                      type="button"
+                      tabIndex={-1}
+                      role="option"
+                      aria-selected={isActive}
+                      title={item.title}
+                      onMouseEnter={() => setActiveIndex(selectableIndex)}
+                      onClick={() => runSelected(selectableIndex)}
+                      className="ams-command-option"
+                    >
+                      <Icon size={16} className="ams-command-option-icon" aria-hidden="true" />
+                      <span className="ams-command-option-copy">
+                        <span className="ams-command-option-title">{item.label}</span>
                       </span>
-                      <ArrowRight size={12} className={`transition-all ${isActive ? 'text-fg' : 'text-muted'}`} />
-                    </div>
-                  </button>
-                );
-              })
+                      {item.category === 'CMS' && <span className="ams-command-option-context">Website CMS</span>}
+                      <ArrowRight size={15} className="ams-command-option-arrow" aria-hidden="true" />
+                    </button>
+                  );
+                })}
+              </div>
             )}
           </div>
-        </div>
+        ) : (
+          <div className="ams-command-empty" role="status">
+            {isSearching ? <Loader2 size={20} className="animate-spin" aria-hidden="true" /> : <SearchX size={20} aria-hidden="true" />}
+            <p>{searchUnavailable ? (isId ? 'Data tidak tersedia' : 'Record search unavailable') : isSearching ? (isId ? 'Sedang mencari…' : 'Searching…') : (isId ? 'Tidak ada hasil' : 'No results')}</p>
+            {!isSearching && <span>{isId ? 'Coba kata kunci lain.' : 'Try a different keyword.'}</span>}
+          </div>
+        )}
       </div>
     </Modal>
   );

@@ -46,3 +46,33 @@ test('Final visual fixes retain scope semantics and source-bound form controls',
   assert.match(settings, /mfaCoveragePercent === 100 \? 'All enrolled'/);
   assert.match(settings, /aria-label="Default language"\s+size="md"/);
 });
+
+test('Search AMS is one compact combobox with canonical labels, real shortcuts and one result scroller', async () => {
+  const palette = await read('src/components/admin/CommandPalette.tsx');
+  const css = await read('src/pages/admin/AmsV2Shell.css');
+  assert.match(css,/\.ams-v2-command-palette\{\s*width:100%;max-width:36rem/);
+  assert.match(css,/\.ams-command-list\{[^}]*max-height:min\(42dvh,21rem\);overflow:auto/);
+  assert.match(css,/\.ams-command-option\{[^}]*min-height:var\(--ams-space-48\)/);
+  assert.match(palette,/role="combobox"[\s\S]*?aria-autocomplete="list"[\s\S]*?aria-activedescendant/);
+  assert.match(palette,/event.target !== inputRef\.current/);
+  assert.match(palette,/list\.scrollTop/);
+  assert.doesNotMatch(palette,/shortcut:|KAPITECH AMS<\/span>/);
+  assert.match(palette,/event\.key\.toLowerCase\(\) === 'k'/);
+  assert.match(palette,/item\.title\.toLowerCase\(\)\.includes\(query\.toLowerCase\(\)\)/);
+  assert.match(palette,/item\.moduleKey && !isAllowed\(item\.moduleKey\)/);
+  const actions = [...palette.matchAll(/id: '(nav_[^']+)'/g)].map(match => match[1]);
+  assert.deepEqual(actions,['nav_dash','nav_inbox','nav_projects','nav_clients','nav_invoicing','nav_team','nav_documents','nav_cms_projects','nav_cms_services','nav_cms_testimonials','nav_settings']);
+});
+
+test('Account menu is compact, keeps a single separator and repeats identity only on an icon-only trigger', async () => {
+  const profile = await read('src/components/admin/ProfileIdentity.tsx');
+  const css = await read('src/pages/admin/AmsV2Shell.css');
+  const menu = profile.slice(profile.indexOf('{actionMenu && menuOpen && ('),profile.indexOf('<Modal\n        open={quickOpen}'));
+  assert.match(menu,/\{compact && \([\s\S]*?ams-account-menu-identity/);
+  assert.equal((menu.match(/role="separator"/g)||[]).length,1);
+  assert.equal((menu.match(/role="menuitem"/g)||[]).length,4);
+  for (const label of ['My profile','Edit profile','Switch to dark mode','Sign out']) assert.ok(menu.includes(label));
+  assert.match(css,/\.ams-account-menu-item\{[^}]*min-height:var\(--ams-space-40\)/);
+  assert.match(css,/\.ams-account-menu-mobile \.ams-account-menu-item\{min-height:var\(--ams-space-48\)/);
+  assert.match(profile,/closeActionMenu\(\); onLogout\(\)/);
+});

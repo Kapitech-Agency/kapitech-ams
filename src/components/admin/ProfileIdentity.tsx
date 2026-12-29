@@ -263,39 +263,47 @@ export const ProfileIdentity: React.FC<ProfileIdentityProps> = ({
           data-ams-feature-slug={slug + '-action-menu'}
           className={'absolute z-[70] overflow-hidden rounded-card border border-line bg-panel ' + (menuPlacement === 'above' ? 'bottom-full left-0 mb-2 w-full ams-sidebar-profile-menu' : 'right-0 top-full mt-2 w-56 ams-account-menu-mobile')}
         >
-          <div className="border-b border-line px-3.5 py-3">
-            <p className="break-words text-xs font-semibold text-fg">{profile.name}</p>
-            <p className="mt-0.5 break-words text-[11px] leading-4 text-muted">{profile.role || 'AMS user'}</p>
-          </div>
+          {compact && (
+            <div className="ams-account-menu-identity">
+              <UserAvatar name={profile.name} imageUrl={profile.avatarUrl} size="sm" />
+              <div className="min-w-0">
+                <p>{profile.name}</p>
+                <span>{profile.role || 'AMS user'}</span>
+              </div>
+            </div>
+          )}
           <button
             type="button"
             role="menuitem"
             onClick={() => { closeActionMenu(); setFullOpen(true); }}
-            className="flex min-h-10 w-full items-center gap-2.5 px-3.5 text-left text-xs text-fg transition-colors hover:bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+            className="ams-account-menu-item"
           >
-            <UserRound size={14} aria-hidden="true" />
-            My profile
+            <UserRound size={16} aria-hidden="true" />
+            <span>My profile</span>
           </button>
           {onEdit && <button type="button" role="menuitem" onClick={() => { closeActionMenu(); onEdit(); }}
-            className="flex min-h-10 w-full items-center gap-2.5 px-3.5 text-left text-xs text-fg transition-colors hover:bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
-            <Settings size={14} aria-hidden="true" />
-            Edit profile
+            className="ams-account-menu-item">
+            <Settings size={16} aria-hidden="true" />
+            <span>Edit profile</span>
           </button>}
           {onToggleTheme && <button type="button" role="menuitem" onClick={() => { closeActionMenu(); onToggleTheme(); }}
-            className="flex min-h-10 w-full items-center gap-2.5 border-t border-line px-3.5 text-left text-xs text-fg transition-colors hover:bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
-            {theme === 'dark' ? <Sun size={14} aria-hidden="true"/> : <Moon size={14} aria-hidden="true"/>}
+            className="ams-account-menu-item">
+            {theme === 'dark' ? <Sun size={16} aria-hidden="true"/> : <Moon size={16} aria-hidden="true"/>}
             <span>{theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}</span>
           </button>}
           {onLogout && (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => { closeActionMenu(); onLogout(); }}
-              className="flex min-h-10 w-full items-center gap-2.5 border-t border-line px-3.5 text-left text-xs text-muted transition-colors hover:bg-danger/10 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
-            >
-              <LogOut size={14} aria-hidden="true" />
-              Sign out
-            </button>
+            <>
+              <div role="separator" className="ams-account-menu-divider" />
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => { closeActionMenu(); onLogout(); }}
+                className="ams-account-menu-item ams-account-menu-item--signout"
+              >
+                <LogOut size={16} aria-hidden="true" />
+                <span>Sign out</span>
+              </button>
+            </>
           )}
         </div>
       )}
