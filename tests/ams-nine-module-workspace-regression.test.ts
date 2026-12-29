@@ -726,8 +726,9 @@ test('Contracts action feedback follows the primary register and avoids duplicat
 
 test('Projects keep the page title clean and expose data availability in the eyebrow', async () => {
   const projects = await read('src/pages/admin/AdminProjects.tsx');
-  assert.match(projects, /AdminStatusBadge tone=\{serverMode \? 'success' : loading \? 'info' : 'warning'\}/);
-  assert.match(projects, /serverMode \? 'Live project data' : loading \? 'Loading project records' : 'Project data unavailable'/);
+  assert.match(projects, /AdminWorkspaceBreadcrumb items=\{projectBreadcrumb\}/);
+  assert.match(projects, /Retry projects/);
+  assert.match(projects, /setInterval\(refreshVisibleProjects, 30000\)/);
   assert.match(projects, /title=\{view === 'overview' \? 'Project Overview' : view === 'planning-delivery' \? 'Planning & Delivery' : view === 'resources' \? 'Project Resources' : view === 'all'/);
   assert.match(projects, /\? 'Project Registry'/);
   assert.ok(projects.includes("activeKey={view === 'archived' ? 'archived' : registryStatusView || 'all'}"));

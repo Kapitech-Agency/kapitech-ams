@@ -32,3 +32,35 @@ test('V2 planning supports actual worksheet navigation with instructional guidan
  assert.match(source,/<details className="ams-v2-delivery-guidance"><summary>Workflow guidance/);
  assert.match(source,/guidance &&/);
 });
+
+ test('Projects uses the approved contextual breadcrumb, local date scope and compact registry toolbar',async()=>{
+ const s=await readFile('src/pages/admin/AdminProjects.tsx','utf8');
+ assert.match(s,/AdminWorkspaceBreadcrumb items=\{projectBreadcrumb\}/);
+ assert.match(s,/setInterval\(refreshVisibleProjects, 30000\)/);
+ assert.match(s,/background && \(projectBusy.current/);
+ assert.match(s,/scopeLabel="Portfolio dates" matchDesktopWidth/);
+ assert.match(s,/ariaLabel="Project controls" compactFields/);
+ assert.match(s,/scopeLabel="Project dates" matchDesktopWidth/);
+ assert.match(s,/ams-projects-register-desktop/);
+ assert.doesNotMatch(s,/Refresh project overview|Refresh project registry/);
+ });
+
+test('Projects task worksheets distinguish blocked scope, show contextual navigation and safely refresh reads',async()=>{
+ const s=await readFile('src/components/admin/TasksWorkspace.tsx','utf8');
+ assert.match(s,/AdminWorkspaceBreadcrumb items=\{\['Kapitech Agency','Projects','Tasks & Execution',taskWorkspaceLabel/);
+ assert.match(s,/All blocked tasks/);
+ assert.match(s,/viewRecords.length \+ ' blocked tasks'/);
+ assert.match(s,/setInterval\(refreshVisibleTasks, 30000\)/);
+ assert.match(s,/sequence === taskReadSequence.current/);
+ assert.match(s,/background && \(taskBusy.current/);
+ assert.match(s,/compactFields=\{projectsTaskWorkspace\}/);
+ assert.match(s,/matchDesktopWidth=\{projectsTaskWorkspace\}/);
+ assert.match(s,/stablePageSizeMenu=\{projectsTaskWorkspace\}/);
+});
+test('Contextual delivery worksheets have accurate first-use information and shared filter controls',async()=>{
+ const s=await readFile('src/components/admin/projects/ProjectDeliveryWorkspaces.tsx','utf8');
+ assert.match(s,/boundary\(worksheetLabel,requestedProject\?'Selected project unavailable':'No project records yet'/);
+ assert.match(s,/nextStep\[worksheet\]/);
+ assert.match(s,/slug="project-delivery-filters" compactFields/);
+ assert.match(s,/stablePageSizeMenu fitPageSizeMenuWidth/);
+});

@@ -125,3 +125,27 @@
   .ams-shell .ams-registry-create-tile { min-height:190px; }
   .ams-shell .ams-registry-card-content--grid .ams-registry-actions .ams-dashboard-control { min-height:44px; }
 }
+
+/* All desktop registry layouts share one unframed toolbar and one content surface. */
+@media(min-width:1120px){
+  .ams-shell.ams-v2 .ams-projects-register-desktop.ams-shared-panel{background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible;}
+  .ams-shell.ams-v2 .ams-projects-register-desktop>.ams-admin-panel-header{padding:0 0 var(--ams-v2-panel-heading-gap);border-bottom:0;gap:var(--ams-v2-control-gap);}
+  .ams-shell.ams-v2 .ams-projects-register-desktop .ams-filter-toolbar{margin-inline:0;}
+  .ams-shell.ams-v2 .ams-projects-register-desktop .ams-filter-toolbar-search{background:var(--panel);}
+  .ams-shell.ams-v2 .ams-projects-register-desktop .ams-registry-result-context{padding:0 0 var(--ams-v2-panel-heading-gap);font-size:var(--ams-type-label);line-height:1.5;}
+  .ams-shell.ams-v2 .ams-projects-register-desktop .ams-registry-empty{padding:var(--ams-v2-panel-inset);background:var(--panel);border:1px solid var(--line);border-radius:var(--ams-v2-card-radius);}
+  .ams-shell.ams-v2 .ams-projects-register-desktop .ams-registry-records.ams-data-table-shell--embedded{border:1px solid var(--line);border-radius:var(--ams-v2-card-radius);background:var(--panel);}
+  .ams-shell.ams-v2 .ams-projects-register-desktop .ams-registry-records:has(+.ams-table-pagination){border-radius:var(--ams-v2-card-radius) var(--ams-v2-card-radius) 0 0;}
+  .ams-shell.ams-v2 .ams-projects-register-desktop .ams-registry-records+.ams-table-pagination{border:1px solid var(--line);border-top:0;border-radius:0 0 var(--ams-v2-card-radius) var(--ams-v2-card-radius);}
+  .ams-shell.ams-v2 .ams-projects-register-desktop .ams-filter-toolbar-panel--compact .ams-filter-toolbar-field>div{max-width:min(100%,var(--ams-v2-calendar-width));}
+  .ams-shell.ams-v2 .ams-projects-register-desktop .ams-registry-table-scroll :is(th,td){padding:var(--ams-space-12);vertical-align:middle;}
+  .ams-shell.ams-v2 .ams-projects-register-desktop .ams-registry-grid{gap:var(--ams-v2-grid-gap);}
+  .ams-shell.ams-v2 .ams-registry-grid-card{padding:var(--ams-v2-panel-inset);border-radius:var(--ams-v2-card-radius);}
+  .ams-shell.ams-v2 .ams-registry-card-content--grid{gap:var(--ams-v2-content-gap);}
+}
+.ams-drawer-body .ams-project-editor .ams-drawer-form-section{gap:var(--ams-space-12,12px);}
+.ams-drawer-body .ams-project-editor .ams-drawer-field-grid{gap:var(--ams-space-12,12px);}
+.ams-drawer-body .ams-project-editor .ams-drawer-form-section.border-t{padding-top:var(--ams-space-16,16px);}
+@media(min-width:1120px){
+  .ams-shell.ams-v2 .ams-projects-register-desktop .ams-filter-toolbar-panel--compact>.ams-filter-toolbar-fields{display:contents;}
+}

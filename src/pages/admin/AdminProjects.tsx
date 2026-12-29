@@ -44,10 +44,10 @@ import { Drawer } from '../../components/ui/Drawer';
 import { Modal } from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
-import { AdminMetricStrip, AdminModuleHeader, AdminPageShell, AdminPanel, AdminSectionTabs, AdminStatusBadge, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminMetricStrip, AdminModuleHeader, AdminPageShell, AdminPanel, AdminSectionTabs, AdminStatusBadge, AdminTablePagination, AdminWorkspaceBreadcrumb } from '../../components/admin/AdminModulePrimitives';
 import { ProjectDeliveryWorkspaces } from '../../components/admin/projects/ProjectDeliveryWorkspaces';
 import { ProjectStartWorkspace } from '../../components/admin/projects/ProjectStartWorkspace';
-import { validDeliveryDate, type DeliveryWorkspace } from '../../lib/projectDeliveryPresentation';
+import { deliveryParams, deliveryWorksheets, resolveDeliveryWorksheet, validDeliveryDate, type DeliveryWorkspace } from '../../lib/projectDeliveryPresentation';
 import { getProjectsDefaultView, getProjectRegistryLayout, readProjectRegistryPreferences, writeProjectRegistryPreferences } from '../../lib/projectsWorkspaceNavigation';
 import { ProjectRegistryRecords, ProjectRegistryCard } from '../../components/admin/projects/ProjectRegistryRecords';
 import '../../components/admin/projects/ProjectRegistry.css';
@@ -516,6 +516,13 @@ export const AdminProjects: React.FC = () => {
   const [deleteTask, setDeleteTask] = useState<ProjectTask | null>(null);
   const [deletingProjectRecord, setDeletingProjectRecord] = useState(false);
   const [deletingTaskRecord, setDeletingTaskRecord] = useState(false);
+  const projectReadSequence = React.useRef(0);
+  const projectReadsInFlight = React.useRef(0);
+  const projectLastReadAt = React.useRef(0);
+  const projectMounted = React.useRef(false);
+  const projectBusy = React.useRef(false);
+  projectBusy.current = saving || Boolean(movingProjectId || movingTaskId || updatingSubtaskId || draggingProjectId || draggingTaskId || deletingProjectRecord || deletingTaskRecord || projectDrawerOpen || taskDrawerOpen || deleteProject || deleteTask || selectedProject || selectedTask);
+
 
   const requestedView = searchParams.get('projects');
   const view: ProjectsView = requestedView === 'overview' || (!requestedView && getProjectsDefaultView(searchParams) === 'overview')
@@ -536,6 +543,20 @@ export const AdminProjects: React.FC = () => {
   }, [registryStatusView]);
   React.useEffect(() => { if(view==='all') writeProjectRegistryPreferences(registryAccountId,{search:projectSearch,status:projectStatusFilter,health:projectHealthFilter,client:projectClientFilter,owner:projectOwnerFilter,service:projectServiceFilter,deadline:projectDeadlineFilter,sort:projectSort}); },[view,registryAccountId,projectSearch,projectStatusFilter,projectHealthFilter,projectClientFilter,projectOwnerFilter,projectServiceFilter,projectDeadlineFilter,projectSort]);
 
+  const projectBreadcrumb = (() => {
+    const base = ['Kapitech Agency', 'Projects'];
+    if (view === 'overview') return [...base, 'Overview'];
+    if (view === 'all' || view === 'archived') {
+      const lifecycleLabels: Record<string, string> = { all:'All Projects', planning:'Planning', active:'Active Projects', 'on-hold':'On Hold', completed:'Completed', archived:'Archived' };
+      return [...base,'Project Registry',lifecycleLabels[view === 'archived' ? 'archived' : registryStatusView || 'all']];
+    }
+    if (view === 'sprint') return [...base,'Tasks & Execution','Sprint & Delivery'];
+    if (view === 'budget') return [...base,'Project Controls','Budget & Actuals'];
+    const workspace = view as DeliveryWorkspace;
+    const labels: Record<DeliveryWorkspace,string> = {'planning-delivery':'Planning & Delivery', 'content-campaigns':'Content & Campaigns', resources:'Project Resources', controls:'Project Controls'};
+    const worksheet = resolveDeliveryWorksheet(workspace, searchParams.get(deliveryParams[workspace].view));
+    return [...base, labels[workspace], deliveryWorksheets[workspace].find(item => item.key === worksheet)?.label || 'Overview'];
+  })();
   const selectedProjectSlug = searchParams.get('project') || '';
   const planningWorksheetHref = (worksheet: PlanningWorkspaceView) => {
     const next = new URLSearchParams(searchParams);
@@ -641,10 +662,15 @@ export const AdminProjects: React.FC = () => {
     }, 3200);
   };
 
-  const syncProjects = async (showLoading = true) => {
+  const syncProjects = async (showLoading = true, background = false) => {
+    if (background && (projectBusy.current || projectReadsInFlight.current > 0 || document.querySelector('[role="dialog"][aria-modal="true"]'))) return false;
+    const sequence = ++projectReadSequence.current;
+    projectReadsInFlight.current += 1;
+    projectLastReadAt.current = Date.now();
     if (showLoading) setLoading(true);
     try {
       const response = await api.projects.getAll();
+      if (!projectMounted.current || sequence !== projectReadSequence.current || (background && (projectBusy.current || document.querySelector('[role="dialog"][aria-modal="true"]')))) return false;
       // An empty array is a valid server response. Never replace it with demo records.
       if (response.success && Array.isArray(response.data?.projects)) {
         const serverProjects = response.data.projects.map(normalizeProject);
@@ -654,34 +680,47 @@ export const AdminProjects: React.FC = () => {
         return true;
       }
 
-      setError(response.error || 'Project service is unavailable. Refresh after the connection is restored.');
+      setError(response.error || 'Project service is unavailable. Retry after the connection is restored.');
       if (!serverModeRef.current) {
         setServerConnected(false);
         setProjects([]);
       }
       return false;
     } catch (requestError) {
+      if (!projectMounted.current || sequence !== projectReadSequence.current || (background && (projectBusy.current || document.querySelector('[role="dialog"][aria-modal="true"]')))) return false;
       setError(requestError instanceof Error
         ? requestError.message
-        : 'Project service is unavailable. Refresh after the connection is restored.');
+        : 'Project service is unavailable. Retry after the connection is restored.');
       if (!serverModeRef.current) {
         setServerConnected(false);
         setProjects([]);
       }
       return false;
     } finally {
-      if (showLoading) setLoading(false);
+      projectReadsInFlight.current -= 1;
+      if (showLoading && projectMounted.current) setLoading(false);
     }
   };
 
   React.useEffect(() => {
+    projectMounted.current = true;
     void syncProjects();
+    const refreshVisibleProjects = () => {
+      if (document.visibilityState === 'visible' && !projectBusy.current && projectReadsInFlight.current === 0 && Date.now() - projectLastReadAt.current > 1000) void syncProjects(false, true);
+    };
+    const refreshTimer = window.setInterval(refreshVisibleProjects, 30000);
+    window.addEventListener('focus', refreshVisibleProjects);
+    document.addEventListener('visibilitychange', refreshVisibleProjects);
     const handleCurrency = (event: Event) => {
       const detail = (event as CustomEvent<{ currency?: CurrencyCode }>).detail;
       setCurrency(detail?.currency || getActiveCurrency());
     };
     window.addEventListener(CURRENCY_EVENT, handleCurrency);
     return () => {
+      projectMounted.current = false;
+      window.clearInterval(refreshTimer);
+      window.removeEventListener('focus', refreshVisibleProjects);
+      document.removeEventListener('visibilitychange', refreshVisibleProjects);
       window.removeEventListener(CURRENCY_EVENT, handleCurrency);
       if (toastTimeoutRef.current !== null) window.clearTimeout(toastTimeoutRef.current);
     };
@@ -2115,14 +2154,7 @@ export const AdminProjects: React.FC = () => {
       <AdminModuleHeader
         variant="workspace"
         className="mb-0"
-        eyebrow={(
-          <div className="flex flex-wrap items-center gap-2">
-            <span>{view === 'overview' ? 'Projects / Overview' : view === 'planning-delivery' ? 'Projects / Planning & Delivery' : view === 'resources' ? 'Projects / Project Resources' : view === 'content-campaigns' ? 'Projects / Content & Campaigns' : view === 'controls' ? 'Projects / Project Controls' : view === 'all' || view === 'archived' ? 'Projects / Project Registry' : 'Projects'}</span>
-            <AdminStatusBadge tone={serverMode ? 'success' : loading ? 'info' : 'warning'}>
-              {serverMode ? 'Live project data' : loading ? 'Loading project records' : 'Project data unavailable'}
-            </AdminStatusBadge>
-          </div>
-        )}
+        eyebrow={<AdminWorkspaceBreadcrumb items={projectBreadcrumb} />}
         title={view === 'overview' ? 'Project Overview' : view === 'planning-delivery' ? 'Planning & Delivery' : view === 'resources' ? 'Project Resources' : view === 'all'
           ? 'Project Registry'
           : view === 'content-campaigns' ? 'Content & Campaigns' : view === 'controls' ? 'Project Controls' : view === 'sprint' ? 'Sprint & Delivery' : view === 'budget' ? 'Budget vs Actual' : 'Project Registry'}
@@ -2155,10 +2187,9 @@ export const AdminProjects: React.FC = () => {
             )}
             {view !== 'overview' && view !== 'all' && view !== 'archived' && view !== 'planning-delivery' && view !== 'resources' && view !== 'content-campaigns' && view !== 'controls' && <Button variant="secondary" icon={<Download size={14} />} onClick={exportProjects}>Export</Button>}
             {view === 'overview' || view === 'all' || view === 'archived' ? <>
-              {canManageProjects && <DashboardControl variant="primary" icon={<Plus size={14} />} onClick={() => openNewProject()}>New project</DashboardControl>}
-              {view === 'overview' ? <DashboardControl variant="action" icon={<Briefcase size={14} />} onClick={() => openView('all')}>Project Registry</DashboardControl> : <DashboardControl variant="action" icon={<Download size={14} />} onClick={exportProjects}>Export projects</DashboardControl>}
-              <DashboardControl variant="action" icon={<RefreshCw size={14} className={loading ? 'animate-spin' : ''} />} disabled={loading} onClick={() => void syncProjects()} ariaLabel={view === 'overview' ? 'Refresh project overview' : 'Refresh project registry'}>Refresh</DashboardControl>
-            </> : ['planning-delivery','resources','content-campaigns','controls'].includes(view) ? <DashboardControl variant="action" icon={<RefreshCw size={14}/>} disabled={loading} onClick={() => void syncProjects()}>Refresh</DashboardControl> : canManageProjects && <Button icon={<Plus size={14} />} onClick={openNewProject}>New Project</Button>}
+              {canManageProjects && view !== 'archived' && <DashboardControl variant="primary" icon={<Plus size={14} />} onClick={() => openNewProject()}>New project</DashboardControl>}
+              {view === 'overview' ? <DashboardControl variant="action" icon={<Briefcase size={14} />} onClick={() => openView('all')}>Project Registry</DashboardControl> : <DashboardControl variant="action" icon={<Download size={14} />} onClick={exportProjects} disabled={!serverMode || (view === 'archived' ? filteredArchivedProjects.length === 0 : filteredProjects.length === 0)}>Export projects</DashboardControl>}
+            </> : ['planning-delivery','resources','content-campaigns','controls'].includes(view) ? null : canManageProjects && <Button icon={<Plus size={14} />} onClick={openNewProject}>New Project</Button>}
           </>
         )}
       />
@@ -2192,16 +2223,17 @@ export const AdminProjects: React.FC = () => {
               <p className="text-xs font-semibold text-fg">Project service status</p>
               <p className="mt-1 text-[11px] leading-5 text-muted">{error}</p>
             </div>
-            <span className="rounded-badge border border-warning/25 bg-warning/10 px-2 py-1 text-[10px] font-semibold text-warning">API unavailable</span>
+            <DashboardControl variant="action" icon={<RefreshCw size={14}/>} disabled={loading} onClick={() => void syncProjects()}>Retry projects</DashboardControl>
           </div>
         </div>
       )}
 
-      {view !== 'all' && view !== 'archived' && <div className="ams-local-period-row" data-ams-slug="project-view-period"><AdminComponentPeriodControl scopeLabel={view === 'overview' ? 'Portfolio dates' : 'Delivery dates'} /></div>}
+      {(view === 'sprint' || view === 'budget') && <div className="ams-local-period-row" data-ams-slug="project-view-period"><AdminComponentPeriodControl scopeLabel="Delivery dates" matchDesktopWidth /></div>}
 
       {view === 'overview' && (
-        <div className="space-y-4" data-ams-feature-slug="projects-overview-workspace" data-ams-slug="projects-overview-workspace">
+        <div className="ams-projects-overview-content" data-ams-feature-slug="projects-overview-workspace" data-ams-slug="projects-overview-workspace">
           <section data-ams-feature-slug="projects-overview-supporting-metrics" aria-label="Project delivery summary">
+            {((serverMode && projects.length > 0) || reportPeriodEnabled) && <div className="ams-projects-portfolio-scope"><div><h2>Delivery summary</h2><p>Open projects within the selected portfolio dates.</p></div><AdminComponentPeriodControl scopeLabel="Portfolio dates" matchDesktopWidth /></div>}
             <AdminMetricStrip metrics={[
               { id:'open-projects', slug:'projects-overview-metric-open-projects', label:'Open projects', value:serverMode ? String(activeProjects.length) : '—', context:serverMode?'Not completed · reporting scope':loading?'Loading records':'Project data unavailable', icon:<FolderKanban size={16}/>, toneClassName:'text-info', href:canAccessAmsRoute(currentAmsRole,'/admin/projects','?projects=all')?'/admin/projects?projects=all':undefined },
               { id:'open-tasks', slug:'projects-overview-metric-open-tasks', label:'Open tasks', value:serverMode ? String(metrics.openTasks) : '—', context:serverMode?'Not marked Done · open projects':loading?'Loading records':'Project data unavailable', icon:<CheckCircle2 size={16}/>, toneClassName:'text-success', href:canAccessAmsRoute(currentAmsRole,'/admin/tasks','')?'/admin/tasks':undefined },
@@ -2214,13 +2246,13 @@ export const AdminProjects: React.FC = () => {
           <section className="ams-projects-overview-grid" data-ams-feature-slug="projects-overview-primary" aria-label="Project delivery and attention">
             <div className="ams-projects-overview-lane" aria-label="Delivery work">
             <AdminPanel headerDivider={false} className="ams-projects-overview-panel ams-operational-panel ams-overview-panel" title={serverMode && overviewAttentionProjects.length === 0 ? "Open delivery" : "Delivery exceptions"} bodyClassName="ams-projects-overview-body"
-              actions={serverMode && overviewAttentionProjects.length === 0 ? <DashboardControl variant="quiet" size="compact" onClick={()=>openView('all')}>Project Registry</DashboardControl> : <span className="ams-projects-overview-count">{serverMode ? overviewAttentionProjects.length : '—'} to review</span>}>
+              actions={serverMode && overviewAttentionProjects.length === 0 ? <DashboardControl variant="icon" icon={<ArrowUpRight size={14}/>} ariaLabel="Open Project Registry" title="Open Project Registry" onClick={()=>openView('all')} /> : <span className="ams-projects-overview-count">{serverMode ? overviewAttentionProjects.length : '—'} to review</span>}>
               {loading && !serverMode ? (
                 <div className="ams-projects-overview-state" role="status" aria-label="Loading project exceptions">
                   {[1, 2, 3].map(item => <div key={item} className="h-16 animate-pulse rounded-control bg-bg" />)}
                 </div>
               ) : !serverMode ? (
-                <div className="ams-projects-overview-state"><DashboardEmptyState eyebrow="Project delivery" title="Project records unavailable" description="Refresh to try loading delivery exceptions again." icon={<Briefcase size={17} />} /></div>
+                <div className="ams-projects-overview-state"><DashboardEmptyState eyebrow="Project delivery" title="Project records unavailable" description="Retry the project source to load delivery exceptions." icon={<Briefcase size={17} />} /></div>
               ) : overviewAttentionProjects.length === 0 ? (
                 activeProjects.length ? <div className="ams-v2-open-delivery" aria-label="Open delivery projects">
                   {activeProjects.slice().sort((left,right)=>(left.targetEndDate || '9999-12-31').localeCompare(right.targetEndDate || '9999-12-31')).slice(0,4).map(project=><button type="button" key={project.id} onClick={()=>openProjectDetail(project)} className="ams-v2-delivery-row">
@@ -2251,11 +2283,11 @@ export const AdminProjects: React.FC = () => {
             </AdminPanel>
 
             <AdminPanel headerDivider={false} className="ams-projects-overview-panel ams-operational-panel ams-overview-panel" title="Next milestones" bodyClassName="ams-projects-overview-body"
-              actions={<DashboardControl variant="action" size="compact" icon={<CalendarDays size={14} />} className="ams-dashboard-card-action" to={planningWorksheetHref('milestones')}>Open milestones</DashboardControl>}>
+              actions={<DashboardControl variant="icon" icon={<ArrowUpRight size={14}/>} ariaLabel="Open milestones" title="Open milestones" to={planningWorksheetHref('milestones')} />}>
               {loading && !serverMode ? (
                 <div className="ams-projects-overview-state" role="status" aria-label="Loading milestones">{[1, 2, 3].map(item => <div key={item} className="h-14 animate-pulse rounded-control bg-bg" />)}</div>
               ) : !serverMode ? (
-                <div className="ams-projects-overview-state"><DashboardEmptyState eyebrow="Delivery milestones" title="Milestones unavailable" description="Refresh to load milestone dates and completion states." icon={<CalendarDays size={17} />} /></div>
+                <div className="ams-projects-overview-state"><DashboardEmptyState eyebrow="Delivery milestones" title="Milestones unavailable" description="Retry the project source to load milestone dates." icon={<CalendarDays size={17} />} /></div>
               ) : overviewMilestoneQueue.length === 0 ? (
                 <div className="ams-projects-overview-state"><DashboardEmptyState eyebrow="Delivery milestones" title="No dated open milestones" description="No uncompleted milestones with valid dates are recorded in the current portfolio." icon={<CalendarDays size={17} />} /></div>
               ) : (
@@ -2275,12 +2307,12 @@ export const AdminProjects: React.FC = () => {
 
             </div>
             <aside className="ams-projects-overview-lane" aria-label="Portfolio and review context">
-            <AdminPanel headerDivider={false} className="ams-projects-overview-panel ams-operational-panel ams-overview-panel" title="Project status distribution" bodyClassName="ams-projects-overview-body"
-              actions={<DashboardControl variant="action" size="compact" icon={<FolderKanban size={14} />} className="ams-dashboard-card-action" onClick={() => openView('all')} showArrow ariaLabel="View all project records">View all</DashboardControl>}>
+            <AdminPanel headerDivider={false} className="ams-projects-overview-panel ams-operational-panel ams-overview-panel" title="Project status distribution" description="Current portfolio, independent of selected dates." bodyClassName="ams-projects-overview-body"
+              actions={<DashboardControl variant="icon" icon={<ArrowUpRight size={14}/>} onClick={() => openView('all')} ariaLabel="View all project records" title="View all project records" />}>
               {loading && !serverMode ? (
                 <div className="ams-projects-overview-state" role="status" aria-label="Loading project statuses">{[1, 2, 3, 4].map(item => <div key={item} className="h-10 animate-pulse rounded-control bg-bg" />)}</div>
               ) : !serverMode ? (
-                <div className="ams-projects-overview-state"><DashboardEmptyState eyebrow="Portfolio status" title="Status counts unavailable" description="Refresh to load the current project portfolio." icon={<BarChart3 size={17} />} /></div>
+                <div className="ams-projects-overview-state"><DashboardEmptyState eyebrow="Portfolio status" title="Status counts unavailable" description="Retry the project source to load current status." icon={<BarChart3 size={17} />} /></div>
               ) : (
                 <>
                   <div className="ams-projects-overview-status-summary"><span><strong>{projects.length}</strong> projects across the portfolio</span>
@@ -2304,7 +2336,7 @@ export const AdminProjects: React.FC = () => {
               {loading && !serverMode ? (
                 <div className="ams-projects-overview-state" role="status" aria-label="Loading review tasks">{[1, 2, 3].map(item => <div key={item} className="h-14 animate-pulse rounded-control bg-bg" />)}</div>
               ) : !serverMode ? (
-                <div className="ams-projects-overview-state"><DashboardEmptyState eyebrow="Task review" title="Review tasks unavailable" description="Refresh to load tasks currently in the Review stage." icon={<CheckCircle2 size={17} />} /></div>
+                <div className="ams-projects-overview-state"><DashboardEmptyState eyebrow="Task review" title="Review tasks unavailable" description="Retry the project source to load tasks in Review." icon={<CheckCircle2 size={17} />} /></div>
               ) : overviewReviewTasks.length === 0 ? (
                 <div className="ams-projects-overview-state"><DashboardEmptyState eyebrow="Task review" title="No tasks awaiting review" description="Tasks moved to the Review stage will appear here with their assignee and due date." icon={<CheckCircle2 size={17} />} /></div>
               ) : (
@@ -2337,7 +2369,7 @@ export const AdminProjects: React.FC = () => {
       {view === 'all' && (
         <>
           <AdminPanel
-            className={"ams-registry-panel ams-operational-panel ams-overview-panel" + (projectLayout === 'grid' ? ' ams-registry-grid-panel' : '')}
+            className={"ams-registry-panel ams-projects-register-desktop ams-operational-panel ams-overview-panel" + (projectLayout === 'grid' ? ' ams-registry-grid-panel' : '')}
             headerDivider={projectLayout !== 'grid'}
             title="Project portfolio"
             actions={<DashboardFilterGroup ariaLabel="Project Registry display" value={projectLayout} onChange={value => openLayout(value as ProjectLayout)} density="comfortable" options={[{value:'grid',label:'Grid Cards'},{value:'table',label:'Table'},{value:'board',label:'Kanban'},{value:'timeline',label:'Timeline'}]} />}
@@ -2345,13 +2377,13 @@ export const AdminProjects: React.FC = () => {
               ? 'Keep the client, project owner, schedule and next delivery checkpoint visible in every view.'
               : loading
                 ? 'Loading the current project portfolio from AMS.'
-                : 'Live project records are unavailable. Refresh after the project service is restored.'}
+                : 'Project records are unavailable. Retry after the project service is restored.'}
           >
-            <AdminFilterToolbar slug="projects-directory-filters" ariaLabel="Project controls"
+            <AdminFilterToolbar slug="projects-directory-filters" ariaLabel="Project controls" compactFields
               searchValue={projectSearch} onSearchChange={setProjectSearch} searchLabel="Search projects" searchPlaceholder="Search projects, clients, owners..."
-              activeFilterCount={activeProjectFilters - Number(Boolean(projectSearch))} onReset={clearProjectFilters} resetDisabled={!activeProjectFilters && projectSort === 'updated'} actions={<AdminComponentPeriodControl scopeLabel="Project dates" />}>
-                {!registryStatusView && <AdminFilterField label="Lifecycle status"><CustomSelect value={projectStatusFilter} onChange={setProjectStatusFilter} options={[{value:'',label:'All statuses'}, ...PROJECT_STATUSES]} aria-label="Filter projects by status" /></AdminFilterField>}
-                <AdminFilterField label="Deadline"><CustomSelect
+              activeFilterCount={activeProjectFilters - Number(Boolean(projectSearch))} onReset={clearProjectFilters} resetDisabled={!activeProjectFilters && projectSort === 'updated'} actions={<AdminComponentPeriodControl scopeLabel="Project dates" matchDesktopWidth />}>
+                {!registryStatusView && <AdminFilterField label="Lifecycle status"><CustomSelect stable fitMenuWidth value={projectStatusFilter} onChange={setProjectStatusFilter} options={[{value:'',label:'All statuses'}, ...PROJECT_STATUSES]} aria-label="Filter projects by status" /></AdminFilterField>}
+                <AdminFilterField label="Deadline"><CustomSelect stable fitMenuWidth
                   value={projectDeadlineFilter}
                   onChange={(value) => setProjectDeadlineFilter(value as ProjectDeadlineFilter)}
                   options={[
@@ -2365,29 +2397,29 @@ export const AdminProjects: React.FC = () => {
                   aria-label="Filter projects by deadline"
                   data-ams-slug="projects-filter-deadline"
                 /></AdminFilterField>
-                <AdminFilterField label="Health"><CustomSelect
+                <AdminFilterField label="Health"><CustomSelect stable fitMenuWidth
                   value={projectHealthFilter}
                   onChange={setProjectHealthFilter}
                   options={[{ value: '', label: 'All health' }, ...(['Good', 'At Risk', 'Delayed', 'Blocked'] as ProjectHealth[]).map(value => ({ value, label: value }))]}
                   className="w-full min-w-0"
                   aria-label="Filter projects by health"
                 /></AdminFilterField>
-                <AdminFilterField label="Client"><CustomSelect
+                <AdminFilterField label="Client"><CustomSelect stable fitMenuWidth
                   value={projectClientFilter}
                   onChange={setProjectClientFilter}
                   options={[{ value: '', label: 'All clients' }, ...projectFilterOptions.clients.map(value => ({ value, label: value }))]}
                   className="w-full min-w-0"
                   aria-label="Filter projects by client"
                 /></AdminFilterField>
-                <AdminFilterField label="Project owner"><CustomSelect
+                <AdminFilterField label="Project owner"><CustomSelect stable fitMenuWidth
                   value={projectOwnerFilter}
                   onChange={setProjectOwnerFilter}
                   options={[{ value: '', label: 'All owners' }, ...projectFilterOptions.owners.map(value => ({ value, label: value }))]}
                   className="w-full min-w-0"
                   aria-label="Filter projects by owner"
                 /></AdminFilterField>
-                <AdminFilterField label="Service category"><CustomSelect value={projectServiceFilter} onChange={setProjectServiceFilter} options={[{value:'',label:'All service categories'},...projectFilterOptions.services.map(value=>({value,label:value}))]} aria-label="Filter projects by service category" /></AdminFilterField>
-                <AdminFilterField label="Sort order"><CustomSelect
+                <AdminFilterField label="Service category"><CustomSelect stable fitMenuWidth value={projectServiceFilter} onChange={setProjectServiceFilter} options={[{value:'',label:'All service categories'},...projectFilterOptions.services.map(value=>({value,label:value}))]} aria-label="Filter projects by service category" /></AdminFilterField>
+                <AdminFilterField label="Sort order"><CustomSelect stable fitMenuWidth
                   value={projectSort}
                   onChange={setProjectSort}
                   options={[
@@ -2583,7 +2615,7 @@ export const AdminProjects: React.FC = () => {
                 onOpen={openProjectDetail} onDelivery={goToSprint} onEdit={canManageProjects ? openEditProject : undefined} />
             )}
             {(projectLayout === 'table' || projectLayout === 'grid') && (
-              <AdminTablePagination total={filteredProjects.length} page={projectTablePage} pageSize={projectTablePageSize} onPageChange={setProjectTablePage} onPageSizeChange={setProjectTablePageSize} itemLabel="projects" slug="projects-directory-pagination" />
+              <AdminTablePagination total={filteredProjects.length} page={projectTablePage} pageSize={projectTablePageSize} onPageChange={setProjectTablePage} onPageSizeChange={setProjectTablePageSize} itemLabel="projects" slug="projects-directory-pagination" stablePageSizeMenu fitPageSizeMenuWidth />
             )}
           </AdminPanel>
 
@@ -2653,7 +2685,7 @@ export const AdminProjects: React.FC = () => {
             description="Run one project from a single delivery board. Filter the workload, move tasks between stages, and open task detail without leaving the sprint."
             actions={(
               <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-                <CustomSelect
+                <CustomSelect stable
                   value={selectedSprintProject?.id || ''}
                   onChange={value => {
                     const project = projects.find(item => item.id === value);
@@ -2752,21 +2784,21 @@ export const AdminProjects: React.FC = () => {
                         aria-label="Search sprint tasks"
                       />
                     </div>
-                    <CustomSelect
+                    <CustomSelect stable
                       value={taskPriorityFilter}
                       onChange={setTaskPriorityFilter}
                       options={[{ value: '', label: 'All priorities' }, ...TASK_PRIORITIES]}
                       className="w-full"
                       aria-label="Filter tasks by priority"
                     />
-                    <CustomSelect
+                    <CustomSelect stable
                       value={taskAssigneeFilter}
                       onChange={setTaskAssigneeFilter}
                       options={[{ value: '', label: 'All assignees' }, ...taskAssigneeOptions.map(value => ({ value, label: value }))]}
                       className="w-full"
                       aria-label="Filter tasks by assignee"
                     />
-                    <CustomSelect
+                    <CustomSelect stable
                       value={taskSort}
                       onChange={setTaskSort}
                       options={[
@@ -3210,25 +3242,25 @@ export const AdminProjects: React.FC = () => {
       {view === 'archived' && (
         <div className="space-y-4">
           <AdminPanel
-            className={"ams-registry-panel ams-operational-panel ams-overview-panel" + (projectLayout !== 'table' ? ' ams-registry-grid-panel' : '')}
+            className={"ams-registry-panel ams-projects-register-desktop ams-operational-panel ams-overview-panel" + (projectLayout !== 'table' ? ' ams-registry-grid-panel' : '')}
             headerDivider={projectLayout === 'table'}
             title="Archived projects"
             actions={<DashboardFilterGroup ariaLabel="Archived project display" value={projectLayout === 'table' ? 'table' : 'grid'} onChange={value => openLayout(value as ProjectLayout)} density="comfortable" options={[{value:'grid',label:'Grid Cards'},{value:'table',label:'Table'}]} />}
             description="Completed delivery records remain queryable for reference, handover history, and future reuse."
           >
-            <AdminFilterToolbar slug="projects-archive-filters" ariaLabel="Archived project controls" searchValue={archiveSearch} onSearchChange={setArchiveSearch} searchLabel="Search archived projects" searchPlaceholder="Search completed projects, clients, owners..."
-              activeFilterCount={Number(Boolean(archiveHealthFilter)) + Number(reportPeriodEnabled)} onReset={() => { clearProjectPeriod(); setArchiveSearch(''); setArchiveHealthFilter(''); }} actions={<AdminComponentPeriodControl scopeLabel="Project dates" />}>
-              <AdminFilterField label="Health"><CustomSelect value={archiveHealthFilter} onChange={setArchiveHealthFilter} options={[{ value: '', label: 'All health' }, ...(['Good', 'At Risk', 'Delayed', 'Blocked'] as ProjectHealth[]).map(value => ({ value, label: value }))]} aria-label="Filter archived projects by health" /></AdminFilterField>
+            <AdminFilterToolbar slug="projects-archive-filters" ariaLabel="Archived project controls" compactFields searchValue={archiveSearch} onSearchChange={setArchiveSearch} searchLabel="Search archived projects" searchPlaceholder="Search completed projects, clients, owners..."
+              activeFilterCount={Number(Boolean(archiveHealthFilter)) + Number(reportPeriodEnabled)} onReset={() => { clearProjectPeriod(); setArchiveSearch(''); setArchiveHealthFilter(''); }} actions={<AdminComponentPeriodControl scopeLabel="Project dates" matchDesktopWidth />}>
+              <AdminFilterField label="Health"><CustomSelect stable fitMenuWidth value={archiveHealthFilter} onChange={setArchiveHealthFilter} options={[{ value: '', label: 'All health' }, ...(['Good', 'At Risk', 'Delayed', 'Blocked'] as ProjectHealth[]).map(value => ({ value, label: value }))]} aria-label="Filter archived projects by health" /></AdminFilterField>
             </AdminFilterToolbar>
             <div className="ams-registry-result-context" role="status"><span>{serverMode ? filteredArchivedProjects.length + ' of ' + archivedProjects.length + ' completed records' : loading ? 'Loading project history' : 'Project history unavailable'}</span><span>Target deadlines are planned dates, not completion timestamps.</span></div>
             <ProjectRegistryRecords archived rows={pagedArchiveTableRows} layout={projectLayout === 'table' ? 'table' : 'grid'} available={serverMode} loading={loading} hasRecords={projects.some(project => project.status === 'completed')}
-                hasFilters={Boolean(archiveSearch || archiveHealthFilter || reportPeriodEnabled)} onReset={() => { clearProjectPeriod(); setArchiveSearch(''); setArchiveHealthFilter(''); }} getRecordedCost={getRecordedExpense}
+                onRetry={()=>void syncProjects()} hasFilters={Boolean(archiveSearch || archiveHealthFilter || reportPeriodEnabled)} onReset={() => { clearProjectPeriod(); setArchiveSearch(''); setArchiveHealthFilter(''); }} getRecordedCost={getRecordedExpense}
                 formatDate={formatDate} formatMoney={value => formatAmount(value, currency)} isOverdue={isOverdue}
                 onOpen={openProjectDetail} onDelivery={goToSprint} onEdit={canManageProjects ? openEditProject : undefined} />
-          <AdminTablePagination total={filteredArchivedProjects.length} page={archiveTablePage} pageSize={archiveTablePageSize} onPageChange={setArchiveTablePage} onPageSizeChange={setArchiveTablePageSize} itemLabel="completed projects" slug="projects-archived-pagination" />
+          <AdminTablePagination total={filteredArchivedProjects.length} page={archiveTablePage} pageSize={archiveTablePageSize} onPageChange={setArchiveTablePage} onPageSizeChange={setArchiveTablePageSize} itemLabel="completed projects" slug="projects-archived-pagination" stablePageSizeMenu fitPageSizeMenuWidth />
           </AdminPanel>
 
-          <section data-ams-feature-slug="projects-archived-kpis" data-ams-slug="projects-archived-kpis" aria-label="Archived project summary">
+          {serverMode && archivedProjects.length > 0 && <section data-ams-feature-slug="projects-archived-kpis" data-ams-slug="projects-archived-kpis" aria-label="Archived project summary">
             <AdminMetricStrip
               className="sm:grid-cols-2 lg:grid-cols-4"
               metrics={[
@@ -3278,7 +3310,7 @@ export const AdminProjects: React.FC = () => {
                 },
               ]}
             />
-          </section>
+          </section>}
 
 
           
@@ -3298,21 +3330,21 @@ export const AdminProjects: React.FC = () => {
           </>
         )}
       >
-        <form id="projects-form" data-ams-feature-slug="projects-editor-form" data-ams-slug="projects-editor-form" onSubmit={saveProject} className="space-y-5">
+        <form id="projects-form" data-ams-feature-slug="projects-editor-form" data-ams-slug="projects-editor-form" onSubmit={saveProject} className="ams-project-editor space-y-4">
           <section className="ams-drawer-form-section" data-ams-drawer-layout="sections">
-            <div><h3>Project identity</h3><p className="mt-1 text-muted">Choose the delivery service, then use the existing project record.</p></div>
+            <div><h3>Project identity</h3><p className="mt-1 text-muted">Name the project and identify its delivery service. Fields marked * are required.</p></div>
             <div className="ams-drawer-field-grid">
-            <label className="text-xs text-muted">Project name<input required value={projectForm.name} onChange={event => setProjectForm({ ...projectForm, name: event.target.value })} className={fieldClass} /></label>
+            <label className="text-xs text-muted">Project name <span aria-hidden="true" className="text-fg">*</span><input required value={projectForm.name} onChange={event => setProjectForm({ ...projectForm, name: event.target.value })} className={fieldClass} /></label>
             <label className="text-xs text-muted">Service category<input value={projectForm.serviceCategory} onChange={event => setProjectForm({ ...projectForm, serviceCategory: event.target.value })} className={fieldClass} list="project-service-categories" placeholder="Creative / IT Development" /><datalist id="project-service-categories">{Array.from(new Set(['Creative','IT Development',...projectFilterOptions.services])).map(service=><option key={service} value={service}/>)}</datalist></label>
             </div>
           </section>
           <section className="ams-drawer-form-section border-t border-line pt-5" data-ams-drawer-layout="sections">
-            <div><h3>Client context</h3><p className="mt-1 text-muted">Link a saved account or enter the required company and contact details.</p></div>
+            <div><h3>Client context</h3><p className="mt-1 text-muted">Link a saved account or enter the company and contact details.</p></div>
             <div className="ams-drawer-field-grid">
             {canReadClients && (
               <div className="min-w-0">
                 <label className="text-xs text-muted">{language === 'id' ? 'Klien terdaftar' : 'Link existing client'}</label>
-                <CustomSelect
+                <CustomSelect stable
                   value={projectForm.clientId}
                   onChange={(clientId) => {
                     const client = clientOptions.find((item) => item.id === clientId);
@@ -3337,7 +3369,7 @@ export const AdminProjects: React.FC = () => {
                 {clientOptionsError && <p className="mt-1 text-[11px] text-danger" role="status">{clientOptionsError} {language === 'id' ? 'Data kontak tetap bisa diisi manual; tautan klien tidak diubah.' : 'Contact details can still be entered manually; the client link is not changed.'}</p>}
               </div>
             )}
-            <label className="text-xs text-muted">Client company<input required value={projectForm.clientCompany} onChange={event => setProjectForm({ ...projectForm, clientId: projectForm.clientId && event.target.value !== (clientOptions.find((client) => client.id === projectForm.clientId)?.company || '') ? '' : projectForm.clientId, clientCompany: event.target.value })} className={fieldClass} /></label>
+            <label className="text-xs text-muted">Client company <span aria-hidden="true" className="text-fg">*</span><input required value={projectForm.clientCompany} onChange={event => setProjectForm({ ...projectForm, clientId: projectForm.clientId && event.target.value !== (clientOptions.find((client) => client.id === projectForm.clientId)?.company || '') ? '' : projectForm.clientId, clientCompany: event.target.value })} className={fieldClass} /></label>
             <label className="text-xs text-muted">Client contact<input value={projectForm.clientName} onChange={event => setProjectForm({ ...projectForm, clientId: projectForm.clientId && event.target.value !== (clientOptions.find((client) => client.id === projectForm.clientId)?.name || '') ? '' : projectForm.clientId, clientName: event.target.value })} className={fieldClass} /></label>
             <label className="text-xs text-muted">Client email<input type="email" value={projectForm.clientEmail} onChange={event => setProjectForm({ ...projectForm, clientId: projectForm.clientId && event.target.value !== (clientOptions.find((client) => client.id === projectForm.clientId)?.email || '') ? '' : projectForm.clientId, clientEmail: event.target.value })} className={fieldClass} /></label>
             </div>
@@ -3360,8 +3392,8 @@ export const AdminProjects: React.FC = () => {
           <section className="ams-drawer-form-section border-t border-line pt-5" data-ams-drawer-layout="sections">
             <div><h3>Operational baseline</h3><p className="mt-1 text-muted">Existing project status, health, budget and progress values.</p></div>
             <div className="ams-drawer-field-grid">
-            <div><label className="text-xs text-muted">Status</label><CustomSelect value={projectForm.status} onChange={value => setProjectForm({ ...projectForm, status: value as ProjectStatus })} options={PROJECT_STATUSES} className="mt-1 w-full" /></div>
-            <div><label className="text-xs text-muted">Health</label><CustomSelect value={projectForm.health} onChange={value => setProjectForm({ ...projectForm, health: value as ProjectHealth })} options={['Good', 'At Risk', 'Delayed', 'Blocked'].map(value => ({ value, label: value }))} className="mt-1 w-full" /></div>
+            <div><label className="text-xs text-muted">Status</label><CustomSelect stable value={projectForm.status} onChange={value => setProjectForm({ ...projectForm, status: value as ProjectStatus })} options={PROJECT_STATUSES} className="mt-1 w-full" /></div>
+            <div><label className="text-xs text-muted">Health</label><CustomSelect stable value={projectForm.health} onChange={value => setProjectForm({ ...projectForm, health: value as ProjectHealth })} options={['Good', 'At Risk', 'Delayed', 'Blocked'].map(value => ({ value, label: value }))} className="mt-1 w-full" /></div>
             <label className="text-xs text-muted">Budget<input type="number" min="0" value={projectForm.budget} onChange={event => setProjectForm({ ...projectForm, budget: event.target.value })} className={fieldClass} /></label>
             <label className="text-xs text-muted">Progress %<input type="number" min="0" max="100" value={projectForm.progressPercent} onChange={event => setProjectForm({ ...projectForm, progressPercent: event.target.value })} className={fieldClass} /></label>
             </div>
@@ -3394,7 +3426,7 @@ export const AdminProjects: React.FC = () => {
         <form id="projects-task-form" data-ams-feature-slug="projects-task-form" data-ams-slug="projects-task-form" onSubmit={saveTask} className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="text-xs text-muted sm:col-span-2">Task title<input required value={taskForm.title} onChange={event => setTaskForm({ ...taskForm, title: event.target.value })} className={fieldClass} /></label>
-            <div><label className="text-xs text-muted">Project</label><CustomSelect value={taskForm.projectId} onChange={value => setTaskForm({ ...taskForm, projectId: value })} options={projects.filter(project => project.status !== 'completed' || project.id === taskForm.projectId).map(project => ({ value: project.id, label: project.name + (project.status === 'completed' ? ' (Completed)' : '') }))} className="mt-1 w-full" /></div>
+            <div><label className="text-xs text-muted">Project</label><CustomSelect stable value={taskForm.projectId} onChange={value => setTaskForm({ ...taskForm, projectId: value })} options={projects.filter(project => project.status !== 'completed' || project.id === taskForm.projectId).map(project => ({ value: project.id, label: project.name + (project.status === 'completed' ? ' (Completed)' : '') }))} className="mt-1 w-full" /></div>
             <label className="text-xs text-muted">Assignee
               <input
                 value={taskForm.assignee}
@@ -3414,8 +3446,8 @@ export const AdminProjects: React.FC = () => {
                 Active AMS users are loaded from the server directory.
               </span>
             </label>
-            <div><label className="text-xs text-muted">Status</label><CustomSelect value={taskForm.status} onChange={value => setTaskForm({ ...taskForm, status: value as TaskStatus })} options={TASK_COLUMNS.map(item => ({ value: item.id, label: item.label }))} className="mt-1 w-full" /></div>
-            <div><label className="text-xs text-muted">Priority</label><CustomSelect value={taskForm.priority} onChange={value => setTaskForm({ ...taskForm, priority: value as TaskPriority })} options={TASK_PRIORITIES} className="mt-1 w-full" /></div>
+            <div><label className="text-xs text-muted">Status</label><CustomSelect stable value={taskForm.status} onChange={value => setTaskForm({ ...taskForm, status: value as TaskStatus })} options={TASK_COLUMNS.map(item => ({ value: item.id, label: item.label }))} className="mt-1 w-full" /></div>
+            <div><label className="text-xs text-muted">Priority</label><CustomSelect stable value={taskForm.priority} onChange={value => setTaskForm({ ...taskForm, priority: value as TaskPriority })} options={TASK_PRIORITIES} className="mt-1 w-full" /></div>
             <label className="text-xs text-muted">Due date<input required type="date" value={taskForm.dueDate} onChange={event => setTaskForm({ ...taskForm, dueDate: event.target.value })} className={fieldClass} /></label>
             <label className="text-xs text-muted sm:col-span-2">Tags, comma separated<input value={taskForm.tags} onChange={event => setTaskForm({ ...taskForm, tags: event.target.value })} className={fieldClass} /></label>
             <label className="text-xs text-muted sm:col-span-2">Description<textarea value={taskForm.description} onChange={event => setTaskForm({ ...taskForm, description: event.target.value })} className={fieldClass + ' min-h-24 py-2'} /></label>

@@ -56,7 +56,7 @@ test('Finance transaction worksheets keep mutations permission-gated and use emb
 test('Admin projects mutation actions stay behind their permissions', () => {
   const source = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminProjects.tsx'), 'utf8');
   assert.ok(source.includes('{canManageKanbanTasks && <Button'));
-  assert.ok(source.includes('{canManageProjects && <DashboardControl'), 'Overview create action must retain its project management guard');
+  assert.ok(source.includes("{canManageProjects && view !== 'archived' && <DashboardControl"), 'Overview create action must retain its project management guard');
   assert.ok(source.includes(': canManageProjects && <Button'), 'Other project views must retain their project management guard');
   assert.ok(!source.includes('Legacy regression guard:'));
 });
@@ -66,7 +66,7 @@ test('Projects does not present unavailable project data as seeded/demo records 
   assert.doesNotMatch(source, /Demo mode keeps the change local|seeded task data|Seeded project data/i);
   assert.ok(source.includes("serverMode ? String(archivedProjects.length) : '—'"));
   assert.ok(source.includes('available={serverMode} loading={loading} hasRecords={projects.length > 0}'));
-  assert.ok(source.includes('Live project records are unavailable. Refresh after the project service is restored.'));
+  assert.ok(source.includes('Project records are unavailable. Retry after the project service is restored.'));
   assert.ok(source.includes('Project data unavailable'));
 });
 

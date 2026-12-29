@@ -20,3 +20,13 @@
 .ams-shell.ams-v2 .ams-projects-workspace .ams-v2-service-lines strong{font-size:22px;font-weight:700;line-height:1;color:var(--text);}
 .ams-shell.ams-v2 .ams-projects-workspace .ams-v2-service-icon.is-creative{color:var(--warning);background:color-mix(in srgb,var(--warning) 10%,var(--panel));}
 @media(max-width:599px){.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-project-start-body,.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-service-lines{padding-inline:15px}.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-project-callout{flex-wrap:wrap}.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-project-steps li{gap:7px}.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-step-number{display:none;}}
+
+/* Shared dashboard rhythm, no decorative nested empty-state frame. */
+.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-project-start{gap:var(--ams-v2-grid-gap);}
+.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-project-start-body,.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-service-lines{padding:0 var(--ams-v2-panel-inset) var(--ams-v2-panel-inset);}
+.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-project-callout{display:block;padding:0;border:0;border-radius:0;background:transparent;}
+.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-project-steps{gap:var(--ams-space-8);margin:var(--ams-space-16) 0 0;}
+.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-project-steps li{gap:var(--ams-space-12);padding:var(--ams-space-8) 0;}
+.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-project-step-icon,.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-service-icon{width:var(--ams-space-32);height:var(--ams-space-32);flex-basis:var(--ams-space-32);border-radius:var(--radius-control);}
+.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-project-steps strong,.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-service-lines h3{font-size:var(--ams-type-body);line-height:1.5;}
+.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-project-steps p,.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-project-start-note,.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-service-lines p{font-size:var(--ams-type-label);line-height:1.5;}

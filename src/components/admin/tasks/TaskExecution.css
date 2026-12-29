@@ -124,3 +124,13 @@
 .ams-shell .ams-task-inspector-footer>button{flex:1 1 auto;min-width:0;white-space:normal;line-height:16px}
 .ams-shell .ams-task-inspector-footer>button[data-ams-button-variant=primary]{flex-basis:100%}
 @media(max-width:1119px){.ams-shell .ams-task-list-region.has-inspector{display:block;padding:0}}
+
+/* Projects desktop: use the same density as Registry and the approved Inbox. */
+@media(min-width:1120px){
+  .ams-shell.ams-v2 .ams-projects-task-desktop .ams-v2-task-queue-nav{margin-inline:var(--ams-v2-panel-inset,16px);margin-bottom:var(--ams-space-8,8px);padding-block:var(--ams-space-4,4px);gap:var(--ams-space-12,12px);}
+  .ams-shell.ams-v2 .ams-projects-task-desktop .ams-v2-task-queue-nav>nav>a{min-height:36px;}
+  .ams-shell.ams-v2 .ams-projects-task-desktop .ams-task-result-context{padding:0 var(--ams-v2-panel-inset,16px) var(--ams-space-12,12px);gap:var(--ams-space-8,8px) var(--ams-space-16,16px);}
+  .ams-shell.ams-v2 .ams-projects-task-desktop .ams-task-empty{padding:var(--ams-space-8,8px) var(--ams-v2-panel-inset,16px) var(--ams-v2-panel-inset,16px);}
+  .ams-shell.ams-v2 .ams-projects-task-desktop .ams-filter-toolbar-panel--compact>.ams-filter-toolbar-fields{display:contents;}
+  .ams-shell.ams-v2 .ams-projects-task-desktop [data-ams-slug="tasks-notice"]{display:flex;align-items:center;justify-content:space-between;gap:var(--ams-space-12,12px);}
+}

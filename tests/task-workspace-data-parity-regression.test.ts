@@ -61,7 +61,7 @@ test('Task workspace reconciles ambiguous task mutations against canonical serve
   const workspace = read('src/components/admin/TasksWorkspace.tsx');
 
   assert.ok(workspace.includes("const isUnknownMutationOutcome = (response: { success: boolean; status?: number }) =>"));
-  assert.ok(workspace.includes("const loadTasks = async (showLoading = true, isActive: () => boolean = () => true): Promise<boolean>"));
+  assert.ok(workspace.includes("const loadTasks = async (showLoading = true, isActive: () => boolean = () => true, background = false): Promise<boolean>"));
   assert.ok(workspace.includes("const createOutcomeUnknown = isUnknownMutationOutcome(response)"));
   assert.ok(workspace.includes('Task status could not be confirmed.'));
   assert.ok(workspace.includes('Task creation result could not be confirmed.'));
@@ -87,7 +87,7 @@ test('Task workspace distinguishes an unavailable canonical source from empty an
   const workspace = read('src/components/admin/TasksWorkspace.tsx');
 
   assert.match(workspace, /const \[taskSourceEverLoaded, setTaskSourceEverLoaded\] = useState\(false\)/);
-  assert.match(workspace, /setTaskSourceEverLoaded\(true\);\s*setRecords\(normalized\)/);
+  assert.match(workspace, /setTaskSourceEverLoaded\(true\);\s*setTaskReadFailed\(false\);\s*setRecords\(normalized\)/);
   assert.match(workspace, /data-ams-slug="tasks-source-unavailable"/);
   assert.match(workspace, /data-ams-slug="tasks-source-retry"/);
   assert.match(workspace, /onClick=\{\(\) => void loadTasks\(true\)\}/);

@@ -50,7 +50,7 @@ test('Successful project and task writes update local state before non-blocking 
   assert.ok(source.includes('The server did not return the saved task record.'));
   assert.ok(!source.includes('const localTask: ProjectTask'));
   assert.ok(!source.includes("'demo_task_' + Date.now()"));
-  assert.ok(source.includes('const syncProjects = async (showLoading = true) =>'));
+  assert.ok(source.includes('const syncProjects = async (showLoading = true, background = false) =>'));
   assert.ok(source.includes('await syncProjects(false)'));
   const taskSaveStart = source.indexOf('const saveTask = async');
   const taskSaveEnd = source.indexOf('const updateTaskStatus = async', taskSaveStart);
@@ -138,8 +138,9 @@ test('Project overview metrics and sprint project selection describe their actua
   assert.ok(source.includes('recordedCost={getRecordedExpense}'));
   assert.ok(source.includes('onRefresh={() => void syncProjects()}'));
   assert.ok(source.includes("value: serverMode && activeProjects.length ? metrics.averageProgress + '%' : '—'"));
-  assert.match(source, /AdminStatusBadge tone=\{serverMode \? 'success' : loading \? 'info' : 'warning'\}/);
-  assert.match(source, /serverMode \? 'Live project data' : loading \? 'Loading project records' : 'Project data unavailable'/);
+  assert.match(source, /AdminWorkspaceBreadcrumb items=\{projectBreadcrumb\}/);
+  assert.match(source, /Retry projects/);
+  assert.match(source, /setInterval\(refreshVisibleProjects, 30000\)/);
   assert.ok(source.includes("change: serverMode ? activeProjects.length + ' open projects'"));
   assert.ok(source.includes("label: project.name + (project.status === 'completed' ? ' (Completed)' : '')"));
   assert.ok(source.includes("selectedSprintProject.status === 'completed' ? 'Completed project' : 'Active delivery'"));

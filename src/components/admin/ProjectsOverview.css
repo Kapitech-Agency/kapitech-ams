@@ -83,3 +83,15 @@
 .ams-shell.ams-v2 .ams-projects-workspace .ams-v2-project-portfolio-context[open]{padding-bottom:16px;}
 .ams-shell.ams-v2 .ams-projects-workspace .ams-v2-context-note{color:var(--muted);font-size:12px;line-height:18px;margin:0 0 12px;}
 @media(max-width:599px){.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-delivery-row{grid-template-columns:1fr;gap:8px}.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-delivery-row .ams-v2-delivery-due{justify-content:space-between}}
+
+.ams-shell.ams-v2 .ams-projects-overview-content{display:grid;gap:var(--ams-v2-section-gap);min-width:0;}
+.ams-shell.ams-v2 .ams-projects-portfolio-scope{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--ams-v2-grid-gap);margin-bottom:var(--ams-v2-panel-heading-gap);}
+.ams-shell.ams-v2 .ams-projects-portfolio-scope h2{font-size:var(--ams-type-title);line-height:1.5;font-weight:650;}
+.ams-shell.ams-v2 .ams-projects-portfolio-scope p{font-size:var(--ams-type-label);line-height:1.5;color:var(--muted);margin-top:var(--ams-space-4);}
+.ams-shell.ams-v2 .ams-projects-overview-grid,.ams-shell.ams-v2 .ams-projects-overview-lane{gap:var(--ams-v2-grid-gap);}
+.ams-shell.ams-v2 .ams-projects-overview-list{gap:var(--ams-space-8);padding:0 var(--ams-v2-panel-inset) var(--ams-v2-panel-inset);}
+.ams-shell.ams-v2 .ams-projects-overview-record{border:1px solid transparent;position:relative;padding:var(--ams-space-8) var(--ams-space-12);}
+.ams-shell.ams-v2 .ams-projects-overview-record:hover{background:var(--panel-hover);border-color:var(--line);}
+.ams-shell.ams-v2 .ams-projects-overview-record:not(:last-child)::after{content:"";position:absolute;inset-inline:var(--ams-space-8);bottom:-5px;border-bottom:1px solid var(--line);pointer-events:none;}
+.ams-shell.ams-v2 .ams-projects-overview-record-title{font-size:var(--ams-type-body);line-height:1.5;}
+.ams-shell.ams-v2 .ams-projects-overview-record-meta,.ams-shell.ams-v2 .ams-projects-overview-record-end,.ams-shell.ams-v2 .ams-projects-overview-footnote{font-size:var(--ams-type-label);line-height:1.5;}

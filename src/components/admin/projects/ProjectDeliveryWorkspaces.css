@@ -61,3 +61,13 @@
 .ams-shell.ams-v2 .ams-projects-workspace .ams-v2-delivery-guidance>section{border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;}
 .ams-shell.ams-v2 .ams-projects-workspace .ams-delivery-pad{padding:16px 20px;}
 @media(max-width:599px){.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-delivery-context,.ams-shell.ams-v2 .ams-projects-workspace .ams-delivery-pad{padding:12px 15px;}}
+
+/* Contextual worksheets use the Projects workspace spacing and shared controls. */
+@media(min-width:1120px){
+  .ams-shell.ams-v2 .ams-projects-workspace .ams-delivery-workspace{gap:var(--ams-space-16,16px);}
+  .ams-shell.ams-v2 .ams-projects-workspace .ams-v2-delivery-context{padding:var(--ams-space-16,16px) var(--ams-v2-panel-inset,16px);gap:var(--ams-space-16,16px);}
+  .ams-shell.ams-v2 .ams-projects-workspace .ams-delivery-pad{padding:var(--ams-space-16,16px) var(--ams-v2-panel-inset,16px);}
+  .ams-shell.ams-v2 .ams-projects-workspace .ams-delivery-result{margin:var(--ams-space-8,8px) var(--ams-v2-panel-inset,16px) var(--ams-space-12,12px);}
+  .ams-shell.ams-v2 .ams-projects-workspace .ams-delivery-workspace .ams-filter-toolbar-panel--compact>.ams-filter-toolbar-fields{display:contents;}
+  .ams-shell.ams-v2 .ams-projects-workspace .ams-delivery-workspace .ams-delivery-actions{gap:var(--ams-space-8,8px);}
+}
