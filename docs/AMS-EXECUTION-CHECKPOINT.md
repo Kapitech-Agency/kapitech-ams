@@ -1,3 +1,31 @@
+## V2 Taskly rebuild — completion and final visual verification — 29 December 2026
+
+**Status: nine-module frontend redesign implemented and final desktop visual regression completed.** The UI commit [bc2e076](https://github.com/Kapitech-Agency/kapitech-ams/commit/bc2e076539b99281235e85d902ac038dbd537d67) is deployed to [AMS](https://ams.kapitech.id/admin/dashboard). Build and live HTML agree on `assets/index-COUweG_g.js`. The authenticated page displayed the same loaded asset. All 1,052 executed tests passed; 20 opt-in tests skipped; TypeScript, shared UI inventory, docs checks, AMS CI, AMS Quality Gate and Documentation integrity passed. No server, database, migration, API client, authentication, RBAC, package manifest or financial calculation files were changed for V2. No production data was created, published, deleted, edited or exported during visual verification.
+
+### Module verification
+
+| Module | Live verification evidence |
+| --- | --- |
+| Dashboard | Overview and Analytics, source-bound KPI/action and progress lanes, exact inquiry handoff, period and details disclosures; final Overview 13 unassigned / 12 new, no fabricated project/task data. |
+| Inbox | Actual 13 messages / 3 sales inquiries; 40/60 Review composition, canonical record selection, filters and template routes, editor cancellation and visible response footer. Final high-priority zero uses neutral emphasis. |
+| Projects | Portfolio Overview, registry scopes and layouts, four Task Execution views and 14 delivery worksheets, creation drawer cancel; actual zero project source. |
+| Clients | Directory, Contacts, Onboarding, Agreements, Service & Health routes (13 worksheets); explicit empty start lanes; canonical Inbox handoff, create drawer cancel. Zero matching records disables export. |
+| Finance | 21 worksheets and 27 additional modes; observed actual 21 COA entries, period/sort/search, invoice/quote picker geometry, month close read-only; final shared period scope and disclosure rechecked, light/dark. |
+| Team & Resources | Actual one roster entry, accessible canonical profile in Table/Grid, roles, capacity, vendor and time worksheets, four recorded history weeks, vendor/time forms canceled. |
+| Documents | All seven category routes, actual zero visible files, suggested category and file-input layout, upload canceled without selecting files. |
+| Website CMS | Actual 61 case studies, 18 services (17 published/1 draft), 6 insights, 6 testimonials, 2 job openings and 0 applicants; filter/pagination/editor open/cancel; recruitment history remains unavailable. Final missing-cover placeholders visible; editorial selects four equal 288×40px controls. |
+| Settings | Actual no snapshot, MFA enrollment 1/1, notification settings available, production-readiness source not reported. All four tabs, both Integration worksheets, real audit search/outcome filters, source disclosure, metadata inputs and dropdown equal heights (40px); no settings mutation. |
+
+### Final cross-module verification
+
+- Authenticated desktop 1363×936 in production, all nine module entries revisited on final UI asset, no document-level horizontal overflow. Dashboard Overview and Analytics compared visually with the user-provided Taskly composition; light theme restored at completion. Dark and light representative views and each staged module were reviewed.
+- Global period: November 2026 / Filtered → December 2026 / All dates restored; finance period context retained. Command palette narrowed from 1,024px to 768px, one visible focus frame, query navigation and no-result states checked. Notifications actually returned 13 records, with no sample content; source failure now has explicit unavailable UI and retained retry (not forced on production). Account menu and read-only profile drawer open/close verified.
+- Header controls, section tabs, segmented filters, empty/source states, register actions, disclosure chevrons, real editor columns and scope-dependent actions checked and refined in the final audit. Separate project/client/document/finance source gaps are not represented by fake records or false positive status.
+
+### Acceptance boundaries
+
+This is a completed FE visual/interaction scope, not a certification of every production capability. Manual review used the available desktop browser and Tier 1 management session; mobile viewport, individual staff permission variants, populated project/client/finance scenarios, production mutation workflows and the 20 opt-in database tests were not manually exercised. Responsive layouts and permissions remain covered by existing source/automated regression checks; do not claim unsupported features work. The live production-readiness source failed to report and the backup register was empty. These are operational follow-ups, not UI issues to hide or resolve by changing protected backend logic.
+
 ## V2 Taskly rebuild — Website CMS — 29 December 2026, 08:54 WIB
 
 - Documents final [f8b5fa7](https://github.com/Kapitech-Agency/kapitech-ams/commit/f8b5fa706893ba53fa982bf0628ce7aec96bb2bf) exact index-DnqZ6A6n.js, 1,047 pass/20 skipped, all CI. Actual 7 category URLs, correct project/client description, independent 681/359 lanes, no page overflow, light/dark. Upload form fresh category transitions SOP → Finance → Deliverable → Security → All (blank) verified, Store disabled, custom file chooser visible. No files selected/uploaded/deleted. Report sent.
