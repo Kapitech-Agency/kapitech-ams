@@ -42,3 +42,12 @@ test('Billing review distinguishes unavailable, zero and no denominator; Billing
   const css = await read('src/pages/admin/AmsV2Shell.css');
   assert.match(css, /ams-billing-editor :is\(input,textarea\):focus\{outline:none!important;box-shadow:none!important;border-color:var\(--muted\)!important/);
 });
+
+test('Invoice refresh is failure-specific while Expense register retains the established refresh control', async () => {
+  const source = await read('src/pages/admin/AdminInvoicing.tsx');
+  const invoice = source.slice(source.indexOf('<FinanceWorksheetSections label="Client billing workspace"'), source.indexOf('slug="finance-invoice-ledger"'));
+  assert.match(invoice, /invoiceSourceUnavailable && <DashboardControl[^>]*[\s\S]*?Retry invoices/);
+  const expenses = source.slice(source.indexOf("financeView === 'income-expenses' ? ("), source.indexOf('slug="finance-income-expenses-ledger"'));
+  assert.match(expenses, /refreshing \? 'Refreshing' : 'Refresh'/);
+  assert.doesNotMatch(expenses, /Retry invoices/);
+});
