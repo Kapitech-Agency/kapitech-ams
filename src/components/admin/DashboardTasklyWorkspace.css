@@ -414,3 +414,12 @@
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-analytics-skeleton span:nth-child(2){height:70px}
 @media(max-width:899px){.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-analytics-skeleton{grid-template-columns:1fr}}
 @media(max-width:599px){.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-analytics-layout .ams-overview-panel > div:first-child{padding-inline:15px}.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-analysis-disclosure{padding-inline:15px}.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-empty-task-row,.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-compact-upcoming{padding-inline:15px}}
+/* Retire the legacy analytics parent grid for the V2 two-lane composition.
+   The outer workspace is a stack: report lanes, then one disclosure. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-analytics-workspace[data-ams-feature-slug="dashboard-analytics-workspace"] {
+  display:flex;flex-direction:column;align-items:stretch;gap:16px;
+  width:100%;min-width:0;grid-template-columns:none;grid-template-areas:none;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-analytics-workspace[data-ams-feature-slug="dashboard-analytics-workspace"] > :is(.ams-v2-analytics-layout,.ams-v2-analysis-disclosure) {
+  width:100%;min-width:0;max-width:none;height:auto;align-self:stretch;
+}

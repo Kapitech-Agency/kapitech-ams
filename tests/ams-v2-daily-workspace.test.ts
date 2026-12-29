@@ -50,3 +50,8 @@ test('V2 Analytics reveals actual pipeline detail on demand, keeps independent l
  assert.match(css,/ams-v2-analytics-layout:has\(\.ams-v2-analytics-main:not\(:empty\)\):has\(\.ams-v2-analytics-context:not\(:empty\)\)\{grid-template-columns:minmax\(0,1.9fr\) minmax\(0,1fr\)/);
  assert.match(a,/aria-busy="true" aria-label="Loading analytics"/);
 });
+test('V2 Analytics parent stacks the two-lane layout and disclosure instead of retaining the legacy two-column parent grid',async()=>{
+ const css=await readFile('src/components/admin/DashboardTasklyWorkspace.css','utf8');
+ assert.match(css,/\.ams-shell\.ams-v2 \.ams-dashboard-v2 \.ams-dashboard-analytics-workspace\[data-ams-feature-slug="dashboard-analytics-workspace"\] \{[\s\S]*?display:flex;flex-direction:column;align-items:stretch;gap:16px;[\s\S]*?grid-template-columns:none;grid-template-areas:none;/);
+ assert.match(css,/> :is\(\.ams-v2-analytics-layout,\.ams-v2-analysis-disclosure\) \{[\s\S]*?width:100%;min-width:0;max-width:none;height:auto;align-self:stretch;/);
+});

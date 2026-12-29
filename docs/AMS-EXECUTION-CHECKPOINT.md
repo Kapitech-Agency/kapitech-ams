@@ -1,3 +1,7 @@
+## V2 Taskly rebuild — Analytics visual correction — 29 December 2026, 07:33 WIB
+
+- [4a66bb4](https://github.com/Kapitech-Agency/kapitech-ams/commit/4a66bb4d0b6f6d5b06390fa3c987c4fe5fa5cee6) deployed with exact live index-CoZvjS77.js, 1,032 tests passed/20 opt-in skipped, CI passed. Actual 1363×936 desktop audit found the legacy outer Analytics grid still split the new V2 layout and disclosure into 520px columns, leaving a huge blank disclosure; the real working lanes measured only 330/174px. This is a release-blocking visual defect despite successful CI. Correct the parent to a vertical stack and full-width children; verify actual 65/35 lanes and compact closed disclosure in both themes before advancing to Inbox.
+
 ## V2 Taskly rebuild — Dashboard audit & Analytics — 29 December 2026, 07:30 WIB
 
 - V2 shell and Overview [d3500d4](https://github.com/Kapitech-Agency/kapitech-ams/commit/d3500d433b8224f946bc0ea4c7570832fce3ee6a) deployed, exact live bundle index-CMtF-cZU.js, 1,031 passing tests (20 PostgreSQL opt-in skipped), all three CI workflows successful. Live 1363×936: first-run light default, four actual values, two priority inquiry rows (13 unassigned, 12 new); Unassigned clicked to the canonical filtered Inbox. Dark theme and light restore checked; no root/main horizontal overflow.
