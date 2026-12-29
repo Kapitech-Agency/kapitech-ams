@@ -10,7 +10,7 @@
     "reachableFiles": 123,
     "componentFiles": 45,
     "sharedComponentFiles": 18,
-    "cssBytes": 658939
+    "cssBytes": 660113
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -930,8 +930,8 @@
     {
       "file": "src/pages/admin/AmsV2Shell.css",
       "reachable": true,
-      "bytes": 10265,
-      "rules": 81,
+      "bytes": 11439,
+      "rules": 89,
       "exactDuplicateRules": 0
     }
   ],
@@ -1360,11 +1360,11 @@
         "CircleDollarSign": 3,
         "CustomDatePicker": 4,
         "CustomSelect": 9,
-        "DashboardControl": 23,
+        "DashboardControl": 24,
         "DashboardEmptyState": 4,
         "Download": 9,
         "Drawer": 2,
-        "FileText": 4,
+        "FileText": 5,
         "FinanceDataTable": 32,
         "FinanceRecordSurface": 1,
         "FinanceWorkbookWorkspace": 1,

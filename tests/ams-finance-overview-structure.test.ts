@@ -144,3 +144,15 @@ test('V2 Finance overview uses compact real metric labels and source-aware next 
   assert.match(ledger,/!expenseSourceBlocked && expenses.length===0 && canManageInvoices/);
   assert.match(ledger,/!invoiceSourceBlocked && embeddedReceivablesOnly && invoices.length===0/);
 });
+
+test('Finance V2 audit fixes narrow template selectors and keeps warning notes visible', async()=>{
+  const finance=await read('src/pages/admin/AdminFinanceWorkspace.tsx');
+  const billing=await read('src/pages/admin/AdminInvoicing.tsx');
+  assert.match(finance,/if\(tone==='info'\) return <details/);
+  assert.match(finance,/return <AdminModuleNotice tone=\{tone\}/);
+  assert.match(finance,/recentInvoices.length > 0 \|\| invoiceSourceError \|\| !dashboardRange \|\| hasRecordedMovement/);
+  assert.equal((billing.match(/ams-v2-finance-template-layout/g)||[]).length,2);
+  assert.doesNotMatch(billing,/Demo mode keeps the record local/);
+  assert.match(billing,/No client invoices are recorded yet/);
+  assert.ok(finance.includes('to="/admin/projects?projects=all"'));
+});

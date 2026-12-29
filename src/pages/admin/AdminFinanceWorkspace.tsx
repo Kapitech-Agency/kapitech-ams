@@ -439,6 +439,7 @@ export const FinanceDataTable: React.FC<{
   );
 };
 const WorkbookNote: React.FC<{ tone?: 'info' | 'warning' | 'danger'; title: string; children: React.ReactNode }> = ({ tone = 'info', title, children }) => {
+  if(tone==='info') return <details className="ams-v2-finance-basis rounded-card border border-line bg-panel"><summary><span className="min-w-0 font-semibold text-fg">{title}</span><span className="ams-v2-finance-basis-trigger">View details <span aria-hidden="true">›</span></span></summary><div className="ams-v2-finance-basis-content text-xs leading-5 text-muted">{children}</div></details>;
   return <AdminModuleNotice tone={tone}><h3 className="text-xs font-semibold text-fg">{title}</h3><div className="mt-1 text-xs leading-5 text-muted">{children}</div></AdminModuleNotice>;
 };
 
@@ -2059,7 +2060,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
             ) : null}
 
 
-<FinanceDataTable
+{(recentInvoices.length > 0 || invoiceSourceError || !dashboardRange || hasRecordedMovement) && <FinanceDataTable
               title="Recent invoice register"
               description="Issued invoice records in the selected reporting period, with current outstanding balances. Values retain each invoice currency."
               columns={[{ label: 'Invoice no.' }, { label: 'Client' }, { label: 'Issue date' }, { label: 'Invoice value', align: 'right' }, { label: 'Outstanding', align: 'right' }, { label: 'Status' }]}
@@ -2069,7 +2070,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
               emptyMessage={invoiceSourceError
                 ? (idrInvoices.length > 0 ? 'Invoice source refresh failed. Displayed records may be stale.' : 'Invoice source unavailable; an empty register is not confirmed.')
                 : !dashboardRange ? 'Choose a valid reporting period to review issued invoices.' : 'No issued invoices fall within the selected reporting period.'}
-            />
+            />}
             <details className="rounded-card border border-line bg-panel p-4" data-ams-feature-slug="finance-executive-summary-definitions">
               <summary className="cursor-pointer text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Metric definitions & reporting basis</summary>
               <div className="mt-3 space-y-2 text-xs leading-5 text-muted">
@@ -2661,7 +2662,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
             </WorkbookNote>
 <FinanceWorksheetSections label="Project profitability" sections={[
 { key: 'portfolio', label: 'Project portfolio', content: <>
-<FinanceDataTable title="Project Finance" description="Planned profit is Contract Value less Vendor Commitment and Other Obligations. Vendor Paid and Vendor Outstanding are calculated from linked IDR vendor bills and their recorded payments; period invoice and expense figures remain live source activity." columns={[{label:'Project'},{label:'Client'},{label:'PIC'},{label:'Contract value',align:'right'},{label:'Vendor commitment',align:'right'},{label:'Other obligations',align:'right'},{label:'Net project profit · plan',align:'right'},{label:'Billed ex. tax · period',align:'right'},{label:'Collected · period',align:'right'},{label:'Recorded expenses · period',align:'right'},{label:'Vendor paid · current',align:'right'},{label:'Vendor outstanding · current',align:'right'},{label:'Vendor bills · current',align:'right'},{label:'Project status'},{label:'Project dates'},{label:'Notes'},{label:'Check'},{label:'Setup / actions'}]} rows={rows} emptyMessage={projectSourceBlocked && !hasSuccessfulProjectSource ? 'Project source is unavailable; retry before treating Project Finance as empty.' : 'No AMS projects were returned. Finance records can be saved and linked when a project is available.'} compactCardLayout={{titleIndex:0,subtitleIndexes:[1,2],statusIndexes:[13,16],groups:[{label:'Planned financials',indexes:[3,4,5,6]},{label:'Reporting-period activity',indexes:[7,8,9,10,11,12]}],detailIndexes:[14,15],actionIndex:17}}/>
+<FinanceDataTable title="Project Finance" description="Planned profit is Contract Value less Vendor Commitment and Other Obligations. Vendor Paid and Vendor Outstanding are calculated from linked IDR vendor bills and their recorded payments; period invoice and expense figures remain live source activity." columns={[{label:'Project'},{label:'Client'},{label:'PIC'},{label:'Contract value',align:'right'},{label:'Vendor commitment',align:'right'},{label:'Other obligations',align:'right'},{label:'Net project profit · plan',align:'right'},{label:'Billed ex. tax · period',align:'right'},{label:'Collected · period',align:'right'},{label:'Recorded expenses · period',align:'right'},{label:'Vendor paid · current',align:'right'},{label:'Vendor outstanding · current',align:'right'},{label:'Vendor bills · current',align:'right'},{label:'Project status'},{label:'Project dates'},{label:'Notes'},{label:'Check'},{label:'Setup / actions'}]} rows={rows} emptyAction={!projectSourceBlocked && projects.length===0 && (hasAdminPermission('canManageProjects') || hasAdminPermission('canManageKanbanTasks')) ? <DashboardControl to="/admin/projects?projects=all" variant="quiet" icon={<FileText size={15}/>}>Open Project Registry</DashboardControl> : undefined} emptyMessage={projectSourceBlocked && !hasSuccessfulProjectSource ? 'Project source is unavailable; retry before treating Project Finance as empty.' : 'No AMS projects were returned. Finance records can be saved and linked when a project is available.'} compactCardLayout={{titleIndex:0,subtitleIndexes:[1,2],statusIndexes:[13,16],groups:[{label:'Planned financials',indexes:[3,4,5,6]},{label:'Reporting-period activity',indexes:[7,8,9,10,11,12]}],detailIndexes:[14,15],actionIndex:17}}/>
 </> },
 { key: 'unlinked', label: 'Linking exceptions', content: <>
 <FinanceDataTable emptyMessage="No unlinked records were found in the loaded project Finance register." title="Unlinked project finance records" description="These records remain visible until they can be linked to the correct AMS project." columns={[{label:'Project key'},{label:'Contract value',align:'right'},{label:'Vendor commitment',align:'right'},{label:'Other obligations',align:'right'},{label:'Status'},{label:'Actions'}]} rows={orphanRecords.map((record)=>({id:record.id,cells:[String(record.payload.projectName||record.recordKey),formatMoney(Number(record.payload.contractValue)||0),formatMoney(Number(record.payload.vendorCommitment)||0),formatMoney(Number(record.payload.otherObligations)||0),<StatusBadge value={record.status}/>,registerRecordActions('project-finance',record)]}))}/>
@@ -3105,7 +3106,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         const rows=WORKBOOK_CLOSING_ITEMS.map((item)=>{
           const record=records.find((candidate)=>String(candidate.payload.checklistItem||'').toLowerCase()===item.label.toLowerCase());
           const state=String(record?.payload.status||record?.status||'Open');
-          return {id:item.label,cells:[item.label,item.owner,record?<StatusBadge value={state}/>:<AdminStatusBadge tone="warning">Not recorded</AdminStatusBadge>,closingPurposes[item.label]||'Review and document before the period is closed.',record?registerRecordActions('monthly-closing',record):canManageFinanceRecords?<Button variant="secondary" type="button" icon={<Plus size={14} />} disabled={locked||registerSaving} onClick={()=>openRegisterForm('monthly-closing',undefined,{period:selectedClosingMonth,checklistItem:item.label,status:'Open'})}>Create control</Button>:<span className="text-muted">View only</span>]};
+          return {id:item.label,cells:[item.label,item.owner,record?<StatusBadge value={state}/>:<AdminStatusBadge tone="warning">Not recorded</AdminStatusBadge>,closingPurposes[item.label]||'Review and document before the period is closed.',record?registerRecordActions('monthly-closing',record):canManageFinanceRecords?<Button variant="secondary" type="button" icon={<Plus size={14} />} className="whitespace-nowrap" disabled={locked||registerSaving} onClick={()=>openRegisterForm('monthly-closing',undefined,{period:selectedClosingMonth,checklistItem:item.label,status:'Open'})}>Create control</Button>:<span className="text-muted">View only</span>]};
         });
         const completed=WORKBOOK_CLOSING_ITEMS.filter((item)=>records.some((record)=>String(record.payload.checklistItem||'').toLowerCase()===item.label.toLowerCase()&&String(record.payload.status||record.status)==='Done')).length;
         const closeEvidenceReviews = [

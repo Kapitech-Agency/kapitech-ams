@@ -3289,7 +3289,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
       <button type="button" onClick={clearClientContext} className={actionClass + ' shrink-0'} data-ams-slug="finance-invoice-client-context-clear">Clear client filter</button>
     </div>
   )}
-  <div className="min-w-0">{filteredInvoices.length===0?<div className="p-4"><EmptyState title={loading || refreshing ? 'Loading invoices…' : invoiceSourceUnavailable ? 'Invoice data unavailable' : embeddedReceivablesOnly ? 'No outstanding receivables' : 'No invoices found'} description={loading || refreshing ? 'Loading the latest invoice records.' : invoiceSourceUnavailable ? 'The invoice source could not be loaded. Retry before relying on this list or creating a new invoice.' : embeddedReceivablesOnly ? 'No open invoice balances match the current filters.' : invoices.length === 0 ? 'Create an invoice for completed or agreed client work through the existing billing workflow.' : 'No invoices match the current filters.'} action={!invoiceSourceBlocked && embeddedReceivablesOnly && invoices.length===0 ? <DashboardControl to="/admin/finance?tab=revenue" variant="quiet">Open client invoices</DashboardControl> : (!headerCreateAction || invoices.length===0) && !invoiceSourceBlocked && canManageInvoices && !embeddedReceivablesOnly ? <DashboardControl onClick={openCreateInvoice} variant="action" icon={<Plus size={15}/>}>Create invoice</DashboardControl> : undefined}/></div>:<FinanceRecordSurface caption="Invoice ledger"><table className="ams-finance-table min-w-[1120px] table-fixed border-separate border-spacing-0 text-xs">
+  <div className="min-w-0">{filteredInvoices.length===0?<div className="p-4"><EmptyState title={loading || refreshing ? 'Loading invoices…' : invoiceSourceUnavailable ? 'Invoice data unavailable' : embeddedReceivablesOnly ? 'No outstanding receivables' : 'No invoices found'} description={loading || refreshing ? 'Loading the latest invoice records.' : invoiceSourceUnavailable ? 'The invoice source could not be loaded. Retry before relying on this list or creating a new invoice.' : embeddedReceivablesOnly ? invoices.length===0 ? 'No client invoices are recorded yet. Open Client Invoices to start billing.' : 'No open invoice balances match the current filters.' : invoices.length === 0 ? 'Create an invoice for completed or agreed client work through the existing billing workflow.' : 'No invoices match the current filters.'} action={!invoiceSourceBlocked && embeddedReceivablesOnly && invoices.length===0 ? <DashboardControl to="/admin/finance?tab=revenue" variant="quiet">Open client invoices</DashboardControl> : (!headerCreateAction || invoices.length===0) && !invoiceSourceBlocked && canManageInvoices && !embeddedReceivablesOnly ? <DashboardControl onClick={openCreateInvoice} variant="action" icon={<Plus size={15}/>}>Create invoice</DashboardControl> : undefined}/></div>:<FinanceRecordSurface caption="Invoice ledger"><table className="ams-finance-table min-w-[1120px] table-fixed border-separate border-spacing-0 text-xs">
 <thead><tr>
   <th className="w-[20%]">Invoice</th>
   {columnVisibility.client&&<th className="w-[19%]">Client & project</th>}
@@ -3722,7 +3722,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
         }}
         size="lg"
         title={editingQuotation ? 'Edit quotation' : 'Create quotation'}
-        description="Create a commercial quotation from the Finance workspace. Demo mode keeps the record local until server data is available."
+        description="Review the client, commercial scope, pricing and validity before saving the quotation."
         closeOnOutsideClick={!quotationSaving}
         footer={
           <>
@@ -3735,13 +3735,13 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
       >
         <form id="finance-quotation-form" data-ams-feature-slug="finance-quotation-form" data-ams-slug="finance-quotation-form" onSubmit={saveQuotation} className="space-y-5">
           <section className="rounded-card border border-line bg-bg p-4" data-ams-feature-slug="finance-quotation-template-picker">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="grid gap-3 ams-v2-finance-template-layout">
               <div className="min-w-0 flex-1">
                 <label className="mb-1.5 block text-xs font-medium text-muted">Quotation template</label>
                 <CustomSelect aria-label="Quotation template" value={quotationTemplateKey} onChange={setQuotationTemplateKey} options={FINANCE_QUOTATION_TEMPLATES.map((template) => ({ value: template.key, label: template.label }))} className="w-full" triggerClassName="h-10 min-h-10 w-full" />
-                <p className="mt-1.5 text-[10px] leading-4 text-muted">Templates prefill common Creative and IT scope. Enter the agreed prices and confirm the final scope before sending.</p>
+                <p className="mt-1.5 text-xs leading-5 text-muted">Templates prefill common Creative and IT scope. Enter the agreed prices and confirm the final scope before sending.</p>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap justify-end gap-2">
                 <button type="button" onClick={applyQuotationTemplate} className={actionClass}><FileText size={13}/>Apply template</button>
                 <button type="button" onClick={printQuotationDraft} className={actionClass}><Download size={13}/>Preview / Save PDF</button>
               </div>
@@ -4114,13 +4114,13 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
           </div>
 
           <section className="rounded-card border border-line bg-bg p-4" data-ams-feature-slug="finance-invoice-template-picker">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="grid gap-3 ams-v2-finance-template-layout">
               <div className="min-w-0 flex-1">
                 <label className="mb-1.5 block text-xs font-medium text-muted">Invoice template</label>
                 <CustomSelect aria-label="Invoice template" value={invoiceTemplateKey} onChange={setInvoiceTemplateKey} options={FINANCE_INVOICE_TEMPLATES.map((template) => ({ value: template.key, label: template.label }))} className="w-full" triggerClassName="h-10 min-h-10 w-full" />
-                <p className="mt-1.5 text-[10px] leading-4 text-muted">Templates populate service line items and payment terms. Rates start at zero so you can enter the agreed contract value.</p>
+                <p className="mt-1.5 text-xs leading-5 text-muted">Templates populate service line items and payment terms. Rates start at zero so you can enter the agreed contract value.</p>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap justify-end gap-2">
                 <button type="button" onClick={applyInvoiceTemplate} disabled={invoiceBillingLocked} className={actionClass}><FileText size={13}/>Apply template</button>
                 <button type="button" onClick={printInvoiceDraft} className={actionClass}><Download size={13}/>Preview / Save PDF</button>
               </div>
