@@ -1,3 +1,4 @@
+import { AdminComponentPeriodControl } from '../../components/admin/AdminReportingPeriodBar';
 import { TrendChart } from '../../components/charts/DashboardCharts';
 import { FinanceWorksheetSections } from '../../components/admin/finance/FinanceWorksheetSections';
 import { FINANCE_HANDOFFS, FINANCE_WORKSHEET_LABELS, FINANCE_WORKSHEET_START, getFinanceArea } from '../../lib/financeWorkspaceNavigation';
@@ -2017,7 +2018,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
           <>
             <div data-ams-feature-slug="finance-executive-summary-period" className="flex min-w-0 flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-muted"><strong className="text-fg">Reporting period: {dashboardPeriodLabel}</strong> · {dashboardRange ? formatDate(dashboardRange.startDate) + ' – ' + formatDate(dashboardRange.endDate) : 'Reporting period unavailable'} · Currency: IDR · Outstanding balance is a current snapshot</p>
-              <DashboardControl variant="action" size="compact" to="/admin/finance?tab=dashboard">Compare period</DashboardControl>
+              <div className="flex flex-wrap items-center gap-2"><AdminComponentPeriodControl scopeLabel="Report period" report /><DashboardControl variant="action" size="compact" to="/admin/finance?tab=dashboard">Compare period</DashboardControl></div>
             </div>
             <AdminMetricStrip metrics={metrics} itemClassName="[&_.ams-metric-context]:whitespace-normal" />
             <div className="ams-finance-taskly-lanes">
@@ -3654,7 +3655,8 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         {sheetItems.length > 0 && <AdminSectionTabs ariaLabel="Finance worksheets" activeKey={activeTab.key} items={sheetItems} className="ams-operational-tabs" variant="primary" />}
       </div>
       <div className="min-w-0 space-y-4" key={activeTab.key}>
-      {SEARCHABLE_FINANCE_TABS.has(activeTab.key) && activeTab.key !== 'vendors' && <AdminFilterToolbar slug="finance-worksheet-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search this view" searchPlaceholder="Search this worksheet…" activeFilterCount={0} onReset={() => setSearchText('')} />}
+      {!['chart-of-accounts','monthly-closing','executive-summary'].includes(activeTab.key) && (!SEARCHABLE_FINANCE_TABS.has(activeTab.key) || activeTab.key === 'vendors') && <div className="ams-local-period-row" data-ams-slug="finance-worksheet-period"><AdminComponentPeriodControl scopeLabel={activeTab.key==='annual-summary' ? 'Report year' : 'Worksheet period'} yearOnly={activeTab.key==='annual-summary'} report={['dashboard','monthly-pnl','cash-flow','balance-sheet','annual-summary'].includes(activeTab.key)} /></div>}
+      {SEARCHABLE_FINANCE_TABS.has(activeTab.key) && activeTab.key !== 'vendors' && <AdminFilterToolbar slug="finance-worksheet-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search this view" searchPlaceholder="Search this worksheet…" activeFilterCount={Number(reportPeriodEnabled)} onReset={() => setSearchText('')} actions={activeTab.key !== 'chart-of-accounts' ? <AdminComponentPeriodControl scopeLabel="Worksheet period" report={activeTab.key==='balance-sheet'} /> : undefined} />}
       <div className="min-w-0 space-y-4" data-ams-feature-slug={activeTab.key} data-ams-slug="finance-active-worksheet">
         {(Boolean(registerActionError && !editor) || registerErrors.length > 0 || sourceErrors.length > 0) && (
           <AdminModuleNotice

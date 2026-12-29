@@ -43,6 +43,7 @@ interface ProfileIdentityProps {
   onLogout?: () => void;
   directOpen?: boolean;
   actionMenu?: boolean;
+  menuPlacement?: 'below' | 'above';
   slug?: string;
 }
 
@@ -103,6 +104,7 @@ export const ProfileIdentity: React.FC<ProfileIdentityProps> = ({
   onLogout,
   directOpen = false,
   actionMenu = false,
+  menuPlacement = 'below',
   slug = 'profile',
 }) => {
   const [quickOpen, setQuickOpen] = useState(false);
@@ -207,7 +209,7 @@ export const ProfileIdentity: React.FC<ProfileIdentityProps> = ({
           role="menu"
           aria-label="Profile actions"
           data-ams-feature-slug={slug + '-action-menu'}
-          className="absolute right-0 top-full z-[70] mt-2 w-52 overflow-hidden rounded-card border border-line bg-panel"
+          className={'absolute z-[70] overflow-hidden rounded-card border border-line bg-panel ' + (menuPlacement === 'above' ? 'bottom-full left-0 mb-2 w-full ams-sidebar-profile-menu' : 'right-0 top-full mt-2 w-52')}
         >
           <div className="border-b border-line px-3.5 py-3">
             <p className="truncate text-xs font-semibold text-fg">{profile.name}</p>

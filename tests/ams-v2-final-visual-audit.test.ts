@@ -34,8 +34,8 @@ test('Final visual fixes retain scope semantics and source-bound form controls',
   const insights = await read('src/pages/admin/AdminCmsInsights.tsx');
   const finance = await read('src/pages/admin/AdminFinanceWorkspace.tsx');
   const settings = await read('src/pages/admin/AdminSettings.tsx');
-  assert.match(period, /<span>\{selectedLabel\}<\/span><small>\{enabled \?/);
-  assert.match(period, /'Filtered'\) : \(isId \? 'Semua tanggal' : 'All dates'\)/);
+  assert.match(period, /<span>\{report \|\| enabled \? selectedLabel : \(isId \? 'Semua tanggal' : 'All dates'\)\}<\/span><small>\{scopeLabel\}/);
+  assert.match(period, /This period applies only to this register or report/);
   assert.match(period, /clearFilter\(\)/);
   assert.match(clients, /onClick=\{handleExport\} disabled=\{isLoading \|\| Boolean\(errorMessage\) \|\| filteredClients\.length === 0\}/);
   assert.match(inbox, /metric\.count > 0 \? ' is-'\+metric\.tone : ''/);

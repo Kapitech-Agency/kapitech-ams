@@ -216,9 +216,9 @@
 @media(min-width:1100px){.ams-shell.ams-v2 .ams-v2-settings-meta-form{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);}}
 
 /* Final cross-module polish: scope clarity, quieter keyboard-first search, and explicit missing media. */
-.ams-shell.ams-v2 .ams-v2-global-period-value{display:flex;flex-direction:column;align-items:flex-start;line-height:13px;text-align:left;min-width:0;}
-.ams-shell.ams-v2 .ams-v2-global-period-value>span{font-size:12px;font-weight:600;white-space:nowrap;}
-.ams-shell.ams-v2 .ams-v2-global-period-value>small{font-size:10px;font-weight:500;color:var(--muted);line-height:12px;white-space:nowrap;}
+.ams-shell.ams-v2 .ams-v2-component-period-value{display:flex;flex-direction:column;align-items:flex-start;line-height:13px;text-align:left;min-width:0;}
+.ams-shell.ams-v2 .ams-v2-component-period-value>span{font-size:12px;font-weight:600;white-space:nowrap;}
+.ams-shell.ams-v2 .ams-v2-component-period-value>small{font-size:10px;font-weight:500;color:var(--muted);line-height:12px;white-space:nowrap;}
 .ams-v2-command-palette .ams-v2-command-search-field:focus-within{outline:2px solid var(--muted);outline-offset:2px;}
 .ams-v2-command-palette .ams-v2-command-search-input:is(:focus,:focus-visible){outline:none!important;box-shadow:none!important;border:0!important;}
 .ams-shell.ams-v2 .ams-v2-cms-cover-empty>span{font-size:9px;line-height:10px;font-weight:550;text-align:center;color:var(--muted);}
@@ -250,10 +250,10 @@
 }
 .ams-shell.ams-v2 .ams-page-global-identity button[aria-haspopup="dialog"]{border:1px solid var(--line);background:var(--panel);}
 .ams-shell.ams-v2 header.ams-module-header--workspace > .ams-page-module-actions{justify-self:end;max-width:100%;min-width:0;}
-.ams-shell.ams-v2 .ams-page-global-scope:has(> [data-ams-slug="global-reporting-period-filter"]) button[data-ams-feature-slug="global-reporting-period-trigger"]{min-height:40px;border-radius:10px;}
+.ams-shell.ams-v2 .ams-component-period-control button[data-ams-feature-slug="component-reporting-period-trigger"]{min-height:40px;border-radius:10px;}
 .ams-shell.ams-v2 .ams-mobile-bottom-nav{display:none;}
 @media(min-width:900px) {
-  .ams-shell.ams-v2 .ams-page-global-scope:not(:has([data-ams-slug="global-reporting-period-filter"])){display:none;}
+  .ams-shell.ams-v2 .ams-page-global-scope{display:none;}
   .ams-shell.ams-v2 .ams-page-shell{padding-top:26px;}
 }
 @media(min-width:900px) and (max-width:1120px) {
@@ -276,7 +276,7 @@
   .ams-shell.ams-v2 .ams-page-global-scope{grid-column:1/-1;grid-row:auto;justify-content:flex-start;gap:8px;}
   .ams-shell.ams-v2 .ams-page-global-scope .ams-mobile-timer [data-ams-feature-slug="global-time-tracker"]{height:44px;min-width:44px;min-height:44px;border-radius:10px;}
   .ams-shell.ams-v2 .ams-page-global-scope .ams-mobile-timer [data-ams-feature-slug="global-time-tracker"] span{display:inline;}
-  .ams-shell.ams-v2 .ams-page-global-scope [data-ams-slug="global-reporting-period-filter"] button{min-height:44px;}
+  .ams-shell.ams-v2 .ams-component-period-control button[data-ams-feature-slug="component-reporting-period-trigger"]{min-height:44px;}
   .ams-shell.ams-v2 .ams-page-global-identity button[aria-haspopup="dialog"],.ams-shell.ams-v2 .ams-page-global-identity button[aria-haspopup="menu"],.ams-shell.ams-v2 .ams-page-icon-button{width:44px;min-width:44px;height:44px;min-height:44px;}
   .ams-shell.ams-v2 header.ams-module-header--workspace > .ams-page-module-actions{grid-column:1/-1;width:100%;justify-content:flex-start;justify-self:stretch;flex-wrap:wrap;}
   .ams-shell.ams-v2 header.ams-module-header--workspace > .ams-page-module-actions strong,.ams-shell.ams-v2 header.ams-module-header--workspace > .ams-page-module-actions span{overflow-wrap:anywhere;}
@@ -349,3 +349,43 @@
   .ams-shell.ams-v2 .ams-filter-toolbar-search input{font-size:16px;min-height:44px;}
   .ams-shell.ams-v2 .ams-filter-toolbar-controls > .ams-dashboard-control{min-height:44px;}
 }
+
+/* Taskly sidebar: workspace context and search first, tightly grouped modules,
+   one actual user identity anchored at the bottom (no promotional placeholders). */
+@media(min-width:900px){
+  .ams-shell.ams-v2 > aside.ams-sidebar-expanded > div:first-child{height:54px;min-height:54px;padding-inline:18px;}
+  .ams-shell.ams-v2 .ams-sidebar-content{padding:12px 13px 16px;}
+  .ams-shell.ams-v2 .ams-sidebar-workspace{margin-bottom:12px;padding:9px;gap:9px;border-radius:12px;}
+  .ams-shell.ams-v2 .ams-sidebar-search{margin-bottom:12px;min-height:36px;}
+  .ams-shell.ams-v2 .ams-sidebar-navigation{display:flex;flex-direction:column;gap:11px;}
+  .ams-shell.ams-v2 .ams-sidebar-navigation>.ams-sidebar-nav-group{margin-block:0;}
+  .ams-shell.ams-v2 .ams-sidebar-group-label{padding:2px 10px 4px;font-size:10px;line-height:15px;font-weight:600;letter-spacing:.01em;}
+  .ams-shell.ams-v2 :is(.ams-sidebar-navigation,.ams-sidebar-system-navigation) a[data-ams-nav-item]{min-height:38px;gap:8px;padding-inline:8px;font-size:13px;}
+  .ams-shell.ams-v2 :is(.ams-sidebar-navigation,.ams-sidebar-system-navigation) a[data-ams-nav-item]>span:first-child{width:25px;height:25px;}
+  .ams-shell.ams-v2 .ams-sidebar-tools{margin-top:8px;padding:6px 0 0;border-top:none;gap:5px;}
+  .ams-shell.ams-v2 .ams-sidebar-tools [data-ams-feature-slug="global-time-tracker"]{height:36px;min-height:36px;font-size:12px;}
+  .ams-shell.ams-v2 .ams-sidebar-profile{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);min-width:0;}
+  .ams-shell.ams-v2 .ams-sidebar-profile>div.relative{display:flex;width:100%;min-width:0;}
+  .ams-shell.ams-v2 .ams-sidebar-profile-trigger{width:100%;min-height:44px;padding:5px 6px;border-radius:10px;gap:9px;text-align:left;}
+  .ams-shell.ams-v2 .ams-sidebar-profile-trigger>span:last-child>span:first-child{font-size:13px;font-weight:650;line-height:18px;}
+  .ams-shell.ams-v2 .ams-sidebar-profile-trigger>span:last-child>span:last-child{font-size:10px;line-height:14px;}
+  .ams-shell.ams-v2 .ams-sidebar-profile-menu{box-shadow:0 7px 24px #18233a14;}
+  .ams-shell.ams-v2 .ams-page-global-identity .ams-mobile-profile-identity{display:none;}
+}
+
+/* Phone workspaces keep category discovery and ordinary filters in one
+   compact control rather than wrapping desktop directories into many rows. */
+.ams-shell.ams-v2 .ams-mobile-document-category{display:none;}
+@media(max-width:599px) {
+  .ams-shell.ams-v2 .ams-mobile-document-category{display:grid;gap:6px;width:100%;min-width:0;}
+  .ams-shell.ams-v2 .ams-mobile-category-label{font-size:12px;font-weight:600;color:var(--muted);}
+  .ams-shell.ams-v2 .ams-desktop-document-category{display:none;}
+  .ams-shell.ams-v2 .ams-mobile-document-category button[aria-haspopup="listbox"]{min-height:44px;width:100%;}
+  .ams-shell.ams-v2 .ams-cms-module .ams-register-action-group>:is(button,a){min-height:44px;min-width:44px;}
+}
+
+.ams-shell.ams-v2 .ams-local-period-row{display:flex;justify-content:flex-end;align-items:center;min-width:0;gap:8px;}
+@media(max-width:599px){.ams-shell.ams-v2 .ams-local-period-row{justify-content:flex-start;}.ams-shell.ams-v2 .ams-component-period-control{max-width:100%;}}
+
+.ams-portal-root .ams-component-period-popover{overflow-y:auto;}
+.ams-shell.ams-v2 .ams-component-period-control .ams-v2-component-period-value{flex:1 1 auto;}

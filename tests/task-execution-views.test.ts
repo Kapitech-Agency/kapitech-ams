@@ -79,3 +79,24 @@ test('Blocked work preserves completed flagged tasks and does not fabricate depe
   assert.doesNotMatch(html, /Create dependency|Clear dependency|Unblock task/);
   assert.match(render(TaskBlockedWork, { rows: [] }), /No blocked or waiting tasks in this view/);
 });
+
+test('Docked task list renders one compact register with a selected actual record and read-only guards', () => {
+  const other = { ...task, id: 'qa-other-task', slug: 'qa-other-task', title: 'Another task' };
+  const html = render(TaskExecutionList, { rows: [task, other], inspectorTaskId: task.id, canManage: false, selectedIds: [], allVisibleSelected: false, onSelect: noop, onSelectVisible: noop, sortKey: 'priority', sortDirection: 'desc', onSort: noop });
+  assert.match(html, /aria-label="Task delivery list"/);
+  assert.equal((html.match(/data-selected="true"/g) || []).length, 1);
+  assert.match(html, /data-task-open-id="qa-task"[^>]*aria-pressed="true"[^>]*aria-controls="task-execution-inspector"/);
+  assert.match(html, /data-task-open-id="qa-other-task"[^>]*aria-pressed="false"/);
+  assert.match(html, /QA specialist/);
+  assert.match(html, /Blocked \/ waiting/);
+  assert.match(html, /0\/1 checklist items/);
+  assert.doesNotMatch(html, /Scrollable task register|Select visible tasks|Edit task|Change stage for/);
+});
+
+test('Docked task list retains permitted stage and bulk controls and disables them during mutation', () => {
+  const html = render(TaskExecutionList, { rows: [task], inspectorTaskId: task.id, canManage: true, selectedIds: [], allVisibleSelected: false, onSelect: noop, onSelectVisible: noop, sortKey: 'priority', sortDirection: 'desc', onSort: noop, onStatus: noop, onEdit: noop, mutating: true });
+  assert.match(html, /Select visible tasks/);
+  assert.match(html, /Edit task QA creative and API review/);
+  assert.match(html, /Change stage for QA creative and API review/);
+  assert.match(html, /disabled=""/);
+});

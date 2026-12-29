@@ -1,3 +1,4 @@
+import { AdminComponentPeriodControl } from '../../components/admin/AdminReportingPeriodBar';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useReportingPeriod } from '../../lib/ReportingPeriodContext';
 import { Link, useLocation } from 'react-router-dom';
@@ -263,7 +264,7 @@ const emptyVendorForm = {
 };
 
 export const AdminTeams: React.FC = () => {
-  const { matchesDate } = useReportingPeriod();
+  const { matchesDate, enabled: timePeriodEnabled, clearFilter: clearTimePeriod } = useReportingPeriod();
   const location = useLocation();
   const requestedView = new URLSearchParams(location.search).get('view');
   const currentView: TeamView = location.pathname === '/admin/vendors'
@@ -1900,7 +1901,7 @@ export const AdminTeams: React.FC = () => {
 <div data-ams-feature-slug="time-logs-filters">
           
 
-                      <AdminFilterToolbar slug="time-logs-filters" searchValue={timeSearch} onSearchChange={setTimeSearch} searchPlaceholder="Search project, task, user..." searchLabel="Search time logs" activeFilterCount={Number(timeProject!=='all')+Number(timeBillable!=='all')} onReset={()=>{setTimeSearch('');setTimeProject('all');setTimeBillable('all');}}>
+                      <AdminFilterToolbar slug="time-logs-filters" searchValue={timeSearch} onSearchChange={setTimeSearch} searchPlaceholder="Search project, task, user..." searchLabel="Search time logs" activeFilterCount={Number(timeProject!=='all')+Number(timeBillable!=='all')+Number(timePeriodEnabled)} onReset={()=>{clearTimePeriod();setTimeSearch('');setTimeProject('all');setTimeBillable('all');}} actions={<AdminComponentPeriodControl scopeLabel="Entry dates" />}>
             <AdminFilterField label="Project"><CustomSelect aria-label="Filter time logs by project"
               value={timeProject}
               onChange={setTimeProject}

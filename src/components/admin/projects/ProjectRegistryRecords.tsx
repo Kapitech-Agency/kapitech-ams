@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, FolderKanban, Pencil, RefreshCw } from 'lucide-react';
+import { Eye, FolderKanban, Pencil, Plus, RefreshCw } from 'lucide-react';
 import type { AgencyProject } from '../../../lib/projectStore';
 import { AdminDataTableShell, AdminStatusBadge } from '../AdminModulePrimitives';
 import { DashboardControl } from '../DashboardControls';
@@ -73,21 +73,37 @@ const Actions = ({ project, onOpen, onEdit, onDelivery }: Pick<RecordProps, 'pro
 );
 
 /** One record presentation for Registry cards, compact tables and completed history. */
-export const ProjectRegistryCard: React.FC<RecordProps & { dragHandle?: React.ReactNode }> = props => (
-  <div className="ams-registry-card-content">
-    <div className="ams-registry-card-heading">{props.dragHandle}<Identity {...props} /><State project={props.project} /></div>
+export const ProjectRegistryCard: React.FC<RecordProps & { dragHandle?: React.ReactNode; variant?: 'grid' }> = props => (
+  <div className={'ams-registry-card-content' + (props.variant === 'grid' ? ' ams-registry-card-content--grid' : '')}>
+    <div className="ams-registry-card-heading">{props.dragHandle}{props.variant === 'grid' && <span className="ams-registry-card-icon" aria-hidden="true"><FolderKanban size={17} /></span>}<Identity {...props} /><State project={props.project} /></div>
+    {props.variant === 'grid' && <Delivery {...props} />}
     <dl className="ams-registry-card-context">
       <div><dt>Project owner</dt><dd><Owner project={props.project} /></dd></div>
       <div><dt>Target deadline & milestone</dt><dd><Schedule {...props} /></dd></div>
     </dl>
-    <Delivery {...props} />
+    {props.variant !== 'grid' && <Delivery {...props} />}
     <Actions {...props} />
   </div>
 );
 
+const ProjectRegistryCreateTile: React.FC<{ empty?: boolean; onCreate: () => void }> = ({ empty = false, onCreate }) => {
+  const descriptionId = React.useId();
+  return <div className="ams-registry-create-wrap" role="listitem">
+    <button type="button" className="ams-registry-create-tile" onClick={onCreate} aria-label="New project" aria-describedby={descriptionId}>
+      <span className="ams-registry-create-icon" aria-hidden="true"><Plus size={21} /></span>
+      <strong>New project</strong>
+      <span id={descriptionId} className="ams-registry-create-description">
+        {empty ? <><span>No projects have been created yet.</span><small>Start by recording the client, scope and delivery owner.</small></> : <small>Record the next creative or IT delivery.</small>}
+      </span>
+    </button>
+  </div>;
+};
+
 export const ProjectRegistryRecords: React.FC<{
   rows: RegistryProject[];
   archived?: boolean;
+  layout?: 'grid' | 'table';
+  showCreateTile?: boolean;
   available: boolean;
   loading: boolean;
   hasRecords: boolean;
@@ -97,8 +113,12 @@ export const ProjectRegistryRecords: React.FC<{
   onCreate?: () => void;
   getRecordedCost: (id: string) => number | null;
 } & Omit<RecordProps, 'project' | 'recordedCost'>> = props => {
-  const { rows, archived, loading, available, hasRecords, hasFilters, onReset } = props;
+  const { rows, archived, loading, available, hasRecords, hasFilters, onReset, layout = 'table', showCreateTile = false } = props;
+  const isGrid = layout === 'grid';
+  const createTileAction = isGrid && available && !archived && !hasFilters && showCreateTile ? props.onCreate : undefined;
+  if (isGrid && loading) return <div className="ams-registry-grid ams-registry-grid--loading" role="status" aria-label="Loading project registry" aria-busy="true">{[1, 2, 3].map(item => <div key={item} className="ams-registry-grid-skeleton" aria-hidden="true"><span /><span /><span /></div>)}</div>;
   if (loading) return <div className="ams-registry-loading" role="status" aria-label="Loading project registry">{[1, 2, 3, 4].map(item => <div key={item} className="h-20 animate-pulse rounded-control bg-bg" />)}</div>;
+  if (createTileAction && !hasRecords && !rows.length) return <div className="ams-registry-grid" data-ams-feature-slug="projects-grid-cards" role="list" aria-label="Project portfolio cards"><ProjectRegistryCreateTile empty onCreate={createTileAction} /></div>;
   if (!available || !rows.length) return <div className="ams-registry-empty"><DashboardEmptyState
     eyebrow={archived ? 'Completed project history' : 'Project Registry'}
     icon={<FolderKanban size={17} />}
@@ -106,6 +126,12 @@ export const ProjectRegistryRecords: React.FC<{
     description={!available ? 'Use Refresh to try loading project records again.' : hasRecords ? 'Review the selected lifecycle and filters to find the project you need.' : archived ? 'Completed projects remain available here for handover and reference.' : 'Project records will appear here with their client, service, owner and delivery schedule.'}
     action={!available && props.onRetry ? <DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" icon={<RefreshCw size={14}/>} onClick={props.onRetry}>Retry projects</DashboardControl> : available && hasRecords && hasFilters ? <DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" onClick={onReset}>Reset filters</DashboardControl> : available && !archived && !hasRecords && props.onCreate ? <DashboardControl variant="action" size="standard" onClick={props.onCreate}>New project</DashboardControl> : undefined}
   /></div>;
+  if (isGrid) return <section className="ams-registry-grid" data-ams-feature-slug={archived ? 'projects-archived-cards' : 'projects-grid-cards'} role="list" aria-label={archived ? 'Archived project cards' : 'Project portfolio cards'}>
+    {rows.map(project => <article key={project.id} role="listitem" className="ams-registry-grid-card" data-ams-slug={(archived ? 'archived-project-card-' : 'project-portfolio-card-') + project.id}>
+      <ProjectRegistryCard {...props} variant="grid" project={project} recordedCost={props.getRecordedCost(project.id)} />
+    </article>)}
+    {createTileAction && <ProjectRegistryCreateTile onCreate={createTileAction} />}
+  </section>;
   return <AdminDataTableShell embedded className="ams-registry-records" slug={archived ? 'projects-archived-records' : 'projects-registry-records'}>
     <div className="ams-registry-compact-records" data-ams-feature-slug={archived ? 'projects-archived-cards' : 'projects-table-cards'} role="list" aria-label={archived ? 'Archived project cards' : 'Project portfolio cards'}>
       {rows.map(project => <article key={project.id} role="listitem" className="ams-registry-compact-record ams-overview-panel" data-ams-slug={(archived ? 'archived-project-card-' : 'project-portfolio-card-') + project.id}>

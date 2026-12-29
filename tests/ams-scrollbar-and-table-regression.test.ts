@@ -193,7 +193,7 @@ test('Taskly mobile shell has direct access to page utilities, role-aware bottom
   assert.match(layout, /action\.allowed && routeAllowed\(action\.to\)/);
   assert.match(layout, /headerHost && createPortal/);
   assert.match(layout, /AdminNotificationCenter/);
-  assert.match(layout, /AdminReportingPeriodBar/);
+  assert.doesNotMatch(layout, /AdminReportingPeriodBar|AdminComponentPeriodControl/);
   assert.match(layout, /GlobalTimerControl/);
   assert.match(css, /ams-mobile-bottom-nav\{[\s\S]*?minmax\(0,1fr\)/);
   assert.match(css, /ams-mobile-nav-item\{[\s\S]*?min-height:56px/);

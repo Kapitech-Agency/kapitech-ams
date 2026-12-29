@@ -1,3 +1,4 @@
+import { AdminComponentPeriodControl } from '../../components/admin/AdminReportingPeriodBar';
 import React, { FormEvent, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useReportingPeriod } from '../../lib/ReportingPeriodContext';
@@ -61,7 +62,7 @@ export const AdminTimeLogs: React.FC = () => {
   const timeView: TimeTrackingView = requestedTimeView === 'billable-time' || requestedTimeView === 'time-by-project'
     ? requestedTimeView
     : 'time-logs';
-  const { matchesDate, value: reportPeriodValue, enabled: reportPeriodEnabled } = useReportingPeriod();
+  const { matchesDate, value: reportPeriodValue, enabled: reportPeriodEnabled, clearFilter: clearEntryPeriod } = useReportingPeriod();
 
   useEffect(() => {
     if (!requestedTimeView) return;
@@ -472,8 +473,8 @@ export const AdminTimeLogs: React.FC = () => {
             </div>
           </div>
       {!confirmedTimeEmpty && <AdminFilterToolbar slug="time-tracking-filters" ariaLabel="Time entry scope" searchLabel="Search time entries" searchPlaceholder="Search team member, project, task or notes…" searchValue={registerSearch} onSearchChange={setRegisterSearch}
-        activeFilterCount={Number(personFilter!=='all')+Number(projectFilter!=='all')+Number(timeView==='billable-time' && billingFilter!=='all')}
-        onReset={()=>{setRegisterSearch('');setPersonFilter('all');setProjectFilter('all');setBillingFilter('all');setPage(1);}}>
+        activeFilterCount={Number(personFilter!=='all')+Number(projectFilter!=='all')+Number(timeView==='billable-time' && billingFilter!=='all')+Number(reportPeriodEnabled)}
+        onReset={()=>{clearEntryPeriod();setRegisterSearch('');setPersonFilter('all');setProjectFilter('all');setBillingFilter('all');setPage(1);}} actions={<AdminComponentPeriodControl scopeLabel="Entry dates" />}>
         <AdminFilterField label="Team member"><CustomSelect value={personFilter} onChange={setPersonFilter} options={[{ value: 'all', label: 'All team members' }, ...personOptions]} aria-label="Filter time entries by team member" slug="time-tracking-person-filter" className="w-full" triggerClassName="w-full justify-between" /></AdminFilterField>
         <AdminFilterField label="Project"><CustomSelect value={projectFilter} onChange={setProjectFilter} options={[{ value: 'all', label: 'All projects' }, ...projectTimeSummary.map((item) => ({ value: item.key, label: item.projectName }))]} aria-label="Filter time entries by project" slug="time-tracking-project-filter" className="w-full" triggerClassName="w-full justify-between" /></AdminFilterField>
         {timeView==='billable-time' && <AdminFilterField label="Billing classification"><CustomSelect

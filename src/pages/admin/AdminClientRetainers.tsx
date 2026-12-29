@@ -1,3 +1,4 @@
+import { AdminComponentPeriodControl } from '../../components/admin/AdminReportingPeriodBar';
 import { Users, FileText } from 'lucide-react';
 import { ClientAgreementTabs } from '../../components/admin/clients/ClientWorkspace';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
@@ -126,7 +127,7 @@ const SortButton: React.FC<{ label: string; sortKey: SortKey; activeKey: SortKey
   );
 
 export const AdminClientRetainers: React.FC = () => {
-  const { matchesDate, value: reportPeriodValue, enabled: reportPeriodEnabled } = useReportingPeriod();
+  const { matchesDate, value: reportPeriodValue, enabled: reportPeriodEnabled, clearFilter: clearRetainerPeriod } = useReportingPeriod();
   const { language } = useLanguage();
   const canManageRetainers = hasAdminPermission('canManageClients');
   const [clients, setClients] = useState<AgencyClient[]>([]);
@@ -227,6 +228,7 @@ export const AdminClientRetainers: React.FC = () => {
   };
 
   const reset = () => {
+    clearRetainerPeriod();
     setQuery(''); setCycle('all'); setTier('all'); setHealth('all'); setSortKey('renewal'); setSortDirection('asc'); setPage(1);
   };
 
@@ -353,7 +355,7 @@ export const AdminClientRetainers: React.FC = () => {
 
 
       <AdminPanel slug="retainers-directory" className="ams-operational-panel ams-overview-panel" title="Retainers & Service Commitments" description="Review saved commercial terms, recorded usage and the next renewal." >
-        {(isLoading || !sourceAvailable || records.length > 0) && <AdminFilterToolbar slug="client-retainers-filters" searchValue={query} onSearchChange={setQuery} searchLabel="Search retainers" searchPlaceholder="Search client, retainer or billing cycle…" activeFilterCount={[cycle,tier,health].filter(value => value !== 'all').length} onReset={reset}>
+        {(isLoading || !sourceAvailable || records.length > 0) && <AdminFilterToolbar slug="client-retainers-filters" searchValue={query} onSearchChange={setQuery} searchLabel="Search retainers" searchPlaceholder="Search client, retainer or billing cycle…" activeFilterCount={[cycle,tier,health].filter(value => value !== 'all').length + Number(reportPeriodEnabled)} onReset={reset} actions={<AdminComponentPeriodControl scopeLabel="Renewal dates" />}>
         <AdminFilterField label="Billing cycle"><CustomSelect value={cycle} onChange={(value) => setCycle(value as 'all' | Cycle)} options={[{ value: 'all', label: 'All cycles' }, { value: 'monthly', label: 'Monthly' }, { value: 'quarterly', label: 'Quarterly' }, { value: 'annual', label: 'Annual' }]} aria-label="Billing cycle" className="w-full" triggerClassName="w-full" /></AdminFilterField>
         <AdminFilterField label="Retainer tier"><CustomSelect value={tier} onChange={(value) => setTier(value as 'all' | Tier)} options={[{ value: 'all', label: 'All tiers' }, { value: 'tier-1', label: 'Tier 1 Strategic' }, { value: 'tier-2', label: 'Tier 2 Enterprise' }, { value: 'tier-3', label: 'Tier 3 Growth' }]} aria-label="Retainer tier" className="w-full" triggerClassName="w-full" /></AdminFilterField>
         <AdminFilterField label="Usage signal"><CustomSelect value={health} onChange={(value) => setHealth(value as 'all' | Health)} options={[{ value: 'all', label: 'All usage signals' }, { value: 'healthy', label: 'Within recorded hours' }, { value: 'near-cap', label: 'Near cap' }, { value: 'overage-risk', label: 'Overage risk' }, { value: 'not-configured', label: 'Usage unavailable' }]} aria-label="Retainer usage signal" className="w-full" triggerClassName="w-full" /></AdminFilterField>

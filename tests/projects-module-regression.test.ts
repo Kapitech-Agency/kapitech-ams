@@ -15,8 +15,10 @@ test('Projects module normalizes URL view and keeps layout in sync with browser 
   assert.ok(source.includes("requestedView === 'sprint' || requestedView === 'budget' || requestedView === 'archived'"));
   assert.ok(source.includes("if (requestedView && !['overview', 'all', 'sprint', 'budget', 'archived', 'planning-delivery', 'resources', 'content-campaigns', 'controls', 'planning', 'active', 'on-hold', 'completed'].includes(requestedView))"));
   assert.ok(source.includes("const requestedLayout = searchParams.get('layout')"));
-  assert.ok(source.includes("requestedLayout === 'board' ? 'board' : requestedLayout === 'timeline' ? 'timeline' : 'table'"));
-  assert.ok(source.includes("searchParams.get('layout') === 'board' ? 'board' : searchParams.get('layout') === 'timeline' ? 'timeline' : 'table'"));
+  assert.ok(source.includes("setProjectLayout(getProjectRegistryLayout(requestedLayout))"));
+  assert.ok(source.includes("getProjectRegistryLayout(searchParams.get('layout'))"));
+  assert.ok(source.includes("if (layout === 'grid') next.delete('layout');"));
+  assert.ok(source.includes("else next.set('layout', layout);"));
 });
 
 test('Project date defaults use local calendar and malformed numbers normalize safely', async () => {

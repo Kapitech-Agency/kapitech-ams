@@ -643,6 +643,12 @@ export const AdminDocuments: React.FC = () => {
     setUploadOpen(true);
   };
 
+  const selectDocumentCategory = (value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (value === 'all') next.delete('documents'); else next.set('documents', value);
+    setSearchParams(next);
+    setPage(1);
+  };
   return (
     <AdminPageShell featureSlug="documents-module" className="documents-module">
       {notice && (
@@ -714,12 +720,13 @@ export const AdminDocuments: React.FC = () => {
         )}
 
           <div className="ams-v2-document-category-bar">
-            <DashboardFilterGroup ariaLabel="Document category" value={activeTab} options={DOCUMENT_TABS.map(tab=>({value:tab.key,label:tab.label}))} onChange={value => {
-              const next = new URLSearchParams(searchParams);
-              if (value === 'all') next.delete('documents'); else next.set('documents', value);
-              setSearchParams(next);
-              setPage(1);
-            }} />
+            <div className="ams-mobile-document-category min-[600px]:hidden">
+              <span className="ams-mobile-category-label">Document category</span>
+              <CustomSelect aria-label="Document category" value={activeTab} options={DOCUMENT_TABS.map(tab=>({value:tab.key,label:tab.label}))} onChange={selectDocumentCategory} triggerClassName="w-full min-h-11" />
+            </div>
+            <div className="ams-desktop-document-category">
+              <DashboardFilterGroup ariaLabel="Document category" value={activeTab} options={DOCUMENT_TABS.map(tab=>({value:tab.key,label:tab.label}))} onChange={selectDocumentCategory} />
+            </div>
           </div>
         <div className={confirmedVaultEmpty ? "ams-v2-documents-start" : "grid min-w-0 gap-4"}>
         <section aria-label="Documents directory" data-ams-slug="documents-directory" className="ams-operational-panel ams-data-table-shell overflow-hidden">

@@ -652,8 +652,8 @@ test('Dashboard header stays consistent with the Overview shell across workspace
   assert.ok(header.includes("view === 'overview' ?") && header.includes("Financial reports"));
   assert.ok(dashboard.includes("dashboard-workspace-shortcuts"));
   const adminLayout = await read('src/pages/admin/AdminLayout.tsx');
-  assert.ok(adminLayout.includes('const isDashboardOverview ='));
-  assert.ok(adminLayout.includes('{!isDashboardOverview && <AdminReportingPeriodBar />}'));
+  assert.ok(adminLayout.includes('getReportingComponentScope(location.pathname, location.search)'));
+  assert.doesNotMatch(adminLayout, /AdminComponentPeriodControl|AdminReportingPeriodBar/);
   assert.doesNotMatch(dashboard, /aria-label="Reporting period type"/);
 });
 
@@ -1105,7 +1105,8 @@ test('Team neutral recorded time and missing vendor skill denominator do not imp
 
 test('Document category scope is visible and upload readiness preserves the canonical source validation', async () => {
   const docs = await read('src/pages/admin/AdminDocuments.tsx');
-  assert.match(docs, /DashboardFilterGroup ariaLabel="Document category"[\s\S]*?DOCUMENT_TABS.map/);
+  assert.match(docs, /DashboardFilterGroup ariaLabel="Document category"[\s\S]*?DOCUMENT_TABS.map[\s\S]*?onChange=\{selectDocumentCategory\}/);
+  assert.match(docs, /CustomSelect aria-label="Document category"[\s\S]*?DOCUMENT_TABS.map[\s\S]*?onChange=\{selectDocumentCategory\}/);
   assert.match(docs, /setSearchParams\(next\);\s*setPage\(1\)/);
   assert.match(docs, /disabled=\{!canManageDocuments \|\| !uploadTitle.trim\(\) \|\| !DOCUMENT_UPLOAD_CATEGORIES.includes\(uploadCategory\) \|\| !uploadFile/);
   assert.match(docs, /relatedRecords.some\(record=>record.id===uploadRelatedId\)/);

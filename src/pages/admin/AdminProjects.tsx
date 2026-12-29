@@ -1,3 +1,4 @@
+import { AdminComponentPeriodControl } from '../../components/admin/AdminReportingPeriodBar';
 import React, { useMemo, useState } from 'react';
 import { useReportingPeriod } from '../../lib/ReportingPeriodContext';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -47,7 +48,7 @@ import { AdminMetricStrip, AdminModuleHeader, AdminPageShell, AdminPanel, AdminS
 import { ProjectDeliveryWorkspaces } from '../../components/admin/projects/ProjectDeliveryWorkspaces';
 import { ProjectStartWorkspace } from '../../components/admin/projects/ProjectStartWorkspace';
 import { validDeliveryDate, type DeliveryWorkspace } from '../../lib/projectDeliveryPresentation';
-import { getProjectsDefaultView, readProjectRegistryPreferences, writeProjectRegistryPreferences } from '../../lib/projectsWorkspaceNavigation';
+import { getProjectsDefaultView, getProjectRegistryLayout, readProjectRegistryPreferences, writeProjectRegistryPreferences } from '../../lib/projectsWorkspaceNavigation';
 import { ProjectRegistryRecords, ProjectRegistryCard } from '../../components/admin/projects/ProjectRegistryRecords';
 import '../../components/admin/projects/ProjectRegistry.css';
 import { DashboardControl, DashboardFilterGroup } from '../../components/admin/DashboardControls';
@@ -68,7 +69,7 @@ type ProjectRecord = AgencyProject & {
 
 type ProjectsView = 'overview' | 'all' | 'sprint' | 'budget' | 'archived' | 'planning-delivery' | 'resources' | 'content-campaigns' | 'controls';
 type PlanningWorkspaceView = 'brief' | 'milestones' | 'timeline';
-type ProjectLayout = 'board' | 'table' | 'timeline';
+type ProjectLayout = 'board' | 'table' | 'timeline' | 'grid';
 
 const PROJECT_STATUSES: Array<{ value: ProjectStatus; label: string }> = [
   { value: 'planning', label: 'Planning' },
@@ -436,7 +437,7 @@ const fieldClass =
   'mt-1 h-9 min-h-9 w-full rounded-control border border-line bg-bg px-3 text-xs text-fg outline-none transition-colors placeholder:text-muted focus:border-accent';
 
 export const AdminProjects: React.FC = () => {
-  const { matchesDate, matchesInterval, value: reportPeriodValue, enabled: reportPeriodEnabled } = useReportingPeriod();
+  const { matchesDate, matchesInterval, value: reportPeriodValue, enabled: reportPeriodEnabled, clearFilter: clearProjectPeriod } = useReportingPeriod();
   const { language } = useLanguage();
   const canManageProjects = hasAdminPermission('canManageProjects');
   const canReadClients = hasAdminPermission('canManageClients') || hasAdminPermission('canManageCrm');
@@ -484,7 +485,7 @@ export const AdminProjects: React.FC = () => {
   const [archiveSearch, setArchiveSearch] = useState('');
   const [archiveHealthFilter, setArchiveHealthFilter] = useState('');
   const [projectLayout, setProjectLayout] = useState<ProjectLayout>(
-    searchParams.get('layout') === 'board' ? 'board' : searchParams.get('layout') === 'timeline' ? 'timeline' : 'table'
+    getProjectRegistryLayout(searchParams.get('layout'))
   );
   const projectKanbanScrollRef = useDragToScroll<HTMLDivElement>();
   const taskKanbanScrollRef = useDragToScroll<HTMLDivElement>();
@@ -553,7 +554,7 @@ export const AdminProjects: React.FC = () => {
 
   React.useEffect(() => {
     const requestedLayout = searchParams.get('layout');
-    setProjectLayout(requestedLayout === 'board' ? 'board' : requestedLayout === 'timeline' ? 'timeline' : 'table');
+    setProjectLayout(getProjectRegistryLayout(requestedLayout));
   }, [searchParams]);
 
   React.useEffect(() => {
@@ -772,7 +773,7 @@ export const AdminProjects: React.FC = () => {
     projectOwnerFilter,
     projectServiceFilter,
     projectDeadlineFilter === 'all' ? '' : projectDeadlineFilter,
-  ].filter(Boolean).length;
+  ].filter(Boolean).length + Number(reportPeriodEnabled);
 
   const projectFilterToday = todayIso();
   const filteredProjects = useMemo(() => {
@@ -834,10 +835,11 @@ export const AdminProjects: React.FC = () => {
   const projectTablePageCount = Math.max(1, Math.ceil(filteredProjects.length / projectTablePageSize));
   const pagedProjectTableRows = filteredProjects.slice((projectTablePage - 1) * projectTablePageSize, projectTablePage * projectTablePageSize);
   React.useEffect(() => { setProjectTablePage((page) => Math.min(page, projectTablePageCount)); }, [projectTablePageCount]);
-  React.useEffect(() => { setProjectTablePage(1); }, [projectSearch, projectStatusFilter, projectHealthFilter, projectClientFilter, projectOwnerFilter, projectServiceFilter, projectDeadlineFilter, projectSort, reportPeriodValue, reportPeriodEnabled]);
+  React.useEffect(() => { setProjectTablePage(1); }, [projectSearch, projectStatusFilter, registryStatusView, projectHealthFilter, projectClientFilter, projectOwnerFilter, projectServiceFilter, projectDeadlineFilter, projectSort, reportPeriodValue, reportPeriodEnabled]);
 
 
   const clearProjectFilters = () => {
+    clearProjectPeriod();
     setProjectSearch('');
     setProjectStatusFilter('');
     setProjectHealthFilter('');
@@ -1700,9 +1702,21 @@ export const AdminProjects: React.FC = () => {
     setProjectLayout(layout);
     const next = new URLSearchParams(searchParams);
     if (view === 'all' && !next.get('projects')) next.set('projects', 'all');
-    if (layout === 'table') next.delete('layout');
+    if (layout === 'grid') next.delete('layout');
     else next.set('layout', layout);
     setSearchParams(next, { replace: true });
+  };
+
+  // Lifecycle links keep the selected display. Archive retains its existing
+  // history semantics and offers Grid/Table, not editable Board/Timeline.
+  const registryLifecycleHref = (status: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set('projects', status);
+    next.delete('project');
+    next.delete('create');
+    if (projectLayout !== 'grid') next.set('layout', projectLayout);
+    else next.delete('layout');
+    return '/admin/projects?' + next.toString();
   };
 
   const goToSprint = (project?: ProjectRecord) => {
@@ -2155,12 +2169,12 @@ export const AdminProjects: React.FC = () => {
           activeKey={view === 'archived' ? 'archived' : registryStatusView || 'all'}
           className="ams-registry-lifecycle-tabs ams-projects-module-tabs w-full"
           items={[
-            { key: 'all', label: 'All Projects', to: '/admin/projects?projects=all' },
-            { key: 'planning', label: 'Planning', to: '/admin/projects?projects=planning' },
-            { key: 'active', label: 'Active Projects', to: '/admin/projects?projects=active' },
-            { key: 'on-hold', label: 'On Hold', to: '/admin/projects?projects=on-hold' },
-            { key: 'completed', label: 'Completed', to: '/admin/projects?projects=completed' },
-            { key: 'archived', label: 'Archived', to: '/admin/projects?projects=archived' },
+            { key: 'all', label: 'All Projects', to: registryLifecycleHref('all') },
+            { key: 'planning', label: 'Planning', to: registryLifecycleHref('planning') },
+            { key: 'active', label: 'Active Projects', to: registryLifecycleHref('active') },
+            { key: 'on-hold', label: 'On Hold', to: registryLifecycleHref('on-hold') },
+            { key: 'completed', label: 'Completed', to: registryLifecycleHref('completed') },
+            { key: 'archived', label: 'Archived', to: registryLifecycleHref('archived') },
           ]}
         />
       )}
@@ -2182,6 +2196,8 @@ export const AdminProjects: React.FC = () => {
           </div>
         </div>
       )}
+
+      {view !== 'all' && view !== 'archived' && <div className="ams-local-period-row" data-ams-slug="project-view-period"><AdminComponentPeriodControl scopeLabel={view === 'overview' ? 'Portfolio dates' : 'Delivery dates'} /></div>}
 
       {view === 'overview' && (
         <div className="space-y-4" data-ams-feature-slug="projects-overview-workspace" data-ams-slug="projects-overview-workspace">
@@ -2321,9 +2337,10 @@ export const AdminProjects: React.FC = () => {
       {view === 'all' && (
         <>
           <AdminPanel
-            className="ams-registry-panel ams-operational-panel ams-overview-panel"
+            className={"ams-registry-panel ams-operational-panel ams-overview-panel" + (projectLayout === 'grid' ? ' ams-registry-grid-panel' : '')}
+            headerDivider={projectLayout !== 'grid'}
             title="Project portfolio"
-            actions={<DashboardFilterGroup ariaLabel="Project Registry display" value={projectLayout} onChange={value => openLayout(value as ProjectLayout)} density="comfortable" options={[{value:'table',label:'Table'},{value:'board',label:'Kanban'},{value:'timeline',label:'Timeline'}]} />}
+            actions={<DashboardFilterGroup ariaLabel="Project Registry display" value={projectLayout} onChange={value => openLayout(value as ProjectLayout)} density="comfortable" options={[{value:'grid',label:'Grid Cards'},{value:'table',label:'Table'},{value:'board',label:'Kanban'},{value:'timeline',label:'Timeline'}]} />}
             description={serverMode
               ? 'Keep the client, project owner, schedule and next delivery checkpoint visible in every view.'
               : loading
@@ -2332,7 +2349,7 @@ export const AdminProjects: React.FC = () => {
           >
             <AdminFilterToolbar slug="projects-directory-filters" ariaLabel="Project controls"
               searchValue={projectSearch} onSearchChange={setProjectSearch} searchLabel="Search projects" searchPlaceholder="Search projects, clients, owners..."
-              activeFilterCount={activeProjectFilters - Number(Boolean(projectSearch))} onReset={clearProjectFilters} resetDisabled={!activeProjectFilters && projectSort === 'updated'}>
+              activeFilterCount={activeProjectFilters - Number(Boolean(projectSearch))} onReset={clearProjectFilters} resetDisabled={!activeProjectFilters && projectSort === 'updated'} actions={<AdminComponentPeriodControl scopeLabel="Project dates" />}>
                 {!registryStatusView && <AdminFilterField label="Lifecycle status"><CustomSelect value={projectStatusFilter} onChange={setProjectStatusFilter} options={[{value:'',label:'All statuses'}, ...PROJECT_STATUSES]} aria-label="Filter projects by status" /></AdminFilterField>}
                 <AdminFilterField label="Deadline"><CustomSelect
                   value={projectDeadlineFilter}
@@ -2387,7 +2404,7 @@ export const AdminProjects: React.FC = () => {
             </AdminFilterToolbar>
             <div className="ams-registry-result-context" role="status"><span>{serverMode ? filteredProjects.length + ' of ' + projects.length + ' projects' : loading ? 'Loading project records' : 'Project records unavailable'}</span><span>{registryStatusView === 'planning' ? 'Prepare ownership, scope and milestone dates before delivery.' : registryStatusView === 'active' ? 'In progress and Review project stages.' : registryStatusView === 'on-hold' ? 'Paused delivery. Inspect the project before resuming work.' : registryStatusView === 'completed' ? 'Completed status does not confirm client acceptance or full task completion.' : 'Creative and technology delivery in one canonical register.'}</span></div>
             {loading || !serverMode || filteredProjects.length === 0 ? (
-              <ProjectRegistryRecords onCreate={canManageProjects ? openNewProject : undefined} rows={pagedProjectTableRows} available={serverMode} loading={loading} hasRecords={projects.length > 0}
+              <ProjectRegistryRecords layout={projectLayout === 'grid' ? 'grid' : 'table'} showCreateTile={!registryStatusView && !activeProjectFilters} onCreate={canManageProjects ? openNewProject : undefined} rows={pagedProjectTableRows} available={serverMode} loading={loading} hasRecords={projects.length > 0}
                 hasFilters={activeProjectFilters > 0} onReset={clearProjectFilters} onRetry={()=>void syncProjects()} getRecordedCost={getRecordedExpense}
                 formatDate={formatDate} formatMoney={value => formatAmount(value, currency)} isOverdue={isOverdue}
                 onOpen={openProjectDetail} onDelivery={goToSprint} onEdit={canManageProjects ? openEditProject : undefined} />
@@ -2560,12 +2577,12 @@ export const AdminProjects: React.FC = () => {
                 onOpenProject={openProjectDetail}
               />
             ) : (
-              <ProjectRegistryRecords onCreate={canManageProjects ? openNewProject : undefined} rows={pagedProjectTableRows} available={serverMode} loading={loading} hasRecords={projects.length > 0}
+              <ProjectRegistryRecords layout={projectLayout === 'grid' ? 'grid' : 'table'} showCreateTile={!registryStatusView && !activeProjectFilters} onCreate={canManageProjects ? openNewProject : undefined} rows={pagedProjectTableRows} available={serverMode} loading={loading} hasRecords={projects.length > 0}
                 hasFilters={activeProjectFilters > 0} onReset={clearProjectFilters} onRetry={()=>void syncProjects()} getRecordedCost={getRecordedExpense}
                 formatDate={formatDate} formatMoney={value => formatAmount(value, currency)} isOverdue={isOverdue}
                 onOpen={openProjectDetail} onDelivery={goToSprint} onEdit={canManageProjects ? openEditProject : undefined} />
             )}
-            {projectLayout === 'table' && (
+            {(projectLayout === 'table' || projectLayout === 'grid') && (
               <AdminTablePagination total={filteredProjects.length} page={projectTablePage} pageSize={projectTablePageSize} onPageChange={setProjectTablePage} onPageSizeChange={setProjectTablePageSize} itemLabel="projects" slug="projects-directory-pagination" />
             )}
           </AdminPanel>
@@ -3193,17 +3210,19 @@ export const AdminProjects: React.FC = () => {
       {view === 'archived' && (
         <div className="space-y-4">
           <AdminPanel
-            className="ams-registry-panel ams-operational-panel ams-overview-panel"
+            className={"ams-registry-panel ams-operational-panel ams-overview-panel" + (projectLayout !== 'table' ? ' ams-registry-grid-panel' : '')}
+            headerDivider={projectLayout === 'table'}
             title="Archived projects"
+            actions={<DashboardFilterGroup ariaLabel="Archived project display" value={projectLayout === 'table' ? 'table' : 'grid'} onChange={value => openLayout(value as ProjectLayout)} density="comfortable" options={[{value:'grid',label:'Grid Cards'},{value:'table',label:'Table'}]} />}
             description="Completed delivery records remain queryable for reference, handover history, and future reuse."
           >
             <AdminFilterToolbar slug="projects-archive-filters" ariaLabel="Archived project controls" searchValue={archiveSearch} onSearchChange={setArchiveSearch} searchLabel="Search archived projects" searchPlaceholder="Search completed projects, clients, owners..."
-              activeFilterCount={Number(Boolean(archiveHealthFilter))} onReset={() => { setArchiveSearch(''); setArchiveHealthFilter(''); }}>
+              activeFilterCount={Number(Boolean(archiveHealthFilter)) + Number(reportPeriodEnabled)} onReset={() => { clearProjectPeriod(); setArchiveSearch(''); setArchiveHealthFilter(''); }} actions={<AdminComponentPeriodControl scopeLabel="Project dates" />}>
               <AdminFilterField label="Health"><CustomSelect value={archiveHealthFilter} onChange={setArchiveHealthFilter} options={[{ value: '', label: 'All health' }, ...(['Good', 'At Risk', 'Delayed', 'Blocked'] as ProjectHealth[]).map(value => ({ value, label: value }))]} aria-label="Filter archived projects by health" /></AdminFilterField>
             </AdminFilterToolbar>
             <div className="ams-registry-result-context" role="status"><span>{serverMode ? filteredArchivedProjects.length + ' of ' + archivedProjects.length + ' completed records' : loading ? 'Loading project history' : 'Project history unavailable'}</span><span>Target deadlines are planned dates, not completion timestamps.</span></div>
-            <ProjectRegistryRecords archived rows={pagedArchiveTableRows} available={serverMode} loading={loading} hasRecords={archivedProjects.length > 0}
-                hasFilters={Boolean(archiveSearch || archiveHealthFilter)} onReset={() => { setArchiveSearch(''); setArchiveHealthFilter(''); }} getRecordedCost={getRecordedExpense}
+            <ProjectRegistryRecords archived rows={pagedArchiveTableRows} layout={projectLayout === 'table' ? 'table' : 'grid'} available={serverMode} loading={loading} hasRecords={projects.some(project => project.status === 'completed')}
+                hasFilters={Boolean(archiveSearch || archiveHealthFilter || reportPeriodEnabled)} onReset={() => { clearProjectPeriod(); setArchiveSearch(''); setArchiveHealthFilter(''); }} getRecordedCost={getRecordedExpense}
                 formatDate={formatDate} formatMoney={value => formatAmount(value, currency)} isOverdue={isOverdue}
                 onOpen={openProjectDetail} onDelivery={goToSprint} onEdit={canManageProjects ? openEditProject : undefined} />
           <AdminTablePagination total={filteredArchivedProjects.length} page={archiveTablePage} pageSize={archiveTablePageSize} onPageChange={setArchiveTablePage} onPageSizeChange={setArchiveTablePageSize} itemLabel="completed projects" slug="projects-archived-pagination" />

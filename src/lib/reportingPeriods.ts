@@ -156,3 +156,30 @@ export const formatReportingPeriodLabel = (
   mode: ReportingPeriodMode,
   locale = 'en-US'
 ): string => getReportingPeriodRange(value, mode, locale)?.label || value;
+
+/** Stable presentation scope; query changes within a register (sort, filters,
+ * selection, pagination, or its layout) must not activate another register's
+ * stored date selection. Separate workspaces/worksheets never inherit it. */
+export function getReportingComponentScope(pathname: string, search = ''): string {
+  const path = pathname.replace(/\/+$/, '') || '/';
+  const params = new URLSearchParams(search);
+  const value = (key: string, fallback: string) => (params.get(key) || fallback).replace(/[^a-z0-9-]/gi, '').slice(0, 60) || fallback;
+  if (path === '/admin/dashboard') return 'dashboard:' + value('view', 'overview');
+  if (path === '/admin/inbox') {
+    const view = value('view', 'messages');
+    return 'inbox:' + (['unread','starred'].includes(view) ? 'messages' : view);
+  }
+  if (path === '/admin/projects') {
+    const view = value('projects', params.has('project') || params.has('layout') ? 'all' : 'overview');
+    const viewKeys: Record<string, string> = {'planning-delivery':'planningView','content-campaigns':'contentView','resources':'resourceView','controls':'controlView'};
+    return 'projects:' + (['all','planning','active','on-hold','completed'].includes(view) ? 'registry' : view + (viewKeys[view] ? ':' + value(viewKeys[view], 'default') : ''));
+  }
+  if (path === '/admin/tasks') return 'tasks:register';
+  if (path === '/admin/finance/quotations') return 'finance:quotations';
+  if (path === '/admin/finance') return 'finance:' + value('tab', 'executive-summary');
+  if (path === '/admin/time-logs') return 'time-logs:' + value('timeView', 'time-logs');
+  if (path === '/admin/team') return 'team:' + value('view', 'team-directory');
+  if (path === '/admin/clients/all-clients' || path === '/admin/clients') return 'clients:' + (params.get('scope') === 'onboarding' ? 'onboarding' : 'directory') + ':' + value('worksheet', 'default');
+  if (path === '/admin/settings') return 'settings:' + value('tab', 'overview');
+  return path;
+}

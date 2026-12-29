@@ -1,0 +1,183 @@
+/* Settings keeps its single page header and owns only its local categories. */
+.ams-shell.ams-v2 .ams-settings-workspace-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+.ams-shell.ams-v2 .ams-settings-workspace-content {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  container: ams-settings-content / inline-size;
+}
+.ams-shell.ams-v2 .ams-settings-workspace-content > * {
+  min-width: 0;
+}
+.ams-shell.ams-v2 .ams-settings-local-navigation {
+  min-width: 0;
+}
+.ams-shell.ams-v2 .ams-settings-navigation-rail {
+  display: none;
+}
+.ams-shell.ams-v2 .ams-settings-navigation-compact {
+  display: block;
+  min-width: 0;
+}
+.ams-shell.ams-v2 .ams-settings-navigation-compact button {
+  min-height: 44px;
+  border-radius: 10px;
+}
+@media (min-width: 900px) {
+  .ams-shell.ams-v2 .ams-settings-workspace-layout.has-settings-navigation {
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 16px;
+  }
+  .ams-shell.ams-v2 .ams-settings-local-navigation {
+    position: sticky;
+    top: 18px;
+    align-self: start;
+    padding-inline-end: 12px;
+    border-inline-end: 1px solid var(--line);
+  }
+  .ams-shell.ams-v2 .ams-settings-navigation-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .ams-shell.ams-v2 .ams-settings-navigation-compact {
+    display: none;
+  }
+}
+@media (min-width: 1180px) {
+  .ams-shell.ams-v2 .ams-settings-workspace-layout.has-settings-navigation {
+    grid-template-columns: 184px minmax(0, 1fr);
+    gap: 20px;
+  }
+  .ams-shell.ams-v2 .ams-settings-local-navigation {
+    padding-inline-end: 14px;
+  }
+}
+.ams-shell.ams-v2 .ams-settings-navigation-link {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 9px;
+  min-height: 44px;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 160ms, color 160ms, border-color 160ms;
+}
+.ams-shell.ams-v2 .ams-settings-navigation-link > svg {
+  flex: none;
+}
+.ams-shell.ams-v2 .ams-settings-navigation-link > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ams-shell.ams-v2 .ams-settings-navigation-link:hover {
+  background: var(--panel-hover);
+  color: var(--text);
+}
+.ams-shell.ams-v2 .ams-settings-navigation-link[aria-current="page"] {
+  background: var(--panel);
+  border-color: var(--line);
+  color: var(--text);
+  font-weight: 650;
+}
+.ams-shell.ams-v2 .ams-settings-navigation-link[aria-current="page"] > svg {
+  color: var(--accent);
+}
+.ams-shell.ams-v2 .ams-settings-navigation-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ams-shell.ams-v2 .ams-settings-navigation-link { transition: none; }
+}
+
+/* The new rail reduces available content width even on large screens.
+   Reflow existing components from that width rather than the window width. */
+.ams-shell.ams-v2 .ams-settings-workspace-content :is(
+  .ams-settings-glance-grid,
+  [data-ams-feature-slug="settings-integration-overview"] > .grid,
+  .ams-settings-account-summary-grid,
+  .ams-v2-settings-evidence-grid--empty,
+  .ams-v2-settings-meta-form
+) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ams-shell.ams-v2 .ams-settings-workspace-content .ams-settings-responsive-cards {
+  display: grid;
+}
+.ams-shell.ams-v2 .ams-settings-workspace-content .ams-settings-responsive-table {
+  display: none;
+}
+@container ams-settings-content (min-width: 520px) {
+  .ams-shell.ams-v2 .ams-settings-workspace-content :is(
+    .ams-settings-glance-grid,
+    [data-ams-feature-slug="settings-integration-overview"] > .grid
+  ) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container ams-settings-content (min-width: 750px) {
+  .ams-shell.ams-v2 .ams-settings-workspace-content .ams-settings-account-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ams-shell.ams-v2 .ams-settings-workspace-content .ams-v2-settings-evidence-grid--empty {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  }
+  .ams-shell.ams-v2 .ams-settings-workspace-content .ams-v2-settings-meta-form {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+}
+@container ams-settings-content (min-width: 820px) {
+  .ams-shell.ams-v2 .ams-settings-workspace-content .ams-settings-backup-cards { display: none; }
+  .ams-shell.ams-v2 .ams-settings-workspace-content .ams-settings-backup-table { display: block; }
+}
+@container ams-settings-content (min-width: 820px) {
+  .ams-shell.ams-v2 .ams-settings-workspace-content :is(
+    .ams-settings-glance-grid,
+    [data-ams-feature-slug="settings-integration-overview"] > .grid
+  ) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container ams-settings-content (min-width: 1000px) {
+  .ams-shell.ams-v2 .ams-settings-workspace-content :is(.ams-settings-audit-cards, .ams-settings-account-cards) { display: none; }
+  .ams-shell.ams-v2 .ams-settings-workspace-content :is(.ams-settings-audit-table, .ams-settings-account-table) { display: block; }
+}
+.ams-shell.ams-v2 .ams-settings-mfa-card {
+  min-width: 0;
+  container: ams-settings-mfa / inline-size;
+}
+.ams-shell.ams-v2 .ams-settings-mfa-setup-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ams-shell.ams-v2 .ams-settings-mfa-setup-grid > * {
+  min-width: 0;
+}
+@container ams-settings-mfa (min-width: 500px) {
+  .ams-shell.ams-v2 .ams-settings-mfa-setup-grid {
+    grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  }
+}
+
+@container ams-settings-mfa (max-width: 499px) {
+  .ams-shell.ams-v2 .ams-settings-mfa-card [class~="sm:flex-row"] {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ams-shell.ams-v2 .ams-settings-mfa-card [class~="sm:grid-cols-2"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

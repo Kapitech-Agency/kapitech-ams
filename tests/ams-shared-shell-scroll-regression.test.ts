@@ -75,3 +75,15 @@ test('responsive page and dashboard geometry follows canonical design-system tok
   assert.doesNotMatch(css, /\.ams-shell \.ams-page-shell\s*\{\s*padding:\s*20px 18px 28px;\s*gap:\s*20px;\s*\}/s);
   assert.doesNotMatch(css, /\.ams-shell \.ams-page-shell\s*\{\s*padding:\s*16px 14px 24px;\s*gap:\s*18px;\s*\}/s);
 });
+
+test('Taskly desktop sidebar anchors the actual named profile below the utility and settings controls', async () => {
+  const layout = await read('src/pages/admin/AdminLayout.tsx');
+  const profile = await read('src/components/admin/ProfileIdentity.tsx');
+  const css = await read('src/pages/admin/AmsV2Shell.css');
+  const desktop = layout.slice(layout.indexOf('DESKTOP SIDEBAR'), layout.indexOf('</motion.aside>'));
+  assert.match(desktop, /AdminSystemSettingsNavigation[\s\S]*?ams-sidebar-tools[\s\S]*?ams-sidebar-profile[\s\S]*?profile=\{workspaceProfile\}[\s\S]*?menuPlacement="above"/);
+  assert.match(layout, /ams-mobile-profile-identity min-\[900px\]:hidden/);
+  assert.match(profile, /menuPlacement === 'above' \? 'bottom-full left-0 mb-2 w-full/);
+  assert.match(css, /\.ams-shell\.ams-v2 \.ams-sidebar-profile-trigger\{[^}]*min-height:44px/);
+  assert.match(css, /\.ams-shell\.ams-v2 \.ams-page-global-identity \.ams-mobile-profile-identity\{display:none;?\}/);
+});

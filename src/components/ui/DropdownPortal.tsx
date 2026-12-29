@@ -9,6 +9,7 @@ interface DropdownPortalProps {
   className?: string;
   align?: 'left' | 'right';
   offset?: number;
+  allowNestedPopovers?: boolean;
 }
 
 const AMS_PORTAL_TOKENS = [
@@ -51,7 +52,7 @@ const getPortalRoot = () => {
 };
 
 export const DropdownPortal: React.FC<DropdownPortalProps> = ({
-  open, anchorRef, onClose, children, className = '', align = 'left', offset = 6
+  open, anchorRef, onClose, children, className = '', align = 'left', offset = 6, allowNestedPopovers = false
 }) => {
   const menuRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -108,6 +109,7 @@ export const DropdownPortal: React.FC<DropdownPortalProps> = ({
 
     const handlePointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
+      if (allowNestedPopovers && target instanceof Element && target.closest('.ams-popover-surface')) return;
       if (!anchorRef.current?.contains(target) && !menuRef.current?.contains(target)) {
         onCloseRef.current();
       }
@@ -152,7 +154,7 @@ export const DropdownPortal: React.FC<DropdownPortalProps> = ({
       document.removeEventListener('pointerdown', handlePointerDown, true);
       document.removeEventListener('keydown', handleKeyDown, true);
     };
-  }, [open, anchorRef, align, offset]);
+  }, [open, anchorRef, align, offset, allowNestedPopovers]);
 
   if (!open) return null;
 

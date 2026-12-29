@@ -28,7 +28,7 @@ import { GlobalTimerControl } from '../../components/admin/GlobalTimerControl';
 import { AdminSystemSettingsNavigation, DynamicAdminSidebarNavigation } from '../../components/admin/DynamicAdminSidebar';
 import Button from '../../components/ui/Button';
 import { ReportingPeriodProvider } from '../../lib/ReportingPeriodContext';
-import { AdminReportingPeriodBar } from '../../components/admin/AdminReportingPeriodBar';
+import { getReportingComponentScope } from '../../lib/reportingPeriods';
 
 const DEFAULT_PROFILE_NAME = 'Fikri Nurlete';
 const DEFAULT_PROFILE_TITLE = 'Stakeholder account';
@@ -36,8 +36,7 @@ const DEFAULT_PROFILE_TITLE = 'Stakeholder account';
 export const AdminLayout: React.FC = () => {
   const { language } = useLanguage();
   const location = useLocation();
-  const dashboardRequestedView = new URLSearchParams(location.search).get('view');
-  const isDashboardOverview = location.pathname === '/admin/dashboard' && (!dashboardRequestedView || dashboardRequestedView === 'overview');
+  const reportingComponentScope = getReportingComponentScope(location.pathname, location.search);
   const navigate = useNavigate();
   const session = getAdminSession();
   const amsRole = getAmsRole(session?.user);
@@ -181,6 +180,21 @@ export const AdminLayout: React.FC = () => {
     session?.user?.role
   );
   const profileTitle = session?.user?.role || DEFAULT_PROFILE_TITLE;
+  const workspaceProfile = {
+                  id: session?.user?.id,
+                  name: profileName,
+                  role: profileTitle,
+                  division: session?.user?.division,
+                  username: session?.user?.username,
+                  companyEmail: session?.user?.email,
+                  personalEmail: session?.user?.personalEmail,
+                  phone: session?.user?.phone,
+                  additionalPhone: session?.user?.additionalPhone,
+                  bio: session?.user?.bio,
+                  avatarUrl: profileAvatarUrl,
+                  lastActive: session?.user?.lastLogin,
+                  status: 'active'
+  } as const;
   const workspaceNavigationModule = getAmsWorkspaceNavigationModule(location.pathname, location.search, amsRole);
 
   const workspaceModuleLabel = workspaceNavigationModule ? { dashboard: 'Dashboard', inbox: 'Inbox', projects: 'Projects', clients: 'Clients', finance: 'Finance', team: 'Team & Resources', documents: 'Documents', cms: 'Website CMS', settings: 'Settings', crm: 'Clients', tasks: 'Projects' }[workspaceNavigationModule] : undefined;
@@ -213,7 +227,7 @@ export const AdminLayout: React.FC = () => {
     { to: '/admin/finance?tab=accounts-receivable&action=create-invoice', label: 'Create invoice', icon: ReceiptText, allowed: hasAdminPermission('canManageInvoices') },
   ].filter(action => action.allowed && routeAllowed(action.to));
   return (
-    <ReportingPeriodProvider>
+    <ReportingPeriodProvider scope={reportingComponentScope}>
       <div className="flex flex-col min-[900px]:flex-row selection:bg-accent selection:text-fg ams-shell ams-v2">
       
       {/* Universal Command Palette */}
@@ -269,6 +283,11 @@ export const AdminLayout: React.FC = () => {
           <div className="ams-sidebar-tools">
             <GlobalTimerControl userId={session?.user?.id} />
             <Button type="button" variant="ghost" aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} title={theme === 'dark' ? 'Light theme' : 'Dark theme'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} icon={theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>} className="ams-page-icon-button"/>
+          </div>
+          <div className="ams-sidebar-profile">
+            <ProfileIdentity profile={workspaceProfile} size="sm" directOpen actionMenu menuPlacement="above"
+              onEdit={() => setProfileView('edit')} onLogout={handleLogout} slug="workspace-profile-desktop"
+              className="ams-sidebar-profile-trigger" />
           </div>
         </div>
       </motion.aside>
@@ -404,22 +423,9 @@ export const AdminLayout: React.FC = () => {
           <div className="ams-page-global-identity" role="group" aria-label="Workspace utilities">
             <Button type="button" variant="ghost" aria-label="Search everything in AMS" aria-keyshortcuts="Control+K Meta+K" onClick={() => setCommandPaletteOpen(true)} icon={<Search size={18}/>} className="min-[900px]:hidden ams-page-icon-button"/>
             <AdminNotificationCenter />
+              <div className="ams-mobile-profile-identity min-[900px]:hidden">
               <ProfileIdentity
-                profile={{
-                  id: session?.user?.id,
-                  name: profileName,
-                  role: profileTitle,
-                  division: session?.user?.division,
-                  username: session?.user?.username,
-                  companyEmail: session?.user?.email,
-                  personalEmail: session?.user?.personalEmail,
-                  phone: session?.user?.phone,
-                  additionalPhone: session?.user?.additionalPhone,
-                  bio: session?.user?.bio,
-                  avatarUrl: profileAvatarUrl,
-                  lastActive: session?.user?.lastLogin,
-                  status: 'active'
-                }}
+                profile={workspaceProfile}
                 compact
                 size="sm"
                 directOpen
@@ -428,10 +434,9 @@ export const AdminLayout: React.FC = () => {
                 onLogout={handleLogout}
                 slug="workspace-profile"
               />
-
+              </div>
           </div>
           <div className="ams-page-global-scope">
-            {!isDashboardOverview && <AdminReportingPeriodBar />}
             <div className="min-[900px]:hidden ams-mobile-timer"><GlobalTimerControl userId={session?.user?.id} /></div>
           </div>
         </>, headerHost

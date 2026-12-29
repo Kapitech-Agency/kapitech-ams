@@ -81,3 +81,46 @@
 .ams-shell.ams-v2 .ams-tasks-workspace .ams-task-panel{border-radius:16px;}
 .ams-shell.ams-v2 .ams-tasks-workspace .ams-task-board-lane{border-radius:12px;}
 @media(max-width:599px){.ams-shell.ams-v2 .ams-tasks-workspace .ams-v2-task-queue-nav{margin-inline:12px;gap:6px}.ams-shell.ams-v2 .ams-tasks-workspace .ams-v2-task-queue-nav>nav>a{min-height:40px}}
+
+/* Taskly-inspired List inspector: do not reserve a blank side panel until a real record is selected. */
+.ams-shell .ams-task-list-region,.ams-shell .ams-task-list-main{min-width:0}
+.ams-shell .ams-task-list-region.has-inspector{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr);gap:14px;align-items:start;padding:4px 16px 16px}
+.ams-shell .ams-task-register--inspector{min-width:0;padding:0;border:0;background:transparent}
+.ams-shell .ams-task-inspector-list{display:grid;gap:8px;min-width:0}
+.ams-shell .ams-task-inspector-list-toolbar{padding:0 2px 8px}
+.ams-shell .ams-task-inspector-list-toolbar .ams-task-selection{min-height:28px;margin:0}
+.ams-shell .ams-task-inspector-row{min-width:0;display:grid;gap:9px;padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.ams-shell .ams-task-inspector-row.is-selected{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 5%,var(--panel))}
+.ams-shell .ams-task-inspector-row-top{display:flex;align-items:flex-start;gap:10px;min-width:0}
+.ams-shell .ams-task-inspector-row-top>input{flex:none;width:16px;height:16px;margin-top:4px;accent-color:var(--accent)}
+.ams-shell .ams-task-inspector-row-top>.ams-task-identity{min-width:0;flex:1}
+.ams-shell .ams-task-inspector-row-top>.ams-task-identity>button{font-size:13px;line-height:19px}
+.ams-shell .ams-task-inspector-row-top>.ams-task-identity>button[aria-pressed=true]{color:var(--accent-text)}
+.ams-shell .ams-task-inspector-row-top>[data-ams-feature-slug],.ams-shell .ams-task-inspector-row-top>span{flex:none}
+.ams-shell .ams-task-inspector-row-meta{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;min-width:0;font-size:11px;line-height:16px;color:var(--muted)}
+.ams-shell .ams-task-inspector-row-meta>*{min-width:0;max-width:100%}
+.ams-shell .ams-task-inspector-row-meta .ams-task-due{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.ams-shell .ams-task-inspector-row-bottom{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;min-width:0}
+.ams-shell .ams-task-inspector-row-bottom>.ams-task-actions{margin-left:auto}
+.ams-shell .ams-task-inspector-row-bottom>div:not(.ams-task-actions){width:min(160px,100%);min-width:0}
+.ams-shell .ams-task-inspector{display:flex;flex-direction:column;min-width:0;max-width:100%;max-height:var(--ams-task-inspector-height,max(360px,calc(100dvh - 280px)));border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.ams-shell .ams-task-inspector-header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:16px 14px 14px;border-bottom:1px solid var(--line)}
+.ams-shell .ams-task-inspector-header>div{min-width:0}
+.ams-shell .ams-task-inspector-header p{margin:0 0 7px;color:var(--muted);font-size:11px;font-weight:650}
+.ams-shell .ams-task-inspector-header h3{margin:0;font-weight:700;color:var(--text);font-size:17px;line-height:23px;overflow-wrap:anywhere}
+.ams-shell .ams-task-inspector-header h3:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:5px}
+.ams-shell .ams-task-inspector-header span{display:block;margin-top:5px;color:var(--muted);font-size:12px;line-height:18px;overflow-wrap:anywhere}
+.ams-shell .ams-task-inspector-close{min-width:36px;min-height:36px;padding:0;flex:none}
+.ams-shell .ams-task-inspector-body{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;padding:14px}
+.ams-shell .ams-task-inspector-body .ams-task-detail-content{display:grid;gap:14px;min-width:0}
+.ams-shell .ams-task-inspector-body .ams-task-detail-content>*{margin:0;min-width:0}
+.ams-shell .ams-task-inspector-body .ams-task-detail-content>.rounded-card{background:transparent;border:0;border-radius:0;border-bottom:1px solid var(--line);padding:0 0 12px}
+.ams-shell .ams-task-inspector-body .ams-task-detail-properties{grid-template-columns:minmax(0,1fr);gap:0}
+.ams-shell .ams-task-inspector-body .ams-task-detail-properties>div{display:flex;align-items:center;justify-content:space-between;gap:7px 10px;flex-wrap:wrap;min-width:0;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:9px 0;background:transparent}
+.ams-shell .ams-task-inspector-body .ams-task-detail-properties>div>:not(:first-child){margin:0;min-width:0;overflow-wrap:anywhere}
+.ams-shell .ams-task-inspector-body .ams-task-detail-properties>div>div:nth-child(3){flex-basis:100%;text-align:right}
+.ams-shell .ams-task-inspector-body .ams-task-detail-flow{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ams-shell .ams-task-inspector-footer{display:flex;gap:7px;align-items:center;flex-wrap:wrap;flex:none;padding:12px 14px;border-top:1px solid var(--line);background:var(--panel)}
+.ams-shell .ams-task-inspector-footer>button{flex:1 1 auto;min-width:0;white-space:normal;line-height:16px}
+.ams-shell .ams-task-inspector-footer>button[data-ams-button-variant=primary]{flex-basis:100%}
+@media(max-width:1119px){.ams-shell .ams-task-list-region.has-inspector{display:block;padding:0}}

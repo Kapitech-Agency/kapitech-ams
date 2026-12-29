@@ -6,11 +6,11 @@
     "Import reachability is conservative and does not prove each export/selector is used. Never auto-delete based on this report."
   ],
   "summary": {
-    "sourceFiles": 127,
-    "reachableFiles": 124,
+    "sourceFiles": 128,
+    "reachableFiles": 125,
     "componentFiles": 46,
     "sharedComponentFiles": 18,
-    "cssBytes": 684839
+    "cssBytes": 706541
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -125,11 +125,20 @@
       "kind": "domain",
       "reachable": true,
       "exports": [
-        "AdminReportingPeriodBar",
+        "AdminComponentPeriodControl",
         "default"
       ],
       "consumers": [
-        "src/pages/admin/AdminLayout.tsx"
+        "src/components/admin/TasksWorkspace.tsx",
+        "src/components/admin/inbox/InboxMessageToolbar.tsx",
+        "src/pages/admin/AdminClientRetainers.tsx",
+        "src/pages/admin/AdminClients.tsx",
+        "src/pages/admin/AdminFinanceWorkspace.tsx",
+        "src/pages/admin/AdminInvoicing.tsx",
+        "src/pages/admin/AdminProjects.tsx",
+        "src/pages/admin/AdminSettings.tsx",
+        "src/pages/admin/AdminTeams.tsx",
+        "src/pages/admin/AdminTimeLogs.tsx"
       ]
     },
     {
@@ -760,6 +769,7 @@
       ],
       "consumers": [
         "src/components/admin/AdminNotificationCenter.tsx",
+        "src/components/admin/AdminReportingPeriodBar.tsx",
         "src/components/admin/GlobalExecutiveDashboard.tsx",
         "src/components/admin/inbox/InboxMessageToolbar.tsx",
         "src/components/ui/CustomDatePicker.tsx",
@@ -892,8 +902,8 @@
     {
       "file": "src/components/admin/inbox/MessageWorkspace.css",
       "reachable": true,
-      "bytes": 28415,
-      "rules": 224,
+      "bytes": 30759,
+      "rules": 242,
       "exactDuplicateRules": 0
     },
     {
@@ -913,8 +923,8 @@
     {
       "file": "src/components/admin/projects/ProjectRegistry.css",
       "reachable": true,
-      "bytes": 5806,
-      "rules": 55,
+      "bytes": 11019,
+      "rules": 96,
       "exactDuplicateRules": 0
     },
     {
@@ -934,8 +944,8 @@
     {
       "file": "src/components/admin/tasks/TaskExecution.css",
       "reachable": true,
-      "bytes": 8404,
-      "rules": 74,
+      "bytes": 13435,
+      "rules": 115,
       "exactDuplicateRules": 0
     },
     {
@@ -946,10 +956,17 @@
       "exactDuplicateRules": 0
     },
     {
+      "file": "src/pages/admin/AdminSettingsWorkspace.css",
+      "reachable": true,
+      "bytes": 5865,
+      "rules": 39,
+      "exactDuplicateRules": 0
+    },
+    {
       "file": "src/pages/admin/AmsV2Shell.css",
       "reachable": true,
-      "bytes": 34069,
-      "rules": 250,
+      "bytes": 37318,
+      "rules": 279,
       "exactDuplicateRules": 0
     }
   ],
@@ -1003,6 +1020,7 @@
       "file": "src/components/admin/TasksWorkspace.tsx",
       "reachable": true,
       "components": {
+        "AdminComponentPeriodControl": 1,
         "AdminFilterField": 5,
         "AdminFilterToolbar": 1,
         "AdminMetricStrip": 1,
@@ -1014,7 +1032,7 @@
         "AdminTablePagination": 1,
         "AlertTriangle": 2,
         "ArrowUpRight": 1,
-        "Button": 8,
+        "Button": 9,
         "CheckCircle2": 4,
         "Clock3": 1,
         "CustomSelect": 10,
@@ -1032,13 +1050,15 @@
         "TaskBlockedWork": 1,
         "TaskExecutionCard": 1,
         "TaskExecutionList": 1,
-        "TaskProjectQueues": 1
+        "TaskProjectQueues": 1,
+        "X": 1
       }
     },
     {
       "file": "src/pages/admin/AdminClientRetainers.tsx",
       "reachable": true,
       "components": {
+        "AdminComponentPeriodControl": 1,
         "AdminDataTableShell": 1,
         "AdminFilterField": 3,
         "AdminFilterToolbar": 1,
@@ -1072,6 +1092,7 @@
       "reachable": true,
       "components": {
         "Activity": 1,
+        "AdminComponentPeriodControl": 1,
         "AdminFilterField": 4,
         "AdminFilterToolbar": 1,
         "AdminModuleHeader": 2,
@@ -1334,7 +1355,7 @@
         "Button": 10,
         "CheckCircle2": 1,
         "ConfirmDialog": 1,
-        "CustomSelect": 6,
+        "CustomSelect": 7,
         "DashboardControl": 1,
         "DashboardEmptyState": 2,
         "DashboardFilterGroup": 1,
@@ -1359,6 +1380,7 @@
       "file": "src/pages/admin/AdminFinanceWorkspace.tsx",
       "reachable": true,
       "components": {
+        "AdminComponentPeriodControl": 3,
         "AdminDataTableShell": 1,
         "AdminFilterToolbar": 1,
         "AdminInvoicing": 5,
@@ -1429,6 +1451,7 @@
       "file": "src/pages/admin/AdminInvoicing.tsx",
       "reachable": true,
       "components": {
+        "AdminComponentPeriodControl": 1,
         "AdminDataTableShell": 4,
         "AdminFilterField": 15,
         "AdminFilterToolbar": 5,
@@ -1483,7 +1506,6 @@
       "reachable": true,
       "components": {
         "AdminNotificationCenter": 1,
-        "AdminReportingPeriodBar": 1,
         "AdminSystemSettingsNavigation": 2,
         "AdminWorkspaceNavigationContext.Provider": 1,
         "AmsBrandLogo": 3,
@@ -1503,7 +1525,7 @@
         "MoreHorizontal": 1,
         "Outlet": 1,
         "Plus": 1,
-        "ProfileIdentity": 1,
+        "ProfileIdentity": 2,
         "ReportingPeriodProvider": 1,
         "Search": 4,
         "Sun": 2,
@@ -1547,6 +1569,7 @@
       "file": "src/pages/admin/AdminProjects.tsx",
       "reachable": true,
       "components": {
+        "AdminComponentPeriodControl": 3,
         "AdminFilterField": 8,
         "AdminFilterToolbar": 2,
         "AdminMetricStrip": 3,
@@ -1569,7 +1592,7 @@
         "CustomSelect": 18,
         "DashboardControl": 11,
         "DashboardEmptyState": 9,
-        "DashboardFilterGroup": 1,
+        "DashboardFilterGroup": 2,
         "Download": 2,
         "Drawer": 4,
         "ExternalLink": 4,
@@ -1600,6 +1623,7 @@
       "reachable": true,
       "components": {
         "Activity": 5,
+        "AdminComponentPeriodControl": 1,
         "AdminFilterField": 5,
         "AdminFilterToolbar": 2,
         "AdminMetricCard": 1,
@@ -1609,20 +1633,23 @@
         "AdminPageShell": 1,
         "AdminSectionTabs": 1,
         "AdminTablePagination": 2,
+        "AdminWorkspaceNavigationContext.Provider": 1,
         "AlertCircle": 6,
         "Button": 23,
         "Check": 4,
         "CheckCircle2": 2,
         "Clock3": 3,
         "Copy": 3,
-        "CustomSelect": 6,
+        "CustomSelect": 7,
         "DashboardEmptyState": 2,
         "Database": 4,
         "Download": 2,
         "Drawer": 2,
         "FileCheck2": 3,
+        "Icon": 2,
         "KeyRound": 1,
         "Layers": 3,
+        "Link": 1,
         "Lock": 1,
         "Modal": 1,
         "Palette": 1,
@@ -1643,6 +1670,7 @@
       "file": "src/pages/admin/AdminTeams.tsx",
       "reachable": true,
       "components": {
+        "AdminComponentPeriodControl": 1,
         "AdminFilterField": 7,
         "AdminFilterToolbar": 3,
         "AdminMetricStrip": 3,
@@ -1691,6 +1719,7 @@
       "file": "src/pages/admin/AdminTimeLogs.tsx",
       "reachable": true,
       "components": {
+        "AdminComponentPeriodControl": 1,
         "AdminFilterField": 3,
         "AdminFilterToolbar": 1,
         "AdminMetricStrip": 1,

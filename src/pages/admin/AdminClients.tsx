@@ -1,3 +1,4 @@
+import { AdminComponentPeriodControl } from '../../components/admin/AdminReportingPeriodBar';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useReportingPeriod } from '../../lib/ReportingPeriodContext';
@@ -258,7 +259,7 @@ export const Client360Surface: React.FC<Client360SurfaceProps> = ({open,expanded
 };
 
 export const AdminClients: React.FC = () => {
-  const { matchesDate } = useReportingPeriod();
+  const { matchesDate, enabled: clientPeriodEnabled, clearFilter: clearClientPeriod } = useReportingPeriod();
   const canManageClients = hasAdminPermission('canManageClients');
   const canViewClientContracts = canManageClients || hasAdminPermission('canManageCrm') || hasAdminPermission('canManageProjects');
   const canManageClientInteractions = canManageClients || hasAdminPermission('canManageCrm');
@@ -666,6 +667,7 @@ export const AdminClients: React.FC = () => {
   const locationOptions = useMemo(() => Array.from(new Set(clients.map((client) => client.location).filter(Boolean))).sort(), [clients]);
 
   const resetFilters = () => {
+    clearClientPeriod();
     setSearchQuery(''); setStatusFilter('all'); setIndustryFilter('all');
     setLocationFilter('all'); setSlaFilter('all'); setPage(1);
   };
@@ -1000,8 +1002,8 @@ export const AdminClients: React.FC = () => {
       <AdminFilterToolbar slug="client-directory-filters" searchValue={searchQuery} onSearchChange={setSearchQuery}
         searchLabel={statusScope === 'lead' ? 'Search onboarding accounts' : 'Search clients'}
         searchPlaceholder="Search company, primary contact, email or industry…"
-        activeFilterCount={[statusFilter, industryFilter, locationFilter, slaFilter].filter(value => value !== 'all').length}
-        onReset={resetFilters} columns={statusScope === 'lead' ? 3 : 4} actions={<CustomSelect value={sortKey + ':' + sortDirection} onChange={value => {const [key, direction] = value.split(':'); setSortKey(key as SortKey);setSortDirection(direction as SortDirection);}} aria-label="Sort client accounts" options={[{value:'company:asc',label:'Company A–Z'},{value:'company:desc',label:'Company Z–A'},{value:'name:asc',label:'Contact A–Z'},{value:'name:desc',label:'Contact Z–A'},{value:'updatedAt:desc',label:'Recently updated'},{value:'updatedAt:asc',label:'Oldest update'},{value:'industry:asc',label:'Industry A–Z'},...(statusScope !== 'lead' ? [{value:'totalSpend:desc',label:'Billed value: highest'},{value:'projectsCount:desc',label:'Project count: highest'}] : [])]} />} >
+        activeFilterCount={[statusFilter, industryFilter, locationFilter, slaFilter].filter(value => value !== 'all').length + Number(clientPeriodEnabled)}
+        onReset={resetFilters} columns={statusScope === 'lead' ? 3 : 4} actions={<><AdminComponentPeriodControl scopeLabel="Account dates" /><CustomSelect value={sortKey + ':' + sortDirection} onChange={value => {const [key, direction] = value.split(':'); setSortKey(key as SortKey);setSortDirection(direction as SortDirection);}} aria-label="Sort client accounts" options={[{value:'company:asc',label:'Company A–Z'},{value:'company:desc',label:'Company Z–A'},{value:'name:asc',label:'Contact A–Z'},{value:'name:desc',label:'Contact Z–A'},{value:'updatedAt:desc',label:'Recently updated'},{value:'updatedAt:asc',label:'Oldest update'},{value:'industry:asc',label:'Industry A–Z'},...(statusScope !== 'lead' ? [{value:'totalSpend:desc',label:'Billed value: highest'},{value:'projectsCount:desc',label:'Project count: highest'}] : [])]} /></>} >
         {statusScope !== 'lead' && <AdminFilterField label="Relationship status"><CustomSelect value={statusFilter} onChange={value => setStatusFilter(value as 'all' | AgencyClient['status'])} options={[{value:'all',label:'All statuses'}, ...STATUS_OPTIONS]} aria-label="Filter client status" /></AdminFilterField>}
         <AdminFilterField label="Industry"><CustomSelect value={industryFilter} onChange={setIndustryFilter} options={[{value:'all',label:'All industries'}, ...industryOptions.map(value => ({value,label:value}))]} aria-label="Filter industry" /></AdminFilterField>
         <AdminFilterField label="Location"><CustomSelect value={locationFilter} onChange={setLocationFilter} options={[{value:'all',label:'All locations'}, ...locationOptions.map(value => ({value,label:value}))]} aria-label="Filter location" /></AdminFilterField>

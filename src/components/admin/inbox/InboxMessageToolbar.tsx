@@ -1,3 +1,5 @@
+import { AdminComponentPeriodControl } from '../AdminReportingPeriodBar';
+import { useReportingPeriod } from '../../../lib/ReportingPeriodContext';
 import React, { useRef, useState } from 'react';
 import { Check, ChevronDown, Download, LayoutGrid, RefreshCw, Table as TableIcon } from 'lucide-react';
 import { AdminFilterToolbar, AdminFilterField } from '../AdminFilterToolbar';
@@ -49,10 +51,12 @@ type Props = {
 export const InboxMessageToolbar: React.FC<Props> = (p) => {
   const [moreOpen, setMoreOpen] = useState(false);
   const moreButton = useRef<HTMLButtonElement>(null);
-  const activeFilters = [p.status, p.priority, p.owner, p.channel].filter((value) => value !== 'all').length;
+  const { enabled: periodEnabled } = useReportingPeriod();
+  const activeFilters = [p.status, p.priority, p.owner, p.channel].filter((value) => value !== 'all').length + Number(periodEnabled);
   return <AdminFilterToolbar slug="inbox-message-controls" actionsSlug="inbox-message-actions" ariaLabel="Message controls" columns={4}
     searchValue={p.search} onSearchChange={p.onSearch} searchLabel="Search inbound messages" searchPlaceholder="Search messages, people or briefs…"
     activeFilterCount={activeFilters} onReset={p.onReset} actions={<>
+        <AdminComponentPeriodControl scopeLabel="Received dates" />
         <CustomSelect aria-label="Sort messages" value={p.sort} onChange={value=>p.onSort(value as InboxSort)} options={[{value:'newest',label:'Newest first'},{value:'oldest',label:'Oldest first'},{value:'priority',label:'Priority first'}]} size="sm" className="min-w-0" />
         <DashboardFilterGroup ariaLabel="Message register view" className="ams-inbox2-view-switch" value={p.table ? 'table' : 'split'} options={[
           { value: 'split', label: <><LayoutGrid size={14} /><span>Review</span></> },

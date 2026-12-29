@@ -630,7 +630,7 @@ test('Finance date and month inputs use the shared custom calendar control', asy
   const reportBar = await read('src/components/admin/AdminReportingPeriodBar.tsx');
 
   assert.match(workspace, /import \{ CustomDatePicker \} from '\.\.\/\.\.\/components\/ui\/CustomDatePicker'/);
-  assert.match(reportBar, /slug="global-reporting-period-picker"/);
+  assert.match(reportBar, /slug="component-reporting-period-picker"/);
   assert.match(workspace, /field\.type === 'date' \|\| field\.type === 'month'[\s\S]*?<CustomDatePicker/);
   assert.doesNotMatch(workspace, /slug="finance-dashboard-month-picker"/);
   assert.doesNotMatch(workspace, /CustomReportPeriodPicker|finance-pnl-report-period-picker|finance-cash-flow-report-period-picker/);

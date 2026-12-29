@@ -76,3 +76,34 @@ test('Unfiltered empty register has no duplicate header creation action', () => 
   assert.match(render({ available: false, onRetry: noop }), /Retry projects/);
   assert.match(render({ rows: [], hasFilters: true }), /Reset filters/);
 });
+
+
+test('Grid cards render the actual project once, without a hidden duplicate table, preserving its delivery evidence and permissions', () => {
+  const html = render({ layout: 'grid', showCreateTile: true });
+  assert.match(html, /data-ams-feature-slug="projects-grid-cards"/);
+  assert.equal((html.match(/data-ams-slug="project-portfolio-card-qa-project"/g) || []).length, 1);
+  assert.doesNotMatch(html, /<table|Scrollable project register table|aria-label="New project"|aria-label="Edit project/);
+  assert.match(html, /QA project lead/);
+  assert.match(html, /Next: QA next milestone/);
+  assert.match(html, /aria-valuenow="35"/);
+  assert.match(html, /1\/2 tasks done/);
+  assert.match(html, /Finance data unavailable/);
+  assert.match(render({ layout: 'grid', showCreateTile: true, onCreate: noop, onEdit: noop }), /aria-label="New project"/);
+  assert.match(render({ layout: 'grid', onEdit: noop }), /aria-label="Edit project QA brand and storefront"/);
+  assert.doesNotMatch(render({ layout: 'grid', hasFilters: true, showCreateTile: true, onCreate: noop }), /aria-label="New project"/);
+  assert.doesNotMatch(render({ layout: 'grid', archived: true, showCreateTile: true, onCreate: noop }), /aria-label="New project"/);
+});
+
+test('Grid empty, loading, and unavailable states use real source distinctions and a permission-gated creation tile', () => {
+  const empty = render({ layout: 'grid', rows: [], hasRecords: false, showCreateTile: true, onCreate: noop });
+  assert.match(empty, /No projects have been created yet/);
+  assert.equal((empty.match(/aria-label="New project"/g) || []).length, 1);
+  assert.doesNotMatch(empty, /QA brand and storefront/);
+  assert.doesNotMatch(render({ layout: 'grid', rows: [], hasRecords: false, showCreateTile: true }), /aria-label="New project"/);
+  assert.match(render({ layout: 'grid', loading: true, showCreateTile: true, onCreate: noop }), /aria-busy="true"/);
+  assert.doesNotMatch(render({ layout: 'grid', loading: true, showCreateTile: true, onCreate: noop }), /aria-label="New project"/);
+  const unavailable = render({ layout: 'grid', available: false, showCreateTile: true, onCreate: noop, onRetry: noop });
+  assert.match(unavailable, /Project records unavailable/);
+  assert.match(unavailable, /Retry projects/);
+  assert.doesNotMatch(unavailable, /aria-label="New project"/);
+});

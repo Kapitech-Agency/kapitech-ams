@@ -25,9 +25,9 @@ const statusTones = { todo: 'neutral', in_progress: 'info', review: 'warning', d
 const priorityTones = { low: 'neutral', medium: 'info', high: 'warning', urgent: 'danger' } as const;
 const priorityLabels = { low: 'Low', medium: 'Medium', high: 'High', urgent: 'Urgent' };
 
-const TaskIdentity = ({ task, onOpen }: { task: TaskExecutionRecord } & Pick<RecordActions, 'onOpen'>) => (
+const TaskIdentity = ({ task, onOpen, inspectorSelection }: { task: TaskExecutionRecord; inspectorSelection?: boolean } & Pick<RecordActions, 'onOpen'>) => (
   <div className="ams-task-identity">
-    <button type="button" onClick={() => onOpen(task)} aria-label={'Open task ' + task.title}>{task.title}</button>
+    <button type="button" data-task-open-id={task.id} onClick={() => onOpen(task)} aria-label={'Open task ' + task.title} aria-pressed={inspectorSelection} aria-controls={inspectorSelection ? "task-execution-inspector" : undefined}>{task.title}</button>
     <span>{task.projectName} <span aria-hidden="true">&middot;</span> {task.clientName || 'Client not linked'}</span>
     {task.tags.length > 0 && <small>{task.tags.join(' / ')}</small>}
   </div>
@@ -67,9 +67,40 @@ export const TaskExecutionList: React.FC<{
   onSelect: (id: string) => void; onSelectVisible: () => void;
   sortKey: TaskExecutionSort; sortDirection: 'asc' | 'desc'; onSort: (key: TaskExecutionSort) => void;
   onStatus?: (task: TaskExecutionRecord, status: TaskExecutionRecord['status']) => void; mutating?: boolean;
+  /** Compact rows are used only when the existing task detail is docked beside the List. */
+  inspectorTaskId?: string;
 } & RecordActions> = props => {
   const heading = (key: TaskExecutionSort, label: string) => <DashboardControl variant="filter" active={props.sortKey === key} size="compact" onClick={() => props.onSort(key)} ariaLabel={'Sort tasks by ' + label}>{label}{props.sortKey === key ? props.sortDirection === 'asc' ? ' ↑' : ' ↓' : ''}</DashboardControl>;
   const sortState = (key: TaskExecutionSort) => props.sortKey === key ? props.sortDirection === 'asc' ? 'ascending' as const : 'descending' as const : 'none' as const;
+  if (props.inspectorTaskId) {
+    return <AdminDataTableShell embedded className="ams-task-register ams-task-register--inspector" slug="tasks-list-records">
+      {props.canManage && <div className="ams-task-inspector-list-toolbar">
+        <label className="ams-task-selection"><input type="checkbox" disabled={props.mutating} checked={props.allVisibleSelected} onChange={props.onSelectVisible} aria-label="Select visible tasks" />Select visible tasks</label>
+      </div>}
+      <div className="ams-task-inspector-list" role="list" aria-label="Task delivery list">
+        {props.rows.map(task => {
+          const active = props.inspectorTaskId === task.id;
+          return <article key={task.id} role="listitem" data-ams-slug={task.slug} data-selected={active ? 'true' : undefined} className={'ams-task-inspector-row' + (active ? ' is-selected' : '')}>
+            <div className="ams-task-inspector-row-top">
+              {props.canManage && <input type="checkbox" disabled={props.mutating} checked={props.selectedIds.includes(task.id)} onChange={() => props.onSelect(task.id)} aria-label={'Select ' + task.title} />}
+              <TaskIdentity task={task} onOpen={props.onOpen} inspectorSelection={active} />
+              <AdminStatusBadge tone={priorityTones[task.priority]}>{priorityLabels[task.priority]}</AdminStatusBadge>
+            </div>
+            <div className="ams-task-inspector-row-meta">
+              <Assignee task={task} />
+              <Due {...props} task={task} />
+              <Checklist task={task} />
+              <div className="ams-task-signals"><AdminStatusBadge tone={statusTones[task.status]}>{statusLabels[task.status]}</AdminStatusBadge>{task.blocked && <AdminStatusBadge tone="danger">Blocked / waiting</AdminStatusBadge>}</div>
+            </div>
+            <div className="ams-task-inspector-row-bottom">
+              {props.onStatus && <CustomSelect value={task.status} disabled={props.mutating} onChange={value => props.onStatus?.(task, value as TaskExecutionRecord['status'])} options={Object.entries(statusLabels).map(([value,label]) => ({value,label}))} aria-label={'Change stage for ' + task.title} />}
+              <TaskActions {...props} task={task} />
+            </div>
+          </article>;
+        })}
+      </div>
+    </AdminDataTableShell>;
+  }
   return <AdminDataTableShell embedded className="ams-task-register" slug="tasks-list-records">
     <div className="ams-task-compact-list" role="list" aria-label="Task cards">{props.rows.map(task => <article key={task.id} role="listitem" className="ams-task-compact-record ams-overview-panel">
       {props.canManage && <label className="ams-task-selection"><input type="checkbox" disabled={props.mutating} checked={props.selectedIds.includes(task.id)} onChange={() => props.onSelect(task.id)} />Select task</label>}

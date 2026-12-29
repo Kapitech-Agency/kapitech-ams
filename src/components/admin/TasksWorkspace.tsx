@@ -1,3 +1,4 @@
+import { AdminComponentPeriodControl } from './AdminReportingPeriodBar';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useReportingPeriod } from '../../lib/ReportingPeriodContext';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -15,6 +16,7 @@ import {
   RefreshCw,
   Search,
   Tag,
+  X,
 } from 'lucide-react';
 import { DashboardControl } from './DashboardControls';
 import { DashboardEmptyState } from './DashboardEmptyState';
@@ -149,7 +151,7 @@ const scopeLabels: Record<string, string> = {
 };
 
 export const TasksWorkspace: React.FC = () => {
-  const { matchesDate, value: reportPeriodValue, enabled: reportPeriodEnabled } = useReportingPeriod();
+  const { matchesDate, value: reportPeriodValue, enabled: reportPeriodEnabled, clearFilter: clearTaskPeriod } = useReportingPeriod();
   const [searchParams, setSearchParams] = useSearchParams();
   const taskScope = scopeLabels[searchParams.get('taskscope') || 'all'] ? (searchParams.get('taskscope') || 'all') : 'all';
   const requestedLayout = searchParams.get('layout');
@@ -216,6 +218,20 @@ export const TasksWorkspace: React.FC = () => {
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedTask, setSelectedTask] = useState<TaskRecord | null>(null);
+  // A docked inspector is a presentation of the same canonical selection.
+  // Keep a single detail body; narrow screens and non-List views retain the existing Drawer.
+  const [wideTaskList, setWideTaskList] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1120px)').matches);
+  const taskInspectorTitleRef = React.useRef<HTMLHeadingElement>(null);
+  const taskInspectorRef = React.useRef<HTMLElement>(null);
+  const taskFiltersRef = React.useRef<HTMLDivElement>(null);
+  const taskListRef = React.useRef<HTMLDivElement>(null);
+  const lastInlineTaskId = React.useRef<string | null>(null);
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 1120px)');
+    const update = () => setWideTaskList(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
   const [editingTask, setEditingTask] = useState<TaskRecord | null>(null);
   const [deleteTaskTarget, setDeleteTaskTarget] = useState<TaskRecord | null>(null);
   const [deleteTaskError, setDeleteTaskError] = useState<string | null>(null);
@@ -632,6 +648,60 @@ export const TasksWorkspace: React.FC = () => {
   const pagedRecords = viewRecords.slice((page - 1) * pageSize, page * pageSize);
   const allVisibleSelected = pagedRecords.length > 0 && pagedRecords.every(task => selectedIds.includes(task.id));
 
+  const inlineTaskList = wideTaskList && layout === 'list';
+  const inlineTaskInspector = inlineTaskList && !loading && taskSourceEverLoaded && Boolean(selectedTask && pagedRecords.some(task => task.id === selectedTask.id));
+  const inlineTaskId = inlineTaskInspector ? selectedTask?.id : undefined;
+  useEffect(() => {
+    if (inlineTaskId) {
+      lastInlineTaskId.current = inlineTaskId;
+      taskInspectorTitleRef.current?.focus();
+      taskInspectorTitleRef.current?.scrollIntoView({ block: 'nearest' });
+    } else if (!selectedTask && lastInlineTaskId.current) {
+      const id = lastInlineTaskId.current;
+      lastInlineTaskId.current = null;
+      const buttons: HTMLButtonElement[] = taskListRef.current ? Array.from(taskListRef.current.querySelectorAll('[data-task-open-id]')) as HTMLButtonElement[] : [];
+      const target = buttons.find(button => button.dataset.taskOpenId === id && button.getClientRects().length > 0);
+      (target || taskListRef.current || taskFiltersRef.current)?.focus({ preventScroll: true });
+    }
+  }, [inlineTaskId, selectedTask?.id]);
+
+  useEffect(() => {
+    const inspector = taskInspectorRef.current;
+    if (!inspector || !inlineTaskId) return;
+    const scrollOwner = inspector.closest('main');
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const available = Math.max(360, Math.floor(window.innerHeight - Math.max(16, inspector.getBoundingClientRect().top) - 16));
+      inspector.style.setProperty('--ams-task-inspector-height', available + 'px');
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    scrollOwner?.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
+    if (scrollOwner) observer?.observe(scrollOwner);
+    if (inspector.parentElement) observer?.observe(inspector.parentElement);
+    return () => {
+      scrollOwner?.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      observer?.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+      inspector.style.removeProperty('--ams-task-inspector-height');
+    };
+  }, [inlineTaskId]);
+
+  // Scope changes and pagination navigate to a different register context.
+  // A desktop inspector must not hold a task from the previous visible list.
+  useEffect(() => {
+    setSelectedTask(null);
+  }, [layout, taskScope, query, projectFilter, priorityFilter, statusFilter, assigneeFilter, sortKey, sortDirection, page, pageSize, reportPeriodValue, reportPeriodEnabled]);
+
+  useEffect(() => {
+    if (!inlineTaskList || loading || !selectedTask || updatingTaskId !== null || updatingSubtaskId !== null || bulkUpdating) return;
+    if (!pagedRecords.some(task => task.id === selectedTask.id)) setSelectedTask(null);
+  }, [inlineTaskList, loading, selectedTask?.id, pagedRecords, updatingTaskId, updatingSubtaskId, bulkUpdating]);
+
   useEffect(() => {
     if (page > totalPages) setPage(totalPages);
   }, [page, totalPages]);
@@ -713,6 +783,7 @@ export const TasksWorkspace: React.FC = () => {
   };
 
   const clearFilters = () => {
+    clearTaskPeriod();
     setQuery('');
     chooseTaskProject('all');
     setPriorityFilter('all');
@@ -1043,7 +1114,7 @@ export const TasksWorkspace: React.FC = () => {
   };
 
   const activeFilterCount = [query, projectFilter, priorityFilter, statusFilter, assigneeFilter]
-    .filter(value => value && value !== 'all').length;
+    .filter(value => value && value !== 'all').length + Number(reportPeriodEnabled);
 
   const boardColumns: Array<{ status: TaskStatus; label: string }> = [
     { status: 'todo', label: 'To Do' },
@@ -1112,6 +1183,138 @@ export const TasksWorkspace: React.FC = () => {
 
   const scopeLabel = scopeLabels[taskScope] || 'All Tasks';
   const showFilteredBoard = layout === 'board' && filteredRecords.length === 0 && scopedRecords.length > 0 && projectContextAvailable;
+  const taskDetailFooter = (<>
+            {!inlineTaskInspector && <Button type="button" variant="secondary" onClick={() => setSelectedTask(null)} data-ams-slug="task-detail-close">Close</Button>}
+            {selectedTask && canManageTasks && (
+              <Button type="button" variant="secondary" icon={<Pencil size={14} />} onClick={() => openEditTask(selectedTask)} data-ams-slug="task-detail-edit">
+                Edit
+              </Button>
+            )}
+            {selectedTask && canManageTasks && (
+              <button
+                type="button"
+                onClick={() => { setDeleteTaskError(null); setDeleteTaskTarget(selectedTask); setSelectedTask(null); }}
+                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-control border border-danger/25 bg-danger/5 px-3 text-xs font-semibold text-danger hover:bg-danger/10"
+                data-ams-slug="task-detail-delete"
+              >
+                Delete task
+              </button>
+            )}
+            {selectedTask && canManageTasks && selectedTask.status !== 'done' && (
+              <Button type="button" variant="primary" icon={<CheckCircle2 size={14} />} onClick={() => void updateTaskStatus(selectedTask, 'done')} data-ams-slug="task-detail-done">
+                Mark done
+              </Button>
+            )}
+          </>);
+  const taskDetailBody = selectedTask && (
+          <div className="space-y-4 ams-task-detail-content" data-ams-feature-slug={selectedTask.slug + '-detail'}>
+            {notice && <p role="status" className="rounded-control border border-line bg-bg p-3 text-xs text-muted">{notice}</p>}
+            {selectedTask.description && (
+              <div className="rounded-card border border-line bg-bg p-4" data-ams-slug={selectedTask.slug + '-description'}>
+                <div className="text-[11px] font-semibold text-fg">Description</div>
+                <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-muted">{selectedTask.description}</p>
+              </div>
+            )}
+
+            <div className="grid gap-3 sm:grid-cols-2 ams-task-detail-properties">
+              <div className="rounded-control border border-line bg-bg p-3" data-ams-slug={selectedTask.slug + '-id'}>
+                <div className="text-[10px] font-medium text-muted">Task ID</div>
+                <div className="mt-1 break-all font-mono text-xs font-semibold text-fg">{selectedTask.id}</div>
+              </div>
+              <div className="rounded-control border border-line bg-bg p-3" data-ams-slug={selectedTask.slug + '-status-detail'}>
+                <div className="text-[10px] font-medium text-muted">Status</div>
+                <span className={'mt-1 inline-flex rounded-badge border px-2 py-1 text-[10px] font-semibold ' + taskStatusClass[selectedTask.status]}>{taskStatusLabel[selectedTask.status]}</span>
+              </div>
+              <div className="rounded-control border border-line bg-bg p-3" data-ams-slug={selectedTask.slug + '-priority-detail'}>
+                <div className="text-[10px] font-medium text-muted">Priority</div>
+                <span className={'mt-1 inline-flex rounded-badge border px-2 py-1 text-[10px] font-semibold ' + taskPriorityClass[selectedTask.priority]}>{taskPriorityLabel[selectedTask.priority]}</span>
+              </div>
+              <div className="rounded-control border border-line bg-bg p-3" data-ams-slug={selectedTask.slug + '-due-detail'}>
+                <div className="text-[10px] font-medium text-muted">Due date</div>
+                <div className="mt-1 text-xs font-semibold tabular-nums text-fg">{formatTaskDue(selectedTask.dueDate)}</div>
+                <div className="mt-1 text-[10px] text-muted">{selectedTask.dueDate ? taskDueLabel(selectedTask) : 'No date recorded'}</div>
+              </div>
+              <div className="rounded-control border border-line bg-bg p-3" data-ams-slug={selectedTask.slug + '-assignee-detail'}>
+                <div className="text-[10px] font-medium text-muted">Assignee</div>
+                <div className="mt-1">{selectedTask.assignee && selectedTask.assignee !== 'Unassigned' ? <ProfileIdentity profile={{ name: selectedTask.assignee, contextLabel: 'Assignee' }} showRole={false} /> : <span className="text-xs text-muted">Unassigned</span>}</div>
+              </div>
+              <div className="rounded-control border border-line bg-bg p-3" data-ams-slug={selectedTask.slug + '-client-detail'}>
+                <div className="text-[10px] font-medium text-muted">Client</div>
+                <div className="mt-1 text-xs font-semibold text-fg">{selectedTask.clientName || 'Client not linked'}</div>
+              </div>
+            </div>
+
+
+            <div className="rounded-card border border-line bg-bg p-4" data-ams-slug={selectedTask.slug + '-flow'}>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span className="text-[11px] font-semibold text-fg">Task flow</span>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 ams-task-detail-flow">
+                {(['todo', 'in_progress', 'review', 'done'] as TaskStatus[]).map(status => (
+                  <button
+                    key={status}
+                    type="button"
+                    disabled={!canManageTasks || updatingTaskId !== null || updatingSubtaskId !== null || bulkUpdating}
+                    onClick={() => void updateTaskStatus(selectedTask, status)}
+                    data-ams-slug={selectedTask.slug + '-flow-' + status}
+                    className={'min-h-9 rounded-control border px-2 text-[10px] font-semibold transition-colors ' + (selectedTask.status === status ? taskStatusClass[status] : 'border-line bg-panel text-muted hover:text-fg') + ((!canManageTasks || updatingTaskId === selectedTask.id) ? ' opacity-50' : '')}
+                  >
+                    {taskStatusLabel[status]}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {selectedTask.subtasks.length > 0 && (
+              <div className="rounded-card border border-line bg-bg p-4" data-ams-slug={selectedTask.slug + '-subtasks'}>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-[11px] font-semibold text-fg"><CheckCircle2 size={13} /> Subtasks</div>
+                  <span className="text-[10px] tabular-nums text-muted">
+                    {selectedTask.subtasks.filter(item => item.completed).length}/{selectedTask.subtasks.length} done
+                  </span>
+                </div>
+                <div className="mt-3 space-y-2">
+                  {selectedTask.subtasks.map(item => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="checkbox"
+                      aria-checked={item.completed}
+                      aria-label={(item.completed ? 'Mark incomplete: ' : 'Mark complete: ') + item.title}
+                      disabled={!canManageTasks || updatingSubtaskId !== null || updatingTaskId === selectedTask.id || bulkUpdating}
+                      onClick={() => void toggleTaskSubtask(selectedTask, item.id)}
+                      data-ams-slug={selectedTask.slug + '-subtask-' + slugify(item.id)}
+                      className="flex w-full min-h-9 items-start gap-2 rounded-control border border-line bg-panel px-3 py-2 text-left transition-colors hover:bg-bg disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      <span className={'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ' + (item.completed ? 'border-success bg-success/10 text-success' : 'border-line text-muted')}>
+                        {item.completed ? <CheckCircle2 size={12} /> : null}
+                      </span>
+                      <span className={'text-xs leading-5 ' + (item.completed ? 'text-muted line-through' : 'text-fg')}>{item.title}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {selectedTask.tags.length > 0 && (
+              <div className="rounded-card border border-line bg-bg p-4" data-ams-slug={selectedTask.slug + '-tags'}>
+                <div className="flex items-center gap-2 text-[11px] font-semibold text-fg"><Tag size={13} /> Tags</div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {selectedTask.tags.map(tag => <span key={tag} data-ams-slug={selectedTask.slug + '-tag-' + slugify(tag)} className="rounded-badge border border-line bg-panel px-2 py-1 text-[10px] text-muted">{tag}</span>)}
+                </div>
+              </div>
+            )}
+
+            {getProjectDeliveryHref(selectedTask) && <DashboardControl variant="action" size="standard" icon={<FolderKanban size={14} />} to={getProjectDeliveryHref(selectedTask)!} onClick={() => setSelectedTask(null)}>Open project delivery</DashboardControl>}
+
+            {selectedTask.blocked && (
+              <div className="rounded-card border border-danger/20 bg-danger/5 p-3 text-xs text-danger" data-ams-slug={selectedTask.slug + '-blocked-warning'}>
+                This task carries a blocked/waiting flag. Review its brief and tags before changing stage. No prerequisite link or clearance event is recorded here.
+              </div>
+            )}
+          </div>
+        );
+
 
   return (
     <AdminPageShell featureSlug="tasks-module" className="tasks-module ams-tasks-workspace ams-operational-workspace">
@@ -1147,9 +1350,9 @@ export const TasksWorkspace: React.FC = () => {
           <span>Queue</span>
           <AdminSectionTabs ariaLabel="Task queue" activeKey={taskScope} variant="secondary" items={visibleTaskTabs.map(tab=>({key:tab.key,label:tab.label,to:getTaskScopeHref(tab.key)}))}/>
         </div>
-        <div data-ams-feature-slug="tasks-filters"><AdminFilterToolbar slug="tasks-filter-toolbar" ariaLabel="Task controls"
+        <div ref={taskFiltersRef} tabIndex={-1} data-ams-feature-slug="tasks-filters"><AdminFilterToolbar slug="tasks-filter-toolbar" ariaLabel="Task controls"
           searchValue={query} onSearchChange={setQuery} searchLabel="Search tasks, projects, clients, assignees" searchPlaceholder="Search tasks, projects, clients, assignees..."
-          activeFilterCount={[projectFilter, priorityFilter, statusFilter, assigneeFilter].filter(value => value !== 'all').length} onReset={clearFilters} resetDisabled={!activeFilterCount}>
+          activeFilterCount={[projectFilter, priorityFilter, statusFilter, assigneeFilter].filter(value => value !== 'all').length + Number(reportPeriodEnabled)} onReset={clearFilters} resetDisabled={!activeFilterCount} actions={<AdminComponentPeriodControl scopeLabel="Task dates" />}>
 
             <AdminFilterField label="Project"><CustomSelect value={resolvedProjectFilter} onChange={chooseTaskProject} options={[{ value:'all',label:'All projects' }, ...projectOptions.map(([value,label]) => ({value,label}))]} aria-label="Filter tasks by project" /></AdminFilterField>
             <AdminFilterField label="Priority"><CustomSelect value={priorityFilter} onChange={setPriorityFilter} options={[{value:'all',label:'All priorities'}, ...Object.entries(taskPriorityLabel).map(([value,label]) => ({value,label}))]} aria-label="Filter tasks by priority" /></AdminFilterField>
@@ -1269,7 +1472,28 @@ export const TasksWorkspace: React.FC = () => {
         ) : layout === 'blockers' ? (
           <TaskBlockedWork rows={pagedRecords} formatDue={formatTaskDue} dueState={taskDueState} projectHref={getProjectDeliveryHref} onOpen={setSelectedTask} onEdit={canManageTasks ? openEditTask : undefined} />
         ) : (
-          <TaskExecutionList rows={pagedRecords} canManage={canManageTasks} selectedIds={selectedIds} allVisibleSelected={allVisibleSelected} onSelect={toggleSelection} onSelectVisible={toggleVisibleSelection} sortKey={sortKey} sortDirection={sortDirection} onSort={setSort} onStatus={canManageTasks ? (task, status) => void updateTaskStatus(task, status) : undefined} mutating={updatingTaskId !== null || updatingSubtaskId !== null || bulkUpdating} formatDue={formatTaskDue} dueState={taskDueState} projectHref={getProjectDeliveryHref} onOpen={setSelectedTask} onEdit={canManageTasks ? openEditTask : undefined} />
+          <div ref={taskListRef} tabIndex={-1} className={'ams-task-list-region' + (inlineTaskInspector ? ' has-inspector' : '')}>
+            <div className="ams-task-list-main">
+              <TaskExecutionList rows={pagedRecords} canManage={canManageTasks} selectedIds={selectedIds} allVisibleSelected={allVisibleSelected} onSelect={toggleSelection} onSelectVisible={toggleVisibleSelection} sortKey={sortKey} sortDirection={sortDirection} onSort={setSort} onStatus={canManageTasks ? (task, status) => void updateTaskStatus(task, status) : undefined} mutating={updatingTaskId !== null || updatingSubtaskId !== null || bulkUpdating} formatDue={formatTaskDue} dueState={taskDueState} projectHref={getProjectDeliveryHref} onOpen={setSelectedTask} onEdit={canManageTasks ? openEditTask : undefined} inspectorTaskId={inlineTaskId} />
+            </div>
+            {inlineTaskInspector && selectedTask && <aside ref={taskInspectorRef} className="ams-task-inspector" id="task-execution-inspector" aria-labelledby="task-execution-inspector-title" onKeyDown={event => {
+              if (event.key === 'Escape' && !event.defaultPrevented && !(event.target instanceof Element && event.target.closest('[role="dialog"],[role="menu"],[role="listbox"]'))) {
+                event.stopPropagation();
+                setSelectedTask(null);
+              }
+            }}>
+              <header className="ams-task-inspector-header">
+                <div className="min-w-0">
+                  <p>Task details</p>
+                  <h3 id="task-execution-inspector-title" ref={taskInspectorTitleRef} tabIndex={-1}>{selectedTask.title}</h3>
+                  <span>{selectedTask.projectName}</span>
+                </div>
+                <Button type="button" variant="ghost" className="ams-task-inspector-close" slug="task-detail-close" aria-label="Close task detail" icon={<X size={17} aria-hidden="true" />} onClick={() => setSelectedTask(null)} />
+              </header>
+              <div className="ams-task-inspector-body">{taskDetailBody}</div>
+              {canManageTasks && <footer className="ams-task-inspector-footer">{taskDetailFooter}</footer>}
+            </aside>}
+          </div>
         )}
         {(layout === 'list' || layout === 'blockers') && taskSourceEverLoaded && <AdminTablePagination total={viewRecords.length} page={page} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} itemLabel="tasks" slug="tasks-pagination" />}
       </AdminPanel>
@@ -1419,145 +1643,14 @@ export const TasksWorkspace: React.FC = () => {
       </Drawer>
 
       <Drawer slug="task-detail-modal"
-        open={Boolean(selectedTask)}
+        open={Boolean(selectedTask) && !inlineTaskList}
         onClose={() => setSelectedTask(null)}
         size="xl"
         title={selectedTask?.title || 'Task details'}
         description={selectedTask ? selectedTask.projectName : undefined}
-        footer={(
-          <>
-            <Button type="button" variant="secondary" onClick={() => setSelectedTask(null)} data-ams-slug="task-detail-close">Close</Button>
-            {selectedTask && canManageTasks && (
-              <Button type="button" variant="secondary" icon={<Pencil size={14} />} onClick={() => openEditTask(selectedTask)} data-ams-slug="task-detail-edit">
-                Edit
-              </Button>
-            )}
-            {selectedTask && canManageTasks && (
-              <button
-                type="button"
-                onClick={() => { setDeleteTaskError(null); setDeleteTaskTarget(selectedTask); setSelectedTask(null); }}
-                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-control border border-danger/25 bg-danger/5 px-3 text-xs font-semibold text-danger hover:bg-danger/10"
-                data-ams-slug="task-detail-delete"
-              >
-                Delete task
-              </button>
-            )}
-            {selectedTask && canManageTasks && selectedTask.status !== 'done' && (
-              <Button type="button" variant="primary" icon={<CheckCircle2 size={14} />} onClick={() => void updateTaskStatus(selectedTask, 'done')} data-ams-slug="task-detail-done">
-                Mark done
-              </Button>
-            )}
-          </>
-        )}
+        footer={taskDetailFooter}
       >
-        {selectedTask && (
-          <div className="space-y-4" data-ams-feature-slug={selectedTask.slug + '-detail'}>
-            {notice && <p role="status" className="rounded-control border border-line bg-bg p-3 text-xs text-muted">{notice}</p>}
-            {selectedTask.description && (
-              <div className="rounded-card border border-line bg-bg p-4" data-ams-slug={selectedTask.slug + '-description'}>
-                <div className="text-[11px] font-semibold text-fg">Description</div>
-                <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-muted">{selectedTask.description}</p>
-              </div>
-            )}
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-control border border-line bg-bg p-3" data-ams-slug={selectedTask.slug + '-id'}>
-                <div className="text-[10px] font-medium text-muted">Task ID</div>
-                <div className="mt-1 font-mono text-xs font-semibold text-fg">{selectedTask.id}</div>
-              </div>
-              <div className="rounded-control border border-line bg-bg p-3" data-ams-slug={selectedTask.slug + '-status-detail'}>
-                <div className="text-[10px] font-medium text-muted">Status</div>
-                <span className={'mt-1 inline-flex rounded-badge border px-2 py-1 text-[10px] font-semibold ' + taskStatusClass[selectedTask.status]}>{taskStatusLabel[selectedTask.status]}</span>
-              </div>
-              <div className="rounded-control border border-line bg-bg p-3" data-ams-slug={selectedTask.slug + '-priority-detail'}>
-                <div className="text-[10px] font-medium text-muted">Priority</div>
-                <span className={'mt-1 inline-flex rounded-badge border px-2 py-1 text-[10px] font-semibold ' + taskPriorityClass[selectedTask.priority]}>{taskPriorityLabel[selectedTask.priority]}</span>
-              </div>
-              <div className="rounded-control border border-line bg-bg p-3" data-ams-slug={selectedTask.slug + '-due-detail'}>
-                <div className="text-[10px] font-medium text-muted">Due date</div>
-                <div className="mt-1 text-xs font-semibold tabular-nums text-fg">{formatTaskDue(selectedTask.dueDate)}</div>
-                <div className="mt-1 text-[10px] text-muted">{selectedTask.dueDate ? taskDueLabel(selectedTask) : 'No date recorded'}</div>
-              </div>
-              <div className="rounded-control border border-line bg-bg p-3" data-ams-slug={selectedTask.slug + '-assignee-detail'}>
-                <div className="text-[10px] font-medium text-muted">Assignee</div>
-                <div className="mt-1">{selectedTask.assignee && selectedTask.assignee !== 'Unassigned' ? <ProfileIdentity profile={{ name: selectedTask.assignee, contextLabel: 'Assignee' }} showRole={false} /> : <span className="text-xs text-muted">Unassigned</span>}</div>
-              </div>
-              <div className="rounded-control border border-line bg-bg p-3" data-ams-slug={selectedTask.slug + '-client-detail'}>
-                <div className="text-[10px] font-medium text-muted">Client</div>
-                <div className="mt-1 text-xs font-semibold text-fg">{selectedTask.clientName || 'Client not linked'}</div>
-              </div>
-            </div>
-
-
-            <div className="rounded-card border border-line bg-bg p-4" data-ams-slug={selectedTask.slug + '-flow'}>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-[11px] font-semibold text-fg">Task flow</span>
-              </div>
-              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {(['todo', 'in_progress', 'review', 'done'] as TaskStatus[]).map(status => (
-                  <button
-                    key={status}
-                    type="button"
-                    disabled={!canManageTasks || updatingTaskId !== null || updatingSubtaskId !== null || bulkUpdating}
-                    onClick={() => void updateTaskStatus(selectedTask, status)}
-                    data-ams-slug={selectedTask.slug + '-flow-' + status}
-                    className={'min-h-9 rounded-control border px-2 text-[10px] font-semibold transition-colors ' + (selectedTask.status === status ? taskStatusClass[status] : 'border-line bg-panel text-muted hover:text-fg') + ((!canManageTasks || updatingTaskId === selectedTask.id) ? ' opacity-50' : '')}
-                  >
-                    {taskStatusLabel[status]}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {selectedTask.subtasks.length > 0 && (
-              <div className="rounded-card border border-line bg-bg p-4" data-ams-slug={selectedTask.slug + '-subtasks'}>
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 text-[11px] font-semibold text-fg"><CheckCircle2 size={13} /> Subtasks</div>
-                  <span className="text-[10px] tabular-nums text-muted">
-                    {selectedTask.subtasks.filter(item => item.completed).length}/{selectedTask.subtasks.length} done
-                  </span>
-                </div>
-                <div className="mt-3 space-y-2">
-                  {selectedTask.subtasks.map(item => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="checkbox"
-                      aria-checked={item.completed}
-                      aria-label={(item.completed ? 'Mark incomplete: ' : 'Mark complete: ') + item.title}
-                      disabled={!canManageTasks || updatingSubtaskId !== null || updatingTaskId === selectedTask.id || bulkUpdating}
-                      onClick={() => void toggleTaskSubtask(selectedTask, item.id)}
-                      data-ams-slug={selectedTask.slug + '-subtask-' + slugify(item.id)}
-                      className="flex w-full min-h-9 items-start gap-2 rounded-control border border-line bg-panel px-3 py-2 text-left transition-colors hover:bg-bg disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      <span className={'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ' + (item.completed ? 'border-success bg-success/10 text-success' : 'border-line text-muted')}>
-                        {item.completed ? <CheckCircle2 size={12} /> : null}
-                      </span>
-                      <span className={'text-xs leading-5 ' + (item.completed ? 'text-muted line-through' : 'text-fg')}>{item.title}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {selectedTask.tags.length > 0 && (
-              <div className="rounded-card border border-line bg-bg p-4" data-ams-slug={selectedTask.slug + '-tags'}>
-                <div className="flex items-center gap-2 text-[11px] font-semibold text-fg"><Tag size={13} /> Tags</div>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {selectedTask.tags.map(tag => <span key={tag} data-ams-slug={selectedTask.slug + '-tag-' + slugify(tag)} className="rounded-badge border border-line bg-panel px-2 py-1 text-[10px] text-muted">{tag}</span>)}
-                </div>
-              </div>
-            )}
-
-            {getProjectDeliveryHref(selectedTask) && <DashboardControl variant="action" size="standard" icon={<FolderKanban size={14} />} to={getProjectDeliveryHref(selectedTask)!} onClick={() => setSelectedTask(null)}>Open project delivery</DashboardControl>}
-
-            {selectedTask.blocked && (
-              <div className="rounded-card border border-danger/20 bg-danger/5 p-3 text-xs text-danger" data-ams-slug={selectedTask.slug + '-blocked-warning'}>
-                This task carries a blocked/waiting flag. Review its brief and tags before changing stage. No prerequisite link or clearance event is recorded here.
-              </div>
-            )}
-          </div>
-        )}
+        {taskDetailBody}
       </Drawer>
 
       <Modal

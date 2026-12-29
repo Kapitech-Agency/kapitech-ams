@@ -1,6 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { AdminComponentPeriodControl } from '../../components/admin/AdminReportingPeriodBar';
+import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import './AdminSettingsWorkspace.css';
 import { useReportingPeriod } from '../../lib/ReportingPeriodContext';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Activity,
   AlertCircle,
@@ -29,7 +31,7 @@ import {
 import { Drawer } from '../../components/ui/Drawer';
 import { Modal } from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
-import { AdminMetricCard, AdminMetricStrip, AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminSectionTabs, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
+import { AdminMetricCard, AdminMetricStrip, AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminSectionTabs, AdminTablePagination, AdminWorkspaceNavigationContext } from '../../components/admin/AdminModulePrimitives';
 import {
   AdminAccount,
   AdminTier,
@@ -48,6 +50,8 @@ import { AdminFilterField, AdminFilterToolbar } from '../../components/admin/Adm
 import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import { createQrCode, qrCodeToPath } from '../../lib/qrcodegen';
+import { getAmsModuleSubnavigation } from '../../lib/amsModuleSubnavigation';
+import { getAmsRole } from '../../lib/amsNavigationAccess';
 
 type SettingsTab = 'overview' | 'audit' | 'security' | 'integrations';
 type IntegrationView = 'overview' | 'website-cms';
@@ -158,8 +162,9 @@ const SummaryCard: React.FC<{
 );
 
 export const AdminSettings: React.FC = () => {
-  const { matchesDate, value: reportPeriodValue, enabled: reportPeriodEnabled } = useReportingPeriod();
+  const { matchesDate, value: reportPeriodValue, enabled: reportPeriodEnabled, clearFilter: clearAuditPeriod } = useReportingPeriod();
   const [searchParams, setSearchParams] = useSearchParams();
+  const workspaceNavigation = useContext(AdminWorkspaceNavigationContext);
   const session = getAdminSession();
   const storedCreds = getStoredAdminCredentials() ?? {
     username: '',
@@ -240,6 +245,19 @@ export const AdminSettings: React.FC = () => {
     setActiveTab(tab);
     setSearchParams({ tab });
   };
+
+  // Use the same role-scoped destinations as the shared workspace header. The
+  // Settings page only changes their placement; access guards stay authoritative.
+  const settingsNavigation = (workspaceNavigation?.items ?? getAmsModuleSubnavigation('settings', getAmsRole(session?.user), mfaSetupRequired))
+    .filter(item => item.available !== false && (
+      item.key === 'overview' || item.key === 'integrations' ? canAccessServer
+        : item.key === 'audit' ? canViewAuditLogs
+        : item.key === 'access' && (mfaSetupRequired || canManageAdminAccounts || canAccessServer)
+    ));
+  const activeSettingsKey = activeTab === 'security' ? 'access' : activeTab;
+  const activeSettingsLabel = settingsNavigation.find(item => item.key === activeSettingsKey)?.label;
+  const settingsNavigationIcons = { overview: Activity, access: ShieldCheck, audit: FileCheck2, integrations: Layers };
+  const hasSettingsNavigation = settingsNavigation.length > 1;
 
   const [backups, setBackups] = useState<BackupRecord[]>([]);
   const [backupLoadError, setBackupLoadError] = useState<string | null>(null);
@@ -965,8 +983,11 @@ export const AdminSettings: React.FC = () => {
   );
 
   return (
-    <AdminPageShell featureSlug="settings-module">
+    <AdminPageShell featureSlug="settings-module" className="ams-settings-workspace">
+      <AdminWorkspaceNavigationContext.Provider value={null}>
       <AdminModuleHeader slug="settings-header"
+        className="mb-0"
+        eyebrow={<span>Settings{activeSettingsLabel && <> <span aria-hidden="true">›</span> {activeSettingsLabel}</>}</span>}
         title={activeTab === 'overview'
           ? 'System overview'
           : activeTab === 'security'
@@ -1004,9 +1025,40 @@ export const AdminSettings: React.FC = () => {
           </>
         ) : undefined}
       />
+      </AdminWorkspaceNavigationContext.Provider>
 
-      
-
+      <div className={'ams-settings-workspace-layout' + (hasSettingsNavigation ? ' has-settings-navigation' : '')}>
+        {hasSettingsNavigation && (
+          <div className="ams-settings-local-navigation" data-ams-feature-slug="settings-local-navigation">
+            <nav aria-label="Module navigation" className="ams-settings-navigation-rail">
+              {settingsNavigation.map(item => {
+                const Icon = settingsNavigationIcons[item.key as keyof typeof settingsNavigationIcons];
+                return (
+                  <Link key={item.key} to={item.to} className="ams-settings-navigation-link"
+                    data-ams-slug={item.slug ?? 'settings-workspace-' + item.key}
+                    aria-current={activeSettingsKey === item.key ? 'page' : undefined}>
+                    {Icon && <Icon size={17} aria-hidden="true" />}
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+            <div className="ams-settings-navigation-compact">
+              <CustomSelect aria-label="Settings category" slug="settings-compact-navigation" size="md"
+                value={activeSettingsKey} className="w-full" triggerClassName="w-full min-h-11"
+                options={settingsNavigation.map(item => {
+                  const Icon = settingsNavigationIcons[item.key as keyof typeof settingsNavigationIcons];
+                  return { value: item.key, label: item.label, icon: Icon && <Icon size={16} aria-hidden="true" /> };
+                })}
+                onChange={key => {
+                  if (key === activeSettingsKey || !settingsNavigation.some(item => item.key === key)) return;
+                  if (key === 'access') selectTab('security');
+                  else if (key === 'overview' || key === 'audit' || key === 'integrations') selectTab(key);
+                }} />
+            </div>
+          </div>
+        )}
+        <div className="ams-settings-workspace-content" data-ams-slug="settings-workspace-content">
       {overviewLoadError && canAccessServer && (activeTab === 'overview' || (activeTab === 'integrations' && integrationView === 'overview')) && (
         <AdminModuleNotice tone="warning" slug="settings-overview-unavailable">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1158,7 +1210,7 @@ export const AdminSettings: React.FC = () => {
                       <Button type="button" variant="secondary" onClick={() => void loadOverview()} disabled={overviewLoading} loading={overviewLoading}>Retry</Button>
                     </div>
                   )}
-                  <div className="grid gap-3 p-3 min-[1280px]:hidden sm:p-4" data-ams-feature-slug="settings-backup-cards" role="list" aria-label="Production backup snapshots">
+                  <div className="ams-settings-responsive-cards ams-settings-backup-cards grid gap-3 p-3 min-[1280px]:hidden sm:p-4" data-ams-feature-slug="settings-backup-cards" role="list" aria-label="Production backup snapshots">
                     {backups.length === 0 ? (
                       <div className="rounded-control border border-line bg-bg p-5 text-center text-xs text-muted">'No production backup snapshots are available.'</div>
                     ) : backups.slice(0, 8).map((backup, index) => (
@@ -1180,7 +1232,7 @@ export const AdminSettings: React.FC = () => {
                       </article>
                     ))}
                   </div>
-                  <div className="hidden min-[1280px]:block overflow-x-auto">
+                  <div className="ams-settings-responsive-table ams-settings-backup-table hidden min-[1280px]:block overflow-x-auto">
                   <table className="settings-system-table min-w-[760px]">
                   <thead>
                     <tr>
@@ -1251,8 +1303,8 @@ export const AdminSettings: React.FC = () => {
 
           <div className="px-4 pt-3 pb-2">
               <AdminFilterToolbar slug="settings-audit-filter-bar" searchValue={auditQuery} onSearchChange={setAuditQuery} searchLabel="Search audit actor, event, details or origin/IP" searchPlaceholder="Search actor, event, details, or IP..."
-                activeFilterCount={Number(auditActorFilter !== 'all') + Number(auditEventFilter !== 'all') + Number(auditOutcome !== 'all')} onReset={() => { setAuditQuery(''); setAuditActorFilter('all'); setAuditEventFilter('all'); setAuditOutcome('all'); setAuditPage(1); }}
-              actions={<button
+                activeFilterCount={Number(auditActorFilter !== 'all') + Number(auditEventFilter !== 'all') + Number(auditOutcome !== 'all') + Number(reportPeriodEnabled)} onReset={() => { clearAuditPeriod(); setAuditQuery(''); setAuditActorFilter('all'); setAuditEventFilter('all'); setAuditOutcome('all'); setAuditPage(1); }}
+              actions={<><AdminComponentPeriodControl scopeLabel="Event dates" /><button
               type="button"
               onClick={handleExportLogs}
               disabled={filteredLogs.length === 0}
@@ -1260,7 +1312,7 @@ export const AdminSettings: React.FC = () => {
             >
               <Download size={13} />
               Export CSV
-            </button>}>
+            </button></>}>
                 <AdminFilterField label="Actor"><CustomSelect
               value={auditActorFilter}
               onChange={setAuditActorFilter}
@@ -1327,7 +1379,7 @@ export const AdminSettings: React.FC = () => {
               <DashboardEmptyState inset eyebrow="Audit log" icon={<Clock3 size={17} />} title="No audit entries found" description="Adjust the filters or wait for new server-side audit activity." />
             ) : (
               <>
-              <div className="grid gap-3 p-3 min-[1280px]:hidden sm:p-4" data-ams-feature-slug="settings-audit-cards" role="list" aria-label="System audit entries">
+              <div className="ams-settings-responsive-cards ams-settings-audit-cards grid gap-3 p-3 min-[1280px]:hidden sm:p-4" data-ams-feature-slug="settings-audit-cards" role="list" aria-label="System audit entries">
                 {pagedLogs.map((log) => {
                   const isCritical = log.severity === 'critical';
                   const isWarning = log.severity === 'warning';
@@ -1357,7 +1409,7 @@ export const AdminSettings: React.FC = () => {
                   );
                 })}
               </div>
-              <div className="hidden min-[1280px]:block">
+              <div className="ams-settings-responsive-table ams-settings-audit-table hidden min-[1280px]:block">
               <table className="settings-system-table w-full min-w-[960px] table-fixed">
                 <thead>
                   <tr>
@@ -1430,7 +1482,7 @@ export const AdminSettings: React.FC = () => {
 
       {activeTab === 'security' && (
         <section className="ams-v2-settings-security space-y-5">
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="ams-settings-account-summary-grid grid grid-cols-1 gap-4 lg:grid-cols-2">
             <section className="rounded-card border border-line bg-panel p-5">
               <div className="flex items-center gap-2 border-b border-line pb-4">
                 <UserCheck size={18} className="text-muted" />
@@ -1467,9 +1519,9 @@ export const AdminSettings: React.FC = () => {
               </div>
             </section>
 
-            <section className="rounded-card border border-line bg-panel p-5">
-              <div className="flex items-center justify-between gap-3 border-b border-line pb-4">
-                <div className="flex items-center gap-2">
+            <section className="ams-settings-mfa-card rounded-card border border-line bg-panel p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+                <div className="flex min-w-0 items-center gap-2">
                   <Lock size={18} className="text-muted" />
                   <div>
                     <h2 className="text-sm font-semibold text-fg">Security & MFA policy</h2>
@@ -1537,7 +1589,7 @@ export const AdminSettings: React.FC = () => {
                       <p className="mt-1 text-[10px] leading-5 text-muted">Use the manual setup key below in Google Authenticator, Microsoft Authenticator, 1Password, or another compatible TOTP app.</p>
                     </div>
 
-                    <div className="grid gap-3 lg:grid-cols-[220px_minmax(0,1fr)]">
+                    <div className="ams-settings-mfa-setup-grid grid gap-3 lg:grid-cols-[220px_minmax(0,1fr)]">
                       <div className="rounded-control border border-line bg-panel p-3">
                         <div className="flex items-center justify-between gap-2">
                           <div>
@@ -1818,7 +1870,7 @@ export const AdminSettings: React.FC = () => {
                     <div className="px-5 py-10">{renderSkeleton()}</div>
                   ) : (
                     <>
-                    <div className="grid gap-3 p-3 min-[1280px]:hidden sm:p-4" data-ams-feature-slug="settings-account-cards" role="list" aria-label="Administrator account cards">
+                    <div className="ams-settings-responsive-cards ams-settings-account-cards grid gap-3 p-3 min-[1280px]:hidden sm:p-4" data-ams-feature-slug="settings-account-cards" role="list" aria-label="Administrator account cards">
                       {pagedAccounts.map((account) => {
                         const masterAccount = account.username === 'admin' || account.stakeholderType === 'Master';
                         return (
@@ -1848,7 +1900,7 @@ export const AdminSettings: React.FC = () => {
                         );
                       })}
                     </div>
-                    <div className="hidden min-[1280px]:block overflow-x-auto">
+                    <div className="ams-settings-responsive-table ams-settings-account-table hidden min-[1280px]:block overflow-x-auto">
                     <table className="settings-system-table min-w-[940px]">
                       <thead>
                         <tr>
@@ -2208,6 +2260,9 @@ export const AdminSettings: React.FC = () => {
           )}
         </section>
       )}
+
+        </div>
+      </div>
 
       <Drawer
         open={isAddAccountModalOpen}

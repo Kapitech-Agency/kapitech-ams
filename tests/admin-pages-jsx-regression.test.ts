@@ -391,7 +391,7 @@ test('AMS keeps core workflows in the existing modules instead of a separate Age
 test('Project management provides an in-place Gantt timeline using existing project records', () => {
   const projects = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminProjects.tsx'), 'utf8');
 
-  assert.ok(projects.includes("type ProjectLayout = 'board' | 'table' | 'timeline';"));
+  assert.ok(projects.includes("type ProjectLayout = 'board' | 'table' | 'timeline' | 'grid';"));
   assert.ok(projects.includes("onChange={value => openLayout(value as ProjectLayout)}"));
   assert.ok(projects.includes("value:'timeline',label:'Timeline'"));
   assert.ok(projects.includes('ariaLabel="Project Registry display" value={projectLayout}'));

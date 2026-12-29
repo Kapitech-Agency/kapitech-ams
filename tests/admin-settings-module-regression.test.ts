@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file: string) => fs.readFile(path.join(root, file), 'utf8');
 
-test('System Center is a single Admin-only direct link and Settings workspace tabs render in the shared topbar', async () => {
+test('System Center remains a single Admin-only direct link and Settings owns its vertical local navigation', async () => {
   const layout = await read('src/pages/admin/AdminLayout.tsx');
   const sidebar = await read('src/components/admin/DynamicAdminSidebar.tsx');
   const navigation = await read('src/lib/amsNavigationAccess.ts');
@@ -41,6 +41,47 @@ test('System Center is a single Admin-only direct link and Settings workspace ta
   assert.ok(navigation.includes("allowedRoles: ['Admin']"));
   assert.equal(navigation.includes("key: 'release-readiness'"), false);
 });
+test('Settings reuses canonical destinations without a second page header or shared horizontal navigation', async () => {
+  const source = await read('src/pages/admin/AdminSettings.tsx');
+  const start = source.indexOf('<AdminWorkspaceNavigationContext.Provider value={null}>');
+  const close = source.indexOf('</AdminWorkspaceNavigationContext.Provider>', start);
+  assert.ok(start >= 0 && close > start);
+  assert.equal((source.match(/<AdminModuleHeader /g) || []).length, 1);
+  assert.ok(source.slice(start, close).includes('<AdminModuleHeader slug="settings-header"'));
+  assert.ok(source.indexOf('ams-settings-navigation-rail', close) > close);
+  assert.ok(source.includes("workspaceNavigation?.items ?? getAmsModuleSubnavigation('settings', getAmsRole(session?.user), mfaSetupRequired)"));
+  assert.ok(source.includes("item.key === 'overview' || item.key === 'integrations' ? canAccessServer"));
+  assert.ok(source.includes("item.key === 'audit' ? canViewAuditLogs"));
+  assert.ok(source.includes("item.key === 'access' && (mfaSetupRequired || canManageAdminAccounts || canAccessServer)"));
+  assert.ok(source.includes("const hasSettingsNavigation = settingsNavigation.length > 1;"));
+  assert.ok(source.includes("const activeSettingsKey = activeTab === 'security' ? 'access' : activeTab;"));
+  assert.ok(source.includes('to={item.to} className="ams-settings-navigation-link"'));
+  assert.ok(source.includes("aria-current={activeSettingsKey === item.key ? 'page' : undefined}"));
+  assert.ok(source.includes('aria-label="Settings category" slug="settings-compact-navigation"'));
+  assert.ok(source.includes('options={settingsNavigation.map(item =>'));
+  assert.ok(source.includes("!settingsNavigation.some(item => item.key === key)"));
+  assert.ok(source.includes("if (key === 'access') selectTab('security');"));
+  assert.ok(source.includes('ariaLabel="Integration worksheets"'));
+  assert.ok(source.includes("/admin/settings?tab=integrations&integration=website-cms"));
+  assert.ok(source.includes("label: 'Bank Mandiri Kopra H2H', to: '/admin/settings?tab=integrations', available: false"));
+});
+
+test('Settings rail and compact selector are mutually exclusive and content reflows from actual available width', async () => {
+  const css = await read('src/pages/admin/AdminSettingsWorkspace.css');
+  assert.match(css, /\.ams-settings-navigation-rail\s*\{\s*display: none;/);
+  assert.match(css, /\.ams-settings-navigation-compact\s*\{\s*display: block;/);
+  const desktop = css.slice(css.indexOf('@media (min-width: 900px)'), css.indexOf('@media (min-width: 1180px)'));
+  assert.match(desktop, /grid-template-columns: 150px minmax\(0, 1fr\)/);
+  assert.match(desktop, /\.ams-settings-navigation-rail\s*\{\s*display: flex;\s*flex-direction: column;/);
+  assert.match(desktop, /\.ams-settings-navigation-compact\s*\{\s*display: none;/);
+  assert.ok(css.includes('container: ams-settings-content / inline-size;'));
+  assert.ok(css.includes('@container ams-settings-content (min-width: 820px)'));
+  assert.ok(css.includes('@container ams-settings-content (min-width: 1000px)'));
+  assert.ok(css.includes('container: ams-settings-mfa / inline-size;'));
+  assert.ok(css.includes('min-height: 44px;'));
+  assert.ok(css.includes(':focus-visible'));
+});
+
 test('MFA setup stays reachable without admin rights while routine security access remains permission-gated', async () => {
   const source = await read('src/pages/admin/AdminSettings.tsx');
 

@@ -41,7 +41,7 @@ export const AdminInbox: React.FC = () => {
 };
 
 const AdminInboxMessages: React.FC = () => {
-  const { matchesDate, value: reportPeriodValue, enabled: reportPeriodEnabled } = useReportingPeriod();
+  const { matchesDate, value: reportPeriodValue, enabled: reportPeriodEnabled, clearFilter: clearInboxPeriod } = useReportingPeriod();
   const { language } = useLanguage();
   const canManageCrm = hasAdminPermission('canManageCrm');
   const canManageClients = hasAdminPermission('canManageClients');
@@ -668,7 +668,7 @@ const AdminInboxMessages: React.FC = () => {
         canManage={canManageCrm && !isUnavailableCategory}
         busy={isUpdating || confirmActionLoading} newCount={metrics.newCount}
         canExport={activeTabItems.length > 0 && !loadError && !isUnavailableCategory}
-        onRefresh={() => void refreshInbox()} onReset={() => { setSearchQuery(''); setFilterStatus('all'); setFilterPriority('all'); setFilterOwner('all'); setFilterChannel('all'); setPage(1); }}
+        onRefresh={() => void refreshInbox()} onReset={() => { clearInboxPeriod(); setSearchQuery(''); setFilterStatus('all'); setFilterPriority('all'); setFilterOwner('all'); setFilterChannel('all'); setPage(1); }}
         onExport={handleExportCSV} onProcess={handleMarkAllRead}
       />}
       {/* 4. MAIN CONTENT VIEW: SPLIT VIEW vs TABLE VIEW */}
@@ -690,7 +690,7 @@ const AdminInboxMessages: React.FC = () => {
           page={page} pageSize={pageSize} onPage={setPage} onPageSize={setPageSize}
           onSelect={handleSelectSubmission}
           onBack={closeMessageSelection}
-          onReset={() => { setSearchQuery(''); setFilterStatus('all'); setFilterPriority('all'); setFilterOwner('all'); setFilterChannel('all'); setPage(1); if (savedView !== 'all') { const next = new URLSearchParams(searchParams); next.set('view', categoryView); next.delete('saved'); setSearchParams(next); } }}
+          onReset={() => { clearInboxPeriod(); setSearchQuery(''); setFilterStatus('all'); setFilterPriority('all'); setFilterOwner('all'); setFilterChannel('all'); setPage(1); if (savedView !== 'all') { const next = new URLSearchParams(searchParams); next.set('view', categoryView); next.delete('saved'); setSearchParams(next); } }}
           onRetry={() => void refreshInbox()}
           onStar={handleToggleStar}
           canManage={canManageCrm && !isUnavailableCategory}

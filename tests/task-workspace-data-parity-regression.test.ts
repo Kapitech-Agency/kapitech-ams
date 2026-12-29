@@ -112,3 +112,17 @@ test('Tasks & Execution task-date defaults use the local calendar rather than UT
     'Initial task creation and reopening the New Task form must use the same local-date helper.');
   assert.doesNotMatch(workspace, /dueDate:\s*new Date\(\)\.toISOString\(\)\.slice\(0,\s*10\)/);
 });
+
+test('Wide List docks the same selected task details while narrow or other layouts retain the Drawer', () => {
+  const workspace = read('src/components/admin/TasksWorkspace.tsx');
+  const style = read('src/components/admin/tasks/TaskExecution.css');
+  assert.match(workspace, /matchMedia\('\(min-width: 1120px\)'\)/);
+  assert.match(workspace, /const inlineTaskList = wideTaskList && layout === 'list'/);
+  assert.match(workspace, /inlineTaskInspector = inlineTaskList && !loading && taskSourceEverLoaded && Boolean\(selectedTask && pagedRecords.some/);
+  assert.match(workspace, /inlineTaskInspector && selectedTask && <aside/);
+  assert.match(workspace, /open=\{Boolean\(selectedTask\) && !inlineTaskList\}/);
+  assert.equal((workspace.match(/\{taskDetailBody\}/g) || []).length, 2);
+  assert.match(workspace, /taskInspectorTitleRef.current\?\.focus\(\)/);
+  assert.match(workspace, /dataset.taskOpenId === id/);
+  assert.match(style, /grid-template-columns:minmax\(0,1\.85fr\) minmax\(300px,1fr\)/);
+});

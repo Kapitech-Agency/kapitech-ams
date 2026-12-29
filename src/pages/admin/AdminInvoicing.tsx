@@ -1,7 +1,8 @@
+import { AdminComponentPeriodControl } from '../../components/admin/AdminReportingPeriodBar';
 import { TrendChart } from '../../components/charts/DashboardCharts';
 import { FinanceWorksheetSections } from '../../components/admin/finance/FinanceWorksheetSections';
 import React, { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { AlertCircle, ArrowDown, Check, CheckCircle2, Copy, BadgeCheck, BarChart3, Clock3, Download, Edit3, Eye, FileText, Hourglass, Plus, Receipt, RefreshCw, Send, MoreHorizontal, ShieldCheck, Trash2, TrendingUp, WalletCards, X } from 'lucide-react';
 import { AgencyExpense, AgencyInvoice, InvoiceLineItem, InvoiceStatus, computeInvoiceTotals, computeFinancialMetrics, getMonthlyCashFlowSeries, slugifyFinance } from '../../lib/financeStore';
 import { AgencyVendor } from '../../lib/vendorStore';
@@ -567,6 +568,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
   const hasClientContextParameter = searchParams.has('clientId');
   const requestedInvoiceAction = searchParams.get('action');
   const { matchesDate, value: reportPeriodValue, enabled: reportPeriodEnabled } = useReportingPeriod();
+  const standaloneQuotation = useLocation().pathname === '/admin/finance/quotations';
   const { language } = useLanguage();
   const isProposalWorkspace = embeddedView === 'quotations';
   const canManageInvoices = hasAdminPermission('canManageInvoices');
@@ -2876,6 +2878,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
 
   return (
     <div className="min-w-0 space-y-5">
+      {standaloneQuotation && <div className="ams-local-period-row"><AdminComponentPeriodControl scopeLabel="Quotation dates" /></div>}
       {notice && (
         <div className="fixed right-4 top-[68px] z-[60] w-[min(420px,calc(100vw-32px))]" aria-live="polite" aria-atomic="true">
           <AdminModuleNotice tone={notice.tone === 'success' ? 'success' : 'danger'} onDismiss={dismissNotice} className="bg-panel">

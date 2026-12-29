@@ -267,3 +267,26 @@
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-reader--inline .ams-message-handling{padding:12px;border:1px solid var(--line);border-radius:11px;background:color-mix(in srgb,var(--bg) 60%,var(--panel));}
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-metric.is-action:hover{background:var(--panel-hover);border-color:var(--muted);}
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-metric.is-action>svg{color:var(--muted);}
+
+@media(max-width:599px) {
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-inbox2-navigation{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:10px;}
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-inbox2-navigation:not(:has(.ams-v2-inbox-queue-block)){grid-template-columns:minmax(0,1fr);}
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-nav-block{width:100%;min-width:0;}
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-nav-block .ams-mobile-worksheet-tabs{display:none;}
+  .ams-shell.ams-v2 .ams-inbox-message-redesign [aria-label="Message controls"] .ams-filter-toolbar-controls{gap:6px;justify-content:flex-start;}
+  .ams-shell.ams-v2 .ams-inbox-message-redesign [aria-label="Message controls"] .ams-filter-toolbar-controls>.ams-dashboard-control--filter{flex:1 1 40%;justify-content:center;min-height:44px;}
+  .ams-shell.ams-v2 .ams-inbox-message-redesign [aria-label="Message controls"] .ams-filter-toolbar-controls>div:has(button[aria-label="Sort messages"]){flex:1 1 40%;}
+  .ams-shell.ams-v2 .ams-inbox-message-redesign [aria-label="Message controls"] .ams-filter-toolbar-controls button[aria-label="Sort messages"]{min-height:44px;width:100%;}
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-inbox2-view-switch{flex:1 1 auto;justify-content:center;}
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-inbox2-view-switch .ams-dashboard-control{min-height:40px;}
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-rows{padding:10px;}
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-row{border:1px solid var(--line);border-radius:12px;margin:0 0 8px;background:var(--panel);}
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-row-select{padding:12px;gap:7px;}
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-row-top{padding-right:42px;margin-bottom:0;}
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-row-top time{font-size:11px;}
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-row>.ams-message-star{width:44px;min-height:44px;top:5px;right:3px;}
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-row-bottom{align-items:flex-start;}
+}
+@media(max-width:359px){
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-inbox2-navigation{grid-template-columns:minmax(0,1fr);}
+}

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  getReportingComponentScope,
   convertReportingPeriodValue,
   getReportingPeriodRange,
   getPreviousReportingPeriodValue,
@@ -117,7 +118,7 @@ test('date-aware Finance views use the shared reporting period without changing 
   assert.ok(invoicing.includes('setRetainerPage(1); }, [currency, reportPeriodValue, reportPeriodEnabled, matchesDate]'));
 });
 
-test('global reporting period controls stay in the admin layout shared by modules and tabs', async () => {
+test('component period controls are local to the owning register or report, never app chrome', async () => {
   const fs = await import('node:fs/promises');
   const layout = await fs.readFile('src/pages/admin/AdminLayout.tsx', 'utf8');
   const periodFilter = await fs.readFile('src/components/admin/AdminReportingPeriodBar.tsx', 'utf8');
@@ -130,15 +131,16 @@ test('global reporting period controls stay in the admin layout shared by module
   const dashboard = await fs.readFile('src/components/admin/GlobalExecutiveDashboard.tsx', 'utf8');
   const settings = await fs.readFile('src/pages/admin/AdminSettings.tsx', 'utf8');
 
-  assert.ok(layout.includes('<ReportingPeriodProvider>'));
-  assert.equal((layout.match(/<AdminReportingPeriodBar \/>/g) || []).length, 1);
+  assert.ok(layout.includes('<ReportingPeriodProvider scope={reportingComponentScope}>'));
+  assert.doesNotMatch(layout,/AdminReportingPeriodBar|AdminComponentPeriodControl/);
+  assert.ok(layout.includes('getReportingComponentScope(location.pathname, location.search)'));
   assert.match(layout,/headerHost && createPortal/);
   assert.ok(layout.includes('<Outlet />'));
   assert.ok(!layout.includes('global-reporting-period-container'));
-  assert.ok(periodFilter.includes('global-reporting-period-trigger'));
-  assert.ok(periodFilter.includes('global-reporting-period-popover'));
-  assert.ok(periodFilter.includes('The applied period scopes dated lists. Finance reports follow the selected period. Monthly Closing uses its own closing month;'));
-  assert.ok(periodFilter.includes('<span>{selectedLabel}</span>'));
+  assert.ok(periodFilter.includes('component-reporting-period-trigger'));
+  assert.ok(periodFilter.includes('component-reporting-period-popover'));
+  assert.ok(periodFilter.includes('This period applies only to this register or report.'));
+  assert.ok(periodFilter.includes('<span>{report || enabled ? selectedLabel : (isId ?'));
   assert.ok(periodFilter.includes('new Intl.DateTimeFormat(locale, { month: \'short\', year: \'numeric\' })'));
   assert.ok(periodFilter.includes("return match ? 'Q' + match[2] + ' ' + match[1] : value;"));
   assert.ok(!periodFilter.includes('<span>Filter</span>'));
@@ -171,8 +173,8 @@ test('global reporting period controls stay in the admin layout shared by module
   assert.ok(dashboard.includes('ariaLabel="Finance reporting period"'));
   assert.ok(dashboard.includes('ariaLabel="Recorded time reporting period"'));
   assert.ok(dashboard.includes('ariaLabel="Recorded time reporting period"'));
-  assert.ok(layout.includes('const isDashboardOverview ='));
-  assert.ok(layout.includes('{!isDashboardOverview && <AdminReportingPeriodBar />}'));
+  assert.ok(layout.includes('getReportingComponentScope(location.pathname, location.search)'));
+  assert.doesNotMatch(layout, /AdminComponentPeriodControl|AdminReportingPeriodBar/);
   assert.doesNotMatch(overview, /aria-label="Reporting date range"/);
   assert.ok(dashboard.includes('const visibleOverviewTasks = useMemo(() =>'));
   assert.doesNotMatch(overview, /matchesInterval\(task\.dueDate/,
@@ -183,4 +185,18 @@ test('global reporting period controls stay in the admin layout shared by module
     'System Overview should retain the latest server-returned backup snapshots regardless of the selected reporting period.');
   assert.ok(settings.includes('if (!matchesDate(log.timestamp)) return false;'),
     'Audit Log remains scoped to the selected reporting period.');
+});
+
+test('component date scopes never cross registers or report worksheets', () => {
+  const scope = getReportingComponentScope;
+  assert.equal(scope('/admin/projects','?projects=active&layout=table'), scope('/admin/projects','?projects=all&layout=grid'));
+  assert.equal(scope('/admin/projects','?layout=table'), scope('/admin/projects','?projects=all'));
+  assert.notEqual(scope('/admin/projects','?projects=overview'), scope('/admin/projects','?projects=all'));
+  assert.notEqual(scope('/admin/finance','?tab=revenue'), scope('/admin/finance','?tab=monthly-pnl'));
+  assert.equal(scope('/admin/finance/quotations'), scope('/admin/finance','?tab=quotations'));
+  assert.notEqual(scope('/admin/inbox','?view=client'), scope('/admin/inbox','?view=vendor-intake'));
+  assert.equal(scope('/admin/inbox','?view=client&saved=unassigned'), scope('/admin/inbox','?view=client&saved=starred'));
+  assert.equal(scope('/admin/inbox','?view=unread'), scope('/admin/inbox','?view=messages'));
+  assert.notEqual(scope('/admin/settings','?tab=audit'), scope('/admin/settings','?tab=overview'));
+  assert.notEqual(scope('/admin/dashboard'), scope('/admin/finance','?tab=executive-summary'));
 });

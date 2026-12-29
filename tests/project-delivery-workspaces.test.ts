@@ -7,7 +7,7 @@ import {buildSync} from 'esbuild';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {deliveryHref,deliveryParams,deliveryWorksheets,projectDeliverySignals,projectScheduleRows,resolveDeliveryProject,resolveDeliveryWorksheet,validDeliveryDate,type DeliveryWorkspace} from '../src/lib/projectDeliveryPresentation';
-import {carryProjectWorkspaceContext, readProjectRegistryPreferences} from '../src/lib/projectsWorkspaceNavigation';
+import {carryProjectWorkspaceContext, getProjectRegistryLayout, readProjectRegistryPreferences} from '../src/lib/projectsWorkspaceNavigation';
 import {canAccessAmsRoute,type AmsRole} from '../src/lib/amsNavigationAccess';
 import {getAmsModuleSubnavigation,isAmsModuleSubnavigationItemActive} from '../src/lib/amsModuleSubnavigation';
 import type {AgencyProject} from '../src/lib/projectStore';
@@ -143,4 +143,25 @@ test('Empty project source is distinct from disconnected worksheet capability',(
  assert.match(html,/Project records loaded/);
  assert.doesNotMatch(html,/Source not connected/);
  assert.match(html,/No project records/);
+});
+
+
+test('Project registry defaults to Grid Cards and carries all four selectable layouts without changing routes or access', () => {
+ assert.equal(getProjectRegistryLayout(null),'grid');
+ assert.equal(getProjectRegistryLayout('unsupported'),'grid');
+ for (const layout of ['grid','table','board','timeline'] as const) {
+   assert.equal(getProjectRegistryLayout(layout),layout);
+   const source = '/admin/projects?projects=planning' + (layout === 'grid' ? '' : '&layout='+layout);
+   const tasks = new URL(carryProjectWorkspaceContext('/admin/projects',new URL(source,'https://ams.kapitech.local').search,'/admin/tasks'),'https://ams.kapitech.local');
+   assert.equal(tasks.searchParams.get('registryView'),'planning');
+   assert.equal(tasks.searchParams.get('registryLayout'),layout);
+   const registry = new URL(carryProjectWorkspaceContext(tasks.pathname,tasks.search,'/admin/projects?projects=all'),'https://ams.kapitech.local');
+   assert.equal(registry.searchParams.get('projects'),'planning');
+   assert.equal(registry.searchParams.get('layout'),layout);
+ }
+ const legacyDirect = new URL(carryProjectWorkspaceContext('/admin/projects','?layout=table','/admin/tasks'),'https://ams.kapitech.local');
+ assert.equal(legacyDirect.searchParams.get('registryView'),'all');
+ assert.equal(legacyDirect.searchParams.get('registryLayout'),'table');
+ const explicit = new URL(carryProjectWorkspaceContext('/admin/tasks','?registryView=active&registryLayout=grid','/admin/projects?projects=all&layout=table'),'https://ams.kapitech.local');
+ assert.equal(explicit.searchParams.get('layout'),'table');
 });

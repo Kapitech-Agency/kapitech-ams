@@ -6,7 +6,10 @@ import {
   type ReportingPeriodMode
 } from './reportingPeriods';
 
-const STORAGE_KEY = 'kapitech_ams_reporting_period_v1';
+// The old global v1 key is intentionally not read or migrated. Each
+// register/report starts with its own current period and All dates scope.
+const STORAGE_PREFIX = 'kapitech_ams_component_period_v2:';
+const storageKey = (scope: string) => STORAGE_PREFIX + encodeURIComponent(scope);
 
 interface StoredReportingPeriod {
   mode: ReportingPeriodMode;
@@ -34,11 +37,11 @@ const dateOnly = (value: unknown): string => {
   return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : '';
 };
 
-const readInitialState = (): StoredReportingPeriod => {
-  const defaultMode: ReportingPeriodMode = 'month';
+const readInitialState = (scope: string): StoredReportingPeriod => {
+  const defaultMode: ReportingPeriodMode = scope === 'finance:annual-summary' ? 'year' : 'month';
   const defaultValue = getCurrentReportingPeriodValue(defaultMode);
   try {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
+    const stored = window.localStorage.getItem(storageKey(scope));
     if (!stored) return { mode: defaultMode, value: defaultValue, enabled: false };
     const parsed = JSON.parse(stored) as Partial<StoredReportingPeriod>;
     if (!isMode(parsed.mode) || typeof parsed.value !== 'string' || !getReportingPeriodRange(parsed.value, parsed.mode)) {
@@ -50,38 +53,41 @@ const readInitialState = (): StoredReportingPeriod => {
   }
 };
 
-export const ReportingPeriodProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [state, setState] = useState<StoredReportingPeriod>(readInitialState);
+export const ReportingPeriodProvider: React.FC<{ children: React.ReactNode; scope?: string }> = ({ children, scope = 'standalone' }) => {
+  const [scopedStates, setScopedStates] = useState<Record<string, StoredReportingPeriod>>({});
+  const state = useMemo(() => scopedStates[scope] ?? readInitialState(scope), [scopedStates, scope]);
+
+  // Update only the source component. The active scope is resolved
+  // synchronously on navigation, so a previous view cannot filter a new one.
+  const updateScope = useCallback((update: (current: StoredReportingPeriod) => StoredReportingPeriod) => {
+    setScopedStates((currentScopes) => {
+      const current = currentScopes[scope] ?? readInitialState(scope);
+      const next = update(current);
+      if (next === current) return currentScopes;
+      try { window.localStorage.setItem(storageKey(scope), JSON.stringify(next)); } catch {}
+      return { ...currentScopes, [scope]: next };
+    });
+  }, [scope]);
 
   const setMode = useCallback((mode: ReportingPeriodMode) => {
-    setState((current) => {
-      const next = {
-        ...current,
-        mode,
-        value: convertReportingPeriodValue(current.value, current.mode, mode),
-        enabled: true
-      };
-      try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch {}
-      return next;
-    });
-  }, []);
+    updateScope((current) => ({
+      ...current,
+      mode,
+      value: convertReportingPeriodValue(current.value, current.mode, mode),
+      enabled: true
+    }));
+  }, [updateScope]);
 
   const setValue = useCallback((value: string) => {
-    setState((current) => {
+    updateScope((current) => {
       if (!getReportingPeriodRange(value, current.mode)) return current;
-      const next = { ...current, value, enabled: true };
-      try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch {}
-      return next;
+      return { ...current, value, enabled: true };
     });
-  }, []);
+  }, [updateScope]);
 
   const clearFilter = useCallback(() => {
-    setState((current) => {
-      const next = { ...current, enabled: false };
-      try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch {}
-      return next;
-    });
-  }, []);
+    updateScope((current) => ({ ...current, enabled: false }));
+  }, [updateScope]);
 
   const matchesDate = useCallback((value: unknown) => {
     if (!state.enabled) return true;
