@@ -340,7 +340,7 @@ test('Documents keeps search and metadata filters before the private register an
   const uploadDropzone = documents.indexOf('slug="documents-upload-dropzone"');
 
   assert.match(documents, /featureSlug="documents-module"/);
-  assert.ok(header >= 0 && directory > header && filters > directory && uploadDropzone > filters,
+  assert.ok(header >= 0 && filters > header && directory > filters && uploadDropzone > directory,
     'Search/category/metadata filters must lead the canonical register; upload support follows it.');
   assert.match(documents, /slug="documents-status-filter"/);
   assert.match(documents, /slug="documents-related-filter"/);
@@ -1112,7 +1112,7 @@ test('Team neutral recorded time and missing vendor skill denominator do not imp
 test('Document category scope is visible and upload readiness preserves the canonical source validation', async () => {
   const docs = await read('src/pages/admin/AdminDocuments.tsx');
   assert.match(docs, /DashboardFilterGroup ariaLabel="Document category"[\s\S]*?DOCUMENT_TABS.map[\s\S]*?onChange=\{selectDocumentCategory\}/);
-  assert.match(docs, /CustomSelect aria-label="Document category"[\s\S]*?DOCUMENT_TABS.map[\s\S]*?onChange=\{selectDocumentCategory\}/);
+  assert.match(docs, /CustomSelect stable aria-label="Document category"[\s\S]*?DOCUMENT_TABS.map[\s\S]*?onChange=\{selectDocumentCategory\}/);
   assert.match(docs, /setSearchParams\(next\);\s*setPage\(1\)/);
   assert.match(docs, /disabled=\{!canManageDocuments \|\| !uploadTitle.trim\(\) \|\| !DOCUMENT_UPLOAD_CATEGORIES.includes\(uploadCategory\) \|\| !uploadFile/);
   assert.match(docs, /relatedRecords.some\(record=>record.id===uploadRelatedId\)/);
@@ -1141,7 +1141,7 @@ test('V2 Document Library keeps verified empty scope actionable and requires rea
   const primary=docs.indexOf('data-ams-slug="documents-directory"');
   assert.ok(nav>=0&&primary>nav);
   assert.match(docs,/!isLoading && !loadError && documents.length===0/);
-  assert.match(docs,/!confirmedVaultEmpty && <AdminFilterToolbar/);
+  assert.match(docs,/<AdminFilterToolbar\s+slug="documents-filters" compactFields/);
   assert.match(docs,/description=\{documents.length \? 'Change the search or filters to widen the current document list.' : canManageDocuments \? scopeInfo.empty/);
   assert.match(docs,/const \[uploadCategory, setUploadCategory\] = useState\(''\)/);
   assert.match(docs,/if \(!DOCUMENT_UPLOAD_CATEGORIES.includes\(uploadCategory\)\)/);
@@ -1151,6 +1151,9 @@ test('V2 Document Library keeps verified empty scope actionable and requires rea
   assert.match(docs,/some\(record=>record.id===relatedContext.id\)/);
   assert.doesNotMatch(docs,/Auto-indexed/);
   assert.match(docs,/canManageDocuments \? <AdminPanel slug="documents-upload-dropzone"/);
+  assert.match(docs,/The document source returned an incomplete response/);
+  assert.match(docs,/CustomSelect stable withinDrawer aria-label="Category"/);
+  assert.match(docs,/Version history and retention controls are not connected/);
 });
 
 test('V2 CMS register scopes show saved source state before search with valid counts, not inferred live status',async()=>{

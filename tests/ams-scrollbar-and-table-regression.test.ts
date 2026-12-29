@@ -147,7 +147,7 @@ test('Documents mobile row actions use usable touch targets and visible focus', 
 
   assert.equal((mobileList.match(/inline-flex h-10 w-10 items-center justify-center/g) || []).length, 3);
   assert.equal((mobileList.match(/focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent/g) || []).length, 3);
-  assert.match(mobileList, /aria-label=\{'Preview ' \+ titleOf\(doc\)\}/);
+  assert.match(mobileList, /aria-label=\{'View details ' \+ titleOf\(doc\)\}/);
   assert.match(mobileList, /aria-label=\{'Download ' \+ titleOf\(doc\)\}[\s\S]{0,220}disabled=\{!canDownload\}/);
   assert.match(mobileList, /canManageDocuments && <button[^>]*aria-label=\{'Delete ' \+ titleOf\(doc\)\}/);
 });
@@ -156,7 +156,7 @@ test('Documents keeps the card workspace across compact laptop widths', async ()
   const documents = await read('src/pages/admin/AdminDocuments.tsx');
   assert.ok(documents.includes('className="min-[1280px]:hidden divide-y divide-line"'));
   assert.ok(documents.includes('className="hidden min-[1280px]:block overflow-x-auto custom-scrollbar"'));
-  assert.ok(documents.includes('ams-data-table min-w-[1050px]'));
+  assert.ok(documents.includes('ams-data-table ams-document-table min-w-[920px]'));
 });
 
 test('Documents distinguishes an unavailable vault from a genuinely empty vault and retains last good rows', async () => {

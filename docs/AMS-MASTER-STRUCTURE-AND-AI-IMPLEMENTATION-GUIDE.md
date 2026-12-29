@@ -912,6 +912,8 @@ Do not create separate Overview, All Documents, or category destinations when th
 - Scan/validate supported file types/size; treat file names and content as untrusted input.
 - If preview/format conversion is unavailable, expose a safe download route rather than a fake viewer.
 
+**Desktop delivery boundary:** the existing seven category filters share one horizontally scrollable category row, a full-width search/filter/sort toolbar before the canonical register (even when empty), balanced first-use panels, and the shared sectioned upload/detail drawers. Selected file metadata comes from the existing record; absent size, owner or classification is not invented. Detail actions open metadata, not a simulated inline viewer, and version/retention controls are explicitly unavailable pending backend support. Input size validation and secure file actions remain within the existing contract. No extra libraries or production data changes.
+
 ### 12.3 Finance and bank documents
 
 Quotation/invoice PDFs are generated artifacts linked to the canonical document source. Bank proofs/receipts and statement evidence should be linked to the transaction/reconciliation source record with proper access and retention, not scattered across personal folders.

@@ -27,6 +27,8 @@ import { DashboardControl, DashboardFilterGroup } from '../../components/admin/D
 import { ProfileIdentity } from '../../components/admin/ProfileIdentity';
 import {
   AdminModuleHeader,
+  AdminModuleNotice,
+  AdminWorkspaceBreadcrumb,
   AdminPageShell,
   AdminPanel,
   AdminStatusBadge,
@@ -100,7 +102,7 @@ const MAX_FILE_SIZE = 25 * 1024 * 1024;
 const ACCEPTED_TYPES = '.pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip';
 
 const titleOf = (doc: DocumentItem) => String(doc.name || doc.title || 'Untitled document');
-const ownerOf = (doc: DocumentItem) => String(doc.owner || doc.uploadedBy || 'Kapitech System');
+const ownerOf = (doc: DocumentItem) => String(doc.owner || doc.uploadedBy || 'Not recorded');
 const categoryOf = (doc: DocumentItem) => String(doc.category || 'General');
 const readyOf = (doc: DocumentItem) => doc.status === 'ready' || doc.sourceType === 'external_link';
 const searchTextOf = (doc: DocumentItem) => [
@@ -127,6 +129,12 @@ const formatBytes = (bytes: number) => {
   return Math.round(bytes) + ' B';
 };
 
+const displayedSizeOf = (doc: DocumentItem) => {
+  const size = sizeBytesOf(doc);
+  const recorded = typeof doc.fileSize === 'number' || typeof doc.sizeBytes === 'number' || /^[0-9.]+\s*(B|KB|MB|GB)?$/i.test(String(doc.size ?? '').trim().replace(',', '.'));
+  return recorded && Number.isFinite(size) && size>=0 ? formatBytes(size) : 'Not recorded';
+};
+
 const dateOf = (doc: DocumentItem) => {
   const raw = doc.updatedAt || doc.uploadedAt || doc.uploadedDate;
   if (!raw) return 'Not recorded';
@@ -137,7 +145,8 @@ const dateOf = (doc: DocumentItem) => {
 const typeOf = (doc: DocumentItem) => {
   const direct = String(doc.type || doc.fileType || '').trim();
   if (direct) return direct.toUpperCase();
-  const ext = titleOf(doc).split('.').pop();
+  const name = titleOf(doc);
+  const ext = name.includes('.') ? name.split('.').pop() : undefined;
   return ext ? ext.toUpperCase() : 'FILE';
 };
 
@@ -242,6 +251,7 @@ export const AdminDocuments: React.FC = () => {
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [inputKey, setInputKey] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const categoryBarRef = useRef<HTMLDivElement>(null);
   const uploadDrawerInputRef = useRef<HTMLInputElement>(null);
 
   const notify = (message: string) => {
@@ -263,7 +273,8 @@ export const AdminDocuments: React.FC = () => {
       }
 
       const payload = response.data as { documents?: unknown } | undefined;
-      return Array.isArray(payload?.documents) ? payload.documents as DocumentItem[] : [];
+      if (!Array.isArray(payload?.documents)) throw { message: 'The document source returned an incomplete response. Retry before confirming an empty library.' };
+      return payload.documents as DocumentItem[];
     };
 
     try {
@@ -626,6 +637,14 @@ export const AdminDocuments: React.FC = () => {
   const tabLabel = DOCUMENT_TABS.find((tab) => tab.key === activeTab)?.label || 'All files';
   const confirmedVaultEmpty = !isLoading && !loadError && documents.length===0;
   const scopeInfo = DOCUMENT_SCOPE[activeTab];
+  React.useLayoutEffect(() => {
+    const bar = categoryBarRef.current;
+    const selected = bar?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!bar || !selected) return;
+    const outer = bar.getBoundingClientRect(), inner = selected.getBoundingClientRect();
+    if (inner.left < outer.left) bar.scrollLeft += inner.left - outer.left - 4;
+    else if (inner.right > outer.right) bar.scrollLeft += inner.right - outer.right + 4;
+  }, [activeTab]);
   const openUploadForScope = () => {
     if (!canManageDocuments) return;
     const hasUploadDraft = Boolean(uploadTitle.trim() || uploadFile);
@@ -668,9 +687,7 @@ export const AdminDocuments: React.FC = () => {
           className="mb-0"
           title={activeTab === 'all' ? 'Document Library' : tabLabel}
           description={scopeInfo.description}
-          eyebrow={(
-            <span className="inline-flex flex-wrap items-center gap-2"><span>Documents / Library</span><AdminStatusBadge tone="info" icon={<LockKeyhole size={12} />}>Private vault</AdminStatusBadge></span>
-          )}
+          eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency','Documents','Document Library', ...(activeTab==='all'?[]:[tabLabel])]}/>}
           actions={(
             <>
               {canManageDocuments && (
@@ -692,8 +709,7 @@ export const AdminDocuments: React.FC = () => {
 
 
 
-      <div data-ams-feature-slug="documents-workspace" className="space-y-4">
-
+      <div data-ams-feature-slug="documents-workspace" className="ams-document-body">
 
         {relatedContextCaption && (
           <div
@@ -722,47 +738,30 @@ export const AdminDocuments: React.FC = () => {
           <div className="ams-v2-document-category-bar">
             <div className="ams-mobile-document-category min-[600px]:hidden">
               <span className="ams-mobile-category-label">Document category</span>
-              <CustomSelect aria-label="Document category" value={activeTab} options={DOCUMENT_TABS.map(tab=>({value:tab.key,label:tab.label}))} onChange={selectDocumentCategory} triggerClassName="w-full min-h-11" />
+              <CustomSelect stable aria-label="Document category" value={activeTab} options={DOCUMENT_TABS.map(tab=>({value:tab.key,label:tab.label}))} onChange={selectDocumentCategory} triggerClassName="w-full min-h-11" />
             </div>
-            <div className="ams-desktop-document-category">
+            <div className="ams-desktop-document-category ams-topnav-scroll" ref={categoryBarRef}>
               <DashboardFilterGroup ariaLabel="Document category" value={activeTab} options={DOCUMENT_TABS.map(tab=>({value:tab.key,label:tab.label}))} onChange={selectDocumentCategory} />
             </div>
           </div>
-        <div className={confirmedVaultEmpty ? "ams-v2-documents-start" : "grid min-w-0 gap-4"}>
-        <section aria-label="Documents directory" data-ams-slug="documents-directory" className="ams-operational-panel ams-data-table-shell overflow-hidden">
-          <div className="flex flex-col gap-3 border-b border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-            <div className="min-w-0">
-              <h2 className="text-sm font-semibold text-fg">{tabLabel}</h2>
-              <p className="mt-1 text-xs leading-5 text-muted">
-                {isLoading && documents.length === 0 ? 'Loading document library…' : loadError && documents.length === 0 ? 'Document source unavailable' : filteredDocuments.length + ' visible file' + (filteredDocuments.length === 1 ? '' : 's')} · private internal vault
-              </p>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <span className="rounded-badge border border-info/20 bg-info/5 px-2 py-1 text-[10px] font-medium text-info">
-                <LockKeyhole size={11} className="mr-1 inline-block" />
-                Access controlled
-              </span>
-            </div>
-          </div>
-
-        {!confirmedVaultEmpty && <AdminFilterToolbar
-          slug="documents-filters"
+        <AdminFilterToolbar
+          slug="documents-filters" compactFields
           searchValue={searchQuery}
           onSearchChange={setSearchQuery}
-          searchPlaceholder="Search documents, entities, tags..."
+          searchPlaceholder="Search files, related records or tags…"
           searchLabel="Search documents"
           activeFilterCount={Math.max(0, activeFilterCount - Number(Boolean(searchQuery)) - Number(activeTab !== 'all'))}
           onReset={resetFilters}
           actions={(
           <div className="min-w-0 w-full sm:w-[180px]">
-            <CustomSelect
+            <CustomSelect stable
               value={sortKey + ':' + sortDirection}
               onChange={(value) => {
                 const [nextKey, nextDirection] = String(value).split(':') as [SortKey, 'asc' | 'desc'];
                 setSortKey(nextKey);
                 setSortDirection(nextDirection);
               }}
-              size="sm"
+              triggerClassName="w-full h-9 min-h-9 justify-between"
               aria-label="Sort documents"
               options={[
                 { value: 'updated:desc', label: 'Recently updated' },
@@ -772,7 +771,9 @@ export const AdminDocuments: React.FC = () => {
                 { value: 'size:desc', label: 'Largest files' },
                 { value: 'size:asc', label: 'Smallest files' },
                 { value: 'category:asc', label: 'Category A–Z' },
-                { value: 'status:asc', label: 'Status' },
+                { value: 'category:desc', label: 'Category Z–A' },
+                { value: 'status:asc', label: 'Status A–Z' },
+                { value: 'status:desc', label: 'Status Z–A' },
               ]}
             />
           </div>
@@ -780,10 +781,10 @@ export const AdminDocuments: React.FC = () => {
         >
 
           <AdminFilterField label="Status">
-            <CustomSelect
+            <CustomSelect stable
               value={statusFilter}
               onChange={(value) => setStatusFilter(value as DocumentStatusFilter)}
-              size="sm"
+              triggerClassName="w-full h-9 min-h-9 justify-between"
               aria-label="Filter document status"
               slug="documents-status-filter"
               options={[
@@ -794,11 +795,11 @@ export const AdminDocuments: React.FC = () => {
             />
           </AdminFilterField>
           <AdminFilterField label="Relationship">
-            <CustomSelect
+            <CustomSelect stable
               value={relatedContext ? 'linked' : relatedRecordFilter}
               onChange={(value) => setRelatedRecordFilter(value as RelatedRecordFilter)}
               disabled={Boolean(relatedContext)}
-              size="sm"
+              triggerClassName="w-full h-9 min-h-9 justify-between"
               aria-label="Filter linked records"
               slug="documents-related-filter"
               options={[
@@ -809,7 +810,22 @@ export const AdminDocuments: React.FC = () => {
             />
           </AdminFilterField>
 
-        </AdminFilterToolbar>}
+        </AdminFilterToolbar>
+        <div className={confirmedVaultEmpty ? "ams-v2-documents-start" : "grid min-w-0 gap-4"}>
+        <section aria-label="Documents directory" data-ams-slug="documents-directory" className="ams-operational-panel ams-data-table-shell overflow-hidden">
+          <div className="ams-admin-panel-header flex flex-wrap items-center justify-between gap-3 border-b border-line">
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-fg">{tabLabel}</h2>
+              <p className="mt-1 text-xs leading-5 text-muted">
+                {isLoading && documents.length === 0 ? 'Loading document library…' : loadError && documents.length === 0 ? 'Document source unavailable' : filteredDocuments.length + ' visible file' + (filteredDocuments.length === 1 ? '' : 's')} · private internal vault
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <AdminStatusBadge tone="info" icon={<LockKeyhole size={12}/>}>Private vault</AdminStatusBadge>
+            </div>
+          </div>
+
+
 
           {isLoading && documents.length === 0 ? (
             <div className="space-y-2 p-4 sm:p-5" role="status" aria-label="Loading documents" data-ams-slug="documents-loading">
@@ -848,15 +864,15 @@ export const AdminDocuments: React.FC = () => {
                         <span className={'shrink-0 rounded-badge border px-2 py-1 text-[10px] font-semibold ' + statusTone(doc)}>{statusLabel(doc)}</span>
                       </div>
                       <div className="mt-4 grid grid-cols-2 gap-2">
-                        <div className="rounded-control border border-line bg-bg p-2.5"><div className="text-[10px] text-muted">Size</div><div className="mt-1 text-[11px] font-medium tabular-nums text-fg">{formatBytes(sizeBytesOf(doc))}</div></div>
+                        <div className="rounded-control border border-line bg-bg p-2.5"><div className="text-[10px] text-muted">Size</div><div className="mt-1 text-[11px] font-medium tabular-nums text-fg">{displayedSizeOf(doc)}</div></div>
                         <div className="rounded-control border border-line bg-bg p-2.5"><div className="text-[10px] text-muted">Updated</div><div className="mt-1 truncate text-[11px] font-medium text-fg">{dateOf(doc)}</div></div>
                       </div>
                       <div className="mt-3 flex min-w-0 items-center gap-2">
-                        <ProfileIdentity profile={{ name: ownerOf(doc), contextLabel: 'Document owner' }} size="sm" showRole={false} />
+                        {doc.owner || doc.uploadedBy ? <ProfileIdentity profile={{ name: ownerOf(doc), contextLabel: 'Document owner' }} size="sm" showRole={false} /> : <span className="text-[11px] text-muted">Owner not recorded</span>}
                         {relatedHref(doc) ? <Link to={relatedHref(doc)!} className="truncate text-[10px] text-accent-text hover:underline">· {relatedLabel(doc)}</Link> : <span className="truncate text-[10px] text-muted">· {relatedLabel(doc)}</span>}
                       </div>
                       <div className="mt-3 flex justify-end gap-1.5">
-                        <button type="button" title="Preview" aria-label={'Preview ' + titleOf(doc)} onClick={() => setSelectedDocument(doc)} data-ams-slug={'document-' + doc.id + '-preview'} className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-line bg-bg text-muted hover:bg-panel-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><Eye size={14} /></button>
+                        <button type="button" title="View details" aria-label={'View details ' + titleOf(doc)} onClick={() => setSelectedDocument(doc)} data-ams-slug={'document-' + doc.id + '-preview'} className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-line bg-bg text-muted hover:bg-panel-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><Eye size={14} /></button>
                         <button type="button" title="Download" aria-label={'Download ' + titleOf(doc)} onClick={() => handleDownload(doc)} disabled={!canDownload} data-ams-slug={'document-' + doc.id + '-download'} className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-line bg-bg text-muted hover:bg-panel-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"><Download size={14} /></button>
                         {canManageDocuments && <button type="button" title="Delete" aria-label={'Delete ' + titleOf(doc)} onClick={() => setDeleteTarget(doc)} data-ams-slug={'document-' + doc.id + '-delete'} className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-line bg-bg text-muted hover:bg-danger/10 hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><Trash2 size={14} /></button>}
                       </div>
@@ -866,7 +882,7 @@ export const AdminDocuments: React.FC = () => {
               </div>
 
               <div className="hidden min-[1280px]:block overflow-x-auto custom-scrollbar" data-ams-feature-slug="documents-table" tabIndex={0} role="region" aria-label="Scrollable private document register">
-                <table className="ams-data-table min-w-[1050px] text-left">
+                <table className="ams-data-table ams-document-table min-w-[920px] text-left">
                   <thead>
                     <tr>
                       {[
@@ -876,7 +892,7 @@ export const AdminDocuments: React.FC = () => {
                         ['updated', 'Last updated'],
                         ['status', 'Status'],
                       ].map(([key, label]) => (
-                        <th key={key} data-ams-slug={'documents-column-' + key}>
+                        <th scope="col" aria-sort={sortKey===key?(sortDirection==='asc'?'ascending':'descending'):undefined} key={key} data-ams-slug={'documents-column-' + key}>
                           <button type="button" onClick={() => changeSort(key as SortKey)} data-ams-slug={'documents-sort-' + key} className="inline-flex min-h-8 items-center gap-1 rounded-control px-1 text-left text-[11px] font-medium text-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
                             {label}
                             {sortKey === key && <span aria-hidden="true">{sortDirection === 'asc' ? '↑' : '↓'}</span>}
@@ -894,19 +910,19 @@ export const AdminDocuments: React.FC = () => {
                           <td>
                             <div className="flex min-w-0 items-center gap-3">
                               <div className={'flex h-8 w-8 shrink-0 items-center justify-center rounded-control border ' + categoryTone(doc)}>{docIcon(doc)}</div>
-                              <button type="button" onClick={() => setSelectedDocument(doc)} className="min-w-0 text-left" data-ams-slug={'document-' + doc.id + '-open'}>
-                                <div className="max-w-[400px] truncate text-xs font-medium text-fg">{titleOf(doc)}</div>
+                              <button type="button" onClick={() => setSelectedDocument(doc)} className="min-w-0 text-left hover:underline underline-offset-2" data-ams-slug={'document-' + doc.id + '-open'}>
+                                <div className="max-w-[400px] truncate text-xs font-medium text-fg" title={titleOf(doc)}>{titleOf(doc)}</div>
                                 <div className="mt-1 flex max-w-[440px] items-center gap-2 truncate text-[10px] text-muted"><span>{typeOf(doc)}</span><span>·</span><span>{relatedLabel(doc)}</span></div>
                               </button>
                             </div>
                           </td>
                           <td><span className={'inline-flex rounded-badge border px-2 py-0.5 text-[10px] font-medium ' + categoryTone(doc)}>{categoryOf(doc)}</span></td>
-                          <td className="font-mono tabular-nums text-xs text-muted">{formatBytes(sizeBytesOf(doc))}</td>
-                          <td><div className="text-xs tabular-nums text-fg">{dateOf(doc)}</div><div className="mt-1"><ProfileIdentity profile={{ name: ownerOf(doc), contextLabel: 'Document owner' }} size="sm" showRole={false} /></div></td>
+                          <td className="font-mono tabular-nums text-xs text-muted">{displayedSizeOf(doc)}</td>
+                          <td><div className="text-xs tabular-nums text-fg">{dateOf(doc)}</div><div className="mt-1">{doc.owner || doc.uploadedBy ? <ProfileIdentity profile={{ name: ownerOf(doc), contextLabel: 'Document owner' }} size="sm" showRole={false} /> : <span className="text-[11px] text-muted">Owner not recorded</span>}</div></td>
                           <td><div className="flex flex-wrap items-center gap-1.5"><span className={'inline-flex items-center gap-1.5 rounded-badge border px-2 py-1 text-[10px] font-semibold ' + statusTone(doc)}><CheckCircle2 size={11} />{statusLabel(doc)}</span>{doc.accessLevel && <span className="rounded-badge border border-line bg-bg px-2 py-1 text-[10px] text-muted">{doc.accessLevel}</span>}</div></td>
                           <td className="text-right ams-register-actions-cell">
                             <div className="ams-table-actions">
-                              <button type="button" title="Preview" aria-label={'Preview ' + titleOf(doc)} onClick={() => setSelectedDocument(doc)} data-ams-slug={'document-' + doc.id + '-preview'} className="ams-table-action"><Eye size={14} /></button>
+                              <button type="button" title="View details" aria-label={'View details ' + titleOf(doc)} onClick={() => setSelectedDocument(doc)} data-ams-slug={'document-' + doc.id + '-preview'} className="ams-table-action"><Eye size={14} /></button>
                               <button type="button" title="Download" aria-label={'Download ' + titleOf(doc)} onClick={() => handleDownload(doc)} disabled={!canDownload} data-ams-slug={'document-' + doc.id + '-download'} className="ams-table-action disabled:opacity-40"><Download size={14} /></button>
                               {canManageDocuments && <button type="button" title="Delete" aria-label={'Delete ' + titleOf(doc)} onClick={() => setDeleteTarget(doc)} data-ams-slug={'document-' + doc.id + '-delete'} className="ams-table-action hover:border-danger/30 hover:bg-danger/5 hover:text-danger"><Trash2 size={14} /></button>}
                             </div>
@@ -923,9 +939,9 @@ export const AdminDocuments: React.FC = () => {
           )}
         </section>
 
-      {canManageDocuments ? <AdminPanel slug="documents-upload-dropzone" className="border-dashed ams-v2-document-dropzone" bodyClassName="p-3 sm:px-4">
+      {canManageDocuments ? <AdminPanel slug="documents-upload-dropzone" className="border-dashed ams-v2-document-dropzone" bodyClassName="ams-document-upload-body">
         <div
-          className={(confirmedVaultEmpty ? 'ams-v2-document-dropzone-content flex flex-col gap-4 ' : 'flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between ') + (uploadDragActive ? 'rounded-card bg-accent/5 ring-1 ring-accent/30' : '')}
+          className={(confirmedVaultEmpty ? 'ams-v2-document-dropzone-content flex flex-col gap-3 ' : 'flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between ') + (uploadDragActive ? 'rounded-card bg-accent/5 ring-1 ring-accent/30' : '')}
           onDragEnter={(event) => { event.preventDefault(); setUploadDragActive(true); }}
           onDragOver={(event) => { event.preventDefault(); setUploadDragActive(true); }}
           onDragLeave={() => setUploadDragActive(false)}
@@ -945,7 +961,7 @@ export const AdminDocuments: React.FC = () => {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm font-semibold text-fg">Drop a file into the vault</h2>
-                {!confirmedVaultEmpty && <span className="rounded-badge border border-line bg-bg px-2 py-0.5 text-[10px] text-muted">Metadata search</span>}
+
               </div>
               <p className="mt-1 max-w-3xl text-xs leading-5 text-muted">Drop or browse a supported office file, ZIP, image, or text document. Maximum 25 MB.</p>
             </div>
@@ -977,36 +993,39 @@ export const AdminDocuments: React.FC = () => {
             {uploadFile && <span className="max-w-[220px] truncate text-[11px] text-muted" title={uploadFile.name}>Selected: {uploadFile.name}</span>}
           </div>
         </div>
-      </AdminPanel> : confirmedVaultEmpty ? <AdminPanel title="Private document access" description="Files are visible only through your authorized workspace." className="ams-operational-panel" bodyClassName="px-5 pb-5"><p className="text-xs leading-5 text-muted">Document uploads are available only to authorized users.</p></AdminPanel> : null}
+      </AdminPanel> : confirmedVaultEmpty ? <AdminPanel title="Private document access" description="Files are visible only through your authorized workspace." className="ams-operational-panel" bodyClassName="p-4"><p className="text-xs leading-5 text-muted">Document uploads are available only to authorized users.</p></AdminPanel> : null}
       </div>
       </div>
 
-      <Drawer
+      <Drawer slug="documents-upload-drawer"
         open={uploadOpen}
         onClose={() => !uploading && setUploadOpen(false)}
-        size="lg"
+        closeOnEscape={!uploading}
+        size="2xl"
         title="Upload document"
-        description="Add an internal file and link it to its owning record when needed."
+        description="Add a file and link it to its owning record. Unsaved selections are retained until upload or page exit."
         footer={(
           <>
-            <Button type="button" variant="secondary" onClick={() => setUploadOpen(false)} disabled={uploading} data-ams-slug="documents-upload-cancel">Cancel</Button>
-            <Button type="submit" form="documents-upload-form" variant="primary" loading={uploading} disabled={!canManageDocuments || !uploadTitle.trim() || !DOCUMENT_UPLOAD_CATEGORIES.includes(uploadCategory) || !uploadFile || (uploadRelatedType !== 'General' && (!uploadRelatedId || !relatedRecords.some(record=>record.id===uploadRelatedId)))} icon={<UploadCloud size={14} />} data-ams-slug="documents-upload-submit">Store document</Button>
+            <Button type="button" variant="secondary" onClick={() => setUploadOpen(false)} disabled={uploading} data-ams-slug="documents-upload-cancel">Close</Button>
+            <Button type="submit" form="documents-upload-form" variant="primary" loading={uploading} disabled={!canManageDocuments || !uploadTitle.trim() || !DOCUMENT_UPLOAD_CATEGORIES.includes(uploadCategory) || !uploadFile || Boolean(validateFile(uploadFile)) || (uploadRelatedType !== 'General' && (!uploadRelatedId || !relatedRecords.some(record=>record.id===uploadRelatedId)))} icon={<UploadCloud size={14} />} data-ams-slug="documents-upload-submit">Store document</Button>
           </>
         )}
       >
-        <form id="documents-upload-form" onSubmit={saveUpload} className="space-y-4" data-ams-feature-slug="documents-upload-form" data-ams-slug="documents-upload-form">
-          <div data-ams-slug="documents-upload-title">
-            <label htmlFor="documents-upload-title" className="text-xs font-medium text-muted">Document title *</label>
-            <input id="documents-upload-title" value={uploadTitle} onChange={(event) => setUploadTitle(event.target.value)} required placeholder="e.g. Master Services Agreement 2026" className="mt-1 h-10 w-full rounded-control border border-line bg-bg px-3 text-xs text-fg outline-none placeholder:text-muted focus:border-accent" />
-          </div>
-          <div className="ams-drawer-field-grid">
-            <div data-ams-slug="documents-upload-category"><label className="block text-xs font-medium text-muted">Category *</label><CustomSelect aria-label="Category" className="w-full" value={uploadCategory} onChange={setUploadCategory} options={[{value:'',label:'Choose category'},...DOCUMENT_UPLOAD_CATEGORIES.map(value=>({value,label:value}))]} triggerClassName="mt-1 h-9 min-h-9 w-full" /></div>
-            <div data-ams-slug="documents-upload-related"><label className="block text-xs font-medium text-muted">Related entity</label><CustomSelect aria-label="Related entity" className="w-full" value={uploadRelatedType} onChange={(value) => { setUploadRelatedType(value); setUploadRelatedId(''); }} options={['General','Client','Project'].map((value) => ({ value, label: value }))} triggerClassName="mt-1 w-full" /></div>
+        <form id="documents-upload-form" onSubmit={saveUpload} className="ams-drawer-sections" data-ams-feature-slug="documents-upload-form" data-ams-slug="documents-upload-form">
+          <section className="ams-drawer-form-section" aria-labelledby="documents-upload-identity" data-ams-drawer-layout="sections">
+            <div><h3 id="documents-upload-identity" className="text-sm font-semibold text-fg">Document identity</h3><p className="mt-1 text-xs text-muted">Give the file a clear title and category.</p></div>
+            <div className="ams-drawer-field-grid">
+              <label className="ams-accounting-field ams-accounting-field-full" data-ams-slug="documents-upload-title">
+                <span className="text-xs font-medium text-muted">Document title *</span>
+                <input id="documents-upload-title" value={uploadTitle} onChange={(event) => setUploadTitle(event.target.value)} required placeholder="Document title" className="ams-control w-full"/>
+              </label>
+            <div className="ams-accounting-field" data-ams-slug="documents-upload-category"><span className="text-xs font-medium text-muted">Category *</span><CustomSelect stable withinDrawer aria-label="Category" className="w-full" value={uploadCategory} onChange={setUploadCategory} options={[{value:'',label:'Choose category'},...DOCUMENT_UPLOAD_CATEGORIES.map(value=>({value,label:value}))]} triggerClassName="h-10 min-h-10 w-full" /></div>
+            <div className="ams-accounting-field" data-ams-slug="documents-upload-related"><span className="text-xs font-medium text-muted">Related entity</span><CustomSelect stable withinDrawer aria-label="Related entity" className="w-full" value={uploadRelatedType} onChange={(value) => { setUploadRelatedType(value); setUploadRelatedId(''); }} options={['General','Client','Project'].map((value) => ({ value, label: value }))} triggerClassName="h-10 min-h-10 w-full" /></div>
           </div>
           {uploadRelatedType !== 'General' && (
-            <div data-ams-slug="documents-upload-related-record">
-              <label className="text-xs font-medium text-muted">{uploadRelatedType} record *</label>
-              <CustomSelect
+            <div className="ams-accounting-field" data-ams-slug="documents-upload-related-record">
+              <span className="text-xs font-medium text-muted">{uploadRelatedType} record *</span>
+              <CustomSelect stable withinDrawer
                 aria-label={uploadRelatedType + ' record'}
                 className="w-full"
                 value={uploadRelatedId}
@@ -1014,18 +1033,23 @@ export const AdminDocuments: React.FC = () => {
                 options={relatedRecords.map((record) => ({ value: record.id, label: record.name }))}
                 placeholder={relatedRecordLoading ? 'Loading records…' : 'Select an existing ' + uploadRelatedType.toLowerCase()}
                 disabled={relatedRecordLoading || Boolean(relatedRecordError) || relatedRecords.length === 0}
-                triggerClassName="mt-1 h-9 min-h-9 w-full"
+                triggerClassName="h-10 min-h-10 w-full"
               />
               {relatedRecordLoading ? <p className="mt-1 text-[10px] text-muted">Loading persisted records.</p> : relatedRecordError ? <p className="mt-1 text-[10px] text-danger">{relatedRecordError}</p> : relatedRecords.length === 0 ? <p className="mt-1 text-[10px] text-muted">No accessible records are available to link.</p> : <p className="mt-1 text-[10px] text-muted">The relationship is stored against the selected record ID.</p>}
             </div>
           )}
+          </section>
+          <section className="ams-drawer-form-section border-t border-line" aria-labelledby="documents-upload-file-heading" data-ams-drawer-layout="sections">
+            <div><h3 id="documents-upload-file-heading" className="text-sm font-semibold text-fg">File attachment</h3><p className="mt-1 text-xs text-muted">A supported file up to 25 MB.</p></div>
           <div data-ams-slug="documents-upload-file">
             <label htmlFor="documents-file-input" className="block text-xs font-medium text-muted">Document file *</label>
             <input id="documents-file-input" ref={uploadDrawerInputRef} key={inputKey} type="file" accept={ACCEPTED_TYPES} onChange={(event) => pickFile(event.target.files?.[0] || null)} className="sr-only" tabIndex={-1}/>
             <div className="ams-v2-documents-file-control"><span>{uploadFile ? 'File selected' : 'No file selected'}</span><Button type="button" variant="secondary" icon={<UploadCloud size={14}/>} onClick={()=>uploadDrawerInputRef.current?.click()}>{uploadFile ? 'Replace file' : 'Choose file'}</Button></div>
-            <p className="mt-1 text-[10px] leading-4 text-muted">Maximum 25 MB. Access is handled by the current AMS session and role permissions.</p>
+            {uploadFile && validateFile(uploadFile) && <p className="mt-1 text-xs text-danger" role="alert">{validateFile(uploadFile)}</p>}
           </div>
           {uploadFile && <div className="flex items-center justify-between gap-3 rounded-control border border-line bg-bg px-3 py-2.5"><div className="min-w-0"><div className="truncate text-xs font-medium text-fg">{uploadFile.name}</div><div className="mt-1 text-[10px] text-muted">{formatBytes(uploadFile.size)} · {uploadFile.type || 'unknown type'}</div></div><button type="button" onClick={() => { setUploadFile(null); setInputKey((current) => current + 1); }} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-muted hover:bg-danger/10 hover:text-danger" aria-label="Remove selected file"><X size={14} /></button></div>}
+          <AdminModuleNotice tone="info">Files are stored in the private vault. Access follows existing AMS permissions.</AdminModuleNotice>
+          </section>
         </form>
       </Drawer>
 
@@ -1043,21 +1067,31 @@ export const AdminDocuments: React.FC = () => {
         )}
       >
         {selectedDocument && (
-          <div className="space-y-4" data-ams-feature-slug={'document-' + selectedDocument.id + '-details'} data-ams-slug={'document-' + selectedDocument.id + '-details'}>
+          <div className="ams-drawer-sections" data-ams-feature-slug={'document-' + selectedDocument.id + '-details'} data-ams-slug={'document-' + selectedDocument.id + '-details'}>
             <div className="flex items-start gap-3 border-b border-line pb-4">
               <div className={'flex h-10 w-10 shrink-0 items-center justify-center rounded-control border ' + categoryTone(selectedDocument)}>{docIcon(selectedDocument)}</div>
-              <div className="min-w-0 flex-1"><div className="truncate text-sm font-semibold text-fg">{titleOf(selectedDocument)}</div><div className="mt-1 text-xs text-muted">{typeOf(selectedDocument)} · {formatBytes(sizeBytesOf(selectedDocument))}</div></div>
+              <div className="min-w-0 flex-1"><div className="truncate text-sm font-semibold text-fg">{titleOf(selectedDocument)}</div><div className="mt-1 text-xs text-muted">{typeOf(selectedDocument)} · {displayedSizeOf(selectedDocument)}</div></div>
               <span className={'rounded-badge border px-2 py-1 text-[10px] font-semibold ' + statusTone(selectedDocument)}>{statusLabel(selectedDocument)}</span>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <section className="ams-drawer-form-section" aria-labelledby="document-metadata-heading">
+            <h3 id="document-metadata-heading" className="text-sm font-semibold text-fg">File metadata</h3>
+            <div className="ams-drawer-field-grid">
               <div className="min-w-0 border-b border-line pb-3"><div className="text-[10px] text-muted">Category</div><div className="mt-1 text-xs font-semibold text-fg">{categoryOf(selectedDocument)}</div></div>
               <div className="min-w-0 border-b border-line pb-3"><div className="text-[10px] text-muted">Related entity</div><div className="mt-1 text-xs font-semibold text-fg">{relatedLabel(selectedDocument)}{selectedDocument.relatedId ? <span className="mt-1 block break-all text-[10px] font-normal text-muted">Record ID: {selectedDocument.relatedId}</span> : null}{relatedHref(selectedDocument) ? <Link to={relatedHref(selectedDocument)!} className="mt-2 inline-flex text-xs font-medium text-accent-text hover:underline">Open linked {selectedDocument.relatedEntity?.toLowerCase()} record</Link> : null}</div></div>
               <div className="min-w-0 border-b border-line pb-3"><div className="text-[10px] text-muted">Last updated</div><div className="mt-1 text-xs font-semibold tabular-nums text-fg">{dateOf(selectedDocument)}</div></div>
-              <div className="min-w-0 border-b border-line pb-3"><div className="text-[10px] text-muted">Owner</div><div className="mt-1"><ProfileIdentity profile={{ name: ownerOf(selectedDocument), contextLabel: 'Document owner' }} size="sm" showRole={false} /></div></div>
+              <div className="min-w-0 border-b border-line pb-3"><div className="text-[10px] text-muted">Owner</div><div className="mt-1">{selectedDocument.owner || selectedDocument.uploadedBy ? <ProfileIdentity profile={{ name: ownerOf(selectedDocument), contextLabel: 'Document owner' }} size="sm" showRole={false} /> : <span className="text-xs text-muted">Not recorded</span>}</div></div>
             </div>
+            </section>
             {selectedDocument.description && <div className="border-b border-line pb-4"><div className="text-xs font-semibold text-fg">Description</div><p className="mt-2 text-xs leading-5 text-muted">{selectedDocument.description}</p></div>}
             {(selectedDocument.tags || []).length > 0 && <div className="pb-3"><div className="text-xs font-semibold text-fg">Tags</div><div className="mt-2 flex flex-wrap gap-1.5">{(selectedDocument.tags || []).map((tag) => <span key={tag} className="rounded-badge border border-line bg-panel px-2 py-1 text-[10px] text-muted">{tag}</span>)}</div></div>}
-            <div className="flex items-start gap-2 rounded-control border border-info/20 bg-info/5 px-3 py-3 text-[11px] text-muted"><LockKeyhole size={14} className="mt-0.5 shrink-0 text-info" /><span>Document access is handled through the current AMS session and role permissions. Storage URLs are not shown in the interface.</span></div>
+            <section className="ams-drawer-form-section border-t border-line" aria-labelledby="document-access-heading">
+              <h3 id="document-access-heading" className="text-sm font-semibold text-fg">File access</h3>
+              <div className="ams-drawer-field-grid">
+                <div><span className="text-xs text-muted">Access classification</span><p className="mt-1 text-xs font-semibold text-fg">{selectedDocument.accessLevel || 'Not recorded'}</p></div>
+                <div><span className="text-xs text-muted">File preview</span><p className="mt-1 text-xs font-semibold text-fg">Not available in this view</p></div>
+              </div>
+              <AdminModuleNotice tone="info">{selectedDocument.downloadUrl || selectedDocument.url ? 'Use the available file action to open the document. ' : 'No downloadable file is available. '}Version history and retention controls are not connected. Access follows existing AMS permissions.</AdminModuleNotice>
+            </section>
           </div>
         )}
       </Drawer>
