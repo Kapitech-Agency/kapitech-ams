@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { getDropdownBounds, clampDropdownLeft } from '../../lib/dropdownGeometry';
 
 interface DropdownPortalProps {
   open: boolean;
@@ -79,46 +80,44 @@ export const DropdownPortal: React.FC<DropdownPortalProps> = ({
 
         const rect = anchor.getBoundingClientRect();
         const viewportPadding = 8;
-        const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
-        const viewportWidth = window.visualViewport?.width ?? window.innerWidth;
-        // Measure the final width before the first visible frame. The unconstrained
-        // scroll height stays constant when the menu is clipped by the viewport.
+        const drawer = withinDrawer ? anchor.closest('.ams-drawer') as HTMLElement | null : null;
+        const drawerRect = drawer?.getBoundingClientRect();
+        const viewport = window.visualViewport;
+        const bounds = getDropdownBounds({
+          width: viewport?.width ?? window.innerWidth,
+          height: viewport?.height ?? window.innerHeight,
+          offsetLeft: viewport?.offsetLeft ?? 0,
+          offsetTop: viewport?.offsetTop ?? 0
+        }, viewportPadding, drawerRect);
+        const availableWidth = Math.max(0, bounds.right - bounds.left);
+        // Match the control before measuring scroll height. Drawer-owned menus
+        // use the drawer's full horizontal geometry, not a zoomed viewport width.
         if (stableGeometry && matchAnchorWidth) {
-          menu.style.width = Math.min(rect.width, Math.max(0, viewportWidth - viewportPadding * 2)) + 'px';
+          menu.style.width = Math.min(rect.width, availableWidth) + 'px';
           menu.style.minWidth = '0';
           menu.style.boxSizing = 'border-box';
         }
         const menuRect = menu.getBoundingClientRect();
         const naturalHeight = stableGeometry ? Math.min(maxMenuHeight ?? Infinity, menu.scrollHeight + (menu.offsetHeight - menu.clientHeight)) : menuRect.height;
-        const availableBelow = Math.max(0, viewportHeight - rect.bottom - viewportPadding - offset);
-        const availableAbove = Math.max(0, rect.top - viewportPadding - offset);
+        const availableBelow = Math.max(0, bounds.bottom - rect.bottom - offset);
+        const availableAbove = Math.max(0, rect.top - bounds.top - offset);
         const canOpenUp = availableBelow < naturalHeight && availableAbove > availableBelow;
         const availableHeight = Math.max(0, canOpenUp ? availableAbove : availableBelow);
         const maxHeight = stableGeometry ? Math.min(maxMenuHeight ?? Infinity, availableHeight) : Math.max(120, availableHeight);
         const constrainedHeight = Math.min(naturalHeight, maxHeight);
         const top = canOpenUp
-          ? Math.max(viewportPadding, rect.top - constrainedHeight - offset)
-          : Math.min(
-              Math.max(viewportPadding, viewportHeight - constrainedHeight - viewportPadding),
-              rect.bottom + offset
-            );
-        const menuWidth = matchAnchorWidth ? Math.min(rect.width, Math.max(0, viewportWidth - viewportPadding * 2)) : menuRect.width;
-        const rawLeft = align === 'right' ? rect.right - menuWidth : rect.left;
-        const left = Math.max(
-          viewportPadding,
-          Math.min(rawLeft, viewportWidth - menuWidth - viewportPadding)
-        );
+          ? Math.max(bounds.top, rect.top - constrainedHeight - offset)
+          : Math.min(Math.max(bounds.top, bounds.bottom - constrainedHeight), rect.bottom + offset);
+        const menuWidth = matchAnchorWidth ? Math.min(rect.width, availableWidth) : menuRect.width;
+        const left = clampDropdownLeft(rect.left, rect.right, menuWidth, align === 'right' ? 'right' : 'left', bounds);
 
-        // A drawer is a positioned CSS container. An internal portal must use
-        // drawer-relative coordinates rather than viewport-fixed coordinates.
-        const drawer = withinDrawer ? anchor.closest('.ams-drawer') as HTMLElement | null : null;
-        const drawerRect = drawer?.getBoundingClientRect();
+        // Keep internal portals inside the actual drawer and its focus boundary.
         const nextStyle: React.CSSProperties = {
           position: drawer ? 'absolute' : 'fixed',
           top: drawer && drawerRect ? top - drawerRect.top - drawer.clientTop : top,
           left: drawer && drawerRect ? left - drawerRect.left - drawer.clientLeft : left,
           ...(matchAnchorWidth ? { width: menuWidth, minWidth: 0, boxSizing: 'border-box' as const } : {}),
-          maxWidth: Math.max(0, viewportWidth - viewportPadding * 2),
+          maxWidth: availableWidth,
           maxHeight,
           zIndex: 1000,
           visibility: 'visible'

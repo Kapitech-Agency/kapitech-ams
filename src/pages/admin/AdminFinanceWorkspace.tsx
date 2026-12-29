@@ -1718,6 +1718,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
                   ) : field.type === 'select' ? (
                     <CustomSelect
                       stable={supplierEditor}
+                      withinDrawer={accountingEditor}
                       value={value}
                       onChange={(nextValue) => changeRegisterField(field.key, nextValue)}
                       options={getRegisterFieldOptions(field)}
@@ -1806,7 +1807,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
                 <div className="ams-accounting-journal-lines rounded-card border border-line">
                   {journalLines.map((line,index)=><div key={index} className="ams-accounting-journal-line">
                     <label className="ams-accounting-field ams-accounting-line-account text-xs font-medium text-muted"><span>Account {index+1}</span>
-                      <CustomSelect stable value={String(line.accountCode || '')} onChange={(value) => changeJournalLine(index,'accountCode',value)} options={getRegisterFieldOptions({key:'journalAccountCode',label:'Account',type:'select',optionSource:'accounts'})} className="w-full" triggerClassName="h-10 min-h-10 w-full" placeholder="Select account" aria-label={'Journal line ' + (index + 1) + ' account'}/>
+                      <CustomSelect stable withinDrawer value={String(line.accountCode || '')} onChange={(value) => changeJournalLine(index,'accountCode',value)} options={getRegisterFieldOptions({key:'journalAccountCode',label:'Account',type:'select',optionSource:'accounts'})} className="w-full" triggerClassName="h-10 min-h-10 w-full" placeholder="Select account" aria-label={'Journal line ' + (index + 1) + ' account'}/>
                     </label>
                     <label className="ams-accounting-field text-xs font-medium text-muted"><span>Debit (IDR)</span>
                       <input type="number" min="0" step="0.01" value={line.debit ?? ''} onChange={(event) => changeJournalLine(index,'debit',event.target.value)} className="block h-10 min-h-10 w-full rounded-control border border-line bg-bg px-3 text-[13px] text-fg outline-none focus:border-accent" aria-label={'Journal line ' + (index + 1) + ' debit'}/>

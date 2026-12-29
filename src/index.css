@@ -1150,21 +1150,21 @@
   visibility:hidden;pointer-events:none;display:grid;min-width:0;font-size:13px;font-weight:500;padding-inline:32px;
 }
 .ams-stable-select.ams-dashboard-fit-select>.ams-dashboard-select-sizer>span{grid-area:1/1;white-space:nowrap;}
-.ams-portal-root .ams-stable-select-popover {
+:is(.ams-portal-root,.ams-drawer) .ams-stable-select-popover {
   background:var(--panel);border-radius:var(--radius-control);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
 }
-.ams-portal-root .ams-stable-select-popover .ams-dropdown-item {
+:is(.ams-portal-root,.ams-drawer) .ams-stable-select-popover .ams-dropdown-item {
   width:100%;min-width:0;gap:8px;color:var(--muted);background:transparent;
 }
-.ams-portal-root .ams-stable-select-popover .ams-dropdown-item:not(:disabled):is(:hover,[data-active="true"],[data-selected="true"]) {
+:is(.ams-portal-root,.ams-drawer) .ams-stable-select-popover .ams-dropdown-item:not(:disabled):is(:hover,[data-active="true"],[data-selected="true"]) {
   background:var(--panel-hover);color:var(--text);
 }
-.ams-portal-root .ams-stable-select-popover .ams-dropdown-item[data-selected="true"] svg{color:var(--text);}
-.ams-portal-root .ams-stable-select-popover .ams-dropdown-item .whitespace-nowrap{white-space:normal;overflow-wrap:anywhere;}
-.ams-portal-root [data-ams-stable-popover] { transform:none;scale:none;transition:none; }
+:is(.ams-portal-root,.ams-drawer) .ams-stable-select-popover .ams-dropdown-item[data-selected="true"] svg{color:var(--text);}
+:is(.ams-portal-root,.ams-drawer) .ams-stable-select-popover .ams-dropdown-item .whitespace-nowrap{white-space:normal;overflow-wrap:anywhere;}
+:is(.ams-portal-root,.ams-drawer) [data-ams-stable-popover] { transform:none;scale:none;transition:none; }
 
 /* Numeric page size controls reserve room for two digits and a checkmark. */
 .ams-stable-select.ams-stable-page-size-select{min-inline-size:84px;}
-.ams-portal-root .ams-stable-select-popover.ams-stable-page-size-popover .ams-dropdown-item .whitespace-nowrap{
+:is(.ams-portal-root,.ams-drawer) .ams-stable-select-popover.ams-stable-page-size-popover .ams-dropdown-item .whitespace-nowrap{
   white-space:nowrap;overflow-wrap:normal;
 }

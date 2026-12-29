@@ -634,7 +634,7 @@
 .ams-drawer-body :is(.ams-accounting-editor,.ams-accounting-inspection) .ams-drawer-form-section{gap:var(--ams-space-12,12px);}
 .ams-drawer-body :is(.ams-accounting-editor,.ams-accounting-inspection) .ams-drawer-form-section.border-t{padding-top:var(--ams-space-16,16px);}
 .ams-drawer-body .ams-accounting-field{display:flex;flex-direction:column;min-width:0;gap:var(--ams-space-8,8px);}
-.ams-drawer-body .ams-accounting-field>*{margin:0;}
+.ams-drawer-body .ams-accounting-field>*,.ams-drawer-body label.ams-accounting-field>span:first-child{margin:0;}
 .ams-drawer-body .ams-accounting-field-full{grid-column:1/-1;}
 .ams-drawer-body .ams-accounting-journal-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:var(--ams-space-12,12px);padding:var(--ams-space-12,12px);min-width:0;}
 .ams-drawer-body .ams-accounting-journal-line+.ams-accounting-journal-line{border-top:1px solid var(--line);}

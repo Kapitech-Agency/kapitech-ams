@@ -83,6 +83,8 @@ Month-End Close uses one closing month with matched calendar geometry, checklist
 
 Accounting drawers reuse the common drawer header, section divider, field grid, footer and 40px input controls. Custom account identity/classification, closing control/owner/evidence and journal information/lines/notes have separate sections. Journal accounts, debit, credit and removal align on a single row when the drawer container has sufficient width; narrower drawers retain the same field order without viewport-based grid overrides. The read-only drawer separates saved totals, ledger lines and source evidence. Save draft is a draft-only label; the underlying handlers and independent approval gates are unchanged.
 
+Accounting dropdowns now mount inside the same drawer as their trigger and match its width. Shared popover geometry accounts for the offset of a zoomed visual viewport, while drawer-owned menus retain drawer-relative horizontal alignment and visible vertical bounds. This prevents the account menu from drifting into the dimmed page during an iPad/Safari-style viewport zoom. Keyboard focus remains within the drawer.
+
 ## Boundaries and evidence
 
 No backend, API, auth/RBAC, persistence, formula, account mapping, source selection, transaction, maker-checker, period lock, idempotency or bank-provider behavior is changed. Existing form handlers, permission conditions and optimistic/version guards remain authoritative. No new bank integration or production financial operation is implied.

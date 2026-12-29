@@ -6,11 +6,11 @@
     "Import reachability is conservative and does not prove each export/selector is used. Never auto-delete based on this report."
   ],
   "summary": {
-    "sourceFiles": 136,
-    "reachableFiles": 132,
+    "sourceFiles": 137,
+    "reachableFiles": 133,
     "componentFiles": 48,
     "sharedComponentFiles": 19,
-    "cssBytes": 819252
+    "cssBytes": 819432
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -1002,7 +1002,7 @@
     {
       "file": "src/index.css",
       "reachable": true,
-      "bytes": 52834,
+      "bytes": 52953,
       "rules": 397,
       "exactDuplicateRules": 0
     },
@@ -1016,7 +1016,7 @@
     {
       "file": "src/pages/admin/AmsV2Shell.css",
       "reachable": true,
-      "bytes": 57909,
+      "bytes": 57970,
       "rules": 409,
       "exactDuplicateRules": 0
     }

@@ -27,6 +27,8 @@ interface CustomSelectProps {
   prefixIcon?: React.ReactNode;
   fitMenuWidth?: boolean;
   stable?: boolean;
+  /** Position and focus within a drawer instead of a document-root portal. */
+  withinDrawer?: boolean;
   slug?: string;
   'aria-label'?: string;
 }
@@ -46,6 +48,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   prefixIcon,
   fitMenuWidth = false,
   stable = false,
+  withinDrawer = false,
   slug,
   'aria-label': ariaLabel
 }) => {
@@ -182,6 +185,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
         align={align}
         matchAnchorWidth={fitMenuWidth || stable}
         stableGeometry={stable}
+        withinDrawer={withinDrawer}
         maxMenuHeight={stable ? 320 : undefined}
         className={`ams-popover-surface w-max min-w-[140px] sm:min-w-[180px] max-w-[calc(100vw-16px)] max-h-[min(320px,calc(100dvh-16px))] overflow-y-auto overscroll-contain p-1 custom-scrollbar font-sans text-xs ${menuClassName} ${fitMenuWidth ? 'ams-dashboard-matched-popover' : ''} ${stable ? 'ams-stable-select-popover' : ''}`}
       >

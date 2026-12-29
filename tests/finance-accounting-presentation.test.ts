@@ -33,7 +33,7 @@ test('journal review uses complete paginated source queue, scope-specific contro
   assert.match(drawer,/Read-only saved journal lines/);
   assert.doesNotMatch(drawer,/api\.finance|setPendingConfirmation|openRegisterForm/);
   assert.match(s,/!journalInspectionId && !registerSaving && !refreshing/);
-  assert.match(s,/<CustomSelect stable value=\{String\(line.accountCode/);
+  assert.match(s,/<CustomSelect stable withinDrawer value=\{String\(line.accountCode/);
 });
 
 test('account directory is date-independent and a failed custom source is not counted as empty',async()=>{
