@@ -1135,7 +1135,9 @@ test('V2 Document Library keeps verified empty scope actionable and requires rea
   assert.match(docs,/description=\{documents.length \? 'Change the search or filters to widen the current document list.' : canManageDocuments \? scopeInfo.empty/);
   assert.match(docs,/const \[uploadCategory, setUploadCategory\] = useState\(''\)/);
   assert.match(docs,/if \(!DOCUMENT_UPLOAD_CATEGORIES.includes\(uploadCategory\)\)/);
-  assert.match(docs,/if \(!uploadCategory && scopeInfo.category\) setUploadCategory\(scopeInfo.category\)/);
+  assert.match(docs,/if \(!hasUploadDraft\) setUploadCategory\(scopeInfo.category\)/);
+  assert.match(docs,/else if \(!uploadCategory && scopeInfo.category\) setUploadCategory\(scopeInfo.category\)/);
+  assert.match(docs,/uploadDrawerInputRef.current\?\.click\(\)/);
   assert.match(docs,/some\(record=>record.id===relatedContext.id\)/);
   assert.doesNotMatch(docs,/Auto-indexed/);
   assert.match(docs,/canManageDocuments \? <AdminPanel slug="documents-upload-dropzone"/);

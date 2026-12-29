@@ -169,3 +169,7 @@
 .ams-shell.ams-v2 .documents-module .ams-v2-document-dropzone-content>div:last-child{width:100%;flex-wrap:wrap;}
 .ams-shell.ams-v2 .documents-module .ams-v2-document-dropzone-content>div:last-child>button{width:100%;min-height:42px;justify-content:center;}
 .ams-shell.ams-v2 .documents-module .ams-v2-document-dropzone-content p{font-size:13px;line-height:20px;}
+
+.ams-shell.ams-v2 .ams-v2-documents-file-control{margin-top:5px;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:10px;padding:7px 10px;min-height:50px;background:var(--bg);}
+.ams-shell.ams-v2 .ams-v2-documents-file-control>span{font-size:12px;color:var(--muted);}
+.ams-shell.ams-v2 .ams-v2-documents-file-control>button{flex-shrink:0;white-space:nowrap;}

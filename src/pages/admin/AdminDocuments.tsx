@@ -242,6 +242,7 @@ export const AdminDocuments: React.FC = () => {
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [inputKey, setInputKey] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const uploadDrawerInputRef = useRef<HTMLInputElement>(null);
 
   const notify = (message: string) => {
     setNotice(message);
@@ -627,10 +628,17 @@ export const AdminDocuments: React.FC = () => {
   const scopeInfo = DOCUMENT_SCOPE[activeTab];
   const openUploadForScope = () => {
     if (!canManageDocuments) return;
-    if (!uploadCategory && scopeInfo.category) setUploadCategory(scopeInfo.category);
-    if (relatedContext && uploadRelatedType==='General' && (relatedContext.entity==='Client' ? relatedClients : relatedProjects).some(record=>record.id===relatedContext.id)) {
-      setUploadRelatedType(relatedContext.entity);
-      setUploadRelatedId(relatedContext.id);
+    const hasUploadDraft = Boolean(uploadTitle.trim() || uploadFile);
+    if (!hasUploadDraft) setUploadCategory(scopeInfo.category);
+    else if (!uploadCategory && scopeInfo.category) setUploadCategory(scopeInfo.category);
+    if (!hasUploadDraft) {
+      if (relatedContext && (relatedContext.entity==='Client' ? relatedClients : relatedProjects).some(record=>record.id===relatedContext.id)) {
+        setUploadRelatedType(relatedContext.entity);
+        setUploadRelatedId(relatedContext.id);
+      } else {
+        setUploadRelatedType('General');
+        setUploadRelatedId('');
+      }
     }
     setUploadOpen(true);
   };
@@ -1006,7 +1014,8 @@ export const AdminDocuments: React.FC = () => {
           )}
           <div data-ams-slug="documents-upload-file">
             <label htmlFor="documents-file-input" className="block text-xs font-medium text-muted">Document file *</label>
-            <input id="documents-file-input" key={inputKey} type="file" accept={ACCEPTED_TYPES} onChange={(event) => pickFile(event.target.files?.[0] || null)} className="mt-1 block h-10 w-full rounded-control border border-line bg-bg px-2 py-2 text-xs text-fg" />
+            <input id="documents-file-input" ref={uploadDrawerInputRef} key={inputKey} type="file" accept={ACCEPTED_TYPES} onChange={(event) => pickFile(event.target.files?.[0] || null)} className="sr-only" tabIndex={-1}/>
+            <div className="ams-v2-documents-file-control"><span>{uploadFile ? 'File selected' : 'No file selected'}</span><Button type="button" variant="secondary" icon={<UploadCloud size={14}/>} onClick={()=>uploadDrawerInputRef.current?.click()}>{uploadFile ? 'Replace file' : 'Choose file'}</Button></div>
             <p className="mt-1 text-[10px] leading-4 text-muted">Maximum 25 MB. Access is handled by the current AMS session and role permissions.</p>
           </div>
           {uploadFile && <div className="flex items-center justify-between gap-3 rounded-control border border-line bg-bg px-3 py-2.5"><div className="min-w-0"><div className="truncate text-xs font-medium text-fg">{uploadFile.name}</div><div className="mt-1 text-[10px] text-muted">{formatBytes(uploadFile.size)} · {uploadFile.type || 'unknown type'}</div></div><button type="button" onClick={() => { setUploadFile(null); setInputKey((current) => current + 1); }} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-muted hover:bg-danger/10 hover:text-danger" aria-label="Remove selected file"><X size={14} /></button></div>}

@@ -10,7 +10,7 @@
     "reachableFiles": 123,
     "componentFiles": 45,
     "sharedComponentFiles": 18,
-    "cssBytes": 665143
+    "cssBytes": 665564
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -932,8 +932,8 @@
     {
       "file": "src/pages/admin/AmsV2Shell.css",
       "reachable": true,
-      "bytes": 16469,
-      "rules": 124,
+      "bytes": 16890,
+      "rules": 127,
       "exactDuplicateRules": 0
     }
   ],
@@ -1313,7 +1313,7 @@
         "AdminPanel": 2,
         "AdminStatusBadge": 1,
         "AdminTablePagination": 1,
-        "Button": 9,
+        "Button": 10,
         "CheckCircle2": 1,
         "ConfirmDialog": 1,
         "CustomSelect": 6,
@@ -1333,7 +1333,7 @@
         "RefreshCw": 1,
         "Skeleton": 7,
         "Trash2": 2,
-        "UploadCloud": 4,
+        "UploadCloud": 5,
         "X": 1
       }
     },
