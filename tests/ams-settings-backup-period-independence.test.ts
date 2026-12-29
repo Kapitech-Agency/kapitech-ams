@@ -24,13 +24,13 @@ test('Settings System Overview backup history is independent of the business rep
   assert.doesNotMatch(backupSection, /matchesDate|reportPeriodEnabled|selected reporting period/);
 });
 
-test('Settings Audit Log retains its explicit shared reporting-period scope', async () => {
+test('Settings Audit Log retains its independent event-date scope', async () => {
   const source = await read('src/pages/admin/AdminSettings.tsx');
   const auditStart = source.indexOf('data-ams-feature-slug="settings-audit-register"');
   const auditEnd = source.indexOf("{activeTab === 'security'", auditStart);
   assert.ok(auditStart >= 0 && auditEnd > auditStart, 'Audit Log section should remain identifiable');
   const audit = source.slice(auditStart, auditEnd);
   assert.ok(source.includes('if (!matchesDate(log.timestamp)) return false;'));
-  assert.ok(audit.includes('Time scope follows the shared reporting-period selection.'));
+  assert.ok(audit.includes('Event dates apply only to this audit log.'));
   assert.ok(audit.includes('Search covers recorded actor, event, details and origin/IP fields.'));
 });

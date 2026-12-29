@@ -1348,7 +1348,7 @@ export const AdminSettings: React.FC = () => {
               slug="settings-audit-outcome-filter"
             /></AdminFilterField>
               </AdminFilterToolbar>
-              <p className="mt-2 text-[10px] leading-4 text-muted" >Time scope follows the shared reporting-period selection. Search covers recorded actor, event, details and origin/IP fields.</p>
+              <p className="mt-2 text-[10px] leading-4 text-muted" >Event dates apply only to this audit log. Search covers recorded actor, event, details and origin/IP fields.</p>
             </div>
 
           {auditLoading && logs.length > 0 && (

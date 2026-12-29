@@ -272,7 +272,7 @@ test('Audit Log preserves loaded events while refreshing the canonical read-only
   assert.ok(auditSection.includes('auditError && filteredLogs.length === 0'),
     'A failed refresh with no matching cached rows must stay an unavailable state, not a confirmed empty ledger.');
   assert.ok(auditSection.includes('No audit entries found'));
-  assert.ok(auditSection.includes('Time scope follows the shared reporting-period selection.'));
+  assert.ok(auditSection.includes('Event dates apply only to this audit log.'));
   assert.ok(auditSection.includes('setSelectedAuditLog(log)'));
 });
 test('Audit and account pagination clamp after refreshed data is reduced', async () => {
