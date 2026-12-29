@@ -122,7 +122,7 @@ test('Project overview metrics and sprint project selection describe their actua
   assert.ok(overviewStart >= 0 && overviewEnd > overviewStart, 'Project Overview should have a bounded source section');
   const overview = source.slice(overviewStart, overviewEnd);
   const primary = overview.indexOf('data-ams-feature-slug="projects-overview-primary"');
-  const exceptions = overview.indexOf('title="Delivery exceptions"', primary);
+  const exceptions = overview.indexOf('title={serverMode && overviewAttentionProjects.length === 0 ? "Open delivery" : "Delivery exceptions"}', primary);
   const distribution = overview.indexOf('title="Project status distribution"', exceptions);
   const supporting = overview.indexOf('data-ams-feature-slug="projects-overview-supporting-metrics"');
   const summary = overview.indexOf('aria-label="Project delivery summary"', supporting);
@@ -275,7 +275,10 @@ test('Projects Overview uses glance cards then independent primary and context l
   assert.doesNotMatch(css, /align-self:start/);
   assert.match(overview, /role="region" aria-label="Tasks awaiting review" tabIndex=\{0\}/);
   assert.match(overview, /overviewMilestoneQueue.slice\(0,5\)/);
-  assert.match(overview, /title="No projects recorded yet"/);
+  assert.match(overview, /serverMode && !loading && projects.length === 0 \? <ProjectStartWorkspace/);
+  const startWorkspace = await read('src/components/admin/projects/ProjectStartWorkspace.tsx');
+  assert.match(startWorkspace, /No projects recorded yet/);
+  assert.match(startWorkspace, /canCreate&&<DashboardControl/);
   assert.ok(overview.indexOf('projects-overview-supporting-metrics') < overview.indexOf('title="Tasks in review"'));
   assert.match(css,/grid-template-columns:minmax\(0,1.9fr\) minmax\(0,1fr\)/);
 });

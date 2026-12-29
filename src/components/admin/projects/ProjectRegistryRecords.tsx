@@ -94,6 +94,7 @@ export const ProjectRegistryRecords: React.FC<{
   hasFilters: boolean;
   onReset: () => void;
   onRetry?: () => void;
+  onCreate?: () => void;
   getRecordedCost: (id: string) => number | null;
 } & Omit<RecordProps, 'project' | 'recordedCost'>> = props => {
   const { rows, archived, loading, available, hasRecords, hasFilters, onReset } = props;
@@ -103,7 +104,7 @@ export const ProjectRegistryRecords: React.FC<{
     icon={<FolderKanban size={17} />}
     title={!available ? 'Project records unavailable' : hasRecords ? hasFilters ? 'No projects match this view' : 'No projects in this delivery stage' : archived ? 'No completed projects yet' : 'No projects have been created yet.'}
     description={!available ? 'Use Refresh to try loading project records again.' : hasRecords ? 'Review the selected lifecycle and filters to find the project you need.' : archived ? 'Completed projects remain available here for handover and reference.' : 'Project records will appear here with their client, service, owner and delivery schedule.'}
-    action={!available && props.onRetry ? <DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" icon={<RefreshCw size={14}/>} onClick={props.onRetry}>Retry projects</DashboardControl> : available && hasFilters ? <DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" onClick={onReset}>Reset filters</DashboardControl> : undefined}
+    action={!available && props.onRetry ? <DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" icon={<RefreshCw size={14}/>} onClick={props.onRetry}>Retry projects</DashboardControl> : available && hasRecords && hasFilters ? <DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" onClick={onReset}>Reset filters</DashboardControl> : available && !archived && !hasRecords && props.onCreate ? <DashboardControl variant="action" size="standard" onClick={props.onCreate}>New project</DashboardControl> : undefined}
   /></div>;
   return <AdminDataTableShell embedded className="ams-registry-records" slug={archived ? 'projects-archived-records' : 'projects-registry-records'}>
     <div className="ams-registry-compact-records" data-ams-feature-slug={archived ? 'projects-archived-cards' : 'projects-table-cards'} role="list" aria-label={archived ? 'Archived project cards' : 'Project portfolio cards'}>

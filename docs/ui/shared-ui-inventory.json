@@ -6,11 +6,11 @@
     "Import reachability is conservative and does not prove each export/selector is used. Never auto-delete based on this report."
   ],
   "summary": {
-    "sourceFiles": 124,
-    "reachableFiles": 121,
-    "componentFiles": 44,
+    "sourceFiles": 126,
+    "reachableFiles": 123,
+    "componentFiles": 45,
     "sharedComponentFiles": 18,
-    "cssBytes": 644652
+    "cssBytes": 654478
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -85,6 +85,7 @@
         "src/components/admin/inbox/MessageWorkspace.tsx",
         "src/components/admin/projects/ProjectDeliveryWorkspaces.tsx",
         "src/components/admin/projects/ProjectRegistryRecords.tsx",
+        "src/components/admin/projects/ProjectStartWorkspace.tsx",
         "src/components/admin/tasks/TaskExecutionViews.tsx",
         "src/pages/admin/AdminClientRetainers.tsx",
         "src/pages/admin/AdminClientSlaMonitoring.tsx",
@@ -244,6 +245,7 @@
         "src/components/admin/inbox/MessageWorkspace.tsx",
         "src/components/admin/projects/ProjectDeliveryWorkspaces.tsx",
         "src/components/admin/projects/ProjectRegistryRecords.tsx",
+        "src/components/admin/projects/ProjectStartWorkspace.tsx",
         "src/components/admin/tasks/TaskExecutionViews.tsx",
         "src/pages/admin/AdminClientRetainers.tsx",
         "src/pages/admin/AdminClients.tsx",
@@ -457,6 +459,17 @@
       "exports": [
         "ProjectRegistryCard",
         "ProjectRegistryRecords"
+      ],
+      "consumers": [
+        "src/pages/admin/AdminProjects.tsx"
+      ]
+    },
+    {
+      "file": "src/components/admin/projects/ProjectStartWorkspace.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "ProjectStartWorkspace"
       ],
       "consumers": [
         "src/pages/admin/AdminProjects.tsx"
@@ -875,8 +888,8 @@
     {
       "file": "src/components/admin/projects/ProjectDeliveryWorkspaces.css",
       "reachable": true,
-      "bytes": 5447,
-      "rules": 58,
+      "bytes": 6497,
+      "rules": 65,
       "exactDuplicateRules": 0
     },
     {
@@ -887,17 +900,24 @@
       "exactDuplicateRules": 0
     },
     {
+      "file": "src/components/admin/projects/ProjectStartWorkspace.css",
+      "reachable": true,
+      "bytes": 3537,
+      "rules": 25,
+      "exactDuplicateRules": 0
+    },
+    {
       "file": "src/components/admin/ProjectsOverview.css",
       "reachable": true,
-      "bytes": 6905,
-      "rules": 52,
+      "bytes": 9405,
+      "rules": 68,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/tasks/TaskExecution.css",
       "reachable": true,
-      "bytes": 7015,
-      "rules": 63,
+      "bytes": 8404,
+      "rules": 74,
       "exactDuplicateRules": 0
     },
     {
@@ -910,8 +930,8 @@
     {
       "file": "src/pages/admin/AmsV2Shell.css",
       "reachable": true,
-      "bytes": 4454,
-      "rules": 37,
+      "bytes": 5804,
+      "rules": 48,
       "exactDuplicateRules": 0
     }
   ],
@@ -965,13 +985,13 @@
       "file": "src/components/admin/TasksWorkspace.tsx",
       "reachable": true,
       "components": {
-        "AdminFilterField": 6,
+        "AdminFilterField": 5,
         "AdminFilterToolbar": 1,
         "AdminMetricStrip": 1,
         "AdminModuleHeader": 1,
         "AdminPageShell": 1,
         "AdminPanel": 2,
-        "AdminSectionTabs": 1,
+        "AdminSectionTabs": 2,
         "AdminStatusBadge": 1,
         "AdminTablePagination": 1,
         "AlertTriangle": 2,
@@ -979,7 +999,7 @@
         "Button": 8,
         "CheckCircle2": 4,
         "Clock3": 1,
-        "CustomSelect": 11,
+        "CustomSelect": 10,
         "DashboardControl": 12,
         "DashboardEmptyState": 3,
         "Drawer": 3,
@@ -1506,27 +1526,28 @@
         "AdminMetricStrip": 3,
         "AdminModuleHeader": 1,
         "AdminPageShell": 1,
-        "AdminPanel": 10,
+        "AdminPanel": 9,
         "AdminSectionTabs": 1,
         "AdminStatusBadge": 1,
         "AdminTablePagination": 3,
-        "ArrowUpRight": 6,
+        "ArrowUpRight": 7,
         "BarChart3": 3,
         "Briefcase": 4,
         "Button": 19,
         "CalendarDays": 5,
         "CheckCircle2": 5,
+        "ChevronDown": 1,
         "CircleDollarSign": 2,
         "Clock": 2,
         "Code2": 1,
         "CustomSelect": 18,
-        "DashboardControl": 10,
-        "DashboardEmptyState": 10,
+        "DashboardControl": 11,
+        "DashboardEmptyState": 9,
         "DashboardFilterGroup": 1,
         "Download": 2,
         "Drawer": 4,
         "ExternalLink": 4,
-        "FolderKanban": 4,
+        "FolderKanban": 3,
         "GripVertical": 2,
         "Link": 2,
         "Modal": 2,
@@ -1536,6 +1557,7 @@
         "ProjectDeliveryWorkspaces": 1,
         "ProjectRegistryCard": 1,
         "ProjectRegistryRecords": 3,
+        "ProjectStartWorkspace": 1,
         "ProjectTimeline": 1,
         "React.Fragment": 2,
         "RefreshCw": 2,

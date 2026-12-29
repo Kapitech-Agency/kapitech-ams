@@ -7,7 +7,7 @@ const read = (file: string) => fs.readFileSync(file, 'utf8');
 test('Tasks & Execution exposes canonical worksheets and role-safe query-driven navigation', () => {
   const workspace = read('src/components/admin/TasksWorkspace.tsx');
 
-  assert.match(workspace, /const TASK_WORKSPACE_VIEWS = \[\s*\{ key: 'board', label: 'Board \/ Kanban' \},\s*\{ key: 'list', label: 'List' \}/);
+  assert.match(workspace, /const TASK_WORKSPACE_VIEWS = \[\s*\{ key: 'list', label: 'List' \},\s*\{ key: 'board', label: 'Board \/ Kanban' \}/);
   assert.match(workspace, /key: 'projects', label: 'Project Queues'/);
   assert.match(workspace, /key: 'blockers', label: 'Blocked Work'/);
   assert.ok(workspace.includes("searchParams.get('layout')"));
@@ -16,7 +16,8 @@ test('Tasks & Execution exposes canonical worksheets and role-safe query-driven 
   assert.ok(workspace.includes("setSearchParams(canonicalParams, { replace: true })"));
   assert.ok(workspace.includes('data-ams-slug="tasks-workspace-tabs"'));
   assert.ok(workspace.includes('data-ams-slug="tasks-queue-tabs"'));
-  assert.ok(workspace.includes('visibleTaskTabs.map((tab)'));
+  assert.ok(workspace.includes('visibleTaskTabs.map(tab=>'));
+  assert.match(workspace,/AdminSectionTabs ariaLabel="Task queue" activeKey=\{taskScope\}/);
   assert.ok(workspace.includes('return canAccessAmsRoute(currentRole, target.pathname, target.search)'));
   assert.doesNotMatch(workspace, /data-ams-slug="tasks-mobile-tabs"/);
   assert.doesNotMatch(workspace, /data-ams-slug="tasks-layout-toggle"/);

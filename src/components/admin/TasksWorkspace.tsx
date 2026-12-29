@@ -55,8 +55,8 @@ const TASK_TABS = [
 ] as const;
 
 const TASK_WORKSPACE_VIEWS = [
-  { key: 'board', label: 'Board / Kanban' },
   { key: 'list', label: 'List' },
+  { key: 'board', label: 'Board / Kanban' },
   { key: 'projects', label: 'Project Queues' },
   { key: 'blockers', label: 'Blocked Work' },
 ] as const;
@@ -1143,10 +1143,14 @@ export const TasksWorkspace: React.FC = () => {
         title={layout === 'projects' ? 'Project queues' : layout === 'blockers' ? 'Blocked work' : scopeLabel}
         description={layout === 'projects' ? 'Coordinate creative production and development tasks by client project.' : layout === 'blockers' ? 'Review flagged work and coordinate the next action with its assignee.' : 'Keep the brief, project, assignee, due date and next action visible.'}
         slug={'tasks-' + taskScope} bodyClassName="p-0">
+        <div className="ams-v2-task-queue-nav" data-ams-slug="tasks-queue-tabs">
+          <span>Queue</span>
+          <AdminSectionTabs ariaLabel="Task queue" activeKey={taskScope} variant="secondary" items={visibleTaskTabs.map(tab=>({key:tab.key,label:tab.label,to:getTaskScopeHref(tab.key)}))}/>
+        </div>
         <div data-ams-feature-slug="tasks-filters"><AdminFilterToolbar slug="tasks-filter-toolbar" ariaLabel="Task controls"
           searchValue={query} onSearchChange={setQuery} searchLabel="Search tasks, projects, clients, assignees" searchPlaceholder="Search tasks, projects, clients, assignees..."
           activeFilterCount={[projectFilter, priorityFilter, statusFilter, assigneeFilter].filter(value => value !== 'all').length} onReset={clearFilters} resetDisabled={!activeFilterCount}>
-            <AdminFilterField label="Task queue"><span data-ams-slug="tasks-queue-tabs"><CustomSelect className="w-full" value={taskScope} onChange={value => { const target = new URL(getTaskScopeHref(value), 'https://ams.kapitech.local'); setSearchParams(new URLSearchParams(target.search)); }} options={visibleTaskTabs.map((tab) => ({value:tab.key,label:tab.label}))} aria-label="Task queue" /></span></AdminFilterField>
+
             <AdminFilterField label="Project"><CustomSelect value={resolvedProjectFilter} onChange={chooseTaskProject} options={[{ value:'all',label:'All projects' }, ...projectOptions.map(([value,label]) => ({value,label}))]} aria-label="Filter tasks by project" /></AdminFilterField>
             <AdminFilterField label="Priority"><CustomSelect value={priorityFilter} onChange={setPriorityFilter} options={[{value:'all',label:'All priorities'}, ...Object.entries(taskPriorityLabel).map(([value,label]) => ({value,label}))]} aria-label="Filter tasks by priority" /></AdminFilterField>
             <AdminFilterField label="Stage"><CustomSelect value={statusFilter} onChange={setStatusFilter} options={[{value:'all',label:'All stages'}, ...Object.entries(taskStatusLabel).map(([value,label]) => ({value,label}))]} aria-label="Filter tasks by stage" /></AdminFilterField>
@@ -1270,7 +1274,8 @@ export const TasksWorkspace: React.FC = () => {
         {(layout === 'list' || layout === 'blockers') && taskSourceEverLoaded && <AdminTablePagination total={viewRecords.length} page={page} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} itemLabel="tasks" slug="tasks-pagination" />}
       </AdminPanel>
 
-      <div data-ams-feature-slug="tasks-kpis"><p className="ams-task-summary-label">Queue context: {scopeLabel}. Totals use this queue before text and field filters. Signals may overlap.</p>
+      {taskSourceEverLoaded && records.length > 0 ? (
+      <details className="ams-v2-task-context" data-ams-feature-slug="tasks-kpis"><summary>Queue context</summary><p className="ams-task-summary-label">Queue context: {scopeLabel}. Totals use this queue before text and field filters. Signals may overlap.</p>
         <AdminMetricStrip slug="tasks-kpis"
           className="sm:grid-cols-2 lg:grid-cols-4"
           metrics={[
@@ -1315,7 +1320,8 @@ export const TasksWorkspace: React.FC = () => {
             },
           ].map(metric => ({...metric, value: taskSourceEverLoaded ? metric.value : '—', context: taskSourceEverLoaded ? metric.context : loading ? 'Loading task records' : 'Task data unavailable'}))}
         />
-      </div>
+      </details>
+      ) : null}
 
       {!loading && workloadByAssignee.length > 0 && (
         <AdminPanel

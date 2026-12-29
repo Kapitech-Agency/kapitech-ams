@@ -54,3 +54,10 @@
 .ams-delivery-guidance li { display:grid; align-content:start; gap:6px; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:12px; min-width:0; }
 .ams-delivery-guidance li span { font-size:11px; color:var(--muted); }
 .ams-delivery-guidance li strong { font-size:13px; line-height:18px; color:var(--text); overflow-wrap:anywhere; }
+.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-delivery-context{border-radius:16px;padding:16px 20px;gap:14px;background:var(--panel);box-shadow:var(--ams-v2-panel-shadow);}
+.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-delivery-context>div:first-child>strong{font-size:16px;line-height:22px;font-weight:700;}
+.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-delivery-guidance{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:0 18px;}
+.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-delivery-guidance>summary{min-height:48px;display:flex;align-items:center;font-size:13px;font-weight:700;cursor:pointer;}
+.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-delivery-guidance>section{border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;}
+.ams-shell.ams-v2 .ams-projects-workspace .ams-delivery-pad{padding:16px 20px;}
+@media(max-width:599px){.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-delivery-context,.ams-shell.ams-v2 .ams-projects-workspace .ams-delivery-pad{padding:12px 15px;}}

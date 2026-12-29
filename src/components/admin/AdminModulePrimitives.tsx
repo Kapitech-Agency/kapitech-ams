@@ -438,7 +438,7 @@ export const AdminMetricCard: React.FC<AdminMetric & { className?: string; value
       {linkLabel && <ArrowUpRight size={14} aria-hidden="true" className="shrink-0 text-muted"/>}
     </div>
     <div className={cn('mt-3 flex min-w-0 gap-4', valueLayout === 'stacked' ? 'flex-col items-start' : 'items-end justify-between')}>
-      <div className={cn('min-w-0 text-2xl font-semibold leading-8 tracking-[-0.02em] tabular-nums', valueLayout === 'stacked' || !sparkline?.length ? 'max-w-full break-words' : 'truncate', toneClassName.includes('text-danger') ? toneClassName : 'text-fg')}>{value}</div>
+      <div className={cn('ams-v2-metric-value min-w-0 text-2xl font-semibold leading-8 tracking-[-0.02em] tabular-nums', valueLayout === 'stacked' || !sparkline?.length ? 'max-w-full break-words' : 'truncate', toneClassName.includes('text-danger') ? toneClassName : 'text-fg')}>{value}</div>
       {Array.isArray(sparkline) && sparkline.length >= 2 && <MetricSparkline values={sparkline} label={label} toneClassName={toneClassName} />}
     </div>
     {(change !== undefined || context !== undefined) && (
@@ -567,7 +567,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   ariaLabel,
   headerDivider = true
 }) => (
-  <section data-ams-feature-slug={featureSlug} aria-label={ariaLabel} data-ams-slug={slug} className={cn('rounded-card border border-line bg-panel', className)}>
+  <section data-ams-feature-slug={featureSlug} aria-label={ariaLabel} data-ams-slug={slug} className={cn('ams-shared-panel rounded-card border border-line bg-panel', className)}>
     {(title || description || actions) && (
       <div className={cn('ams-admin-panel-header flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:px-5', headerDivider ? 'border-b border-line' : '')}>
         <div className="min-w-0">

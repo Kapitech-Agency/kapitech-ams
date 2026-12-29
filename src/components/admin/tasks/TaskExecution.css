@@ -68,3 +68,16 @@
 .ams-shell .ams-task-board-lanes { display:grid; grid-template-columns:repeat(4,minmax(220px,1fr)); min-width:928px; gap:12px; padding:16px; align-items:start; }
 .ams-shell .ams-task-board-lane { min-width:0; width:auto; }
 .ams-shell .ams-task-board-lane-empty { padding:12px 8px; color:var(--muted); font-size:11px; line-height:16px; text-align:center; }
+
+/* V2 task register: daily List as default, visible scope controls separated
+   from layout selection, secondary metrics on demand. */
+.ams-shell.ams-v2 .ams-tasks-workspace .ams-v2-task-queue-nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 16px 8px;padding:6px 0;}
+.ams-shell.ams-v2 .ams-tasks-workspace .ams-v2-task-queue-nav>span{color:var(--muted);font-size:11px;font-weight:650;}
+.ams-shell.ams-v2 .ams-tasks-workspace .ams-v2-task-queue-nav>nav{display:flex;flex-wrap:wrap;gap:4px;}
+.ams-shell.ams-v2 .ams-tasks-workspace .ams-v2-task-queue-nav>nav>a{min-height:34px;padding:6px 10px;border-radius:8px;}
+.ams-shell.ams-v2 .ams-tasks-workspace .ams-v2-task-context{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:0 18px;}
+.ams-shell.ams-v2 .ams-tasks-workspace .ams-v2-task-context>summary{display:flex;align-items:center;min-height:48px;font-size:14px;font-weight:700;cursor:pointer;}
+.ams-shell.ams-v2 .ams-tasks-workspace .ams-v2-task-context[open]{padding-bottom:16px;}
+.ams-shell.ams-v2 .ams-tasks-workspace .ams-task-panel{border-radius:16px;}
+.ams-shell.ams-v2 .ams-tasks-workspace .ams-task-board-lane{border-radius:12px;}
+@media(max-width:599px){.ams-shell.ams-v2 .ams-tasks-workspace .ams-v2-task-queue-nav{margin-inline:12px;gap:6px}.ams-shell.ams-v2 .ams-tasks-workspace .ams-v2-task-queue-nav>nav>a{min-height:40px}}

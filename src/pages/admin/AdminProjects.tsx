@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import {
   Download,
   ArrowUpRight,
+  ChevronDown,
   BarChart3,
   Briefcase,
   FolderKanban,
@@ -44,6 +45,7 @@ import Button from '../../components/ui/Button';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { AdminMetricStrip, AdminModuleHeader, AdminPageShell, AdminPanel, AdminSectionTabs, AdminStatusBadge, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 import { ProjectDeliveryWorkspaces } from '../../components/admin/projects/ProjectDeliveryWorkspaces';
+import { ProjectStartWorkspace } from '../../components/admin/projects/ProjectStartWorkspace';
 import { validDeliveryDate, type DeliveryWorkspace } from '../../lib/projectDeliveryPresentation';
 import { getProjectsDefaultView, readProjectRegistryPreferences, writeProjectRegistryPreferences } from '../../lib/projectsWorkspaceNavigation';
 import { ProjectRegistryRecords, ProjectRegistryCard } from '../../components/admin/projects/ProjectRegistryRecords';
@@ -2191,13 +2193,12 @@ export const AdminProjects: React.FC = () => {
               { id:'overdue-milestones', slug:'projects-overview-metric-overdue-milestones', label:'Overdue milestones', value:serverMode ? String(metrics.milestonesAtRisk) : '—', context:serverMode?'Uncompleted · past due':loading?'Loading records':'Project data unavailable', icon:<CalendarDays size={16}/>, toneClassName:serverMode&&metrics.milestonesAtRisk>0?'text-danger':'text-muted', href:canAccessAmsRoute(currentAmsRole,'/admin/projects','?projects=planning-delivery&planningView=milestones')?planningWorksheetHref('milestones'):undefined },
             ]} />
           </section>
-          {serverMode && !loading && projects.length === 0 ? <AdminPanel className="ams-operational-panel ams-overview-panel" title="Project delivery" headerDivider={false}>
-            <DashboardEmptyState inset eyebrow="Project portfolio" title="No projects recorded yet" description="Create the first project to define its client, service, owner and delivery schedule. Delivery exceptions, milestones and review queues will appear when recorded." icon={<FolderKanban size={17}/>} />
-          </AdminPanel> : <>
+          {serverMode && !loading && projects.length === 0 ? <ProjectStartWorkspace canCreate={canManageProjects} onCreate={openNewProject}
+            canAccess={href=>{const target=new URL(href,'https://ams.kapitech.local');return canAccessAmsRoute(currentAmsRole,target.pathname,target.search);}}/> : <>
           <section className="ams-projects-overview-grid" data-ams-feature-slug="projects-overview-primary" aria-label="Project delivery and attention">
             <div className="ams-projects-overview-lane" aria-label="Delivery work">
-            <AdminPanel headerDivider={false} className="ams-projects-overview-panel ams-operational-panel ams-overview-panel" title="Delivery exceptions" bodyClassName="ams-projects-overview-body"
-              actions={<span className="ams-projects-overview-count">{serverMode ? overviewAttentionProjects.length : '—'} to review</span>}>
+            <AdminPanel headerDivider={false} className="ams-projects-overview-panel ams-operational-panel ams-overview-panel" title={serverMode && overviewAttentionProjects.length === 0 ? "Open delivery" : "Delivery exceptions"} bodyClassName="ams-projects-overview-body"
+              actions={serverMode && overviewAttentionProjects.length === 0 ? <DashboardControl variant="quiet" size="compact" onClick={()=>openView('all')}>Project Registry</DashboardControl> : <span className="ams-projects-overview-count">{serverMode ? overviewAttentionProjects.length : '—'} to review</span>}>
               {loading && !serverMode ? (
                 <div className="ams-projects-overview-state" role="status" aria-label="Loading project exceptions">
                   {[1, 2, 3].map(item => <div key={item} className="h-16 animate-pulse rounded-control bg-bg" />)}
@@ -2205,7 +2206,14 @@ export const AdminProjects: React.FC = () => {
               ) : !serverMode ? (
                 <div className="ams-projects-overview-state"><DashboardEmptyState eyebrow="Project delivery" title="Project records unavailable" description="Refresh to try loading delivery exceptions again." icon={<Briefcase size={17} />} /></div>
               ) : overviewAttentionProjects.length === 0 ? (
-                <div className="ams-projects-overview-state"><DashboardEmptyState eyebrow="Project delivery" title={activeProjects.length ? 'No delivery exceptions detected' : 'No active projects yet'} description={activeProjects.length ? 'No health concerns, overdue tasks or overdue milestones were found in open projects.' : 'Creative and technology delivery will appear here when projects are added.'} icon={<Briefcase size={17} />} /></div>
+                activeProjects.length ? <div className="ams-v2-open-delivery" aria-label="Open delivery projects">
+                  {activeProjects.slice().sort((left,right)=>(left.targetEndDate || '9999-12-31').localeCompare(right.targetEndDate || '9999-12-31')).slice(0,4).map(project=><button type="button" key={project.id} onClick={()=>openProjectDetail(project)} className="ams-v2-delivery-row">
+                    <span><strong>{project.name}</strong><small>{project.clientCompany || project.clientName || 'Client not linked'} · {project.serviceCategory || 'Service not specified'}</small></span>
+                    <span className="ams-v2-delivery-progress"><span>{Number.isFinite(project.progressPercent) ? project.progressPercent+'%' : 'Not recorded'}</span>{Number.isFinite(project.progressPercent) && <span className="ams-v2-delivery-progress-track"><i style={{width:Math.max(0,Math.min(100,project.progressPercent))+'%'}}/></span>}</span>
+                    <span className="ams-v2-delivery-due">{project.targetEndDate ? formatDate(project.targetEndDate) : 'No deadline'}<ArrowUpRight size={14}/></span>
+                  </button>)}
+                  <p className="ams-projects-overview-footnote">No delivery exceptions detected. Showing the next open projects by recorded deadline.</p>
+                </div> : <div className="ams-projects-overview-state"><DashboardEmptyState eyebrow="Project delivery" title="No active projects yet" description="Creative and technology delivery will appear here when projects are added." icon={<Briefcase size={17} />} /></div>
               ) : (
                 <>
                   <div className="ams-projects-overview-list" role="region" aria-label="Projects requiring attention" tabIndex={0}>
@@ -2379,7 +2387,7 @@ export const AdminProjects: React.FC = () => {
             </AdminFilterToolbar>
             <div className="ams-registry-result-context" role="status"><span>{serverMode ? filteredProjects.length + ' of ' + projects.length + ' projects' : loading ? 'Loading project records' : 'Project records unavailable'}</span><span>{registryStatusView === 'planning' ? 'Prepare ownership, scope and milestone dates before delivery.' : registryStatusView === 'active' ? 'In progress and Review project stages.' : registryStatusView === 'on-hold' ? 'Paused delivery. Inspect the project before resuming work.' : registryStatusView === 'completed' ? 'Completed status does not confirm client acceptance or full task completion.' : 'Creative and technology delivery in one canonical register.'}</span></div>
             {loading || !serverMode || filteredProjects.length === 0 ? (
-              <ProjectRegistryRecords rows={pagedProjectTableRows} available={serverMode} loading={loading} hasRecords={projects.length > 0}
+              <ProjectRegistryRecords onCreate={canManageProjects ? openNewProject : undefined} rows={pagedProjectTableRows} available={serverMode} loading={loading} hasRecords={projects.length > 0}
                 hasFilters={activeProjectFilters > 0} onReset={clearProjectFilters} onRetry={()=>void syncProjects()} getRecordedCost={getRecordedExpense}
                 formatDate={formatDate} formatMoney={value => formatAmount(value, currency)} isOverdue={isOverdue}
                 onOpen={openProjectDetail} onDelivery={goToSprint} onEdit={canManageProjects ? openEditProject : undefined} />
@@ -2552,7 +2560,7 @@ export const AdminProjects: React.FC = () => {
                 onOpenProject={openProjectDetail}
               />
             ) : (
-              <ProjectRegistryRecords rows={pagedProjectTableRows} available={serverMode} loading={loading} hasRecords={projects.length > 0}
+              <ProjectRegistryRecords onCreate={canManageProjects ? openNewProject : undefined} rows={pagedProjectTableRows} available={serverMode} loading={loading} hasRecords={projects.length > 0}
                 hasFilters={activeProjectFilters > 0} onReset={clearProjectFilters} onRetry={()=>void syncProjects()} getRecordedCost={getRecordedExpense}
                 formatDate={formatDate} formatMoney={value => formatAmount(value, currency)} isOverdue={isOverdue}
                 onOpen={openProjectDetail} onDelivery={goToSprint} onEdit={canManageProjects ? openEditProject : undefined} />
@@ -2562,8 +2570,9 @@ export const AdminProjects: React.FC = () => {
             )}
           </AdminPanel>
 
-          <section data-ams-feature-slug="projects-kpis" data-ams-slug="projects-kpis" aria-label="Projects key performance indicators">
-            <div className="ams-registry-summary-heading"><h2>Portfolio context</h2><p>All open projects in the reporting period. Lifecycle and search filters do not change these totals.</p></div>
+          {serverMode && projects.length > 0 ? (
+          <details className="ams-v2-project-portfolio-context" data-ams-feature-slug="projects-kpis" data-ams-slug="projects-kpis" aria-label="Projects key performance indicators">
+            <summary>Portfolio context <ChevronDown size={15}/></summary><p className="ams-v2-context-note">All open projects in the reporting period. Lifecycle and search filters do not change these totals.</p>
             <AdminMetricStrip
               className="sm:grid-cols-2 lg:grid-cols-4"
               metrics={[
@@ -2612,7 +2621,7 @@ export const AdminProjects: React.FC = () => {
                 },
               ]}
             />
-          </section>
+          </details> ) : null}
 
 
 
