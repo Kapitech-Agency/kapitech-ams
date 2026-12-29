@@ -1233,7 +1233,7 @@ export const AdminTeams: React.FC = () => {
     },
     'roles-departments': {
       title: 'Roles & Departments',
-      description: 'Review the current roster grouped by the division and role recorded on each team member. This view does not edit application access policies.'
+      description: 'Review directory roles and departments, separate from access policies.'
     },
     'vendor-directory': {
       title: 'Vendor & Contractor Directory',
@@ -1241,15 +1241,15 @@ export const AdminTeams: React.FC = () => {
     },
     'capacity-allocation': {
       title: 'Capacity Allocation',
-      description: 'Assign team members to projects, plan weekly allocation percentages with dates, and compare saved forecasts with historical time entries. Leave calendars are not connected.'
+      description: 'Plan project allocations and review recorded time. Leave calendars are not connected.'
     },
     'skill-matrix': {
       title: 'Skills & Service Matrix',
-      description: 'Review role-derived capability focus and recorded vendor skill coverage separately.'
+      description: 'Review internal role focus and recorded vendor skills.'
     },
     'time-logs': {
       title: 'Time Logs',
-      description: 'Record, review, filter, and reconcile project time entries from the same Team workspace.'
+      description: 'Record and review actual project time entries.'
     }
   };
 

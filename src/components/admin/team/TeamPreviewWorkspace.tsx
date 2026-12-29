@@ -27,7 +27,7 @@ const section=(title:string,description:string,fields:Field[]):FormSection=>({ti
 const states=(label='Status',options=['Draft','In progress','Completed'])=>({label,options});
 const PREVIEWS:Record<TeamPreviewKey,PreviewSpec>={
  'availability-workload':{
-  description:'Review planned assignments, declared availability and approved absences in one scheduling view.',
+  description:'Review assignments, availability and approved absences.',
   metrics:['Available members','Planned hours','Approved absences','Scheduling conflicts'],
   register:'Availability & workload register',columns:['Team member','Department','Availability','Planned hours','Absence dates','Conflict','Action'],
   filters:[states('Availability',['Available','Unavailable','Partial']),states('Department',[])],
@@ -36,7 +36,7 @@ const PREVIEWS:Record<TeamPreviewKey,PreviewSpec>={
   workflow:['Confirm recorded availability','Compare saved project allocations','Flag a conflict for explicit review'],calendar:true
  },
  'people-profiles':{
-  description:'Employment profiles linked to the canonical Team Directory, without creating a second employee identity.',
+  description:'Manage employment details linked to the Team Directory.',
   metrics:['Employment profiles','Active employment','Upcoming contract expiry','Profiles requiring review'],
   register:'Employment profile register',columns:['Team member','Job title / department','Employment type','Start date','Status','Manager','Action'],
   filters:[states('Employment status',['Active','On leave','Ended']),states('Employment type',['Permanent','Contract','Intern']),states('Department',[])],
@@ -46,7 +46,7 @@ const PREVIEWS:Record<TeamPreviewKey,PreviewSpec>={
   formTitle:'Employment profile',form:[section('Team identity','Link an existing member; do not create a second identity.',[select('Team member',[],true),field('Job title'),select('Department'),select('Reporting manager'),field('Employment start','date')]),section('Employment details','Record only approved employment context.',[select('Employment type',['Permanent','Contract','Intern']),select('Employment status',['Active','On leave','Ended']),field('Employment end','date'),field('Secure document reference'),note('Authorized notes')])]
  },
  'employee-onboarding':{
-  description:'Coordinate employee onboarding, documentation, access requests and first assignments.',
+  description:'Coordinate onboarding, documents, access and first assignments.',
   metrics:['Onboarding cases','In progress','Blocked items','Completed checklists'],
   register:'Onboarding cases',columns:['Team member','Start date','Owner','Checklist progress','Due date','Status','Action'],
   filters:[states('Case status',['Draft','In progress','Blocked','Completed']),states('Owner',[])],
@@ -56,7 +56,7 @@ const PREVIEWS:Record<TeamPreviewKey,PreviewSpec>={
   formTitle:'Onboarding case',form:[section('Case information','Link the canonical employee and owner.',[select('Team member',[],true),select('Onboarding owner'),field('Start date','date'),field('Target completion','date'),select('Status',['Draft','In progress','Blocked','Completed'])]),section('Checklist context','Define the required onboarding steps after policy is configured.',[note('Required documents and equipment'),note('Training and first assignment')])]
  },
  'employee-offboarding':{
-  description:'Manage departure handovers, asset return, reassignment and access removal checks.',
+  description:'Manage handovers, asset return and access removal.',
   metrics:['Open offboarding cases','Upcoming last working dates','Handover exceptions','Completed cases'],
   register:'Offboarding cases',columns:['Team member','Last working date','Owner','Handover','Asset return','Status','Action'],
   filters:[states('Case status',['Draft','In progress','Blocked','Completed']),states('Owner',[])],
@@ -66,7 +66,7 @@ const PREVIEWS:Record<TeamPreviewKey,PreviewSpec>={
   formTitle:'Offboarding case',form:[section('Departure context','Record the employee and agreed handover schedule.',[select('Team member',[],true),select('Case owner'),field('Last working date','date'),field('Handover deadline','date'),select('Status',['Draft','In progress','Blocked','Completed'])]),section('Handover and evidence','Document requests and restricted evidence separately.',[note('Project reassignment and knowledge transfer'),note('Asset return and access removal evidence')])]
  },
  'employment-contracts':{
-  description:'Track employment contract dates, status, renewal review and restricted document references.',
+  description:'Track contract dates, status, renewals and restricted documents.',
   metrics:['Active contracts','Expiring contracts','Renewal review','Records requiring evidence'],
   register:'Employment contracts & status',columns:['Team member','Contract type','Start date','End date','Renewal status','Document reference','Action'],
   filters:[states('Contract status',['Draft','Active','Expiring','Ended']),states('Contract type',['Permanent','Fixed-term','Internship'])],
@@ -76,7 +76,7 @@ const PREVIEWS:Record<TeamPreviewKey,PreviewSpec>={
   formTitle:'Employment contract',form:[section('Agreement information','Link existing employment identity and agreement metadata.',[select('Team member',[],true),select('Contract type',['Permanent','Fixed-term','Internship']),select('Contract status',['Draft','Active','Expiring','Ended']),field('Start date','date'),field('End date','date')]),section('Review evidence','Use a secure document reference rather than sensitive file contents.',[field('Document reference','text',undefined,true),select('Renewal review',['Not reviewed','Review required','Reviewed']),note('Restricted review notes')])]
  },
  'leave-absence':{
-  description:'Review leave requests, absence dates and approval evidence without assuming entitlement or availability.',
+  description:'Review leave requests, absence dates and approval evidence.',
   metrics:['Leave requests','Awaiting review','Approved absences','Leave balances'],
   register:'Leave and absence register',columns:['Team member','Leave type','Start date','End date','Approver','Status','Action'],
   filters:[states('Request status',['Draft','Pending review','Approved','Rejected','Cancelled']),states('Leave type',[])],
@@ -86,7 +86,7 @@ const PREVIEWS:Record<TeamPreviewKey,PreviewSpec>={
   formTitle:'Leave request',form:[section('Request information','Select member, leave type and requested dates.',[select('Team member',[],true),select('Leave type'),field('Start date','date'),field('End date','date'),select('Reviewer')]),section('Reason and context','Do not enter confidential medical information in an unconnected preview.',[note('Request notes'),field('Supporting document reference','text',undefined,true)])]
  },
  'training-development':{
-  description:'Record learning objectives, provider, attendance and evidence of completed training.',
+  description:'Track learning objectives, attendance and training evidence.',
   metrics:['Scheduled training','In progress','Completed training','Certificates recorded'],
   register:'Training & development register',columns:['Team member','Training / objective','Provider','Dates','Completion','Certificate reference','Action'],
   filters:[states('Training status',['Planned','In progress','Completed','Cancelled']),states('Team member',[])],
@@ -96,7 +96,7 @@ const PREVIEWS:Record<TeamPreviewKey,PreviewSpec>={
   formTitle:'Training record',form:[section('Training information','Record the member and learning objective.',[select('Team member',[],true),field('Training title'),field('Provider'),field('Start date','date'),field('End date','date'),select('Status',['Planned','In progress','Completed','Cancelled'])]),section('Outcome and evidence','Capture relevant skill tags and supporting reference.',[note('Learning objective and outcome'),field('Certificate reference'),field('Skill tags')])]
  },
  'performance-reviews':{
-  description:'Manage structured performance review periods, goals and authorized feedback history.',
+  description:'Manage review periods, goals and authorized feedback.',
   metrics:['Review cycle','Reviews due','Completed reviews','Action plans'],
   register:'Performance review register',columns:['Team member','Review period','Reviewer','Goals','Review status','Action plan','Action'],
   filters:[states('Review status',['Draft','In review','Completed']),states('Reviewer',[])],
@@ -106,7 +106,7 @@ const PREVIEWS:Record<TeamPreviewKey,PreviewSpec>={
   formTitle:'Performance review',form:[section('Review context','Identify the authorized employee and review cycle.',[select('Team member',[],true),select('Reviewer'),field('Review period','month'),select('Review status',['Draft','In review','Completed'])]),section('Review content','The final form will require role-filtered secure storage.',[note('Goals and criteria'),note('Authorized feedback'),note('Action plan')])]
  },
  'people-reports':{
-  description:'Monitor personnel status, contract dates, leave and training from role-authorized sources.',
+  description:'Review authorized employment, contract, leave and training reports.',
   metrics:['Headcount','Contract expiry','Approved absence','Review completion'],
   register:'People operations report',columns:['Report area','Reporting period','Recorded total','Source status','Last updated','Action'],
   filters:[states('Report area',['Employment','Leave','Training','Reviews']),states('Department',[])],
@@ -115,7 +115,7 @@ const PREVIEWS:Record<TeamPreviewKey,PreviewSpec>={
   workflow:['Verify employment source','Apply authorized reporting scope','Reconcile source completeness before export'],report:true
  },
  'contracts-rates':{
-  description:'Review vendor agreements, agreed rate metadata and renewal dates linked to the existing vendor master.',
+  description:'Review vendor agreements, rates and renewal dates.',
   metrics:['Active agreements','Renewal review','Rates needing confirmation','Expiring agreements'],
   register:'Vendor contracts & rates',columns:['Vendor / freelancer','Agreement','Rate type','Rate / currency','Effective dates','Status','Action'],
   filters:[states('Contract status',['Draft','Active','Pending renewal','Ended']),states('Rate type',['Hourly','Daily','Fixed','Retainer'])],
@@ -125,7 +125,7 @@ const PREVIEWS:Record<TeamPreviewKey,PreviewSpec>={
   formTitle:'Vendor agreement',form:[section('Agreement details','Link the canonical vendor and commercial agreement.',[select('Vendor / freelancer',[],true),field('Agreement title'),select('Engagement status',['Draft','Active','Pending renewal','Ended']),field('Start date','date'),field('End date','date')]),section('Agreed rates','Record a rate only from the signed agreement.',[select('Rate type',['Hourly','Daily','Fixed','Retainer']),field('Agreed rate','number'),select('Currency',['IDR','USD']),field('Agreement document reference'),note('Commercial notes')])]
  },
  'engagement-status':{
-  description:'Review provider engagement lifecycle and linked delivery records without duplicating vendor master or supplier bills.',
+  description:'Review provider engagement status and linked delivery.',
   metrics:['Active engagements','Pending review','Upcoming end dates','Closed engagements'],
   register:'Vendor engagement register',columns:['Vendor / freelancer','Linked project','Engagement owner','Start date','End date','Status','Action'],
   filters:[states('Engagement status',['Draft','Active','Pending review','Closed']),states('Project',[])],
@@ -135,7 +135,7 @@ const PREVIEWS:Record<TeamPreviewKey,PreviewSpec>={
   formTitle:'Vendor engagement',form:[section('Engagement record','Select existing provider and project references.',[select('Vendor / freelancer',[],true),select('Linked project'),select('Engagement owner'),field('Start date','date'),field('End date','date'),select('Engagement status',['Draft','Active','Pending review','Closed'])]),section('Delivery context','Record approved scope and reference.',[note('Engagement scope'),field('Agreement reference','text',undefined,true)])]
  },
  'my-timesheet':{
-  description:'Review personal weekly time entries and prepare a timesheet for authorized submission.',
+  description:'Review personal weekly time and prepare for submission.',
   metrics:['Recorded hours','Billable hours','Non-billable hours','Submission status'],
   register:'My weekly timesheet',columns:['Date','Project / task','Activity','Duration','Billing type','Record status','Action'],
   filters:[states('Billing type',['Billable','Non-billable','Unclassified']),states('Project',[])],
@@ -145,7 +145,7 @@ const PREVIEWS:Record<TeamPreviewKey,PreviewSpec>={
   formTitle:'Timesheet review',form:[section('Timesheet period','Select a period for the future personal submission workflow.',[field('Period start','date'),field('Period end','date'),note('Submission notes')])]
  },
  'timesheet-control':{
-  description:'Review submitted timesheets, exceptions, approvals and auditable period locks.',
+  description:'Review timesheets, exceptions, approvals and period locks.',
   metrics:['Submitted timesheets','Awaiting review','Correction requests','Locked periods'],
   register:'Timesheet control register',columns:['Team member','Reporting period','Recorded hours','Reviewer','Review status','Period lock','Action'],
   filters:[states('Review status',['Submitted','In review','Approved','Returned']),states('Period lock',['Open','Locked'])],

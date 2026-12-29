@@ -348,7 +348,7 @@ export const AdminModuleHeader: React.FC<AdminModuleHeaderProps> = ({
         <span className="min-w-0 break-words [overflow-wrap:anywhere]">{title}</span>
       </h1>
       {description && (
-        <p className="mt-1 max-w-2xl text-xs leading-5 text-muted">
+        <p className="ams-module-header-description mt-1 min-w-0 text-xs leading-5 text-muted" title={typeof description === 'string' ? description : undefined}>
           {description}
         </p>
       )}

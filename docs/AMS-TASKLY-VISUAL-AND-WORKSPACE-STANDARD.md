@@ -159,3 +159,6 @@ Projects drawer text fields keep a single 1px high-contrast border on focus (inc
 New/Edit Project start and deadline controls use the shared custom date picker with drawer-contained focus, stable matched width and the same field height. Dates remain optional as before; the existing ISO values and schedule validation are unchanged. The stable drawer variant is opt-in so already approved calendars in other modules retain their appearance.
 
 Client linking is a selection of an existing canonical client, not an editable dropdown. When no client is linked the option reads “No client linked”; the section explains that manual details belong in the company and contact fields.
+
+### Shared workspace header description
+Use the shared AdminModuleHeader subtitle as one single line, without the former fixed character-width cap. Keep purpose copy concise; on constrained widths, ellipsis preserves the layout while the complete text remains accessible in the DOM and as the text tooltip. Do not wrap description text into a second line on tab changes. This rule concerns page headers; explanatory card, form, and notice text remains readable and may wrap.

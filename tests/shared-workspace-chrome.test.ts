@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -49,4 +50,18 @@ test('Shared workspace header keeps context, one h1, description and actions in 
   assert.ok(html.indexOf('Creative and technology delivery.') < html.indexOf('<button'));
   const defaultHeader = renderToStaticMarkup(React.createElement(AdminModuleHeader,{title:'Clients'}));
   assert.match(defaultHeader,/ams-module-header--workspace/,'All module headers use the approved default, including existing callers.');
+});
+
+test('Shared page subtitle uses one line and retains complete accessible text', () => {
+  const copy='A long description that may exceed the available width when header actions are present.';
+  const html=renderToStaticMarkup(React.createElement(AdminModuleHeader,{title:'People Operations',description:copy}));
+  assert.match(html,/class="ams-module-header-description[^"]*" title="A long description/);
+  assert.ok(html.includes('>'+copy+'</p>'));
+  const css=readFileSync(path.join(root,'src/components/admin/AdminModuleHeader.css'),'utf8');
+  const rule=css.match(/\.ams-module-header-description\s*\{([^}]+)\}/)?.[1]||'';
+  assert.match(rule,/white-space:nowrap/);
+  assert.match(rule,/overflow:hidden/);
+  assert.match(rule,/text-overflow:ellipsis/);
+  assert.match(rule,/max-width:100%/);
+  assert.doesNotMatch(css,/max-width:64ch/);
 });
