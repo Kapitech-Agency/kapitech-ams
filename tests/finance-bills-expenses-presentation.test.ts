@@ -32,3 +32,21 @@ test('expense and supplier-payment surfaces keep native record currency independ
   assert.match(vendors, /embedded && supplierDirty/);
   assert.match(vendors, /Discard unsaved changes\?/);
 });
+
+
+test('spending worksheet search and register share the same full-width edge and spacing tokens', async () => {
+  const toolbar = await read('src/components/admin/AdminFilterToolbar.tsx');
+  assert.match(toolbar, /\{\(hasFilters \|\| p.actions\) && <div className="ams-filter-toolbar-controls"/);
+  const vendors = await read('src/pages/admin/AdminVendors.tsx');
+  const embedded = vendors.indexOf('{embedded && directoryFilters}');
+  const register = vendors.indexOf('<VendorDirectorySurface embedded=');
+  assert.ok(embedded > 0 && register > embedded && vendors.indexOf('{!embedded && directoryFilters}') > register);
+  const source = await read('src/pages/admin/AdminInvoicing.tsx');
+  for (const register of ['finance-income-expenses-ledger', 'finance-vendor-payments-ledger']) {
+    assert.ok(source.indexOf('slug="' + register + '-filters"') < source.indexOf('slug="' + register + '" featureSlug='));
+  }
+  const css = await read('src/pages/admin/AmsV2Shell.css');
+  assert.match(css, /ams-finance-spend-workspace \.ams-filter-toolbar\{padding:0;margin:0;gap:var\(--ams-v2-content-gap\)/);
+  assert.match(css, /ams-finance-spend-workspace \.ams-filter-toolbar-search\{height:var\(--dashboard-control-height,36px\)/);
+  assert.match(css, /ams-finance-spend-editor\{gap:var\(--ams-space-16,16px\)/);
+});

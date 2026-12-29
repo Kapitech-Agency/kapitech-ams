@@ -833,7 +833,7 @@ test('Shared metric strips use canonical breakpoints and match their metric coun
 
 test('Vendor & Freelancers keeps the canonical directory primary and independent of the global reporting period', async () => {
   const vendors = await read('src/pages/admin/AdminVendors.tsx');
-  const filters = vendors.indexOf('slug={embedded ? "finance-vendor-directory-filters" : "vendor-directory-filters"}');
+  const filters = vendors.indexOf('{!embedded && directoryFilters}');
   const registerHeader = vendors.indexOf('<VendorDirectorySurface embedded=');
   const register = vendors.indexOf('data-ams-feature-slug="vendor-directory-list"');
   const pagination = vendors.indexOf('slug="vendor-directory-pagination"');

@@ -1675,7 +1675,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         size="2xl"
         slug="finance-workbook-register-editor"
       >
-        <form id="finance-workbook-register-editor-form" onSubmit={(event) => void submitRegisterForm(event)} className={supplierEditor ? "ams-billing-editor space-y-4" : "space-y-5 p-1"}>
+        <form id="finance-workbook-register-editor-form" onSubmit={(event) => void submitRegisterForm(event)} className={supplierEditor ? "ams-billing-editor ams-finance-spend-editor" : "space-y-5 p-1"}>
           {registerActionError && (
             <div className="rounded-control border border-danger/25 bg-danger/5 p-3 text-xs leading-5 text-fg" role="alert">{registerActionError}</div>
           )}
@@ -2259,7 +2259,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
           </div>
         )}
       >
-        <form id="finance-vendor-contract-form" onSubmit={(event) => void saveVendorContract(event)} className="ams-billing-editor space-y-4">
+        <form id="finance-vendor-contract-form" onSubmit={(event) => void saveVendorContract(event)} className="ams-billing-editor ams-finance-spend-editor">
           {vendorContractError && <WorkbookNote tone="danger" title="Contract not saved">{vendorContractError}</WorkbookNote>}
           <div>
             <label className="mb-1.5 block text-xs font-medium text-muted">Vendor / freelancer *</label>
@@ -2611,7 +2611,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
                 compactCardLayout={{titleIndex:0,subtitleIndexes:[1,2],statusIndexes:[10],groups:[{label:'Bill amount',indexes:[3]},{label:'Installments',indexes:[4,5,6]},{label:'Settlement',indexes:[7,8,9]}]}}
               />
 
-<AdminMetricStrip metrics={[
+<AdminMetricStrip className="gap-4" metrics={[
               {id:'ap-bills',label:'Supplier bills',value:billsUnavailable ? '—' : String(bills.length),context:'Matching bills',icon:<FileText size={15}/>},
               {id:'ap-total',label:'IDR outstanding',value:billsUnavailable || paymentsUnavailable ? '—' : formatMoney(payableTotalIDR),context:foreignCurrencyBillCount+' non-IDR bills shown separately',icon:<WalletCards size={15} />}
             ]}/>
@@ -3726,7 +3726,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
   }
 
   const financePage = (
-    <AdminPageShell featureSlug="excel-aligned-finance-workspace" className="ams-finance-workspace ams-operational-workspace">
+    <AdminPageShell featureSlug="excel-aligned-finance-workspace" className={'ams-finance-workspace ams-operational-workspace' + (['accounts-payable','expenses','vendors'].includes(activeTab.key) ? ' ams-finance-spend-workspace' : '')}>
       <AdminModuleHeader
         slug="finance-workspace-header"
         eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency','Finance',activeGroup.label,worksheetLabel]}/>}

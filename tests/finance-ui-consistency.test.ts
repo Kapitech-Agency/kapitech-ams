@@ -583,7 +583,7 @@ test('Embedded invoice, expense, and receivable workflows do not leak UI state a
   assert.match(vendors, /\{!embedded && \([\s\S]{0,180}<AdminModuleHeader/);
   assert.match(vendors, /actions=\{embedded \? actions : undefined\}/);
   assert.match(vendors, /disabled=\{!canManageVendors\} onClick=\{handleOpenAdd\}/);
-  const filters = vendors.indexOf('ariaLabel="Vendor directory controls"');
+  const filters = vendors.indexOf('{!embedded && directoryFilters}');
   const registerHeader = vendors.indexOf('<VendorDirectorySurface embedded=');
   const directory = vendors.indexOf('data-ams-feature-slug="vendor-directory-list"');
   assert.ok(registerHeader >= 0 && filters > registerHeader && directory > filters);
@@ -814,7 +814,7 @@ test('Cash, petty cash, and payables put their working registers before supporti
   assert.ok(payableStart >= 0 && payableEnd > payableStart);
   const payableRegister = payables.indexOf('title="Supplier bill register"');
   const payableSchedule = payables.indexOf('title="Payment installments"');
-  const payableMetrics = payables.indexOf('<AdminMetricStrip metrics={[');
+  const payableMetrics = payables.indexOf('<AdminMetricStrip className="gap-4" metrics={[');
   assert.ok(payableRegister >= 0 && payableSchedule > payableRegister && payableMetrics > payableSchedule,
     'The payable register and linked installment schedule must precede summary metrics.');
 
@@ -841,7 +841,7 @@ test('Accounts Payable and vendor payment schedule use compact cards for dense r
   assert.ok(apStart >= 0 && apEnd > apStart, 'Accounts Payable worksheet should be present.');
   const ap = workspace.slice(apStart, apEnd);
   const billRegister = ap.indexOf('title="Supplier bill register"');
-  const billMetrics = ap.indexOf('<AdminMetricStrip metrics={[', billRegister);
+  const billMetrics = ap.indexOf('<AdminMetricStrip className="gap-4" metrics={[', billRegister);
   const schedule = ap.indexOf('title="Payment installments"');
   const contractLinkedNote = ap.indexOf('embeddedView="vendor-payments"');
 

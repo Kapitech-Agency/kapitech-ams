@@ -35,10 +35,10 @@ export const AdminFilterToolbar: React.FC<AdminFilterToolbarProps> = (p) => {
         <input aria-label={p.searchLabel} value={p.searchValue} onChange={event => p.onSearchChange(event.target.value)} placeholder={p.searchPlaceholder} />
         {p.searchValue && <button type="button" onClick={() => p.onSearchChange('')} aria-label={'Clear ' + p.searchLabel.toLowerCase()}><X size={14} /></button>}
       </label>
-      <div className="ams-filter-toolbar-controls" data-ams-feature-slug={p.actionsSlug}>
+      {(hasFilters || p.actions) && <div className="ams-filter-toolbar-controls" data-ams-feature-slug={p.actionsSlug}>
         {hasFilters && <DashboardControl variant="filter" active={open || p.activeFilterCount > 0} ariaPressed={open} ariaExpanded={open} ariaControls={panelId} onClick={() => setOpen(value => !value)} icon={<Filter size={16} />} count={p.activeFilterCount || undefined}>Filters</DashboardControl>}
         {p.actions}
-      </div>
+      </div>}
     </div>
     {hasFilters && open && <div id={panelId} className={cn("ams-filter-toolbar-panel", p.compactFields && "ams-filter-toolbar-panel--compact")} role="region" aria-label="Filter options">
       <div className={cn('ams-filter-toolbar-fields', filterCount === 1 && 'ams-filter-toolbar-fields--one', filterCount === 2 && 'ams-filter-toolbar-fields--two', filterCount >= 4 && p.columns === 4 && 'ams-filter-toolbar-fields--four')}>{p.children}</div>

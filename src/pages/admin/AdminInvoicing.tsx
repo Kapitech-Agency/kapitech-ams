@@ -3067,14 +3067,15 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
           ]} />
         </div>
       ) : financeView === 'income-expenses' ? (
-        <div className="space-y-5">
-          <>{!embeddedIncomeExpenseMode && <DashboardFilterGroup ariaLabel="Ledger type" value={incomeExpenseMode} onChange={value => setIncomeExpenseMode(value as typeof incomeExpenseMode)} options={[{value:'income',label:'Income'},{value:'expenses',label:'Expenses'}]} />}<AdminPanel className="ams-operational-panel ams-overview-panel" title={<>{incomeExpenseMode === 'expenses' ? 'Expense ledger' : 'Income & expenses ledger'}</>} description={<>{incomeExpenseMode === 'expenses' ? 'Record direct costs and their settlement status. Supplier bills and their payments belong in Supplier Bills.' : 'Review collected income and recorded operating spend from the same finance workspace.'}</>} actions={incomeExpenseMode === 'expenses' ? (<div className="flex flex-wrap items-center gap-2">
-<DashboardControl onClick={exportExpensesCsv} disabled={expenseSourceBlocked || !filteredExpenses.length} variant="action" size="compact" className="ams-dashboard-card-action" icon={<Download size={14}/>}>Export CSV</DashboardControl>
-{canManageInvoices && <DashboardControl onClick={openExpenseModal} disabled={expenseSourceBlocked} variant="primary" size="compact" className="ams-dashboard-card-action" icon={<Plus size={14}/>}>Record expense</DashboardControl>}</div>) : undefined} slug="finance-income-expenses-ledger" featureSlug="finance-income-expenses-ledger">
-{incomeExpenseMode === 'income' ? (invoiceSourceBlocked || invoices.length>0) && <AdminFilterToolbar searchValue={incomeSearch} onSearchChange={setIncomeSearch} searchLabel="Search income" searchPlaceholder="Search invoice or client" activeFilterCount={0} onReset={() => setIncomeSearch('')}>{currencyFilter}</AdminFilterToolbar> : <AdminFilterToolbar slug="finance-income-expenses-ledger-filters" searchValue={expenseSearch} onSearchChange={setExpenseSearch} searchLabel="Search expenses" searchPlaceholder="Search expense or supplier" activeFilterCount={[expenseTypeFilter, expenseCategoryFilter, expensePeriodFilter].filter(value => value !== 'all').length} onReset={() => { setExpenseSearch(''); setExpenseTypeFilter('all'); setExpenseCategoryFilter('all'); setExpensePeriodFilter('all'); }} columns={4} actions={<>{expenseRecordCurrencyControl}<AdminComponentPeriodControl scopeLabel="Expense dates" matchDesktopWidth /></>}><AdminFilterField label="Type"><CustomSelect value={expenseTypeFilter} onChange={setExpenseTypeFilter} options={expenseTypeOptions} triggerClassName="w-full" aria-label="Expense type filter"/></AdminFilterField>
+        <div className="min-w-0 space-y-4">
+          <>{!embeddedIncomeExpenseMode && <DashboardFilterGroup ariaLabel="Ledger type" value={incomeExpenseMode} onChange={value => setIncomeExpenseMode(value as typeof incomeExpenseMode)} options={[{value:'income',label:'Income'},{value:'expenses',label:'Expenses'}]} />}{incomeExpenseMode === 'expenses' && <AdminFilterToolbar slug="finance-income-expenses-ledger-filters" searchValue={expenseSearch} onSearchChange={setExpenseSearch} searchLabel="Search expenses" searchPlaceholder="Search expense or supplier" activeFilterCount={[expenseTypeFilter, expenseCategoryFilter, expensePeriodFilter].filter(value => value !== 'all').length} onReset={() => { setExpenseSearch(''); setExpenseTypeFilter('all'); setExpenseCategoryFilter('all'); setExpensePeriodFilter('all'); }} columns={4} compactFields actions={<>{expenseRecordCurrencyControl}<AdminComponentPeriodControl scopeLabel="Expense dates" matchDesktopWidth /></>}><AdminFilterField label="Type"><CustomSelect value={expenseTypeFilter} onChange={setExpenseTypeFilter} options={expenseTypeOptions} triggerClassName="w-full" aria-label="Expense type filter"/></AdminFilterField>
 <AdminFilterField label="Category"><CustomSelect value={expenseCategoryFilter} onChange={setExpenseCategoryFilter} options={expenseCategoryOptions} triggerClassName="w-full" aria-label="Expense category filter"/></AdminFilterField>
 <AdminFilterField label="Period"><CustomSelect value={expensePeriodFilter} onChange={(value) => setExpensePeriodFilter(value as typeof expensePeriodFilter)} options={expensePeriodOptions} triggerClassName="w-full" aria-label="Expense period filter"/></AdminFilterField>
 <AdminFilterField label="Sort"><CustomSelect value={expenseSort} onChange={(value) => setExpenseSort(value as typeof expenseSort)} options={[{value:'date_desc',label:'Newest'},{value:'date_asc',label:'Oldest'},{value:'amount_high',label:'Highest amount'},{value:'amount_low',label:'Lowest amount'}]} triggerClassName="w-full" aria-label="Expense sort"/></AdminFilterField></AdminFilterToolbar>}
+<AdminPanel className="ams-operational-panel ams-overview-panel" title={<>{incomeExpenseMode === 'expenses' ? 'Expense ledger' : 'Income & expenses ledger'}</>} description={<>{incomeExpenseMode === 'expenses' ? 'Record direct costs and their settlement status. Supplier bills and their payments belong in Supplier Bills.' : 'Review collected income and recorded operating spend from the same finance workspace.'}</>} actions={incomeExpenseMode === 'expenses' ? (<div className="flex flex-wrap items-center gap-2">
+<DashboardControl onClick={exportExpensesCsv} disabled={expenseSourceBlocked || !filteredExpenses.length} variant="action" size="compact" className="ams-dashboard-card-action" icon={<Download size={14}/>}>Export CSV</DashboardControl>
+{canManageInvoices && <DashboardControl onClick={openExpenseModal} disabled={expenseSourceBlocked} variant="primary" size="compact" className="ams-dashboard-card-action" icon={<Plus size={14}/>}>Record expense</DashboardControl>}</div>) : undefined} slug="finance-income-expenses-ledger" featureSlug="finance-income-expenses-ledger">
+{incomeExpenseMode === 'income' && (invoiceSourceBlocked || invoices.length>0) && <AdminFilterToolbar searchValue={incomeSearch} onSearchChange={setIncomeSearch} searchLabel="Search income" searchPlaceholder="Search invoice or client" activeFilterCount={0} onReset={() => setIncomeSearch('')}>{currencyFilter}</AdminFilterToolbar>}
 <AdminDataTableShell embedded>
 
   {incomeExpenseMode === 'income' ? (
@@ -3109,7 +3110,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
     <div className="space-y-0">
       <div className="min-w-0">
         {filteredExpenses.length === 0 ? (
-          <div className="p-4"><EmptyState title={loading ? 'Loading expenses…' : expenseSourceUnavailable ? 'Expense data unavailable' : currencyExpenses.length === 0 ? 'No expenses in ' + currency : 'No matching expenses'} description={loading ? 'Loading the latest expense records.' : expenseSourceUnavailable ? 'The expense source could not be loaded. Retry before relying on this list.' : currencyExpenses.length===0 ? 'Record direct operating or project expenses in their original currency.' : 'Adjust the search or filters.'}/></div>
+          <DashboardEmptyState inset eyebrow="Finance" icon={<Receipt size={18}/>} title={loading ? 'Loading expenses…' : expenseSourceUnavailable ? 'Expense data unavailable' : currencyExpenses.length === 0 ? 'No expenses in ' + currency : 'No matching expenses'} description={loading ? 'Loading the latest expense records.' : expenseSourceUnavailable ? 'The expense source could not be loaded. Retry before relying on this list.' : currencyExpenses.length===0 ? 'Record direct operating or project expenses in their original currency.' : 'Adjust the search or filters.'}/>
         ) : (
           <FinanceRecordSurface caption="Expense ledger"><table className="ams-finance-table min-w-[1360px] border-separate border-spacing-0 text-xs">
             <thead><tr><th className="w-[20%]">Expense</th><th className="w-[16%]">Supplier</th><th className="w-[13%]">Category</th><th className="w-[13%]">Project</th><th className="w-[9%]">Date</th><th className="w-[10%] text-right">Amount</th><th className="w-[9%]">Schedule</th><th className="w-[10%]">Payment status</th><th className="w-[48px] text-right">Action</th></tr></thead>
@@ -3164,8 +3165,9 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
       {filteredExpenses.length > 0 && <AdminTablePagination total={filteredExpenses.length} page={expensePage} pageSize={expensePageSize} onPageChange={setExpensePage} onPageSizeChange={setExpensePageSize} itemLabel="expenses" slug="finance-expenses-pagination" />}
     </div>
   )}
+</AdminDataTableShell></AdminPanel>
 {incomeExpenseMode === 'expenses' ? (expenseSourceBlocked || currencyExpenses.length === 0 ? null : (
-            <section className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4">
+            <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <FinanceMetricCard label="Expenses YTD" value={formatFinanceCardAmount(ytdExpenses,currency)} context="Recorded expense date in the current year" icon={<ArrowDown size={15}/>}  />
               <FinanceMetricCard label="Expense records" value={currencyExpenses.filter((expense) => String(expense.date || '').slice(0,4) === String(currentYear)).length} context="Current year · selected currency" icon={<FileText size={15}/>} />
               <FinanceMetricCard label="Average expense" value={formatFinanceCardAmount(currencyExpenses.length ? currencyExpenses.reduce((sum, expense) => sum + Number(expense.amount || 0), 0) / currencyExpenses.length : 0,currency)} context="Across loaded expense records" icon={<WalletCards size={15}/>} />
@@ -3174,11 +3176,11 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
           )) : (
             <section className="grid grid-cols-2 gap-3 xl:grid-cols-4"><FinanceMetricCard label="Income YTD" value={formatFinanceCardAmount(ytdCollected,currency)} context={ytdCollectionRate.toFixed(1)+'% collected vs issued'} sparkline={financeChartData.map((point) => point.inflow)} icon={<WalletCards size={15} className="text-success"/>} toneClassName="text-success"/><FinanceMetricCard label="Invoiced YTD" value={formatFinanceCardAmount(ytdInvoiced,currency)} context="Issued billings" sparkline={financeChartData.map((point) => point.inflow + point.retainerTarget)} icon={<Receipt size={15}/>}/><FinanceMetricCard label="Expenses YTD" value={formatFinanceCardAmount(ytdExpenses,currency)} context={currencyExpenses.length+' expense records'} sparkline={financeChartData.map((point) => point.outflow)} icon={<ArrowDown size={15}/>}/><FinanceMetricCard label="Net cash YTD" value={formatFinanceCardAmount(ytdNetCash,currency)} context="Collected less expenses" sparkline={financeChartData.map((point) => point.net)} icon={<TrendingUp size={15}/>} toneClassName={ytdNetCash>=0?'text-success':'text-danger'}/></section>
           )}
-          </AdminDataTableShell></AdminPanel></>
+          </>
         </div>
       ) : financeView === 'vendor-payments' ? (
-        <div className="space-y-5">
-          <><AdminFilterToolbar slug="finance-vendor-payments-ledger-filters" searchValue={vendorPaymentSearch} onSearchChange={setVendorPaymentSearch} searchLabel="Search vendor payments" searchPlaceholder="Search vendor, company or contract" activeFilterCount={[vendorPaymentVendorFilter, vendorPaymentStatusFilter].filter(value => value !== 'all').length} onReset={() => { setVendorPaymentSearch(''); setVendorPaymentStatusFilter('all'); setVendorPaymentVendorFilter('all'); }} columns={3} actions={<>{expenseRecordCurrencyControl}<AdminComponentPeriodControl scopeLabel="Contract due dates" matchDesktopWidth /></>}><AdminFilterField label="Supplier"><CustomSelect value={vendorPaymentVendorFilter} onChange={setVendorPaymentVendorFilter} options={[{value:'all',label:'All vendors'}, ...vendors.map((vendor) => ({value:vendor.id,label:vendor.name}))]} triggerClassName="w-full" aria-label="Vendor"/></AdminFilterField>
+        <div className="min-w-0 space-y-4">
+          <><AdminFilterToolbar slug="finance-vendor-payments-ledger-filters" searchValue={vendorPaymentSearch} onSearchChange={setVendorPaymentSearch} searchLabel="Search vendor payments" searchPlaceholder="Search vendor, company or contract" activeFilterCount={[vendorPaymentVendorFilter, vendorPaymentStatusFilter].filter(value => value !== 'all').length} onReset={() => { setVendorPaymentSearch(''); setVendorPaymentStatusFilter('all'); setVendorPaymentVendorFilter('all'); }} columns={3} compactFields actions={<>{expenseRecordCurrencyControl}<AdminComponentPeriodControl scopeLabel="Contract due dates" matchDesktopWidth /></>}><AdminFilterField label="Supplier"><CustomSelect value={vendorPaymentVendorFilter} onChange={setVendorPaymentVendorFilter} options={[{value:'all',label:'All vendors'}, ...vendors.map((vendor) => ({value:vendor.id,label:vendor.name}))]} triggerClassName="w-full" aria-label="Vendor"/></AdminFilterField>
 <AdminFilterField label="Payment status"><CustomSelect value={vendorPaymentStatusFilter} onChange={(value) => setVendorPaymentStatusFilter(value as VendorPaymentStatus | 'all')} options={[{value:'all',label:'All payment states'},{value:'scheduled',label:'Scheduled'},{value:'partial',label:'Partially paid'},{value:'paid',label:'Paid'},{value:'overdue',label:'Overdue'}]} triggerClassName="w-full" aria-label="Payment status"/></AdminFilterField>
 <AdminFilterField label="Sort"><CustomSelect value={vendorPaymentSort} onChange={(value) => setVendorPaymentSort(value as typeof vendorPaymentSort)} options={[{value:'due_asc',label:'Due soonest'},{value:'due_desc',label:'Due latest'},{value:'amount_high',label:'Highest amount'},{value:'amount_low',label:'Lowest amount'}]} triggerClassName="w-full" aria-label="Sort"/></AdminFilterField></AdminFilterToolbar><AdminPanel className="ams-operational-panel ams-overview-panel" title={<>Contract-linked vendor payments</>} description={<>Track payments against vendor contracts separately from bill settlements in the Accounts Payable register.</>} actions={<div className="flex flex-wrap items-center gap-2">
                     <DashboardControl onClick={exportVendorPaymentsCsv} disabled={expenseSourceBlocked || vendorSourceBlocked || !filteredVendorPayments.length} variant="action" size="compact" className="ams-dashboard-card-action" icon={<Download size={14}/>}>Export CSV</DashboardControl>
@@ -3188,12 +3190,10 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
 
             <div className="min-w-0">
               {filteredVendorPayments.length === 0 ? (
-                <div className="p-4">
-                  <EmptyState
+                <DashboardEmptyState inset eyebrow="Finance" icon={<Receipt size={18}/>}
                     title={loading ? 'Loading contract payments…' : expenseSourceUnavailable || vendorSourceUnavailable ? 'Contract payment sources unavailable' : 'No matching contract payments'}
                     description={loading ? 'Loading suppliers and recorded payments.' : expenseSourceUnavailable || vendorSourceUnavailable ? 'Retry the affected source before relying on these amounts.' : vendors.length ? 'No contracts match the current filters or currency.' : 'Add a supplier and contract before recording contract-linked payments.'}
                   />
-                </div>
               ) : (
                 <FinanceRecordSurface caption="Vendor contract payments"><table className="ams-finance-table min-w-[1120px] border-separate border-spacing-0 text-xs">
                   <thead><tr><th className="w-[23%]">Vendor / contract</th><th className="w-[12%]">Due date</th><th className="w-[13%] text-right">Amount</th><th className="w-[13%] text-right">Paid</th><th className="w-[13%] text-right">Outstanding</th><th className="w-[12%]">Status</th><th className="w-[48px] text-right">Action</th></tr></thead>
@@ -3222,13 +3222,14 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
               )}
             </div>
             {filteredVendorPayments.length > 0 && <AdminTablePagination total={filteredVendorPayments.length} page={vendorPaymentPage} pageSize={vendorPaymentPageSize} onPageChange={setVendorPaymentPage} onPageSizeChange={setVendorPaymentPageSize} itemLabel="vendor payments" slug="finance-vendor-payments-pagination" />}
-          <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          </AdminDataTableShell></AdminPanel>
+          <section className="grid grid-cols-2 gap-4 xl:grid-cols-4">
             <FinanceMetricCard label="Scheduled" value={loading || expenseSourceUnavailable || vendorSourceUnavailable ? "—" : String(vendorPaymentMetrics.scheduled)} context="Upcoming vendor payments" icon={<Clock3 size={15}/>} />
             <FinanceMetricCard label="Overdue" value={loading || expenseSourceUnavailable || vendorSourceUnavailable ? "—" : String(vendorPaymentMetrics.overdue)} context="Payments past due" icon={<AlertCircle size={15} className="text-danger"/>} toneClassName="text-danger" />
             <FinanceMetricCard label="Paid" value={loading || expenseSourceUnavailable || vendorSourceUnavailable ? "—" : formatFinanceCardAmount(vendorPaymentMetrics.paid, currency)} context="Fully paid contracts · all dates" icon={<CheckCircle2 size={15} className="text-success"/>} toneClassName="text-success" />
             <FinanceMetricCard label="Outstanding" value={loading || expenseSourceUnavailable || vendorSourceUnavailable ? "—" : formatFinanceCardAmount(vendorPaymentMetrics.outstanding, currency)} context="Remaining obligations" icon={<WalletCards size={15} className="text-warning"/>} toneClassName="text-warning" />
           </section>
-          </AdminDataTableShell></AdminPanel></>
+          </>
         </div>
       ) : financeView === 'tax-retainers' ? (
         <div className="space-y-5">
@@ -3974,7 +3975,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
           </>
         }
       >
-        <form id="vendor-payment-form" data-ams-feature-slug="finance-vendor-payment-form" data-ams-slug="finance-vendor-payment-form" onSubmit={handleSaveVendorPayment} className="ams-billing-editor space-y-4">
+        <form id="vendor-payment-form" data-ams-feature-slug="finance-vendor-payment-form" data-ams-slug="finance-vendor-payment-form" onSubmit={handleSaveVendorPayment} className="ams-billing-editor ams-finance-spend-editor">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-xs font-medium text-muted">Vendor *</label>
@@ -4255,15 +4256,14 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
           </>
         }
       >
-        <form id="finance-expense-form" data-ams-feature-slug="finance-expense-form" data-ams-slug="finance-expense-form" onSubmit={handleSaveExpense} onChange={() => setExpenseDirty(true)} className="ams-billing-editor space-y-4">
-          <h3 className="text-sm font-semibold text-fg">Expense details</h3>
+        <form id="finance-expense-form" data-ams-feature-slug="finance-expense-form" data-ams-slug="finance-expense-form" onSubmit={handleSaveExpense} onChange={() => setExpenseDirty(true)} className="ams-billing-editor ams-finance-spend-editor">
+          <h3 className="text-sm font-semibold text-fg">Expense details <span className="ml-2 text-xs font-medium text-muted">Record currency: {currency}</span></h3>
+          <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <div className="flex items-center justify-between gap-3">
-              <span className="mb-1.5 block text-xs font-medium text-muted">Expense type</span>
-              <span className="mb-1.5 text-xs font-semibold text-muted">Record currency: {currency}</span>
-            </div>
+            <label className="mb-1.5 block text-xs font-medium text-muted">Expense type</label>
             <CustomSelect stable aria-label="Expense type" value={expenseType} onChange={(value) => { setExpenseDirty(true); setExpenseType(value as 'OpEx' | 'CapEx' | 'Rentals'); }} options={[{ value: 'OpEx', label: 'Operating expense (OpEx)' }, { value: 'CapEx', label: 'Capital expense (CapEx)' }, { value: 'Rentals', label: 'Rentals' }]} className="w-full" triggerClassName="h-10 min-h-10 w-full" /></div>
           <div><label className="mb-1.5 block text-xs font-medium text-muted">Category</label><CustomSelect stable aria-label="Expense category" value={expenseCategory} onChange={(value) => { setExpenseDirty(true); setExpenseCategory(value as AgencyExpense['category']); }} options={['Software & Cloud','Salaries & Contractors','Office & Hardware','Office & Rentals','Marketing & Ads','Legal & Admin','CapEx Equipment'].map((value) => ({ value, label: value }))} className="w-full" triggerClassName="h-10 min-h-10 w-full" /></div>
+          </div>
           <div><label htmlFor="finance-expense-description" className="mb-1.5 block text-xs font-medium text-muted">Description *</label><input id="finance-expense-description" required maxLength={500} value={expenseDescription} onChange={(event) => setExpenseDescription(event.target.value)} className={fieldClass} /></div>
           <div>
             <label className="mb-1.5 block text-xs font-medium text-muted">Project</label>
@@ -4351,7 +4351,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
           <button type="submit" form="finance-expense-payment-form" disabled={savingExpensePayment} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-control bg-accent px-3.5 text-xs font-semibold text-white disabled:opacity-50"><Check size={14}/>{savingExpensePayment ? 'Saving…' : 'Record payment'}</button>
         </>}
       >
-        {expensePaymentDrawer && <form id="finance-expense-payment-form" onSubmit={handleExpensePayment} className="ams-billing-editor space-y-4">
+        {expensePaymentDrawer && <form id="finance-expense-payment-form" onSubmit={handleExpensePayment} className="ams-billing-editor ams-finance-spend-editor">
           <div className="rounded-card border border-line bg-bg p-4 space-y-2">
             <div className="flex justify-between gap-3 text-xs"><span className="text-muted">Expense total</span><span className="tabular-nums text-fg">{formatNativeAmount(expensePaymentDrawer.amount,expensePaymentDrawer.currency||currency,true)}</span></div>
             <div className="flex justify-between gap-3 text-xs"><span className="text-muted">Previously paid</span><span className="tabular-nums text-success">{formatNativeAmount(getExpensePaidAmount(expensePaymentDrawer),expensePaymentDrawer.currency||currency,true)}</span></div>

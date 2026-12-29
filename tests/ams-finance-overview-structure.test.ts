@@ -108,14 +108,16 @@ test('Finance record controls sit within their owning ledger ahead of the record
   const source = await read('src/pages/admin/AdminInvoicing.tsx');
   for (const [panel, filter] of [
     ['finance-records-section', 'finance-records-section-filters'],
-    ['finance-invoice-ledger','finance-invoice-ledger-filters'],
-    ['finance-income-expenses-ledger','finance-income-expenses-ledger-filters']
+    ['finance-invoice-ledger','finance-invoice-ledger-filters']
   ]) {
     const panelStart = source.indexOf('slug="' + panel + '" featureSlug="' + panel + '"');
     const filterStart = source.indexOf('slug="' + filter + '"', panelStart);
     const records = source.indexOf('<AdminDataTableShell embedded>', panelStart);
     assert.ok(panelStart >= 0 && filterStart > panelStart && records > filterStart, panel);
   }
+  const expenses = source.indexOf('slug="finance-income-expenses-ledger-filters"');
+  const ledger = source.indexOf('slug="finance-income-expenses-ledger" featureSlug="finance-income-expenses-ledger"');
+  assert.ok(expenses >= 0 && ledger > expenses && source.indexOf('<AdminDataTableShell embedded>', ledger) > ledger);
 });
 
 test('Month-end checklist visualization is based on existing completed controls, not readiness scoring', async () => {

@@ -10,7 +10,7 @@
     "reachableFiles": 132,
     "componentFiles": 48,
     "sharedComponentFiles": 19,
-    "cssBytes": 815707
+    "cssBytes": 816964
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -1017,8 +1017,8 @@
     {
       "file": "src/pages/admin/AmsV2Shell.css",
       "reachable": true,
-      "bytes": 54364,
-      "rules": 380,
+      "bytes": 55621,
+      "rules": 390,
       "exactDuplicateRules": 0
     }
   ],
@@ -1531,13 +1531,13 @@
         "CustomDatePicker": 8,
         "CustomSelect": 36,
         "DashboardControl": 16,
-        "DashboardEmptyState": 3,
+        "DashboardEmptyState": 5,
         "DashboardFilterGroup": 3,
         "Download": 11,
         "Drawer": 6,
         "DropdownPortal": 1,
         "Edit3": 3,
-        "EmptyState": 11,
+        "EmptyState": 9,
         "Eye": 3,
         "FileText": 6,
         "FinanceCashFlowChart": 1,
@@ -1551,7 +1551,7 @@
         "Plus": 9,
         "ProfileIdentity": 4,
         "QuotationStatusBadge": 1,
-        "Receipt": 7,
+        "Receipt": 9,
         "RefreshCw": 4,
         "Send": 3,
         "ShieldCheck": 2,

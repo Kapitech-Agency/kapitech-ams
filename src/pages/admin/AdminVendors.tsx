@@ -403,6 +403,49 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
     );
   }
 
+  const directoryFilters = !confirmedVendorEmpty && <AdminFilterToolbar ariaLabel="Vendor directory controls" slug={embedded ? "finance-vendor-directory-filters" : "vendor-directory-filters"} searchValue={effectiveSearchQuery} onSearchChange={onSearchChange || setSearchQuery} searchLabel={language === "id" ? "Cari vendor" : "Search vendors"} searchPlaceholder={language === "id" ? "Cari nama, keahlian, atau email..." : "Search name, skills, or email..."} activeFilterCount={[selectedCategory,selectedType,statusFilter,vettedFilter].filter(value => value !== 'All').length} onReset={() => {(onSearchChange || setSearchQuery)('');setSelectedCategory('All');setSelectedType('All');setStatusFilter('All');setVettedFilter('All');}} columns={4} compactFields={embedded}><AdminFilterField label="Service category"><CustomSelect
+              value={selectedCategory}
+              onChange={val => setSelectedCategory(val)}
+              options={[
+                { value: 'All', label: language === 'id' ? 'Semua Bidang' : 'All Categories' },
+                { value: 'Frontend Dev', label: 'Frontend Dev' },
+                { value: 'Backend Dev', label: 'Backend Dev' },
+                { value: 'UI/UX Design', label: 'UI/UX Design' },
+                { value: 'DevOps & Cloud', label: 'DevOps & Cloud' },
+                { value: '3D & Motion', label: '3D & Motion' },
+                { value: 'SEO & Copy', label: 'SEO & Copy' }
+              ]}
+             aria-label="Vendor category"/></AdminFilterField>
+<AdminFilterField label="Engagement type"><CustomSelect
+              value={selectedType}
+              onChange={val => setSelectedType(val)}
+              options={[
+                { value: 'All', label: language === 'id' ? 'Semua Tipe' : 'All Types' },
+                { value: 'freelancer', label: 'Freelancer' },
+                { value: 'contractor', label: 'Contractor' },
+                { value: 'agency_partner', label: 'Agency Partner' }
+              ]}
+             aria-label="Vendor type"/></AdminFilterField>
+<AdminFilterField label="Status"><CustomSelect
+              value={statusFilter}
+              onChange={val => setStatusFilter(val)}
+              options={[
+                { value: 'All', label: language === 'id' ? 'Semua Status' : 'All Status' },
+                { value: 'active', label: 'Active' },
+                { value: 'under_review', label: 'Review' },
+                { value: 'inactive', label: 'Inactive' }
+              ]}
+             aria-label="Vendor status"/></AdminFilterField>
+<AdminFilterField label="Verification"><CustomSelect
+              value={vettedFilter}
+              onChange={val => setVettedFilter(val)}
+              options={[
+                { value: 'All', label: language === 'id' ? 'Semua Verifikasi' : 'All Verification' },
+                { value: 'vetted', label: language === 'id' ? 'Hanya Vetted' : 'Vetted Only' },
+                { value: 'unvetted', label: language === 'id' ? 'Belum Vetted' : 'Unvetted' }
+              ]}
+             aria-label="Vendor verification"/></AdminFilterField></AdminFilterToolbar>;
+
   return (
     <VendorWorkspaceContainer embedded={embedded}>
       {!embedded && (
@@ -447,49 +490,10 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
 
 
       {/* Vendors Grid */}
+      {embedded && directoryFilters}
       <div className={confirmedVendorEmpty ? "ams-v2-team-start-lanes" : "min-w-0"}><VendorDirectorySurface embedded={embedded} title={language === 'id' ? 'Direktori vendor' : embedded ? 'Supplier directory' : 'Vendor directory'} actions={<DashboardControl variant="primary" size="compact" icon={<Plus size={14}/>} disabled={!canManageVendors} onClick={handleOpenAdd}>{language === 'id' ? 'Tambah vendor' : 'New supplier'}</DashboardControl>} description={<span aria-live="polite">{isLoading ? 'Loading vendor directory…' : loadError ? 'Vendor source unavailable' : confirmedVendorEmpty ? '0 recorded vendor profiles' : filteredVendors.length + ' of ' + vendors.length + ' vendors'}</span>}>
-      {!confirmedVendorEmpty && <AdminFilterToolbar ariaLabel="Vendor directory controls" slug={embedded ? "finance-vendor-directory-filters" : "vendor-directory-filters"} searchValue={effectiveSearchQuery} onSearchChange={onSearchChange || setSearchQuery} searchLabel={language === "id" ? "Cari vendor" : "Search vendors"} searchPlaceholder={language === "id" ? "Cari nama, keahlian, atau email..." : "Search name, skills, or email..."} activeFilterCount={[selectedCategory,selectedType,statusFilter,vettedFilter].filter(value => value !== 'All').length} onReset={() => {(onSearchChange || setSearchQuery)('');setSelectedCategory('All');setSelectedType('All');setStatusFilter('All');setVettedFilter('All');}} columns={4}><AdminFilterField label="Service category"><CustomSelect
-              value={selectedCategory}
-              onChange={val => setSelectedCategory(val)}
-              options={[
-                { value: 'All', label: language === 'id' ? 'Semua Bidang' : 'All Categories' },
-                { value: 'Frontend Dev', label: 'Frontend Dev' },
-                { value: 'Backend Dev', label: 'Backend Dev' },
-                { value: 'UI/UX Design', label: 'UI/UX Design' },
-                { value: 'DevOps & Cloud', label: 'DevOps & Cloud' },
-                { value: '3D & Motion', label: '3D & Motion' },
-                { value: 'SEO & Copy', label: 'SEO & Copy' }
-              ]}
-             aria-label="Vendor category"/></AdminFilterField>
-<AdminFilterField label="Engagement type"><CustomSelect
-              value={selectedType}
-              onChange={val => setSelectedType(val)}
-              options={[
-                { value: 'All', label: language === 'id' ? 'Semua Tipe' : 'All Types' },
-                { value: 'freelancer', label: 'Freelancer' },
-                { value: 'contractor', label: 'Contractor' },
-                { value: 'agency_partner', label: 'Agency Partner' }
-              ]}
-             aria-label="Vendor type"/></AdminFilterField>
-<AdminFilterField label="Status"><CustomSelect
-              value={statusFilter}
-              onChange={val => setStatusFilter(val)}
-              options={[
-                { value: 'All', label: language === 'id' ? 'Semua Status' : 'All Status' },
-                { value: 'active', label: 'Active' },
-                { value: 'under_review', label: 'Review' },
-                { value: 'inactive', label: 'Inactive' }
-              ]}
-             aria-label="Vendor status"/></AdminFilterField>
-<AdminFilterField label="Verification"><CustomSelect
-              value={vettedFilter}
-              onChange={val => setVettedFilter(val)}
-              options={[
-                { value: 'All', label: language === 'id' ? 'Semua Verifikasi' : 'All Verification' },
-                { value: 'vetted', label: language === 'id' ? 'Hanya Vetted' : 'Vetted Only' },
-                { value: 'unvetted', label: language === 'id' ? 'Belum Vetted' : 'Unvetted' }
-              ]}
-             aria-label="Vendor verification"/></AdminFilterField></AdminFilterToolbar>}
+      {!embedded && directoryFilters}
+
 <section data-ams-feature-slug="vendor-directory-list" data-ams-slug="vendor-directory-list" className={filteredVendors.length > 0 ? 'p-4' : undefined} aria-label='Vendor directory records'><div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {paginatedVendors.map(vendor => (
           <div
@@ -761,7 +765,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
           </>
         )}
       >
-            <form id="vendor-form" data-ams-feature-slug="vendor-form" data-ams-slug="vendor-form" onSubmit={handleSaveVendor} onChange={() => setSupplierDirty(true)} className={embedded ? "ams-billing-editor space-y-4" : "space-y-3.5"}>
+            <form id="vendor-form" data-ams-feature-slug="vendor-form" data-ams-slug="vendor-form" onSubmit={handleSaveVendor} onChange={() => setSupplierDirty(true)} className={embedded ? "ams-billing-editor ams-finance-spend-editor" : "space-y-3.5"}>
               <div className="grid grid-cols-1 gap-3 ams-v2-vendor-form-pair">
                 <div>
                   <label className="text-[11px] font-sans text-muted normal-case block mb-1">

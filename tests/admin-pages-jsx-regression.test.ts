@@ -743,7 +743,7 @@ test('Client, team, vendor and time-log registers lead their supporting summarie
   assert.ok(vendorPagination > vendorFilters && vendorMetrics > vendorPagination && vendorMetrics < capacityViewStart);
   const vendors = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminVendors.tsx'), 'utf8');
   const vendorHeader = vendors.indexOf('<AdminModuleHeader');
-  const vendorPrimaryFilters = vendors.indexOf('slug={embedded ? "finance-vendor-directory-filters" : "vendor-directory-filters"}');
+  const vendorPrimaryFilters = vendors.indexOf('{!embedded && directoryFilters}');
   const vendorRegisterHeader = vendors.indexOf('<VendorDirectorySurface embedded=');
   const vendorDirectory = vendors.indexOf('data-ams-feature-slug="vendor-directory-list"');
   assert.ok(vendorHeader >= 0 && vendorRegisterHeader > vendorHeader && vendorPrimaryFilters > vendorRegisterHeader && vendorDirectory > vendorPrimaryFilters);
@@ -889,7 +889,7 @@ test('Time Tracking uses shared CustomSelect for linked tasks while preserving e
 
 test('Vendor directory uses filters, a labelled primary register, and the shared detail drawer', () => {
   const vendors = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminVendors.tsx'), 'utf8');
-  const filters = vendors.indexOf('ariaLabel="Vendor directory controls"');
+  const filters = vendors.indexOf('{!embedded && directoryFilters}');
   const registerHeader = vendors.indexOf('<VendorDirectorySurface embedded=');
   const directory = vendors.indexOf('data-ams-feature-slug="vendor-directory-list"');
   const emptyState = vendors.indexOf('filteredVendors.length === 0 && (');
