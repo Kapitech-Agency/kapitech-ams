@@ -29,3 +29,27 @@ test('balance presentation requires latest matched evidence and available source
   const later = {...statement,payload:{...statement.payload,statementDate:'2026-12-31',statementBalance: 120}};
   assert.equal(getLatestMatchedCashEvidence('1000', [statement,later], [journal], false), null, 'must not degrade silently to stale earlier evidence');
 });
+
+test('Banking separates account evidence, recorded movements, supplier settlements and reconciliation without offering a transfer', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const source = await readFile(new URL('../src/pages/admin/AdminFinanceWorkspace.tsx',import.meta.url),'utf8');
+  const bank = source.slice(source.indexOf("case 'cash-bank': {"), source.indexOf("case 'accounts-receivable':"));
+  assert.match(bank,/aria-label="Recorded cash accounts"/);
+  assert.match(bank,/Last verified balance/);
+  assert.match(bank,/Opening balance/);
+  assert.match(bank,/No live balances, statement feed or bank transfer capability/);
+  assert.match(bank,/slug="finance-bank-movements-search"[^\n]*actions=\{<AdminComponentPeriodControl scopeLabel="Transaction dates"/);
+  assert.match(bank,/getRegisterRecords\('vendor-bill-payment'\)/);
+  assert.match(bank,/openRegisterForm\('vendor-bill-payment',undefined,\{billId:bill.id,paidDate:getLocalDateInputValue\(\),amount\}\)/);
+  assert.match(bank,/No bank transfer submission|no bank transfer submission/);
+  assert.match(bank,/scopeLabel="Payment dates"/);
+  assert.match(bank,/formatNativeAmount\(amount,currency==='USD'\?'USD':'IDR'\)/);
+  assert.match(bank,/rows=\{\(cashEvidenceUnavailable \? \[\] : reconciliationDiffs\)/);
+  assert.match(bank,/movementBalanceUnavailable \|\| periodClosingBalance === null \? '—'/);
+  const petty = source.slice(source.indexOf("case 'petty-cash': {"),source.indexOf("case 'monthly-pnl': {"));
+  assert.match(petty,/slug="finance-petty-cash-search"[^\n]*actions=\{<AdminComponentPeriodControl scopeLabel="Voucher dates"/);
+  assert.match(petty,/to=\{financeBankingUrl\('reconciliation'\)\}/);
+  assert.doesNotMatch(petty,/openRegisterForm\('cash-reconciliation'/);
+  assert.match(source,/activeGroup.key !== 'banking'/);
+  assert.match(source,/supplierEditor = \['vendor-bill','vendor-bill-payment','cash-bank-opening','cash-bank-transaction','cash-reconciliation','petty-cash-voucher'\]/);
+});

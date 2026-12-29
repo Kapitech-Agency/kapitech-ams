@@ -622,3 +622,8 @@
   .ams-drawer-body .ams-finance-spend-editor > *{margin-block:0;}
   .ams-drawer-body .ams-finance-spend-editor .grid{gap:var(--ams-space-12,12px);}
 }
+@media(min-width:1100px){
+  .ams-shell.ams-v2 .ams-banking-account-card{display:flex;flex-direction:column;}
+  .ams-shell.ams-v2 .ams-banking-account-card>.ams-admin-panel-header+div{display:flex;flex:1;flex-direction:column;}
+  .ams-shell.ams-v2 .ams-banking-account-card>.ams-admin-panel-header+div>div{flex:1;}
+}

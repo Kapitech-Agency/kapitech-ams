@@ -95,7 +95,7 @@ test('The Finance worksheet search controls the embedded vendor directory withou
   assert.match(vendors, /embedded\?: boolean; searchTerm\?: string/);
   assert.match(vendors, /const effectiveSearchQuery = searchTerm \?\? searchQuery/);
   assert.match(vendors, /v\.name\.toLowerCase\(\)\.includes\(effectiveSearchQuery\.toLowerCase\(\)\)/);
-  assert.match(workspace, /!\['vendors','accounts-payable'\]\.includes\(activeTab.key\) && <AdminFilterToolbar/);
+  assert.match(workspace, /!\['vendors','accounts-payable','cash-bank','petty-cash'\]\.includes\(activeTab.key\) && <AdminFilterToolbar/);
   assert.match(vendors, /searchValue=\{effectiveSearchQuery\} onSearchChange=\{onSearchChange \|\| setSearchQuery\}/);
 });
 
@@ -238,14 +238,14 @@ test('Cash & Bank separates cash movement metrics from statement reconciliation 
   assert.ok(cashStart >= 0 && cashEnd > cashStart, 'Cash & Bank workspace should be present.');
   const cash = workspace.slice(cashStart, cashEnd);
   const ledgerIndex = cash.indexOf('title="Cash & Bank ledger"');
-  const metrics = [...cash.matchAll(/<AdminMetricStrip metrics=\{\[/g)].map((match) => match.index ?? -1);
+  const metrics = [...cash.matchAll(/<AdminMetricStrip className="gap-4" metrics=\{\[/g)].map((match) => match.index ?? -1);
   const reconciliationStart = cash.indexOf('data-ams-slug="finance-statement-reconciliation-workspace"');
   const reconciliation = cash.slice(reconciliationStart);
 
   assert.ok(ledgerIndex >= 0 && metrics.length === 2 && metrics[0] > ledgerIndex, 'The cash ledger should lead its supporting movement metrics.');
   assert.ok(reconciliationStart > metrics[0], 'Statement reconciliation should be a distinct later workspace.');
-  assert.ok(reconciliation.indexOf('cash-recon-complete') < reconciliation.indexOf('title={openReconCount'), 'Reconciliation metrics should precede their actionable warning.');
-  assert.ok(reconciliation.indexOf('title={openReconCount') < reconciliation.indexOf("title={'Statement reconciliation"), 'The reconciliation warning should stay attached to its statement table.');
+  assert.ok(reconciliation.indexOf('cash-recon-complete') < reconciliation.indexOf('title={cashEvidenceUnavailable'), 'Reconciliation metrics should precede their actionable warning.');
+  assert.ok(reconciliation.indexOf('title={cashEvidenceUnavailable') < reconciliation.indexOf("title={'Statement reconciliation"), 'The reconciliation warning should stay attached to its statement table.');
   assert.match(cash.slice(metrics[0], reconciliationStart), /cash-opening[\s\S]*cash-in[\s\S]*cash-out[\s\S]*cash-closing/);
   assert.doesNotMatch(cash.slice(metrics[0], reconciliationStart), /cash-recon-complete|cash-recon-open/);
   assert.match(reconciliation, /cash-recon-complete[\s\S]*cash-recon-open/);
@@ -806,7 +806,7 @@ test('Cash, petty cash, and payables put their working registers before supporti
   const cash = workspace.slice(cashStart, cashEnd);
   assert.ok(cashStart >= 0 && cashEnd > cashStart);
   assert.ok(cash.indexOf('title="Cash & Bank ledger"') >= 0);
-  assert.ok(cash.indexOf('<AdminMetricStrip metrics={[') > cash.indexOf('title="Cash & Bank ledger"'));
+  assert.ok(cash.indexOf('<AdminMetricStrip className="gap-4" metrics={[') > cash.indexOf('title="Cash & Bank ledger"'));
 
   const payableStart = workspace.indexOf("case 'accounts-payable': {");
   const payableEnd = workspace.indexOf("case 'vendors':", payableStart);
@@ -824,10 +824,10 @@ test('Cash, petty cash, and payables put their working registers before supporti
   assert.ok(pettyStart >= 0 && pettyEnd > pettyStart);
   const pettyRegister = petty.indexOf('title="Petty Cash Ledger"');
   const pettyReconciliationHandoff = petty.indexOf('title="Reconciliation evidence is managed in Cash & Bank"');
-  const pettyMetrics = petty.indexOf('<AdminMetricStrip metrics={[');
+  const pettyMetrics = petty.indexOf('<AdminMetricStrip className="gap-4" metrics={[');
   assert.ok(pettyRegister >= 0 && pettyMetrics > pettyRegister && pettyReconciliationHandoff > pettyMetrics,
     'Petty Cash should keep balances with vouchers and present reconciliation evidence in its own section.');
-  assert.match(petty, /navigate\('\/admin\/finance\?tab=cash-bank'\)/);
+  assert.match(petty, /to=\{financeBankingUrl\('reconciliation'\)\}/);
   assert.match(petty, /account 1100 reconciliation record/);
   assert.doesNotMatch(petty, /openRegisterForm\('cash-reconciliation'/,
     'Petty Cash must not create a duplicate reconciliation workflow.');
@@ -960,7 +960,7 @@ test('Petty Cash delegates statement evidence to the canonical Cash & Bank recon
   const register = petty.indexOf('title="Petty Cash Ledger"');
   const handoff = petty.indexOf('title="Reconciliation evidence is managed in Cash & Bank"');
   assert.ok(register >= 0 && handoff > register);
-  assert.match(petty, /Open Cash &amp; Bank reconciliation/);
+  assert.match(petty, /Review reconciliation/);
   assert.match(petty, /A petty-cash opening balance or posted voucher does not prove the physical cash count was reconciled/);
   assert.doesNotMatch(petty, /openRegisterForm\('cash-reconciliation'/);
 });

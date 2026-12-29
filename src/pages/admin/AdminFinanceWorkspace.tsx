@@ -34,6 +34,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useLanguage } from '../../lib/LanguageContext';
 import type { Language } from '../../lib/LanguageContext';
 import { useReportingPeriod } from '../../lib/ReportingPeriodContext';
+import { formatNativeAmount } from '../../lib/currency';
 
 type Column = { label: string; align?: 'left' | 'right' | 'center'; className?: string };
 type TableRow = { id: string; cells: React.ReactNode[] };
@@ -516,8 +517,8 @@ const REGISTER_FORMS: Record<string, { title: string; description: string; field
     ]
   },
   'cash-bank-opening': {
-    title:'Cash & Bank Opening Balance',
-    description:'Opening balance is stored separately from cash movements and is not counted as period cash-in.',
+    title:'Record opening balance',
+    description:'Record the verified starting balance and date. This is not a live bank balance or a cash receipt.',
     fields:[
       {key:'accountCode',label:'Cash account',type:'select',required:true,optionSource:'cashAccounts',defaultValue:'1000'},
       {key:'openingDate',label:'Opening date',type:'date',required:true},
@@ -526,8 +527,8 @@ const REGISTER_FORMS: Record<string, { title: string; description: string; field
     ]
   },
   'cash-reconciliation': {
-    title:'Cash / Bank Reconciliation',
-    description:'Record the actual statement or physical count at month end. The period cannot close unless the saved balance matches the posted General Ledger.',
+    title:'Record reconciliation evidence',
+    description:'Enter the actual statement or physical count at month end. Closing still requires a match with the posted general ledger.',
     fields:[
       {key:'reconciliationMonth',label:'Reporting month',type:'month',required:true,defaultValue:''},
       {key:'accountCode',label:'Account to reconcile',type:'select',required:true,optionSource:'reconciliationAccounts'},
@@ -538,8 +539,8 @@ const REGISTER_FORMS: Record<string, { title: string; description: string; field
     ]
   },
   'cash-bank-transaction': {
-    title:'Cash & Bank Movement',
-    description:'Use this register for manual adjustments or internal transfers. Client receipts and expenses remain sourced from their existing transaction records.',
+    title:'Record cash movement',
+    description:'Record an existing manual adjustment or internal transfer. This does not initiate a transfer at the bank. Client payments and expenses remain linked to their source.',
     fields:[
       {key:'date',label:'Transaction date',type:'date',required:true},
       {key:'transactionKind',label:'Movement type',type:'select',required:true,options:['manual','bank-to-petty-cash','petty-cash-to-bank','bank-to-emergency-fund','emergency-fund-to-bank','card-clearing-to-bank','bank-to-credit-card-payable'],defaultValue:'manual'},
@@ -877,7 +878,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
   }, [loadData]);
 
   useEffect(() => {
-    if (!canViewFinancials || activeGroup.key !== 'overview' && !['accounts-payable','vendors'].includes(activeTab.key)) return;
+    if (!canViewFinancials || activeGroup.key !== 'overview' && activeGroup.key !== 'banking' && !['accounts-payable','vendors'].includes(activeTab.key)) return;
     const refreshWhenVisible = () => { if (document.visibilityState === 'visible' && (activeGroup.key === 'overview' || (!editor && !vendorContractEditor && !pendingConfirmation && !refreshing && !loading))) void loadData(true); };
     const interval = window.setInterval(refreshWhenVisible, 60_000);
     document.addEventListener('visibilitychange', refreshWhenVisible);
@@ -887,7 +888,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
   useEffect(() => {
     setSearchText('');
     setRegisterActionError(null);
-  }, [activeTab.key]);
+  }, [worksheetKey]);
 
   const reportInvoices = useMemo(() => invoices.filter(isIssuedInvoice), [invoices]);
   const idrInvoices = useMemo(() => reportInvoices.filter((invoice) => (invoice.currency || 'IDR') === 'IDR'), [reportInvoices]);
@@ -1655,7 +1656,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
 
   const renderRegisterEditor = () => {
     if (!editor) return null;
-    const supplierEditor = ['vendor-bill','vendor-bill-payment'].includes(editor.type);
+    const supplierEditor = ['vendor-bill','vendor-bill-payment','cash-bank-opening','cash-bank-transaction','cash-reconciliation','petty-cash-voucher'].includes(editor.type);
     const definition = REGISTER_FORMS[editor.type];
     if (!definition) return null;
     return (
@@ -2355,6 +2356,9 @@ const FinanceWorkbookWorkspace: React.FC = () => {
       case 'expenses':
         return <AdminInvoicing key={tab.key} embeddedView="income-expenses" embeddedIncomeExpenseMode="expenses" />;
       case 'cash-bank': {
+        const movementSourceUnavailable = sourceErrors.some(error => error.startsWith('Invoices:') || error.startsWith('Expenses:')) || registerErrors.some(error => error.startsWith('Finance register cash-bank-transaction:'));
+        const openingSourceUnavailable = registerErrors.some(error => error.startsWith('Finance register cash-bank-opening:'));
+        const movementBalanceUnavailable = movementSourceUnavailable || openingSourceUnavailable;
         const openingRecord = getOpeningRecord('1000');
         const opening = openingRecord ? Number(openingRecord.payload.openingBalance) || 0 : null;
         const openingDate = String(openingRecord?.payload.openingDate || '').slice(0, 10);
@@ -2368,7 +2372,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
             id: entry.id,
             date: entry.date,
             search: [entry.date,entry.reference,entry.description,entry.source],
-            cells: [formatDate(entry.date),entry.reference,entry.description,entry.source,entry.cashIn ? formatMoney(entry.cashIn) : '—',entry.cashOut ? formatMoney(entry.cashOut) : '—',(opening === null ? '—' : formatMoney(running))]
+            cells: [formatDate(entry.date),entry.reference,entry.description,entry.source,entry.cashIn ? formatMoney(entry.cashIn) : '—',entry.cashOut ? formatMoney(entry.cashOut) : '—',(opening === null || movementBalanceUnavailable ? '—' : formatMoney(running))]
           };
         });
         const rows = allCashLedgerRows.filter((row) => matchesDate(row.date) && matching(row.search)).reverse();
@@ -2429,57 +2433,104 @@ const FinanceWorkbookWorkspace: React.FC = () => {
           EXCEL_CHART_OF_ACCOUNTS.find((account) => account.code === code)?.name
           || getRegisterRecords('chart-of-accounts').find((record) => String(record.payload.code || record.recordKey) === code)?.payload.name
           || code;
-        if (bankView === 'accounts') return <div className="space-y-4">
-          {renderBankEvidence()}
-          <AdminPanel title="Manual bank records" description="Existing AMS cash ledger; no bank account feed has been activated." className="ams-operational-panel ams-overview-panel">
-            <div className="p-4 flex flex-wrap items-center gap-2">
-              <DashboardControl to={financeBankingUrl('movements')} variant="action">Bank transactions</DashboardControl>
-              {canManageFinanceRecords && <DashboardControl variant="action" onClick={() => openCashOpeningForm('1000')}>{opening === null ? 'Set opening balance' : 'Edit opening balance'}</DashboardControl>}
+        if (bankView === 'accounts') return <div className="min-w-0 space-y-4">
+          <div className="grid gap-4 min-[1100px]:grid-cols-3 items-stretch" aria-label="Recorded cash accounts">
+            {([{code:'1000',label:'Cash & Bank',kind:'Bank and cash ledger',evidence:bankEvidence},{code:'1100',label:'Petty Cash Reserve',kind:'Physical cash ledger',evidence:pettyEvidence},{code:'1200',label:'Emergency Fund',kind:'Cash reserve ledger',evidence:reserveEvidence}]).map(account => {
+              const recordedOpening = getOpeningRecord(account.code);
+              return <AdminPanel key={account.code} className="ams-operational-panel ams-overview-panel ams-banking-account-card" title={account.label} description={account.code+' · '+account.kind} headerDivider={false}>
+                <div className="px-4 pb-4 flex flex-col gap-4">
+                  <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="text-xs text-muted">Last verified balance</p><p className="mt-1 text-xl font-semibold tabular-nums text-fg">{account.evidence ? formatMoney(account.evidence.amount) : '—'}</p><p className="mt-1 text-xs text-muted">{account.evidence ? 'As of '+formatDate(account.evidence.asOf) : cashEvidenceUnavailable ? 'Source unavailable' : 'No matched statement or cash count'}</p></div><AdminStatusBadge tone={account.evidence ? 'success' : 'neutral'}>{account.evidence ? 'Matched' : 'Not verified'}</AdminStatusBadge></div>
+                  <div className="border-t border-line pt-3"><p className="text-xs text-muted">Opening balance</p><p className="mt-1 text-sm font-semibold tabular-nums text-fg">{openingSourceUnavailable ? '—' : recordedOpening ? formatMoney(Number(recordedOpening.payload.openingBalance)||0) : 'Not set'}</p><p className="mt-1 text-xs text-muted">{openingSourceUnavailable ? 'Source unavailable' : recordedOpening ? 'From '+formatDate(recordedOpening.payload.openingDate) : 'No opening record'}</p></div>
+                  <div className="flex flex-wrap items-center gap-2 mt-auto">{canManageFinanceRecords && !openingSourceUnavailable && <DashboardControl type="button" variant="action" size="compact" onClick={()=>openCashOpeningForm(account.code)}>{recordedOpening ? 'Edit opening balance' : 'Set opening balance'}</DashboardControl>}<DashboardControl to={account.code==='1100' ? '/admin/finance?tab=petty-cash' : financeBankingUrl('reconciliation')} variant="icon" size="standard" ariaLabel={account.code==='1100' ? 'Open petty cash' : 'Review reconciliation'} icon={<ArrowUpRight size={15}/>} /></div>
+                </div>
+              </AdminPanel>;
+            })}
+          </div>
+          <AdminPanel className="ams-operational-panel ams-overview-panel" title="Bank connection" description="Bank Mandiri Kopra Host-to-Host" actions={<AdminStatusBadge tone="neutral">Not connected</AdminStatusBadge>}>
+            <div className="px-4 pb-4 grid gap-4 min-[1100px]:grid-cols-2 items-stretch">
+              <div className="min-w-0 space-y-2"><div className="flex items-center gap-2"><Landmark size={16} className="text-muted"/><p className="text-sm font-semibold text-fg">Kopra by Mandiri</p></div><p className="text-xs leading-5 text-muted">Enrollment and API activation are pending. No live balances, statement feed or bank transfer capability is available in AMS. Connection configuration belongs in restricted Settings Integrations after activation.</p></div>
+              <div className="min-w-0 border-l border-line pl-4 space-y-2"><p className="text-sm font-semibold text-fg">Manual banking is available</p><p className="text-xs leading-5 text-muted">Record completed movements and reconcile against actual statements. The account cards represent AMS ledger accounts, not individual connected bank accounts.</p></div>
+              <div className="flex flex-wrap gap-2 min-[1100px]:col-span-2 border-t border-line pt-3"><DashboardControl to={financeBankingUrl('movements')} variant="action" size="compact">Review bank transactions</DashboardControl><DashboardControl to={financeBankingUrl('reconciliation')} variant="action" size="compact">Review reconciliation</DashboardControl></div>
             </div>
           </AdminPanel>
         </div>;
-        if (bankView === 'payments') return <AdminPanel title="Bank payments" description="Pay approved supplier bills using the existing manual payment workflow." className="ams-operational-panel ams-overview-panel">
-          <DashboardEmptyState inset title="Bank payment connection unavailable" description="Kopra H2H is not connected. Record completed payments against their existing supplier bill; AMS cannot send a transfer yet." icon={<Landmark size={17}/>}/>
-          <div className="px-4 pb-4"><DashboardControl to="/admin/finance?tab=accounts-payable" variant="action" icon={<ArrowUpRight size={15}/>}>Open supplier bills</DashboardControl></div>
-        </AdminPanel>;
+        if (bankView === 'payments') {
+          const billSourceUnavailable = registerErrors.some(error=>error.startsWith('Finance register vendor-bill:'));
+          const paymentSourceUnavailable = registerErrors.some(error=>error.startsWith('Finance register vendor-bill-payment:'));
+          const paymentSourcesUnavailable = billSourceUnavailable || paymentSourceUnavailable;
+          const sourceBills = getRegisterRecords('vendor-bill');
+          const payableBills = sourceBills.filter(bill => {
+            const total=Number(bill.payload.total)||0;
+            const paid=Number(bill.payload.paidAmount)||0;
+            return Math.max(0,Number(bill.payload.outstanding ?? total-paid)||0)>0.01;
+          });
+          const openRows = payableBills.filter(bill=>matching([bill.payload.billNo,bill.recordKey,bill.payload.vendorName,bill.payload.projectName,bill.payload.currency,bill.payload.dueDate])).map(bill=>{
+            const total=Number(bill.payload.total)||0;
+            const paid=Number(bill.payload.paidAmount)||0;
+            const amount=Math.max(0,Number(bill.payload.outstanding ?? total-paid)||0);
+            const currency=String(bill.payload.currency||'IDR');
+            return {id:bill.id,cells:[String(bill.payload.billNo||bill.recordKey),String(bill.payload.vendorName||'—'),formatDate(bill.payload.dueDate),currency,formatNativeAmount(total,currency==='USD'?'USD':'IDR'),formatNativeAmount(paid,currency==='USD'?'USD':'IDR'),paymentSourcesUnavailable?'—':formatNativeAmount(amount,currency==='USD'?'USD':'IDR'),<StatusBadge value={bill.payload.paymentStatus||bill.status}/>,canManageFinanceRecords && !paymentSourcesUnavailable ? <DashboardControl variant="action" size="compact" onClick={()=>openRegisterForm('vendor-bill-payment',undefined,{billId:bill.id,paidDate:getLocalDateInputValue(),amount})}>Record payment</DashboardControl> : <span className="text-muted">View only</span>]};
+          });
+          const paymentRows = getRegisterRecords('vendor-bill-payment').filter(payment=>matchesDate(payment.payload.paidDate)).map(payment=>{
+            const bill=sourceBills.find(item=>item.id===String(payment.payload.billId||''));
+            const currency=bill ? String(bill.payload.currency||'IDR') : typeof payment.payload.currency==='string' ? payment.payload.currency : '';
+            const reference=String(payment.payload.reference||'—');
+            return {id:payment.id,search:[payment.payload.paidDate,bill?.payload.billNo,bill?.recordKey,bill?.payload.vendorName,reference,payment.payload.method,currency],cells:[formatDate(payment.payload.paidDate),bill ? String(bill.payload.billNo||bill.recordKey) : 'Bill unavailable',String(bill?.payload.vendorName||'—'),reference,normaliseStatus(payment.payload.method),currency||'—',currency==='USD'||currency==='IDR'?formatNativeAmount(Number(payment.payload.amount)||0,currency):'—',<StatusBadge value={payment.status}/>]};
+          }).filter(row=>matching(row.search));
+          return <div className="min-w-0 space-y-4">
+            <AdminModuleNotice tone="info"><div className="flex items-center justify-between flex-wrap gap-2"><span><strong>Kopra H2H not connected.</strong> Record payments already completed outside AMS. There is no bank transfer submission.</span><AdminStatusBadge tone="neutral">Manual recording</AdminStatusBadge></div></AdminModuleNotice>
+            <FinanceWorksheetSections label="Supplier payment workspace" showLabel={false} sections={[
+              {key:'outstanding',label:'Outstanding bills',content:<>
+                <AdminFilterToolbar slug="finance-bank-payable-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search outstanding bills" searchPlaceholder="Bill, supplier or project" activeFilterCount={0} onReset={()=>setSearchText('')}/>
+                <FinanceDataTable title="Outstanding supplier bills" description="Current unpaid obligations across all dates. Values in the original bill currency; record a completed payment against the matching bill." columns={[{label:'Bill no.'},{label:'Supplier'},{label:'Due date'},{label:'Currency'},{label:'Bill amount',align:'right'},{label:'Paid',align:'right'},{label:'Outstanding',align:'right'},{label:'Status'},{label:'Actions'}]} rows={openRows} emptyTitle={paymentSourcesUnavailable ? 'Supplier payment sources unavailable' : 'No outstanding bills'} emptyMessage={paymentSourcesUnavailable?'Retry the bill and payment sources before relying on the balances.':'Unpaid supplier bills appear here when recorded in Supplier Bills.'} actions={<DashboardControl to="/admin/finance?tab=accounts-payable" variant="action" size="compact" icon={<ArrowUpRight size={14}/>}>Supplier Bills</DashboardControl>}/>
+              </>},
+              {key:'history',label:'Recorded payments',content:<>
+                <AdminFilterToolbar slug="finance-bank-payment-history-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search recorded payments" searchPlaceholder="Bill, supplier or payment reference" activeFilterCount={0} onReset={()=>setSearchText('')} actions={<AdminComponentPeriodControl scopeLabel="Payment dates" matchDesktopWidth/>}/>
+                <FinanceDataTable title="Recorded supplier bill payments" description="Existing linked settlement records, not bank-provider confirmations or pending transfers. Expense settlements remain in Expenses." columns={[{label:'Payment date'},{label:'Bill no.'},{label:'Supplier'},{label:'Reference'},{label:'Method'},{label:'Currency'},{label:'Amount',align:'right'},{label:'Record status'}]} rows={paymentRows} emptyTitle={paymentSourcesUnavailable?'Payment history unavailable':'No matching recorded payments'} emptyMessage={paymentSourcesUnavailable?'Retry the supplier and payment sources before relying on this history.':'Recorded supplier bill payments appear here for the selected dates.'}/>
+              </>}
+            ]}/>
+          </div>;
+        }
         return (
           <div className="space-y-4">
-            {bankView === 'movements' && <WorkbookNote tone={opening === null ? 'warning' : 'info'} title={opening === null ? 'Cash ledger needs its opening balance' : 'Cash ledger is connected to its opening balance'}>
-              {opening === null
+            {bankView === 'movements' && <WorkbookNote tone={movementBalanceUnavailable || opening === null ? 'warning' : 'info'} title={movementBalanceUnavailable ? 'Cash movement or opening source unavailable' : opening === null ? 'Cash ledger needs its opening balance' : 'Cash ledger is connected to its opening balance'}>
+              {movementBalanceUnavailable ? 'Retry the affected sources before relying on totals or provisional running balances.' : opening === null
                 ? 'Set the 1000 Cash & Bank opening balance before treating a running balance as meaningful. Only invoice receipts mapped to account 1000, paid expenses with an explicit 1000 settlement account, and bank-side movements appear here. This is not a bank-statement reconciliation.'
                 : 'Opening balance comes from the saved finance register. Paid expenses must record the actual paid date and settlement account; internal transfers are shown on the bank ledger but excluded from consolidated cash-flow movement. Reconcile to the bank statement before closing the month.'}
             </WorkbookNote>}
 <FinanceWorksheetSections label="Cash workspace" activeSection={bankView} hideTabs sections={[
 { key: 'movements', label: 'Cash movements', content: <>
+<AdminFilterToolbar slug="finance-bank-movements-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search bank transactions" searchPlaceholder="Reference, description or source" activeFilterCount={0} onReset={()=>setSearchText('')} actions={<AdminComponentPeriodControl scopeLabel="Transaction dates" matchDesktopWidth/>}/>
 <FinanceDataTable
               title="Cash & Bank ledger"
-              description="Transactions stay linked to their AMS source. Use this register for manual adjustments and internal transfers."
+              description="Account 1000 · IDR. Recorded source movements and internal transfers; not a bank statement."
               columns={[{label:'Date'},{label:'Reference'},{label:'Description'},{label:'Source'},{label:'Cash in',align:'right'},{label:'Cash out',align:'right'},{label:'Running balance',align:'right'}]}
               rows={rows.map((row) => ({...row}))}
-              emptyMessage="No dated cash movement is available. Set an opening balance or record a movement."
-              actions={<div className="flex flex-wrap gap-2">{registerAddButton('cash-bank-transaction','Add movement')}{canManageFinanceRecords && <DashboardControl type="button" onClick={() => openCashOpeningForm('1000')} variant="action" size="compact" className="ams-dashboard-card-action">{opening === null ? 'Set opening balance' : 'Edit opening balance'}</DashboardControl>}</div>}
+              emptyTitle={movementSourceUnavailable ? "Movement source unavailable" : "No matching recorded movements"}
+              emptyMessage={movementSourceUnavailable ? "Retry the affected sources before relying on balances." : "Recorded receipts, eligible expenses and manual movements appear here."}
+              actions={<div className="flex flex-wrap gap-2">{canManageFinanceRecords && !openingSourceUnavailable && <DashboardControl type="button" onClick={() => openCashOpeningForm('1000')} variant="action" size="compact" className="ams-dashboard-card-action">{opening === null ? 'Set opening balance' : 'Edit opening balance'}</DashboardControl>}</div>}
             />
-<AdminMetricStrip metrics={[
-              {id:'cash-opening',label:'Opening balance',value:opening === null ? 'Not set' : formatMoney(opening),context:openingDate ? 'Account 1000 · from ' + formatDate(openingDate) : 'Account 1000 · Cash & Bank',icon:<Landmark size={15}/>},
-              {id:'cash-in',label:'Recorded cash in',value:formatMoney(totalIn),context:reportPeriodEnabled ? 'Dated movements in selected period' : 'Dated movements in loaded source records',icon:<ArrowDown size={15}/>},
-              {id:'cash-out',label:'Recorded cash out',value:formatMoney(totalOut),context:reportPeriodEnabled ? 'Dated movements in selected period' : 'Dated movements in loaded source records',icon:<ArrowUpRight size={15}/>},
-              {id:'cash-closing',label:reportPeriodEnabled ? 'Provisional period-end balance' : 'Provisional balance',value:periodClosingBalance === null ? 'Not available' : formatMoney(periodClosingBalance),context:'Opening balance plus recorded movements through period end; unreconciled',icon:<WalletCards size={15}/>},
+<AdminMetricStrip className="gap-4" metrics={[
+              {id:'cash-opening',label:'Opening balance',value:openingSourceUnavailable ? '—' : opening === null ? 'Not set' : formatMoney(opening),context:openingDate ? 'Account 1000 · from ' + formatDate(openingDate) : 'Account 1000 · Cash & Bank',icon:<Landmark size={15}/>},
+              {id:'cash-in',label:'Recorded cash in',value:movementSourceUnavailable ? '—' : formatMoney(totalIn),context:reportPeriodEnabled ? 'Dated movements in selected period' : 'Dated movements in loaded source records',icon:<ArrowDown size={15}/>},
+              {id:'cash-out',label:'Recorded cash out',value:movementSourceUnavailable ? '—' : formatMoney(totalOut),context:reportPeriodEnabled ? 'Dated movements in selected period' : 'Dated movements in loaded source records',icon:<ArrowUpRight size={15}/>},
+              {id:'cash-closing',label:reportPeriodEnabled ? 'Provisional period-end balance' : 'Provisional balance',value:movementBalanceUnavailable || periodClosingBalance === null ? '—' : formatMoney(periodClosingBalance),context:'Opening balance plus recorded movements through period end; unreconciled',icon:<WalletCards size={15}/>},
             ]}/>
 </> },
 { key: 'reconciliation', label: 'Statement reconciliation', content: <>
-<section className="min-w-0 space-y-3" data-ams-slug="finance-statement-reconciliation-workspace" aria-label="Statement reconciliation workspace">
-            <AdminMetricStrip metrics={[
-              {id:'cash-recon-complete',label:'Reconciled accounts',value:reconciledCount+' / '+reconciliationDiffs.length,context:'Month-end · '+reconciliationMonth,icon:<ShieldAlert size={15}/>},
-              {id:'cash-recon-open',label:'Reconciliation exceptions',value:String(openReconCount),context:'Missing statement evidence or non-zero difference',icon:<CircleDollarSign size={15}/>}
+<section className="min-w-0 space-y-4" data-ams-slug="finance-statement-reconciliation-workspace" aria-label="Statement reconciliation workspace">
+            <AdminMetricStrip className="gap-4" metrics={[
+              {id:'cash-recon-complete',label:'Reconciled accounts',value:cashEvidenceUnavailable ? '—' : reconciledCount+' / '+reconciliationDiffs.length,context:'Month-end · '+reconciliationMonth,icon:<ShieldAlert size={15}/>},
+              {id:'cash-recon-open',label:'Reconciliation exceptions',value:cashEvidenceUnavailable ? '—' : String(openReconCount),context:'Missing statement evidence or non-zero difference',icon:<CircleDollarSign size={15}/>}
             ]}/>
-            <WorkbookNote tone={openReconCount ? 'warning' : 'info'} title={openReconCount ? 'Month-end reconciliation is incomplete' : 'Month-end balances are reconciled'}>
+            <WorkbookNote tone={cashEvidenceUnavailable || openReconCount ? 'warning' : 'info'} title={cashEvidenceUnavailable ? 'Reconciliation sources unavailable' : openReconCount ? 'Month-end reconciliation is incomplete' : 'Month-end balances are reconciled'}>
               Reconciliation month: {reconciliationMonth}. Compare every required cash, bank or clearing account to the actual bank statement, processor statement or physical cash count at month end. The server independently validates these records and blocks closing if evidence is missing or the posted ledger differs.
             </WorkbookNote>
             <FinanceDataTable
               title={'Statement reconciliation · '+reconciliationMonth}
               description="The variance is posted General Ledger balance less the recorded statement or counted balance. Save evidence for account 1000 every month and for other cash/clearing accounts with activity or a non-zero balance."
               columns={[{label:'Account'},{label:'Statement / count date'},{label:'Statement / counted balance',align:'right'},{label:'Posted GL balance',align:'right'},{label:'Difference',align:'right'},{label:'Evidence reference'},{label:'Status'},{label:'Actions'}]}
-              rows={reconciliationDiffs.map((item) => ({
+              rows={(cashEvidenceUnavailable ? [] : reconciliationDiffs).map((item) => ({
                 id: item.code,
                 cells: [
                   item.code+' · '+String(reconciliationAccountName(item.code)),
@@ -2492,8 +2543,9 @@ const FinanceWorkbookWorkspace: React.FC = () => {
                   item.record ? registerRecordActions('cash-reconciliation',item.record) : canManageFinanceRecords ? <Button variant="primary" type="button" onClick={() => openRegisterForm('cash-reconciliation',undefined,{reconciliationMonth,statementDate:reconciliationMonthEnd,accountCode:item.code})}>Record evidence</Button> : <span className="text-muted">View only</span>
                 ]
               }))}
-              emptyMessage="No cash/bank account has a posted balance to reconcile for this month."
-              actions={registerAddButton('cash-reconciliation','Record reconciliation',{reconciliationMonth,statementDate:reconciliationMonthEnd})}
+              emptyTitle={cashEvidenceUnavailable ? "Reconciliation source unavailable" : "No accounts to review"}
+              emptyMessage={cashEvidenceUnavailable ? "Retry the posted journal and reconciliation registers before relying on balances." : "No account requires review for this month."}
+              actions={<div className="flex flex-wrap items-center gap-2"><AdminComponentPeriodControl scopeLabel="Reconciliation period" report matchDesktopWidth />{!cashEvidenceUnavailable && registerAddButton('cash-reconciliation','Record evidence',{reconciliationMonth,statementDate:reconciliationMonthEnd})}</div>}
             />
             </section>
 </> }
@@ -2857,6 +2909,8 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         );
       }
       case 'petty-cash': {
+        const pettyOpeningUnavailable=registerErrors.some(error=>error.startsWith('Finance register cash-bank-opening:'));
+        const pettyMovementsUnavailable=registerErrors.some(error=>error.startsWith('Finance register cash-bank-transaction:')||error.startsWith('Finance register petty-cash-voucher:'));
         const openingRecord=getOpeningRecord('1100');
         const opening=openingRecord?Number(openingRecord.payload.openingBalance)||0:null;
         const openingDate=String(openingRecord?.payload.openingDate||'').slice(0,10);
@@ -2880,7 +2934,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         const allPettyLedgerRows=ledgerMovements.map((movement)=>{
           const affectsBalance=movement.source==='Internal cash transfer'||movement.status==='posted';
           if(affectsBalance)running+=movement.cashIn-movement.cashOut;
-          return {id:movement.id,date:movement.date,search:[movement.date,movement.reference,movement.description,movement.status,movement.source],cells:[formatDate(movement.date),movement.reference,movement.description,movement.cashIn?formatMoney(movement.cashIn):'—',movement.cashOut?formatMoney(movement.cashOut):'—',(opening===null?'—':formatMoney(running)),<StatusBadge value={movement.status}/>,movement.record?registerRecordActions(movement.source==='Petty cash voucher'?'petty-cash-voucher':'cash-bank-transaction',movement.record):movement.source]};
+          return {id:movement.id,date:movement.date,search:[movement.date,movement.reference,movement.description,movement.status,movement.source],cells:[formatDate(movement.date),movement.reference,movement.description,movement.cashIn?formatMoney(movement.cashIn):'—',movement.cashOut?formatMoney(movement.cashOut):'—',(opening===null||pettyOpeningUnavailable||pettyMovementsUnavailable?'—':formatMoney(running)),<StatusBadge value={movement.status}/>,movement.record?registerRecordActions(movement.source==='Petty cash voucher'?'petty-cash-voucher':'cash-bank-transaction',movement.record):movement.source]};
         });
         const rows=allPettyLedgerRows.filter((row)=>matchesDate(row.date)&&matching(row.search)).reverse();
         const pending=vouchers.filter((record)=>['pending','approved'].includes(String(record.payload.status||record.status))).length;
@@ -2893,25 +2947,25 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         const totalOut=sumAmounts<typeof postedPettyMovements[number]>(pettyCashKpiMovements,(movement)=>movement.cashOut);
         return (
           <div className="space-y-4">
-            <WorkbookNote tone={opening===null?'warning':'info'} title={opening===null?'Petty cash needs an opening balance':'Petty cash register connected'}>
+            <WorkbookNote tone={pettyOpeningUnavailable||pettyMovementsUnavailable||opening===null?'warning':'info'} title={pettyOpeningUnavailable||pettyMovementsUnavailable?'Petty cash source unavailable':opening===null?'Petty cash needs an opening balance':'Petty cash register connected'}>
               Only posted vouchers affect the petty-cash ledger. Pending/approved vouchers remain visible in workflow but do not change the running balance. The ledger starts at the saved opening date; earlier movements are excluded from the opening-balance roll-forward. Internal transfers are shared with Cash & Bank and are not treated as an expense by themselves.
             </WorkbookNote>
-<FinanceWorksheetSections label="Petty cash workspace" sections={[
+<FinanceWorksheetSections label="Petty cash workspace" showLabel={false} sections={[
 { key: 'vouchers', label: 'Vouchers & balances', content: <>
-<FinanceDataTable title="Petty Cash Ledger" description="Voucher movements and internal cash transfers, sorted by date." columns={[{label:'Date'},{label:'Voucher / reference'},{label:'Description'},{label:'Cash in',align:'right'},{label:'Cash out',align:'right'},{label:'Running balance',align:'right'},{label:'Status'},{label:'Actions'}]} rows={rows} emptyMessage="No petty-cash vouchers or transfers are recorded." actions={<div className="flex flex-wrap gap-2">{registerAddButton('petty-cash-voucher','Add voucher')}{canManageFinanceRecords && <><DashboardControl type="button" onClick={()=>openRegisterForm('cash-bank-transaction',undefined,{transactionKind:'bank-to-petty-cash',accountCode:'1000',counterpartAccountCode:'1100',direction:'out',description:'Petty cash top-up'})} variant="action" size="compact" className="ams-dashboard-card-action">Top up from bank</DashboardControl><DashboardControl type="button" onClick={()=>openCashOpeningForm('1100')} variant="action" size="compact" className="ams-dashboard-card-action">{opening===null?'Set opening balance':'Edit opening balance'}</DashboardControl></>}</div>}/>
-<AdminMetricStrip metrics={[
-              {id:'petty-opening',label:'Opening balance',value:opening===null?'Not set':formatMoney(opening),context:'Account 1100 · Petty Cash Reserve',icon:<WalletCards size={15}/>},
-              {id:'petty-in',label:'Posted cash in',value:formatMoney(totalIn),context:reportPeriodEnabled ? 'Posted movements in selected period' : 'Posted voucher receipts',icon:<ArrowDown size={15}/>},
-              {id:'petty-out',label:'Posted cash out',value:formatMoney(totalOut),context:reportPeriodEnabled ? 'Posted movements in selected period' : 'Posted voucher expenses',icon:<ArrowUpRight size={15}/>},
-              {id:'petty-pending',label:'Pending approval',value:String(pending),context:'Vouchers awaiting approve/post',icon:<ShieldAlert size={15}/>}
+<AdminFilterToolbar slug="finance-petty-cash-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search petty cash" searchPlaceholder="Voucher, reference or description" activeFilterCount={0} onReset={()=>setSearchText('')} actions={<AdminComponentPeriodControl scopeLabel="Voucher dates" matchDesktopWidth/>}/>
+<FinanceDataTable title="Petty Cash Ledger" description="Voucher movements and internal cash transfers, sorted by date." columns={[{label:'Date'},{label:'Voucher / reference'},{label:'Description'},{label:'Cash in',align:'right'},{label:'Cash out',align:'right'},{label:'Running balance',align:'right'},{label:'Status'},{label:'Actions'}]} rows={rows} emptyTitle={pettyMovementsUnavailable?"Petty cash source unavailable":"No matching vouchers or transfers"} emptyMessage={pettyMovementsUnavailable?"Retry the voucher and transfer registers before relying on balances.":"Recorded vouchers and cash transfers appear here."} actions={<div className="flex flex-wrap gap-2">{canManageFinanceRecords && !pettyMovementsUnavailable && !pettyOpeningUnavailable && <><DashboardControl type="button" onClick={()=>openRegisterForm('cash-bank-transaction',undefined,{transactionKind:'bank-to-petty-cash',accountCode:'1000',counterpartAccountCode:'1100',direction:'out',description:'Petty cash top-up'})} variant="action" size="compact" className="ams-dashboard-card-action">Top up from bank</DashboardControl><DashboardControl type="button" onClick={()=>openCashOpeningForm('1100')} variant="action" size="compact" className="ams-dashboard-card-action">{opening===null?'Set opening balance':'Edit opening balance'}</DashboardControl></>}</div>}/>
+<AdminMetricStrip className="gap-4" metrics={[
+              {id:'petty-opening',label:'Opening balance',value:pettyOpeningUnavailable?'—':opening===null?'Not set':formatMoney(opening),context:'Account 1100 · Petty Cash Reserve',icon:<WalletCards size={15}/>},
+              {id:'petty-in',label:'Posted cash in',value:pettyMovementsUnavailable?'—':formatMoney(totalIn),context:reportPeriodEnabled ? 'Posted movements in selected period' : 'Posted voucher receipts',icon:<ArrowDown size={15}/>},
+              {id:'petty-out',label:'Posted cash out',value:pettyMovementsUnavailable?'—':formatMoney(totalOut),context:reportPeriodEnabled ? 'Posted movements in selected period' : 'Posted voucher expenses',icon:<ArrowUpRight size={15}/>},
+              {id:'petty-pending',label:'Pending approval',value:pettyMovementsUnavailable?'—':String(pending),context:'Vouchers awaiting approve/post',icon:<ShieldAlert size={15}/>}
             ]}/>
 </> },
 { key: 'evidence', label: 'Reconciliation evidence', content: <>
+<AdminPanel title="Petty cash reconciliation" description="Account 1100 · Last matched physical cash count" className="ams-operational-panel ams-overview-panel"><div className="px-4 pb-4 flex flex-wrap justify-between items-center gap-3"><div><p className="text-xs text-muted">Verified counted balance</p><p className="mt-1 text-lg font-semibold tabular-nums">{pettyEvidence?formatMoney(pettyEvidence.amount):'—'}</p><p className="mt-1 text-xs text-muted">{pettyEvidence?'As of '+formatDate(pettyEvidence.asOf):cashEvidenceUnavailable?'Source unavailable':'No matched evidence'}</p></div><DashboardControl to={financeBankingUrl('reconciliation')} variant="action" size="compact" icon={<ArrowUpRight size={15}/>}>Review reconciliation</DashboardControl></div></AdminPanel>
 <WorkbookNote tone="info" title="Reconciliation evidence is managed in Cash & Bank">
               A petty-cash opening balance or posted voucher does not prove the physical cash count was reconciled. Review the canonical account 1100 reconciliation record and record its count date and evidence in the Statement reconciliation workspace.
-              <div className="mt-3">
-                <Button type="button" variant="secondary" onClick={() => navigate('/admin/finance?tab=cash-bank')}>Open Cash &amp; Bank reconciliation</Button>
-              </div>
+
             </WorkbookNote>
 </> }
 ]} />
@@ -3726,12 +3780,12 @@ const FinanceWorkbookWorkspace: React.FC = () => {
   }
 
   const financePage = (
-    <AdminPageShell featureSlug="excel-aligned-finance-workspace" className={'ams-finance-workspace ams-operational-workspace' + (['accounts-payable','expenses','vendors'].includes(activeTab.key) ? ' ams-finance-spend-workspace' : '')}>
+    <AdminPageShell featureSlug="excel-aligned-finance-workspace" className={'ams-finance-workspace ams-operational-workspace' + (['accounts-payable','expenses','vendors','cash-bank','petty-cash'].includes(activeTab.key) ? ' ams-finance-spend-workspace' : '') + (activeGroup.key==='banking' ? ' ams-finance-banking-workspace' : '')}>
       <AdminModuleHeader
         slug="finance-workspace-header"
         eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency','Finance',activeGroup.label,worksheetLabel]}/>}
         title={worksheetLabel}
-        description={activeGroup.key === 'overview' ? 'Monitor financial activity, balances and areas requiring attention.' : activeTab.key === 'cash-bank' ? 'Manage recorded banking activity and reconciliation.' : FINANCE_WORKSHEET_START[activeTab.key] ?? activeTab.description}
+        description={activeGroup.key === 'overview' ? 'Monitor financial activity, balances and areas requiring attention.' : activeTab.key === 'cash-bank' ? ({accounts:'Review recorded balances and bank connection status.',movements:'Review recorded IDR cash movements.',payments:'Review supplier balances and record completed payments.',reconciliation:'Compare statement evidence with the posted ledger.'}[bankView]) : FINANCE_WORKSHEET_START[activeTab.key] ?? activeTab.description}
         actions={(
           <div className="flex flex-wrap items-center gap-2">
             <CustomSelect value={displayCurrency} onChange={selectDisplayCurrency} options={[{ value: 'IDR', label: 'IDR' }, { value: 'USD', label: 'USD' }]} aria-label="Finance display currency" stable className="min-w-[90px]" />
@@ -3739,8 +3793,10 @@ const FinanceWorkbookWorkspace: React.FC = () => {
             {activeTab.key==='revenue' && canManageFinanceRecords && <DashboardControl variant="primary" icon={<Plus size={14}/>} to="/admin/finance?tab=revenue&action=create-invoice">New invoice</DashboardControl>}
             {activeTab.key==='executive-summary' && canManageFinanceRecords && <DashboardControl variant="primary" icon={<Plus size={14}/>} to="/admin/finance?tab=accounts-receivable&action=create-invoice">Create invoice</DashboardControl>}
             {activeTab.key==='accounts-payable' && registerAddButton('vendor-bill','New supplier bill')}
+            {activeTab.key==='cash-bank' && bankView==='movements' && registerAddButton('cash-bank-transaction','Record movement')}
+            {activeTab.key==='petty-cash' && registerAddButton('petty-cash-voucher','New voucher')}
             {activeTab.key==='project-finance' && registerAddButton('project-finance','Add project finance record')}
-            {!['quotations', 'revenue', 'accounts-receivable', 'expenses', 'accounts-payable', 'vendors', 'executive-summary', 'dashboard'].includes(activeTab.key) && <Button variant="secondary" type="button" icon={<RefreshCw size={14}/>} onClick={() => void loadData(true)} loading={refreshing}>Refresh data</Button>}
+            {!['quotations', 'revenue', 'accounts-receivable', 'expenses', 'accounts-payable', 'vendors', 'cash-bank', 'petty-cash', 'executive-summary', 'dashboard'].includes(activeTab.key) && <Button variant="secondary" type="button" icon={<RefreshCw size={14}/>} onClick={() => void loadData(true)} loading={refreshing}>Refresh data</Button>}
           </div>
         )}
         className="mb-0"
@@ -3750,8 +3806,8 @@ const FinanceWorkbookWorkspace: React.FC = () => {
       </div>
       <div className="min-w-0 space-y-4" key={worksheetKey}>
       {displayCurrency === 'USD' && <AdminModuleNotice tone="info">USD display conversion is unavailable until a verified exchange rate and timestamp are configured. Amounts remain in their original currency; accounting records are unchanged.</AdminModuleNotice>}
-      {activeGroup.key !== 'receivables' && !['expenses','accounts-payable','vendors'].includes(activeTab.key) && !['chart-of-accounts','monthly-closing','executive-summary','dashboard'].includes(activeTab.key) && (activeTab.key !== 'cash-bank' || bankView === 'movements' || bankView === 'reconciliation') && (!SEARCHABLE_FINANCE_TABS.has(activeTab.key) || activeTab.key === 'vendors' || (activeTab.key === 'cash-bank' && bankView === 'reconciliation')) && <div className="ams-local-period-row" data-ams-slug="finance-worksheet-period"><AdminComponentPeriodControl scopeLabel={activeTab.key==='annual-summary' ? 'Report year' : 'Worksheet period'} yearOnly={activeTab.key==='annual-summary'} report={['dashboard','monthly-pnl','cash-flow','balance-sheet','annual-summary'].includes(activeTab.key)} matchDesktopWidth /></div>}
-      {(activeTab.key !== 'cash-bank' || bankView === 'movements') && SEARCHABLE_FINANCE_TABS.has(activeTab.key) && !['vendors','accounts-payable'].includes(activeTab.key) && <AdminFilterToolbar slug="finance-worksheet-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search this view" searchPlaceholder="Search this worksheet…" activeFilterCount={Number(reportPeriodEnabled)} onReset={() => setSearchText('')} actions={activeTab.key !== 'chart-of-accounts' ? <AdminComponentPeriodControl scopeLabel="Worksheet period" report={activeTab.key==='balance-sheet'} matchDesktopWidth /> : undefined} />}
+      {activeGroup.key !== 'receivables' && !['expenses','accounts-payable','vendors','cash-bank','petty-cash'].includes(activeTab.key) && !['chart-of-accounts','monthly-closing','executive-summary','dashboard'].includes(activeTab.key) && (activeTab.key !== 'cash-bank' || bankView === 'movements' || bankView === 'reconciliation') && (!SEARCHABLE_FINANCE_TABS.has(activeTab.key) || activeTab.key === 'vendors' || (activeTab.key === 'cash-bank' && bankView === 'reconciliation')) && <div className="ams-local-period-row" data-ams-slug="finance-worksheet-period"><AdminComponentPeriodControl scopeLabel={activeTab.key==='annual-summary' ? 'Report year' : 'Worksheet period'} yearOnly={activeTab.key==='annual-summary'} report={['dashboard','monthly-pnl','cash-flow','balance-sheet','annual-summary'].includes(activeTab.key)} matchDesktopWidth /></div>}
+      {(activeTab.key !== 'cash-bank' || bankView === 'movements') && SEARCHABLE_FINANCE_TABS.has(activeTab.key) && !['vendors','accounts-payable','cash-bank','petty-cash'].includes(activeTab.key) && <AdminFilterToolbar slug="finance-worksheet-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search this view" searchPlaceholder="Search this worksheet…" activeFilterCount={Number(reportPeriodEnabled)} onReset={() => setSearchText('')} actions={activeTab.key !== 'chart-of-accounts' ? <AdminComponentPeriodControl scopeLabel="Worksheet period" report={activeTab.key==='balance-sheet'} matchDesktopWidth /> : undefined} />}
       <div className="min-w-0 space-y-4" data-ams-feature-slug={activeTab.key} data-ams-slug="finance-active-worksheet">
         {(Boolean(registerActionError && !editor) || registerErrors.length > 0 || sourceErrors.length > 0) && (
           <AdminModuleNotice
