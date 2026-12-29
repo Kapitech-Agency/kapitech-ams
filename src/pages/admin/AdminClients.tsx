@@ -991,7 +991,8 @@ export const AdminClients: React.FC = () => {
             
 
       <ClientDirectoryRegister records={paginatedClients} loading={isLoading} unavailable={Boolean(errorMessage)} hasAccounts={statusScope === 'lead' ? clients.some(client => client.status === 'lead') : clients.length > 0}
-        contacts={contactsView} onboarding={statusScope === 'lead'} canManage={canManageClients} canReviewInquiries={canViewClientInbox} canViewAgreements={canViewClientContracts} sortKey={sortKey} direction={sortDirection}
+        contacts={contactsView} onboarding={statusScope === 'lead'} canManage={canManageClients} canReviewInquiries={canViewClientInbox} canViewAgreements={canViewClientContracts}
+        onboardingGuidance={statusScope === 'lead' && (isLoading || Boolean(errorMessage) || clients.some(client => client.status === 'lead')) && <ClientOnboardingChecklistBoundary />} sortKey={sortKey} direction={sortDirection}
         total={filteredClients.length} loadedTotal={statusScope === 'lead' ? clients.filter(client => client.status === 'lead').length : clients.length}
         onCreate={canManageClients ? openCreate : undefined}
         controls={<>
@@ -1011,7 +1012,7 @@ export const AdminClients: React.FC = () => {
         profileContext={client => {const fields = getClientProfileReadiness(client); return 'Profile fields: ' + fields.filter(field => field.complete).length + '/' + fields.length + ' recorded';}}
         formatDate={value => formatDate(value, language)} serviceContext={client => getClientServiceContext(client, language)} spendContext={spendCapContext}
         pagination={<AdminTablePagination total={filteredClients.length} page={page} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} itemLabel="accounts" slug="client-directory-pagination" />} />
-      {statusScope === 'lead' && <ClientOnboardingChecklistBoundary />}
+      {statusScope === 'lead' && (isLoading || Boolean(errorMessage) || clients.some(client => client.status === 'lead')) && <ClientOnboardingChecklistBoundary />}
       </>}
       </>}
 

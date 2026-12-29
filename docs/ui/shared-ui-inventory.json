@@ -10,7 +10,7 @@
     "reachableFiles": 123,
     "componentFiles": 45,
     "sharedComponentFiles": 18,
-    "cssBytes": 656605
+    "cssBytes": 656989
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -930,8 +930,8 @@
     {
       "file": "src/pages/admin/AmsV2Shell.css",
       "reachable": true,
-      "bytes": 7931,
-      "rules": 64,
+      "bytes": 8315,
+      "rules": 67,
       "exactDuplicateRules": 0
     }
   ],
@@ -1070,7 +1070,7 @@
         "CircleDashed": 1,
         "Client360Surface": 1,
         "ClientDirectoryRegister": 1,
-        "ClientOnboardingChecklistBoundary": 1,
+        "ClientOnboardingChecklistBoundary": 2,
         "ClientOnboardingWorkspace": 1,
         "CustomSelect": 7,
         "DashboardControl": 3,

@@ -10,7 +10,7 @@ import { clientOnboardingHref } from './ClientOnboardingWorkspace';
 type Props = {
   records: AgencyClient[]; loading: boolean; unavailable: boolean; hasAccounts: boolean;
   contacts: boolean; onboarding: boolean; canManage: boolean; profileContext?: (client: AgencyClient) => string;
-  canReviewInquiries?: boolean; canViewAgreements?: boolean;
+  canReviewInquiries?: boolean; canViewAgreements?: boolean; onboardingGuidance?: React.ReactNode;
   sortKey: string; direction: 'asc' | 'desc'; onSort: (key: 'company' | 'name' | 'updatedAt') => void;
   onInspect: (client: AgencyClient) => void; onEdit: (client: AgencyClient) => void;
   onReset: () => void; onRetry: () => void; onCreate?: () => void; formatDate: (value: string) => string;
@@ -21,10 +21,10 @@ export const ClientDirectoryRegister: React.FC<Props> = p => {
   const title = p.onboarding ? 'Lead accounts' : p.contacts ? 'Primary contacts' : 'Company directory';
   const confirmedEmpty = !p.loading && !p.unavailable && !p.hasAccounts;
   if (confirmedEmpty) return <div className="ams-v2-client-start" aria-label="Start client relationships">
-    <AdminPanel title={title} description={p.onboarding ? 'Record an interested company before its brief and agreement are reviewed.' : p.contacts ? 'One primary contact per canonical client account.' : 'Connect account identity, contacts, delivery and commercial context.'} className="ams-operational-panel ams-overview-panel" headerDivider={false}>
+    <div className="ams-v2-client-primary-lane"><AdminPanel title={title} description={p.onboarding ? 'Record an interested company before its brief and agreement are reviewed.' : p.contacts ? 'One primary contact per canonical client account.' : 'Connect account identity, contacts, delivery and commercial context.'} className="ams-operational-panel ams-overview-panel" headerDivider={false}>
       <DashboardEmptyState inset icon={<Users size={19}/>} eyebrow="Client relationships" title={p.onboarding ? 'No lead accounts recorded' : 'No client accounts recorded'} description={p.contacts ? 'Create the canonical client account with its primary contact. Additional contacts cannot be managed separately.' : p.onboarding ? 'Create the canonical client account as a lead, then review its recorded brief and qualification context.' : 'Create the canonical client account to connect its contact, agreements and delivery work.'} action={p.onCreate && <DashboardControl variant="action" icon={<Plus size={15}/>} onClick={p.onCreate}>{p.onboarding ? 'Create lead account' : 'Create client account'}</DashboardControl>}/>
       <div className="ams-v2-client-start-note"><span>0 {p.onboarding ? 'lead accounts' : p.contacts ? 'primary-contact accounts' : 'client accounts'}</span><span>Verified current directory</span></div>
-    </AdminPanel>
+    </AdminPanel>{p.onboardingGuidance}</div>
     <AdminPanel title={p.onboarding ? 'Next in onboarding' : 'Find and manage client work'} description="Follow the relevant record rather than creating duplicates." className="ams-operational-panel ams-overview-panel" headerDivider={false} bodyClassName="ams-v2-client-next">
       {p.canReviewInquiries && <DashboardControl to="/admin/inbox?view=client" variant="quiet" className="ams-v2-client-next-row" icon={<Mail size={18}/>} trailingIcon={<ArrowUpRight size={14}/>}>Review sales inquiries</DashboardControl>}
       {!p.onboarding && <DashboardControl to={clientOnboardingHref('onboarding-checklist')} variant="quiet" className="ams-v2-client-next-row" icon={<Users size={18}/>} trailingIcon={<ArrowUpRight size={14}/>}>Open onboarding</DashboardControl>}
