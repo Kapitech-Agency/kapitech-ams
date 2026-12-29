@@ -263,9 +263,13 @@ test('Taskly Dashboard has four source-bound glance metrics and independent work
   const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   const styles = await read('src/components/admin/DashboardTasklyWorkspace.css');
   const glance = dashboard.slice(dashboard.indexOf('data-ams-feature-slug="dashboard-operational-glance"'), dashboard.indexOf('data-ams-feature-slug="dashboard-taskly-workspace"'));
-  assert.equal((glance.match(/<DashboardGlanceMetric/g)||[]).length,4);
+  assert.equal((glance.match(/<DashboardGlanceMetric/g)||[]).length,5);
+  assert.match(glance,/canOpenFinanceOverview && !canOpenTasks/);
+  assert.equal((glance.match(/\{canOpenTasks \? <DashboardGlanceMetric/g)||[]).length,2);
+  assert.match(glance,/tasksDueToday/);
+  assert.match(glance,/completedTaskCount/);
   assert.match(glance,/outstandingValueAvailable/);
-  assert.match(glance,/taskQueueCounts.action/);
+  assert.match(glance,/taskQueueCounts.overdue/);
   assert.match(glance,/openProjectCount/);
   assert.match(glance,/inboxTriageSummary.unassignedCount/);
   assert.match(styles,/grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,200px\),1fr\)\)/);

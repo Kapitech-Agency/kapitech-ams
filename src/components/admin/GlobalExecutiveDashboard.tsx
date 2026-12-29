@@ -16,6 +16,8 @@ import {
   CircleDollarSign,
   Clock3,
   FolderKanban,
+  Inbox,
+  Send,
   FileText,
   Eye,
   Filter,
@@ -39,7 +41,7 @@ import { formatReportingPeriodLabel, getReportingPeriodRange, getReportingYearOp
 import { getInvoiceDate, getInvoiceOutstanding, getPaymentRows, isIssuedInvoice } from '../../lib/financeWorkbook';
 import { isInboxActionable, isInboxHighPriority, isInboxUnassigned } from '../../lib/inboxTriage';
 import { normalizeContactSubmission, type ContactSubmission } from '../../lib/submissions';
-import { hasDatedDashboardValue } from '../../lib/dashboardPresentation';
+import { getDashboardDailySignals, hasDatedDashboardValue } from '../../lib/dashboardPresentation';
 
 const DASHBOARD_WORKSPACE_VIEWS = ['overview', 'analytics'] as const;
 type DashboardWorkspaceView = (typeof DASHBOARD_WORKSPACE_VIEWS)[number];
@@ -2284,6 +2286,9 @@ export const GlobalExecutiveDashboard: React.FC = () => {
   }, [clientDirectoryById, operationalSnapshot.projects, operationalSnapshot.tasks]);
 
   const activeDashboardTasks = dashboardWorkTasks.filter(dashboardTaskIsOpen);
+  const { dueToday: tasksDueToday, completed: completedTaskCount, total: dashboardTaskSourceCount, otherClosed: otherClosedTaskCount } =
+    getDashboardDailySignals(operationalSnapshot.tasks === null ? null : dashboardWorkTasks, currentDayKey);
+
   const taskQueueCounts = useMemo(() => ({
     action: activeDashboardTasks.filter((task) => dashboardTaskNeedsAction(task, currentDayKey, nextThreeDaysKey)).length,
     review: activeDashboardTasks.filter((task) => task.status === 'review' || task.status === 'in_review').length,
@@ -2704,13 +2709,23 @@ export const GlobalExecutiveDashboard: React.FC = () => {
     .filter((project) => overviewProjectFilter === 'all' || getDashboardServiceLine(project) === overviewProjectFilter)
     .slice(0, 4);
 
+  const dashboardUser = getAdminSession()?.user;
+  const dashboardFirstName = String(dashboardUser?.profileDisplayName || dashboardUser?.name || '').trim().split(/\s+/)[0];
+  const dashboardHour = new Date().getHours();
+  const dashboardGreeting = dashboardHour < 12 ? 'Good morning' : dashboardHour < 18 ? 'Good afternoon' : 'Good evening';
+  const dashboardDayLabel = new Intl.DateTimeFormat('en-GB', {weekday:'long',day:'numeric',month:'long'}).format(new Date());
+  const inboxPriorityCount = canOpenInbox && inboxTriageSummary.state === 'ready' ? inboxTriageSummary.unassignedCount ?? 0 : 0;
+  const overviewContext = inboxPriorityCount > 0
+    ? dashboardDayLabel + ' · ' + inboxPriorityCount + ' inquiries need assignment.'
+    : dashboardDayLabel + ' · Review your delivery priorities and client commitments.';
+
   return (
-    <AdminPageShell featureSlug="dashboard-module" className="ams-dashboard">
+    <AdminPageShell featureSlug="dashboard-module" className="ams-dashboard ams-dashboard-v2">
       <AdminModuleHeader slug="dashboard-header" variant="workspace"
         className="mb-0 ams-dashboard-page-header"
-        title="Dashboard"
-        eyebrow={<span className="ams-dashboard-breadcrumb">Workspace <ChevronRight size={12} aria-hidden="true"/> Dashboard</span>}
-        description={view === 'analytics' ? "Financial activity, delivery status and sales demand." : "Delivery priorities, client commitments and agency operations."}
+        title={view === 'analytics' ? 'Analytics' : dashboardGreeting + (dashboardFirstName ? ', ' + dashboardFirstName : '')}
+        eyebrow={<span className="ams-dashboard-breadcrumb">Kapitech Agency <ChevronRight size={12} aria-hidden="true"/> Dashboard</span>}
+        description={view === 'analytics' ? "Financial activity, delivery status and sales demand." : overviewContext}
         actions={(
           <div
             className="ams-dashboard-header-actions flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end"
@@ -2718,11 +2733,11 @@ export const GlobalExecutiveDashboard: React.FC = () => {
             aria-label="Dashboard quick actions"
           >
             <div className="ams-dashboard-header-primary-actions" role="group" aria-label="Primary dashboard actions">
-            {canOpenInvoiceRegister ? (
-              <DashboardControl to={canCreateInvoice?'/admin/finance?tab=accounts-receivable&action=create-invoice':'/admin/finance?tab=accounts-receivable'} variant={canCreateInvoice?'primary':'action'} size="standard" icon={<ReceiptText size={14}/>} className="ams-dashboard-header-action ams-dashboard-header-action--invoice" ariaLabel={canCreateInvoice?'Create invoice':'Open invoices'} title={canCreateInvoice?'Create a new invoice':'Open the invoice register'} showArrow={false}>{canCreateInvoice?'Create invoice':'Invoices'}</DashboardControl>
-            ) : null}
             {canOpenProjects ? (
               <DashboardControl to={canCreateProject?'/admin/projects?create=1':'/admin/projects'} variant="action" size="standard" icon={<FolderKanban size={14}/>} className="ams-dashboard-header-action ams-dashboard-header-action--project" ariaLabel={canCreateProject?'Create project':'Open projects'} title={canCreateProject?'Create a new project':'Open the Projects workspace'}>{canCreateProject?'New project':'Projects'}</DashboardControl>
+            ) : null}
+            {canOpenInvoiceRegister ? (
+              <DashboardControl to={canCreateInvoice?'/admin/finance?tab=accounts-receivable&action=create-invoice':'/admin/finance?tab=accounts-receivable'} variant={canCreateInvoice?'primary':'action'} size="standard" icon={<ReceiptText size={14}/>} className="ams-dashboard-header-action ams-dashboard-header-action--invoice" ariaLabel={canCreateInvoice?'Create invoice':'Open invoices'} title={canCreateInvoice?'Create a new invoice':'Open the invoice register'} showArrow={false}>{canCreateInvoice?'Create invoice':'Invoices'}</DashboardControl>
             ) : null}
             </div>
 
@@ -2799,15 +2814,19 @@ export const GlobalExecutiveDashboard: React.FC = () => {
       {view === 'overview' ? (
         <>
           <section className="ams-dashboard-glance-grid" data-ams-feature-slug="dashboard-operational-glance" aria-label="Agency at a glance">
-            {canOpenFinanceOverview ? <DashboardGlanceMetric
+            {canOpenTasks ? <DashboardGlanceMetric label="Due today"
+              value={tasksDueToday ?? '—'}
+              detail={tasksDueToday === null ? (operationalSnapshot.loading ? 'Loading tasks' : 'Task source unavailable') : taskQueueCounts.overdue > 0 ? taskQueueCounts.overdue + ' overdue' : 'Tasks with a recorded due date'}
+              href="/admin/tasks?taskscope=due" icon={<CalendarDays size={17}/>} tone="finance" /> : null}
+            {canOpenTasks ? <DashboardGlanceMetric label="Completed tasks"
+              value={completedTaskCount ?? '—'}
+              detail={completedTaskCount === null ? 'Task source unavailable' : dashboardTaskSourceCount === 0 ? 'No tasks recorded' : 'Current task register'}
+              href="/admin/tasks?taskscope=completed" icon={<CheckCircle2 size={17}/>} tone="delivery" /> : null}
+            {canOpenFinanceOverview && !canOpenTasks ? <DashboardGlanceMetric
               label={canOpenInvoiceRegister ? 'Outstanding receivables' : 'Expenses recorded'}
               value={canOpenInvoiceRegister ? (outstandingValueAvailable && liveOutstanding !== null ? formatLiveMoney(liveOutstanding,financeCurrency) : '—') : (expensesValueAvailable && livePeriodExpenses !== null ? formatLiveMoney(livePeriodExpenses,financeCurrency) : '—')}
               detail={canOpenInvoiceRegister ? (operationalSnapshot.invoices === null ? (operationalSnapshot.loading ? 'Loading invoices' : 'Invoice source unavailable') : outstandingValueAvailable ? 'Open issued invoices' : 'No issued invoice records') : (operationalSnapshot.expenses === null ? (operationalSnapshot.loading ? 'Loading expenses' : 'Expense source unavailable') : expensesValueAvailable ? overviewFinancePeriodLabel : 'No eligible expense records')}
               href={canOpenInvoiceRegister ? '/admin/finance?tab=accounts-receivable' : '/admin/finance?tab=expenses'} icon={<CircleDollarSign size={16}/>} tone="finance" /> : null}
-            {canOpenTasks ? <DashboardGlanceMetric label="Action needed"
-              value={operationalSnapshot.tasks === null ? '—' : taskQueueCounts.action}
-              detail={operationalSnapshot.tasks === null ? (operationalSnapshot.loading ? 'Loading tasks' : 'Task source unavailable') : taskQueueCounts.overdue > 0 ? taskQueueCounts.overdue+' overdue' : 'Open tasks needing action'}
-              href="/admin/tasks" icon={<CheckCircle2 size={16}/>} tone="delivery" /> : null}
             {canOpenProjects ? <DashboardGlanceMetric label="Active projects"
               value={openProjectCount ?? '—'}
               detail={projectSourceAvailable ? 'Creative & IT delivery' : operationalSnapshot.loading ? 'Loading projects' : 'Project source unavailable'}
@@ -2821,12 +2840,22 @@ export const GlobalExecutiveDashboard: React.FC = () => {
             <section className="ams-dashboard-work-lane ams-dashboard-work-main" aria-label="Daily delivery and actions">
 <section className="min-w-0" data-ams-feature-slug="dashboard-delivery-desk" aria-label="Task delivery queue">
               <AdminPanel headerDivider={false}
-                title="Task queue"
+                title="Today"
+                description="Your daily action queue"
                 className="h-full ams-overview-panel ams-overview-panel--list ams-dashboard-task-queue-panel"
                 bodyClassName="ams-dashboard-task-queue-body p-0"
                 actions={canOpenTasks ? <DashboardControl to={overviewTaskQueueHref} variant="action" size="compact" icon={<CheckCircle2 size={14}/>} className="ams-dashboard-card-action">Open Tasks</DashboardControl> : null}
               >
-                <div className="ams-dashboard-card-header-actions ams-dashboard-task-filter-toolbar" data-ams-card-filter-strip="true">
+                {canOpenInbox && inboxTriageSummary.state === 'ready' && ((inboxTriageSummary.unassignedCount ?? 0) > 0 || (inboxTriageSummary.newCount ?? 0) > 0) ? (
+                  <div className="ams-v2-action-queue" aria-label="Priority inbox work">
+                    {(inboxTriageSummary.unassignedCount ?? 0) > 0 ? <Link to="/admin/inbox?view=messages&saved=unassigned" className="ams-v2-action-row">
+                      <span className="ams-v2-action-icon is-urgent"><Inbox size={18}/></span><span className="ams-v2-action-copy"><strong>Unassigned inquiries</strong><small>Assign an owner and review incoming client requests.</small></span><span className="ams-v2-action-count is-urgent">{inboxTriageSummary.unassignedCount}</span><ChevronRight size={16}/></Link> : null}
+                    {(inboxTriageSummary.newCount ?? 0) > 0 ? <Link to="/admin/inbox?view=messages&saved=unread" className="ams-v2-action-row">
+                      <span className="ams-v2-action-icon is-info"><Send size={18}/></span><span className="ams-v2-action-copy"><strong>New inquiries</strong><small>Review submissions awaiting initial triage.</small></span><span className="ams-v2-action-count">{inboxTriageSummary.newCount}</span><ChevronRight size={16}/></Link> : null}
+                  </div>
+                ) : null}
+                <div className="ams-v2-task-label">Task queue</div>
+                <div className="ams-dashboard-card-header-actions ams-dashboard-task-filter-toolbar" data-ams-card-filter-strip="true" hidden={operationalSnapshot.tasks !== null && dashboardWorkTasks.length === 0}>
                   <DashboardFilterGroup ariaLabel="Task queue filters" value={overviewTaskFilter} onChange={(value)=>setOverviewTaskFilter(value as DashboardTaskFilter)} density="compact" disabled={!canOpenTasks} className="ams-dashboard-task-queue-filter" options={[
                     {value:'action',label:'Action needed',count:canOpenTasks&&operationalSnapshot.tasks!==null?taskQueueCounts.action:'—'},
                     {value:'review',label:'Review',count:canOpenTasks&&operationalSnapshot.tasks!==null?taskQueueCounts.review:'—'},
@@ -2839,7 +2868,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                   <div className="p-4"><DashboardUnavailable loading={canOpenTasks && operationalSnapshot.loading} title={canOpenTasks && operationalSnapshot.loading ? 'Loading task queue' : 'Task queue unavailable'} description={canOpenTasks && operationalSnapshot.loading ? 'Retrieving current task records from AMS.' : 'The canonical Tasks source is not available to this role or did not return records.'} compact /></div>
                 ) : dashboardWorkTasks.length === 0 ? (
                   <div className="px-4 py-4" role="status">
-                    <DashboardEmptyState eyebrow="TASK QUEUE" icon={<CheckCircle2 size={17} aria-hidden="true" />} title="No task records yet" description="Tasks created in the Tasks workspace appear here." />
+                    <DashboardEmptyState eyebrow="TASK QUEUE" icon={<CheckCircle2 size={17} aria-hidden="true" />} title="No tasks yet" description="Open Tasks to plan your next delivery." />
                   </div>
                 ) : activeDashboardTasks.length === 0 ? (
                   <div className="px-4 py-4"><DashboardEmptyState eyebrow="TASK QUEUE" tone="success" icon={<CheckCircle2 size={17} aria-hidden="true" />} title="Queue cleared" description="Every task in the current scope is complete. Switch to another queue to review other work." /></div>
@@ -3100,49 +3129,88 @@ export const GlobalExecutiveDashboard: React.FC = () => {
               </AdminPanel>
             </section>
             </section>
-            {(canOpenFinanceOverview || canOpenProjects || canOpenInbox) ? <aside className="ams-dashboard-work-lane ams-dashboard-work-context" aria-label="Financial and project context">
-                {canOpenInbox ? (
-                  <section className="min-w-0" data-ams-feature-slug="dashboard-inbox-triage" aria-label="Inbound inquiry triage">
-                    <AdminPanel headerDivider={false} title="Inbox triage" description="Current inbound submissions" className="ams-overview-panel ams-dashboard-inbox-panel" bodyClassName="p-0" actions={<DashboardControl to="/admin/inbox?view=messages" variant="action" size="compact" icon={<Users size={13}/>} className="ams-dashboard-card-action">Open Inbox</DashboardControl>}>
-                    {inboxTriageSummary.state === 'loading' ? (
-                      <p className="px-4 pb-4 text-[11px] text-muted" role="status">Loading inbound records.</p>
-                    ) : inboxTriageSummary.state === 'unavailable' ? (
-                      <p className="px-4 pb-4 text-[11px] text-muted" role="status">Inbox data unavailable; triage counts are not inferred.</p>
-                    ) : (
-                      <>
-                        <div className="ams-dashboard-inbox-metrics grid grid-cols-3 gap-3 px-4 py-3">
-                          {[
-                            { label: 'New', value: inboxTriageSummary.newCount, href: '/admin/inbox?view=messages&saved=unread' },
-                            { label: 'Unassigned', value: inboxTriageSummary.unassignedCount, href: '/admin/inbox?view=messages&saved=unassigned' },
-                            { label: 'High priority', value: inboxTriageSummary.highPriorityCount }
-                          ].map((metric) => (
-                            <div key={metric.label} className="ams-dashboard-inbox-metric min-w-0">
-                              <p className="text-[10px] leading-4 text-muted">{metric.label}</p>
-                              {metric.href ? <Link to={metric.href} aria-label={metric.label + ' messages: ' + metric.value} className="mt-0.5 inline-flex text-base font-semibold tabular-nums text-fg hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{metric.value}<ArrowUpRight size={11} aria-hidden="true" /></Link> : <p className="mt-0.5 text-base font-semibold tabular-nums text-fg">{metric.value}</p>}
-                              <span className="ams-dashboard-inbox-bar" aria-hidden="true"><span style={{width:100*(metric.value ?? 0)/Math.max(1,inboxTriageSummary.newCount ?? 0,inboxTriageSummary.unassignedCount ?? 0,inboxTriageSummary.highPriorityCount ?? 0)+'%'}}/></span>
+            {(canOpenFinanceOverview || canOpenProjects || canOpenInbox || canOpenTasks) ? <aside className="ams-dashboard-work-lane ams-dashboard-work-context" aria-label="Financial and project context">
+              {canOpenTasks ? <section className="min-w-0" data-ams-feature-slug="dashboard-v2-work-progress">
+                <AdminPanel headerDivider={false} title="Work progress" description="Current task register" className="ams-overview-panel" actions={<DashboardControl to="/admin/tasks" variant="quiet" size="compact" icon={<ArrowUpRight size={14}/>}>View Tasks</DashboardControl>} bodyClassName="px-4 pb-4">
+                  <div className="ams-v2-progress-total"><strong>{completedTaskCount ?? '—'}</strong><span>completed {dashboardTaskSourceCount ? 'of ' + dashboardTaskSourceCount : 'tasks'}</span></div>
+                  {dashboardTaskSourceCount !== null && dashboardTaskSourceCount > 0 ? <div className="ams-v2-progress-track" role="img" aria-label={(completedTaskCount ?? 0) + ' completed out of ' + dashboardTaskSourceCount + ' task records'}><span style={{width:((completedTaskCount ?? 0)/dashboardTaskSourceCount*100)+'%'}}/></div> : <div className="ams-v2-progress-note">{dashboardTaskSourceCount === null ? 'Task source unavailable' : 'No recorded tasks yet'}</div>}
+                  <div className="ams-v2-progress-legend"><span><i className="ams-v2-progress-dot"/>Completed <b>{completedTaskCount ?? '—'}</b></span><span><i/>Open <b>{operationalSnapshot.tasks === null ? '—' : activeDashboardTasks.length}</b></span>{otherClosedTaskCount !== null && otherClosedTaskCount > 0 ? <span><i/>Other closed <b>{otherClosedTaskCount}</b></span> : null}</div>
+                </AdminPanel>
+              </section> : null}
+{canOpenProjects ? (
+              <section className="ams-dashboard-project-progress-section min-w-0" data-ams-feature-slug="dashboard-project-progress" aria-label="Projects in progress">
+                <AdminPanel headerDivider={false}
+                  title="Projects in progress"
+                  className="h-full flex flex-col ams-overview-panel ams-overview-panel--list ams-dashboard-project-progress-panel"
+                  bodyClassName="p-0"
+                  actions={<DashboardControl to="/admin/projects?projects=all" variant="action" size="compact" icon={<FolderKanban size={14}/>} className="ams-project-registry-action ams-dashboard-card-action" ariaLabel="Open Project registry" title="Open the full Project registry">Project registry</DashboardControl>}
+                >
+                  <div className="ams-project-progress-header-actions" data-ams-card-filter-strip="true" data-ams-feature-slug="dashboard-project-filters" aria-label="Project delivery filters" hidden={operationalSnapshot.projects !== null && activeProjectRows.length === 0}>
+                    <DashboardFilterGroup ariaLabel="Filter projects by service line" value={overviewProjectFilter} onChange={(value)=>setOverviewProjectFilter(value as DashboardProjectFilter)} density="compact" className="ams-dashboard-project-service-filter ams-dashboard-segmented-filter" options={[
+                        {value:'all',label:'All',count:operationalSnapshot.projects === null ? '—' : activeDashboardProjectFilterCounts.all},
+                        {value:'creative',label:'Creative',count:operationalSnapshot.projects === null ? '—' : activeDashboardProjectFilterCounts.creative},
+                        {value:'technology',label:'IT',count:operationalSnapshot.projects === null ? '—' : activeDashboardProjectFilterCounts.technology}
+                      ]} />
+                  </div>
+                  {operationalSnapshot.projects === null ? (
+                    <div className="p-4"><DashboardUnavailable loading={operationalSnapshot.loading} title={operationalSnapshot.loading ? 'Loading project progress' : 'Project progress unavailable'} description={operationalSnapshot.loading ? 'Retrieving current records from AMS.' : 'The Projects source did not return current records.'} compact /></div>
+                  ) : activeProjectRows.length === 0 ? (
+                    <div className="ams-v2-service-progress" role="status">
+                      <div><span><Palette size={16}/> Creative</span><strong>0</strong></div><div className="ams-v2-progress-track is-empty"/>
+                      <div><span><Code2 size={16}/> IT Development</span><strong>0</strong></div><div className="ams-v2-progress-track is-empty"/>
+                      <p>No active projects yet</p>
+                    </div>
+                  ) : featuredDashboardProjects.length === 0 ? (
+                    <div className="px-4 py-4"><DashboardEmptyState eyebrow="PROJECT DELIVERY" icon={<FolderKanban size={17} aria-hidden="true" />} title={activeProjectRows.length === 0 ? 'No active projects yet' : 'No projects match this filter'} description={activeProjectRows.length === 0 ? 'Projects in progress appear here.' : 'Try All or choose the other service line to see matching projects.'} compact /></div>
+                  ) : (
+                    <div className="ams-dashboard-project-delivery-list">
+                      {featuredDashboardProjects.map((project) => {
+                        const due = dateKey(project.targetEndDate || project.endDate || project.dueDate || project.deadline);
+                        const overdue = isValidDashboardDate(due) && due < currentDayKey;
+                        const statusText = String(project.status || project.health || 'Status not set');
+                        const progress = getDashboardSavedProgress(project);
+                        const projectHref = getDashboardProjectHref(project);
+                        const projectRouteAvailable = Boolean(projectHref && canOpenDashboardRoute(projectHref));
+                        return (
+                          <article key={String(project.id || project.slug || project.name)} className="space-y-2.5 px-4 py-3.5 sm:px-5">
+                            <div className="flex min-w-0 items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                {projectRouteAvailable && projectHref ? (
+                                  <Link to={projectHref} className="break-words text-xs font-semibold text-fg hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{project.name || project.title || 'Untitled project'} <ArrowUpRight size={11} className="inline" aria-hidden="true" /></Link>
+                                ) : (
+                                  <p className="break-words text-xs font-semibold text-fg">{project.name || project.title || 'Untitled project'}</p>
+                                )}
+                                <p className="mt-1 break-words text-[11px] text-muted">{project.clientName || project.clientCompany || project.client || 'Client not linked'}</p>
+                              </div>
+                              <span className={['shrink-0 rounded-badge border px-2 py-1 text-[10px] font-medium', toneClasses[overdue ? 'danger' : /risk|delay|blocked|hold|issue/i.test(statusText) ? 'warning' : 'info']].join(' ')}>{statusText}</span>
                             </div>
-                          ))}
-                        </div>
-                        {inboxTriageSummary.actionable.length ? (
-                          <div className="ams-dashboard-inbox-list">
-                            {inboxTriageSummary.actionable.slice(0, 2).map((lead) => (
-                              <article key={lead.id} className="ams-dashboard-inbox-item flex min-w-0 items-center justify-between gap-3 px-4 py-2.5">
-                                <div className="min-w-0">
-                                  <p className="truncate text-xs font-medium text-fg">{lead.fullName || 'Inbound contact'}</p>
-                                  <p className="mt-0.5 truncate text-[10px] text-muted">{lead.company || 'Company not provided'} · {lead.status || 'Status unavailable'}</p>
-                                </div>
-                                <span className={['shrink-0 text-[10px] font-medium', isInboxUnassigned(lead) ? 'text-warning' : 'text-muted'].join(' ')}>{String(lead.assignedTo || '').trim() || 'Unassigned'}</span>
-                              </article>
-                            ))}
-                          </div>
-                        ) : (
-                          <div className="px-4 py-3"><DashboardEmptyState eyebrow="INBOX TRIAGE" tone="success" icon={<FileText size={16} aria-hidden="true" />} title="Inbox is clear" description="No inbound records currently need immediate triage." compact /></div>
-                        )}
-                      </>
-                    )}
-                    </AdminPanel>
-                  </section>
-                ) : null}
+                            <div className="flex min-w-0 items-center gap-3">
+                              <div className="min-w-0 flex-1">
+                                {progress !== null ? (
+                                  <>
+                                    <div className="mb-1.5 flex items-center justify-between gap-3 text-[10px] text-muted">
+                                      <span>Saved progress</span><span className="font-semibold tabular-nums text-fg">{progress}%</span>
+                                    </div>
+                                    <div className="h-2 overflow-hidden rounded-full bg-line" role="img" aria-label={String(project.name || project.title || 'Project') + ' saved progress: ' + progress + ' percent'}>
+                                      <div className="h-full rounded-full bg-accent" style={{ width: progress + '%' }} />
+                                    </div>
+                                  </>
+                                ) : (
+                                  <p className="text-[10px] leading-4 text-muted">Progress not recorded</p>
+                                )}
+                              </div>
+                              <div className="shrink-0 text-right">
+                                <p className={['text-[10px] tabular-nums', overdue ? 'font-semibold text-danger' : 'text-muted'].join(' ')}>{due && isValidDashboardDate(due) ? formatDashboardDate(due) : 'No target date'}</p>
+                              </div>
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  )}
+                </AdminPanel>
+              </section>
+            ) : null}
 {canOpenFinanceOverview ? (
               <section
                 className="min-w-0"
@@ -3526,74 +3594,48 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                 </AdminPanel>
               </section>
             ) : null}
-{canOpenProjects ? (
-              <section className="ams-dashboard-project-progress-section min-w-0" data-ams-feature-slug="dashboard-project-progress" aria-label="Projects in progress">
-                <AdminPanel headerDivider={false}
-                  title="Projects in progress"
-                  className="h-full flex flex-col ams-overview-panel ams-overview-panel--list ams-dashboard-project-progress-panel"
-                  bodyClassName="p-0"
-                  actions={<DashboardControl to="/admin/projects?projects=all" variant="action" size="compact" icon={<FolderKanban size={14}/>} className="ams-project-registry-action ams-dashboard-card-action" ariaLabel="Open Project registry" title="Open the full Project registry">Project registry</DashboardControl>}
-                >
-                  <div className="ams-project-progress-header-actions" data-ams-card-filter-strip="true" data-ams-feature-slug="dashboard-project-filters" aria-label="Project delivery filters">
-                    <DashboardFilterGroup ariaLabel="Filter projects by service line" value={overviewProjectFilter} onChange={(value)=>setOverviewProjectFilter(value as DashboardProjectFilter)} density="compact" className="ams-dashboard-project-service-filter ams-dashboard-segmented-filter" options={[
-                        {value:'all',label:'All',count:operationalSnapshot.projects === null ? '—' : activeDashboardProjectFilterCounts.all},
-                        {value:'creative',label:'Creative',count:operationalSnapshot.projects === null ? '—' : activeDashboardProjectFilterCounts.creative},
-                        {value:'technology',label:'IT',count:operationalSnapshot.projects === null ? '—' : activeDashboardProjectFilterCounts.technology}
-                      ]} />
-                  </div>
-                  {operationalSnapshot.projects === null ? (
-                    <div className="p-4"><DashboardUnavailable loading={operationalSnapshot.loading} title={operationalSnapshot.loading ? 'Loading project progress' : 'Project progress unavailable'} description={operationalSnapshot.loading ? 'Retrieving current records from AMS.' : 'The Projects source did not return current records.'} compact /></div>
-                  ) : featuredDashboardProjects.length === 0 ? (
-                    <div className="px-4 py-4"><DashboardEmptyState eyebrow="PROJECT DELIVERY" icon={<FolderKanban size={17} aria-hidden="true" />} title={activeProjectRows.length === 0 ? 'No active projects yet' : 'No projects match this filter'} description={activeProjectRows.length === 0 ? 'Projects in progress appear here.' : 'Try All or choose the other service line to see matching projects.'} compact /></div>
-                  ) : (
-                    <div className="ams-dashboard-project-delivery-list">
-                      {featuredDashboardProjects.map((project) => {
-                        const due = dateKey(project.targetEndDate || project.endDate || project.dueDate || project.deadline);
-                        const overdue = isValidDashboardDate(due) && due < currentDayKey;
-                        const statusText = String(project.status || project.health || 'Status not set');
-                        const progress = getDashboardSavedProgress(project);
-                        const projectHref = getDashboardProjectHref(project);
-                        const projectRouteAvailable = Boolean(projectHref && canOpenDashboardRoute(projectHref));
-                        return (
-                          <article key={String(project.id || project.slug || project.name)} className="space-y-2.5 px-4 py-3.5 sm:px-5">
-                            <div className="flex min-w-0 items-start justify-between gap-3">
-                              <div className="min-w-0">
-                                {projectRouteAvailable && projectHref ? (
-                                  <Link to={projectHref} className="break-words text-xs font-semibold text-fg hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{project.name || project.title || 'Untitled project'} <ArrowUpRight size={11} className="inline" aria-hidden="true" /></Link>
-                                ) : (
-                                  <p className="break-words text-xs font-semibold text-fg">{project.name || project.title || 'Untitled project'}</p>
-                                )}
-                                <p className="mt-1 break-words text-[11px] text-muted">{project.clientName || project.clientCompany || project.client || 'Client not linked'}</p>
-                              </div>
-                              <span className={['shrink-0 rounded-badge border px-2 py-1 text-[10px] font-medium', toneClasses[overdue ? 'danger' : /risk|delay|blocked|hold|issue/i.test(statusText) ? 'warning' : 'info']].join(' ')}>{statusText}</span>
+                {canOpenInbox ? (
+                  <section className="min-w-0" data-ams-feature-slug="dashboard-inbox-triage" aria-label="Inbound inquiry triage">
+                    <AdminPanel headerDivider={false} title="Inbox triage" description="Current inbound submissions" className="ams-overview-panel ams-dashboard-inbox-panel" bodyClassName="p-0" actions={<DashboardControl to="/admin/inbox?view=messages" variant="action" size="compact" icon={<Users size={13}/>} className="ams-dashboard-card-action">Open Inbox</DashboardControl>}>
+                    {inboxTriageSummary.state === 'loading' ? (
+                      <p className="px-4 pb-4 text-[11px] text-muted" role="status">Loading inbound records.</p>
+                    ) : inboxTriageSummary.state === 'unavailable' ? (
+                      <p className="px-4 pb-4 text-[11px] text-muted" role="status">Inbox data unavailable; triage counts are not inferred.</p>
+                    ) : (
+                      <>
+                        <div className="ams-dashboard-inbox-metrics grid grid-cols-3 gap-3 px-4 py-3">
+                          {[
+                            { label: 'New', value: inboxTriageSummary.newCount, href: '/admin/inbox?view=messages&saved=unread' },
+                            { label: 'Unassigned', value: inboxTriageSummary.unassignedCount, href: '/admin/inbox?view=messages&saved=unassigned' },
+                            { label: 'High priority', value: inboxTriageSummary.highPriorityCount }
+                          ].map((metric) => (
+                            <div key={metric.label} className="ams-dashboard-inbox-metric min-w-0">
+                              <p className="text-[10px] leading-4 text-muted">{metric.label}</p>
+                              {metric.href ? <Link to={metric.href} aria-label={metric.label + ' messages: ' + metric.value} className="mt-0.5 inline-flex text-base font-semibold tabular-nums text-fg hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{metric.value}<ArrowUpRight size={11} aria-hidden="true" /></Link> : <p className="mt-0.5 text-base font-semibold tabular-nums text-fg">{metric.value}</p>}
+                              <span className="ams-dashboard-inbox-bar" aria-hidden="true"><span style={{width:100*(metric.value ?? 0)/Math.max(1,inboxTriageSummary.newCount ?? 0,inboxTriageSummary.unassignedCount ?? 0,inboxTriageSummary.highPriorityCount ?? 0)+'%'}}/></span>
                             </div>
-                            <div className="flex min-w-0 items-center gap-3">
-                              <div className="min-w-0 flex-1">
-                                {progress !== null ? (
-                                  <>
-                                    <div className="mb-1.5 flex items-center justify-between gap-3 text-[10px] text-muted">
-                                      <span>Saved progress</span><span className="font-semibold tabular-nums text-fg">{progress}%</span>
-                                    </div>
-                                    <div className="h-2 overflow-hidden rounded-full bg-line" role="img" aria-label={String(project.name || project.title || 'Project') + ' saved progress: ' + progress + ' percent'}>
-                                      <div className="h-full rounded-full bg-accent" style={{ width: progress + '%' }} />
-                                    </div>
-                                  </>
-                                ) : (
-                                  <p className="text-[10px] leading-4 text-muted">Progress not recorded</p>
-                                )}
-                              </div>
-                              <div className="shrink-0 text-right">
-                                <p className={['text-[10px] tabular-nums', overdue ? 'font-semibold text-danger' : 'text-muted'].join(' ')}>{due && isValidDashboardDate(due) ? formatDashboardDate(due) : 'No target date'}</p>
-                              </div>
-                            </div>
-                          </article>
-                        );
-                      })}
-                    </div>
-                  )}
-                </AdminPanel>
-              </section>
-            ) : null}
+                          ))}
+                        </div>
+                        {inboxTriageSummary.actionable.length ? (
+                          <div className="ams-dashboard-inbox-list">
+                            {inboxTriageSummary.actionable.slice(0, 2).map((lead) => (
+                              <article key={lead.id} className="ams-dashboard-inbox-item flex min-w-0 items-center justify-between gap-3 px-4 py-2.5">
+                                <div className="min-w-0">
+                                  <p className="truncate text-xs font-medium text-fg">{lead.fullName || 'Inbound contact'}</p>
+                                  <p className="mt-0.5 truncate text-[10px] text-muted">{lead.company || 'Company not provided'} · {lead.status || 'Status unavailable'}</p>
+                                </div>
+                                <span className={['shrink-0 text-[10px] font-medium', isInboxUnassigned(lead) ? 'text-warning' : 'text-muted'].join(' ')}>{String(lead.assignedTo || '').trim() || 'Unassigned'}</span>
+                              </article>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="px-4 py-3"><DashboardEmptyState eyebrow="INBOX TRIAGE" tone="success" icon={<FileText size={16} aria-hidden="true" />} title="Inbox is clear" description="No inbound records currently need immediate triage." compact /></div>
+                        )}
+                      </>
+                    )}
+                    </AdminPanel>
+                  </section>
+                ) : null}
             </aside> : null}
           </div>
 <section className="ams-overview-card-row grid min-w-0 gap-4 min-[1100px]:grid-cols-12" aria-label="Team and client delivery" data-ams-client-focus-empty={operationalSnapshot.projects !== null && clientDeliveryFocus.length === 0 ? "true" : undefined}>

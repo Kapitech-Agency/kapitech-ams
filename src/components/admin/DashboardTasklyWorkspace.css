@@ -323,3 +323,52 @@
   box-shadow:none;
 }
 .ams-shell .ams-dashboard .ams-dashboard-analytics-workspace .ams-overview-panel > div:first-child {padding:16px 16px 12px;}
+
+/* V2 daily workspace: the first surface answers what needs attention now.
+   Existing reports remain in their own context; no synthetic records or targets. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-page-header h1{font-size:30px;line-height:1.18;letter-spacing:-.035em;font-weight:700}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar{border-bottom:1px solid var(--line);padding-bottom:0;min-height:36px}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar[aria-label="Dashboard view and reporting controls"] .ams-dashboard-view-tabs{display:flex;align-items:center;gap:20px;padding:0;background:transparent;border:0;box-shadow:none;border-radius:0;margin-bottom:-1px}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-view-tabs .ams-dashboard-view-tab.ams-dashboard-control{padding:0 2px 9px!important;border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;min-height:33px;height:33px;font-size:13px!important;color:var(--muted)!important}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-view-tabs .ams-dashboard-view-tab[aria-current="page"]{border-bottom-color:var(--accent)!important;color:var(--text)!important;font-weight:700!important}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-card{min-height:133px;padding:15px 16px;border-radius:16px;box-shadow:0 1px 4px #1b314506}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-card__icon{width:32px;height:32px;flex-basis:32px;border-radius:9px}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-card__value{font-size:33px;font-weight:700;line-height:1.12;letter-spacing:-.035em}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-card__detail{font-size:11.5px;line-height:17px}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-card.is-emphasized{box-shadow:0 3px 10px color-mix(in srgb,var(--accent) 14%,transparent)}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-overview-panel{border-radius:16px;box-shadow:0 1px 4px #1b314506}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-lane > section > .ams-overview-panel > div:first-child{padding:17px 19px 12px}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-lane > section > .ams-overview-panel > div:first-child h2{font-size:16px;line-height:22px;font-weight:700}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-queue{display:flex;flex-direction:column;gap:7px;padding:0 19px 14px}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-row{display:flex;align-items:center;gap:11px;padding:10px 11px;min-height:59px;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--muted);text-decoration:none}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-row:hover{background:var(--panel-hover);border-color:var(--muted)}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-row:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-icon{display:grid;place-items:center;width:35px;height:35px;flex:0 0 35px;border-radius:10px;background:color-mix(in srgb,var(--text) 6%,var(--panel));color:var(--muted)}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-icon.is-urgent{color:var(--accent-text);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-icon.is-info{color:var(--info);background:color-mix(in srgb,var(--info) 12%,var(--panel))}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-copy strong{font-size:13px;line-height:18px;color:var(--text);font-weight:700}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-copy small{font-size:11.5px;line-height:16px;color:var(--muted)}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-count{display:grid;place-items:center;min-width:28px;height:24px;border-radius:6px;padding:0 7px;background:color-mix(in srgb,var(--text) 6%,var(--panel));color:var(--text);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-count.is-urgent{background:color-mix(in srgb,var(--accent) 12%,var(--panel));color:var(--accent-text)}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-task-label{padding:4px 19px 7px;font-size:11px;font-weight:650;color:var(--muted)}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-filter-toolbar[hidden]{display:none!important}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-progress-total{display:flex;align-items:baseline;gap:6px}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-progress-total strong{font-size:29px;line-height:1;letter-spacing:-.03em;color:var(--text)}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-progress-total span,.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-progress-note{font-size:12px;color:var(--muted)}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-progress-note{padding:10px 0}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-progress-track{height:8px;margin:12px 0;background:var(--line);border-radius:99px;overflow:hidden}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-progress-track span{display:block;height:100%;border-radius:99px;background:var(--success)}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-progress-legend{display:flex;flex-wrap:wrap;gap:6px 14px;border-top:1px solid var(--line);padding-top:9px}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-progress-legend span{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-progress-legend i{display:inline-block;width:8px;height:8px;background:var(--line);border-radius:3px}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-progress-legend i.ams-v2-progress-dot{background:var(--success)}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-progress-legend b{color:var(--text);font-weight:650}
+@media(max-width:599px){.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-page-header h1{font-size:26px}.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-card{min-height:120px;padding:12px}.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-card__value{font-size:27px}.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-card__icon{width:27px;height:27px;flex-basis:27px}.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-queue{padding-inline:15px}.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-task-label{padding-inline:15px}.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-lane > section > .ams-overview-panel > div:first-child{padding-inline:15px}}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-progress-header-actions[hidden]{display:none!important;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-service-progress{padding:0 19px 16px;display:grid;gap:8px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-service-progress>div:not(.ams-v2-progress-track){display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--text);}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-service-progress>div>span{display:flex;align-items:center;gap:8px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-service-progress>div>span svg{color:var(--info);}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-service-progress .ams-v2-progress-track{height:6px;margin:0 0 3px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-service-progress p{font-size:11.5px;color:var(--muted);margin:4px 0 0;}

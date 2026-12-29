@@ -1,0 +1,72 @@
+/*
+ * AMS V2 shared visual foundation. This is the new design authority for
+ * authenticated shell geometry, global text hierarchy, spacing and navigation.
+ * Domain workspaces own their record composition, never their own token palette.
+ */
+.ams-shell.ams-v2 {
+  --ams-v2-sidebar:#f1f3f7;
+  --ams-v2-surface:#fff;
+  --ams-v2-quiet:#535d6b;
+  --ams-v2-card-radius:16px;
+  --ams-v2-control-radius:9px;
+  --ams-v2-panel-shadow:0 1px 4px #1b314506;
+  --ams-v2-gutter:30px;
+  --ams-v2-section-gap:20px;
+}
+:root[data-theme="dark"] .ams-shell.ams-v2 {
+  --ams-v2-sidebar:#191b24;
+  --ams-v2-surface:#1c202a;
+  --ams-v2-quiet:#c2c8d3;
+  --ams-v2-panel-shadow:0 1px 4px #0002;
+}
+.ams-shell.ams-v2 > aside.ams-sidebar-expanded {
+  background:var(--ams-v2-sidebar);
+}
+.ams-shell.ams-v2 > aside.ams-sidebar-expanded > div:first-child{
+  height:60px;min-height:60px;background:transparent;border:0;padding-inline:20px;
+}
+.ams-shell.ams-v2 > aside.ams-sidebar-expanded > div:last-child{
+  background:transparent;
+}
+.ams-shell.ams-v2 .ams-sidebar-content{padding:12px 14px 20px;}
+.ams-shell.ams-v2 .ams-sidebar-workspace{
+  margin-bottom:14px;padding:10px 10px;border:1px solid var(--line);
+  background:var(--panel);border-radius:12px;box-shadow:var(--ams-v2-panel-shadow);
+}
+.ams-shell.ams-v2 .ams-sidebar-workspace__name{font-size:13px;line-height:18px;font-weight:650;}
+.ams-shell.ams-v2 .ams-sidebar-workspace__meta{font-size:11px;line-height:16px;color:var(--muted);}
+.ams-shell.ams-v2 .ams-sidebar-search{min-height:36px;background:color-mix(in srgb,var(--panel) 76%,var(--bg));border-radius:9px;}
+.ams-shell.ams-v2 :is(.ams-sidebar-expanded,.ams-mobile-drawer) a[aria-current="page"]{
+  background:var(--panel);border-color:var(--line);box-shadow:var(--ams-v2-panel-shadow);
+  color:var(--text);font-weight:650;
+}
+.ams-shell.ams-v2 > main > header{background:var(--bg);border-bottom-color:var(--line);}
+.ams-shell.ams-v2 .ams-page-shell{padding:24px var(--ams-v2-gutter) 32px;gap:var(--ams-v2-section-gap);}
+.ams-shell.ams-v2 .ams-page-shell .ams-module-header--workspace h1{font-size:30px;line-height:1.18;letter-spacing:-.035em;font-weight:700;}
+.ams-shell.ams-v2 .ams-module-header--workspace > div:first-child > p{font-size:14px;line-height:21px;color:var(--muted);margin-top:6px;}
+.ams-shell.ams-v2 .ams-module-breadcrumb{font-size:11px;line-height:16px;color:var(--muted);font-weight:500;}
+.ams-shell.ams-v2 .ams-operational-panel,.ams-shell.ams-v2 .ams-dashboard-glance-card{
+  border-radius:var(--ams-v2-card-radius);
+  box-shadow:var(--ams-v2-panel-shadow);
+}
+.ams-shell.ams-v2 .ams-operational-panel > .ams-admin-panel-header{padding:17px 20px 12px}
+.ams-shell.ams-v2 .ams-operational-panel > .ams-admin-panel-header h2{font-size:16px;line-height:22px;font-weight:650;}
+.ams-shell.ams-v2 .ams-operational-panel > .ams-admin-panel-header p{font-size:12px;line-height:18px;}
+.ams-shell.ams-v2 .ams-workspace-navigation-group{gap:14px;}
+.ams-shell.ams-v2 .ams-workspace-tabs{padding:0;gap:18px;border-bottom:1px solid var(--line);border-radius:0;}
+.ams-shell.ams-v2 .ams-workspace-tabs .ams-workspace-tab{
+  min-height:36px;padding:6px 2px;border:0;border-radius:0;background:transparent;color:var(--muted);
+  border-bottom:2px solid transparent;font-size:13px;font-weight:650;
+}
+.ams-shell.ams-v2 .ams-workspace-tabs .ams-workspace-tab[aria-current="page"]{
+  border-bottom-color:var(--accent);color:var(--text);background:transparent;
+}
+.ams-shell.ams-v2 .ams-workspace-tabs .ams-workspace-tab:hover{background:transparent;color:var(--text);border-bottom-color:var(--muted);}
+.ams-shell.ams-v2 .ams-workspace-tabs .ams-workspace-tab[aria-disabled="true"]{opacity:.55;}
+.ams-shell.ams-v2 .ams-workspace-tab-measure{gap:18px;}
+.ams-shell.ams-v2 .ams-workspace-tab-measure .ams-workspace-tab{padding:6px 2px;}
+.ams-shell.ams-v2 .ams-workspace-tabs .ams-workspace-overflow{align-self:center;}
+.ams-shell.ams-v2 .ams-dashboard-empty__icon{border-radius:10px;}
+@media(max-width:1120px){.ams-shell.ams-v2{--ams-v2-gutter:24px}}
+@media(max-width:899px){.ams-shell.ams-v2{--ams-v2-gutter:16px;--ams-v2-section-gap:16px}.ams-shell.ams-v2 .ams-page-shell .ams-module-header--workspace h1{font-size:26px}.ams-shell.ams-v2 .ams-workspace-tabs{gap:14px}.ams-shell.ams-v2 .ams-workspace-tab-measure{gap:14px;}}
+@media(max-width:599px){.ams-shell.ams-v2{--ams-v2-gutter:14px}.ams-shell.ams-v2 .ams-operational-panel > .ams-admin-panel-header{padding:14px 15px 10px}}

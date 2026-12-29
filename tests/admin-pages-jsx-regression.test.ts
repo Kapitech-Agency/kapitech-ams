@@ -163,7 +163,7 @@ test('Authenticated AMS pages use one canonical responsive page frame', () => {
   assert.ok(stylesheet.includes('.ams-shell .ams-page-shell{padding:16px 16px 24px}'));
   assert.ok(stylesheet.includes('.ams-shell .ams-page-shell{padding:16px 14px max(24px,env(safe-area-inset-bottom))}'));
   assert.ok(layout.includes('<div className="ams-content flex-1 min-h-0 w-full max-w-[1560px] mx-auto">'));
-  assert.ok(dashboard.includes('<AdminPageShell featureSlug="dashboard-module" className="ams-dashboard">'));
+  assert.ok(dashboard.includes('<AdminPageShell featureSlug="dashboard-module" className="ams-dashboard ams-dashboard-v2">'));
 });
 test('All AMS record-entry forms use Drawer instead of Modal', () => {
   const srcRoot = path.resolve(process.cwd(), 'src');

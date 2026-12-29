@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@font-face { font-family:"DM Sans"; src:url("/fonts/DM-Sans-Regular.ttf") format("truetype"); font-weight:400; font-display:swap; }
+@font-face { font-family:"DM Sans"; src:url("/fonts/DM-Sans-Bold.ttf") format("truetype"); font-weight:700; font-display:swap; }
 
 /* ==========================================================================
    KAPITECH AMS - DESIGN TOKENS
@@ -7,11 +9,11 @@
    ========================================================================== */
 
 :root {
-  --bg: #f4f4f7;
+  --bg: #f8f9fb;
   --panel: #ffffff;
-  --line: #e3e3ea;
-  --text: #16161c;
-  --muted: #6c6c7a;
+  --line: #e5e8ee;
+  --text: #151925;
+  --muted: #667181;
   --accent: #dc143c;
   --series-1: var(--accent);
   --accent-text: #c40f34;
@@ -32,11 +34,11 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #09090c;
-  --panel: #0f0f14;
-  --line: #20202a;
-  --text: #f3f3f6;
-  --muted: #8b8b99;
+  --bg: #12141a;
+  --panel: #1c202a;
+  --line: #303440;
+  --text: #f0f2fa;
+  --muted: #a2aabb;
   --accent: #dc143c;
   --series-1: var(--accent);
   --accent-text: #e83252;
@@ -55,7 +57,7 @@
 }
 
 @theme inline {
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "DM Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --color-bg: var(--bg);
   --color-panel: var(--panel);
   --color-line: var(--line);

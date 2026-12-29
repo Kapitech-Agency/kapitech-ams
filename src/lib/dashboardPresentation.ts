@@ -11,3 +11,18 @@ export function hasDatedDashboardValue(
   if (!(typeof amount === 'number' || (typeof amount === 'string' && amount.trim() !== '')) || !Number.isFinite(Number(amount))) return false;
   return buckets.some((bucket) => day >= bucket.startDate && day < bucket.endDate);
 }
+
+/** Presentation-only daily glance counts. Use status and due date as recorded;
+ * completion history is not inferred from modification timestamps. */
+export function getDashboardDailySignals(tasks: ReadonlyArray<{status: string; dueDate: string}> | null, today: string) {
+  if (tasks === null) return { dueToday: null, completed: null, total: null, otherClosed: null };
+  const finished = (state: string) => /^(done|complete|completed|closed|archived)$/i.test(state.trim());
+  const completed = tasks.filter(task => /^(done|complete|completed)$/i.test(task.status.trim())).length;
+  const otherClosed = tasks.filter(task => finished(task.status)).length - completed;
+  return {
+    dueToday: tasks.filter(task => !finished(task.status) && task.dueDate === today).length,
+    completed,
+    total: tasks.length,
+    otherClosed,
+  };
+}

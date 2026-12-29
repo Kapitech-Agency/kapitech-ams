@@ -13,7 +13,7 @@ test('authenticated shell defines viewport geometry and one primary workspace sc
 
   assert.match(
     layout,
-    /<div className="flex flex-col min-\[900px\]:flex-row selection:bg-accent selection:text-fg ams-shell">/,
+    /<div className="flex flex-col min-\[900px\]:flex-row selection:bg-accent selection:text-fg ams-shell ams-v2">/,
     'the shared CSS shell should own viewport sizing and overflow',
   );
   assert.doesNotMatch(

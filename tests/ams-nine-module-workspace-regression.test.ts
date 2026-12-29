@@ -19,7 +19,7 @@ test('Dashboard Overview keeps finance and portfolio as distinct decision cards 
   const finance = overview.indexOf('data-ams-feature-slug="dashboard-finance-overview"');
   const projects = overview.indexOf('data-ams-feature-slug="dashboard-project-portfolio"');
   const progress = overview.indexOf('data-ams-feature-slug="dashboard-project-progress"');
-  assert.ok(finance >= 0 && projects > finance && progress > projects);
+  assert.ok(progress >= 0 && finance > progress && projects > finance);
   const glance = overview.indexOf('dashboard-operational-glance');
   const primary = overview.indexOf('aria-label="Daily delivery and actions"');
   const context = overview.indexOf('aria-label="Financial and project context"');
@@ -137,7 +137,7 @@ test('Dashboard Overview prioritizes Finance and Projects as distinct cards', as
   assert.ok(finance >= 0 && financeMovement > finance && projects > financeMovement);
   assert.equal(overview.includes('dashboard-overview-reporting-scope'), false);
   assert.equal(overview.includes('data-ams-feature-slug="dashboard-money-movement"'), false);
-  assert.ok(finance > attention && projects > finance && progress > projects);
+  assert.ok(progress > attention && finance > progress && projects > finance);
   assert.ok(taskQueue >= 0 && commitments > taskQueue && attention > commitments);
   assert.ok(team > commitments && clientFocus > team && activity > clientFocus);
   assert.ok(shortcuts >= 0 && shortcuts < start, 'Shortcuts belong in the header, not in the lower content rows.');
@@ -635,7 +635,7 @@ test('CMS editor headers share the same spacing ownership', async () => {
 test('Dashboard header stays consistent with the Overview shell across workspaces', async () => {
   const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   assert.doesNotMatch(dashboard, /eyebrow=\{view === 'overview' \? undefined : 'Agency operations'\}/);
-  assert.match(dashboard, /description=\{view === \'analytics\' \? "Financial activity, delivery status and sales demand\." : "Delivery priorities, client commitments and agency operations\."\}/);
+  assert.match(dashboard, /description=\{view === \'analytics\' \? "Financial activity, delivery status and sales demand\." : overviewContext\}/);
   assert.doesNotMatch(dashboard, /Compare delivery progress, bottlenecks, and recorded team effort over the selected period/);
   assert.doesNotMatch(dashboard, /Explore supported trends across financial movement, inquiry demand, and portfolio status/);
   assert.match(dashboard, /aria-label="Dashboard views"/);

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import './AmsV2Shell.css';
 import { motion } from 'motion/react';
 import { Link, useLocation, useNavigate, Outlet } from 'react-router-dom';
 import {
@@ -56,17 +57,17 @@ export const AdminLayout: React.FC = () => {
   const [profilePhone, setProfilePhone] = useState(() => session?.user.phone || '');
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
-      const saved = window.localStorage.getItem('kapitech_ams_theme');
+      const saved = window.localStorage.getItem('kapitech_ams_theme_v2');
       if (saved === 'light' || saved === 'dark') return saved;
-      return 'dark';
+      return 'light';
     } catch {
-      return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+      return 'light';
     }
   });
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    try { window.localStorage.setItem('kapitech_ams_theme', theme); } catch {}
+    try { window.localStorage.setItem('kapitech_ams_theme_v2', theme); } catch {}
   }, [theme]);
 
   useEffect(() => {
@@ -180,7 +181,7 @@ export const AdminLayout: React.FC = () => {
   );
   return (
     <ReportingPeriodProvider>
-      <div className="flex flex-col min-[900px]:flex-row selection:bg-accent selection:text-fg ams-shell">
+      <div className="flex flex-col min-[900px]:flex-row selection:bg-accent selection:text-fg ams-shell ams-v2">
       
       {/* Universal Command Palette */}
       <CommandPalette 
@@ -192,9 +193,9 @@ export const AdminLayout: React.FC = () => {
       {/* DESKTOP SIDEBAR */}
       <motion.aside
         initial={false}
-        animate={{ width: 220 }}
+        animate={{ width: 232 }}
         transition={{ duration: 0.18, ease: 'easeOut' }}
-        className="hidden min-[900px]:flex w-[220px] shrink-0 flex-col relative bg-panel border-r border-line h-full z-30 overflow-hidden ams-sidebar-expanded"
+        className="hidden min-[900px]:flex w-[232px] shrink-0 flex-col relative bg-panel border-r border-line h-full z-30 overflow-hidden ams-sidebar-expanded"
       >
         <div className="relative flex h-[52px] min-h-[52px] shrink-0 items-center border-b border-line px-3.5">
           <Link to="/admin/dashboard" aria-label="Kapitech AMS dashboard" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-control px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">

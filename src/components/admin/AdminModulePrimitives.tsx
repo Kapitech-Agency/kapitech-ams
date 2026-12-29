@@ -92,7 +92,8 @@ export const AdminWorkspaceTabs: React.FC<Omit<AdminSectionTabsProps, 'variant'>
     if (!container || !measurement) return;
     const update = () => {
       const widths = Array.from(measurement.children as HTMLCollectionOf<HTMLElement>, child => Math.ceil(child.getBoundingClientRect().width));
-      const next = fitWorkspaceTabs(widths, container.clientWidth - 4, allowed.findIndex(item => item.key === activeKey));
+      const measuredGap = Number.parseFloat(window.getComputedStyle(measurement).columnGap);
+      const next = fitWorkspaceTabs(widths, container.clientWidth - 4, allowed.findIndex(item => item.key === activeKey), 88, Number.isFinite(measuredGap) ? measuredGap : 6);
       setVisibleIndexes(previous => previous?.length === next.length && previous.every((value, index) => value === next[index]) ? previous : next);
     };
     update();

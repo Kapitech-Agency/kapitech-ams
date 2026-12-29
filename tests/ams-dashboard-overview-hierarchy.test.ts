@@ -26,9 +26,9 @@ test('Dashboard Overview prioritizes real KPI cards and daily work, then support
   const shortcuts = dashboard.indexOf('data-ams-feature-slug="dashboard-workspace-shortcuts"');
 
   assert.ok(overview.indexOf('dashboard-operational-glance') >= 0 && overview.indexOf('dashboard-operational-glance') < taskQueue);
-  assert.ok(attention > deadlines && finance > attention && projectProgress > portfolio, 'Delivery and exceptions read before supporting context.');
+  assert.ok(attention > deadlines && projectProgress > attention && finance > projectProgress && portfolio > finance, 'Delivery and exceptions read before supporting context.');
   assert.ok(taskQueue >= 0 && deadlines > taskQueue && attention > deadlines, 'Taskly primary work lane orders task queue, upcoming deadlines, and exceptions.');
-  assert.ok(finance >= 0 && portfolio > finance && projectProgress > portfolio, 'Finance and project portfolio remain adjacent in the supporting lane.');
+  assert.ok(projectProgress >= 0 && finance > projectProgress && portfolio > finance, 'Project progress precedes Finance and the portfolio within the supporting lane.');
   assert.equal(overview.includes('dashboard-overview-reporting-scope'), false, 'Do not repeat the reporting period as a second content card.');
   assert.ok(shortcuts >= 0 && shortcuts < overviewStart, 'Workspace shortcuts belong in the page header, not in the lower content rows.');
   assert.equal(overview.includes('dashboard-workspace-shortcuts'), false, 'Do not repeat workspace shortcuts as a lower card.');
@@ -82,7 +82,7 @@ test('Dashboard Overview empty states are contextual, action-aware and distinct 
   assert.ok(overview.includes('title="No active exceptions"'));
   assert.ok(overview.includes('No active exceptions'));
   assert.ok(overview.includes("'No recorded activity yet'"));
-  assert.ok(overview.includes('title="No task records yet"'));
+  assert.ok(overview.includes('title="No tasks yet"'));
   assert.ok(overview.includes('ams-finance-chart-empty-state'));
   assert.ok(overview.includes('No eligible financial records'));
   assert.doesNotMatch(overview, /Nothing to show/);
@@ -1279,8 +1279,8 @@ test('Dashboard Performance header and reporting period follow the shared Overvi
   const headerEnd = dashboard.indexOf('<section className="ams-dashboard-toolbar', headerStart);
   assert.ok(headerStart >= 0 && headerEnd > headerStart);
   const header = dashboard.slice(headerStart, headerEnd);
-  assert.ok(header.includes('title="Dashboard"'));
-  assert.ok(header.includes('Delivery priorities, client commitments and agency operations.') && header.includes('Financial activity, delivery status and sales demand.'));
+  assert.ok(header.includes("title={view === 'analytics' ? 'Analytics' : dashboardGreeting"));
+  assert.ok(header.includes('overviewContext') && header.includes('Financial activity, delivery status and sales demand.'));
   assert.ok(dashboard.indexOf('data-ams-feature-slug="dashboard-workspace-shortcuts"') > headerEnd, 'Secondary shortcuts move beside view tabs without crowding primary actions.');
   assert.equal(header.includes("view === 'overview' ?"), false, 'Quick shortcuts and header layout must not change between Dashboard tabs.');
   assert.ok(dashboard.includes('reportPeriodMode={reportPeriodMode}'));
@@ -1450,7 +1450,7 @@ test('Dashboard Overview adds a permission-gated Inbox triage card from the cano
   const triage = overview.indexOf('data-ams-feature-slug="dashboard-inbox-triage"');
   const queue = overview.indexOf('data-ams-feature-slug="dashboard-delivery-desk"');
   const deadlines = overview.indexOf('data-ams-feature-slug="dashboard-delivery-commitments"');
-  assert.ok(queue >= 0 && deadlines > queue && exceptions > deadlines && triage > exceptions && finance > triage && projects > finance && progress > projects);
+  assert.ok(queue >= 0 && deadlines > queue && exceptions > deadlines && progress > exceptions && finance > progress && projects > finance && triage > projects);
   assert.ok(triage > exceptions && deadlines > queue);
   assert.ok(dashboard.includes("const canOpenInbox = canOpenDashboardRoute('/admin/inbox')"));
   assert.ok(dashboard.includes("canOpenInbox ? api.leads.getAll() : Promise.resolve"));
@@ -1484,7 +1484,7 @@ test('Dashboard Needs attention card shows severity and authorised Inbox triage 
   assert.ok(attention.includes('filteredOverviewAttentionItems.slice(0, 4).map((item, index) => {'));
   assert.ok(attention.includes('aria-label="Filter attention by severity"'));
   assert.ok(attention.includes('data-ams-feature-slug="dashboard-priority-exceptions"'));
-  const triage = dashboard.slice(dashboard.indexOf('data-ams-feature-slug="dashboard-inbox-triage"'),dashboard.indexOf('data-ams-feature-slug="dashboard-finance-overview"'));
+  const triage = dashboard.slice(dashboard.indexOf('data-ams-feature-slug="dashboard-inbox-triage"'),dashboard.indexOf('aria-label="Team and client delivery"'));
   assert.ok(triage.includes('title="Inbox triage"'));
   assert.ok(triage.includes('ams-dashboard-inbox-bar'));
   assert.ok(triage.includes("label: 'New', value: inboxTriageSummary.newCount"));
@@ -1528,10 +1528,11 @@ test('Dashboard Overview orders operational glance, delivery queues, and context
     'dashboard-delivery-desk',
     'dashboard-delivery-commitments',
     'dashboard-attention-center',
-    'dashboard-inbox-triage',
+    'dashboard-v2-work-progress',
+    'dashboard-project-progress',
     'dashboard-finance-overview',
     'dashboard-project-portfolio',
-    'dashboard-project-progress',
+    'dashboard-inbox-triage',
     'dashboard-team-workload',
     'dashboard-client-delivery-focus',
     'dashboard-recent-activity'
@@ -2270,7 +2271,7 @@ test('Dashboard final responsive contract aligns header, Projects, local date fi
   const start = styles.lastIndexOf('/* Dashboard final responsive composition contract — 28 October 2026. */');
   const finalLayer = styles.slice(start);
   assert.ok(start >= 0, 'A final scoped responsive contract should resolve the previous cascade.');
-  assert.ok(dashboard.includes('Delivery priorities, client commitments and agency operations.'));
+  assert.ok(dashboard.includes('Review your delivery priorities and client commitments.'));
   assert.ok(finalLayer.includes('grid-template-columns: minmax(0, 1fr) minmax(0, max-content);'));
   assert.ok(finalLayer.includes('height: 36px;'));
   assert.ok(finalLayer.includes('overflow-x: visible;'));
