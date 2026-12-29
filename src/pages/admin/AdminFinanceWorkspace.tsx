@@ -2565,10 +2565,10 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         });
         return (
           <div className="space-y-4">
-<FinanceWorksheetSections label="Supplier obligations" controls={section => section === 'bills' ? <AdminComponentPeriodControl scopeLabel="Bill dates" matchDesktopWidth /> : null} sections={[
+<FinanceWorksheetSections label="Supplier obligations" showLabel={false} sections={[
 { key: 'bills', label: 'Bills & installments', content: <>
 
-<AdminFilterToolbar slug="finance-supplier-bills-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search supplier bills" searchPlaceholder="Bill number, supplier, or project" activeFilterCount={0} onReset={() => setSearchText('')} />
+<AdminFilterToolbar slug="finance-supplier-bills-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search supplier bills" searchPlaceholder="Bill number, supplier, or project" activeFilterCount={0} onReset={() => setSearchText('')} actions={<AdminComponentPeriodControl scopeLabel="Bill dates" matchDesktopWidth />} />
 <FinanceDataTable
               title="Supplier bill register"
               description="Track supplier invoices, due dates and remaining balances. Record payments against the original bill."
@@ -2657,12 +2657,12 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         return (
           <div className="space-y-4">
 
-<FinanceWorksheetSections label="Supplier workspace" controls={section => section === 'contracts' ? <AdminComponentPeriodControl scopeLabel="Contract dates" matchDesktopWidth /> : null} sections={[
+<FinanceWorksheetSections label="Supplier workspace" showLabel={false} sections={[
 { key: 'directory', label: 'Supplier directory', content: <>
 <AdminVendors embedded searchTerm={searchText} onSearchChange={setSearchText} />
 </> },
 { key: 'contracts', label: 'Contract register', content: <>
-<AdminFilterToolbar slug="finance-supplier-contract-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search supplier contracts" searchPlaceholder="Supplier or contract name" activeFilterCount={0} onReset={() => setSearchText('')} />
+<AdminFilterToolbar slug="finance-supplier-contract-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search supplier contracts" searchPlaceholder="Supplier or contract name" activeFilterCount={0} onReset={() => setSearchText('')} actions={<AdminComponentPeriodControl scopeLabel="Contract dates" matchDesktopWidth />} />
 <FinanceDataTable
               title="Supplier contract register"
               description="Manage commitments and agreed rates. Record supplier invoices and their settlement separately in Supplier Bills."

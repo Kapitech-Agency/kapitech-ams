@@ -8,9 +8,11 @@ test('supplier bills and contract-linked payments retain their independent recor
   const view = source.slice(source.indexOf("case 'accounts-payable': {"), source.indexOf("case 'project-finance': {"));
   assert.match(view, /getRegisterRecords\('vendor-bill'\)/);
   assert.match(view, /getRegisterRecords\('vendor-bill-payment'\)/);
-  assert.match(view, /scopeLabel="Bill dates"/);
-  assert.match(view, /scopeLabel="Contract dates"/);
+  assert.match(view, /slug="finance-supplier-bills-search"[^\n]*actions=\{<AdminComponentPeriodControl scopeLabel="Bill dates" matchDesktopWidth \/>\}/);
+  assert.match(view, /slug="finance-supplier-contract-search"[^\n]*actions=\{<AdminComponentPeriodControl scopeLabel="Contract dates" matchDesktopWidth \/>\}/);
   assert.match(view, /rows=\{billsUnavailable \|\| paymentsUnavailable \? \[\] : scheduleRows\}/);
+  assert.match(view, /label="Supplier obligations" showLabel=\{false\}/);
+  assert.match(view, /label="Supplier workspace" showLabel=\{false\}/);
   assert.match(view, /registerRecordActions\('vendor-bill',record/);
   assert.match(view, /embeddedView="vendor-payments"/);
   assert.match(source, /stableDrawer=\{supplierEditor\}/);

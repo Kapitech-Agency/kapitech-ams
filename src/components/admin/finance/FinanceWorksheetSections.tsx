@@ -15,6 +15,7 @@ export function FinanceWorksheetSections({
   activeSection,
   hideTabs = false,
   controls,
+  showLabel = !controls,
 }: {
   label: string;
   sections: FinanceSection[];
@@ -22,6 +23,7 @@ export function FinanceWorksheetSections({
   activeSection?: string;
   hideTabs?: boolean;
   controls?: (active: string) => React.ReactNode;
+  showLabel?: boolean;
 }) {
   const [selected, setSelected] = useState(defaultSection ?? sections[0].key);
   const requested = activeSection ?? selected;
@@ -30,7 +32,7 @@ export function FinanceWorksheetSections({
   return (
     <div className="min-w-0 space-y-4 ams-v2-finance-worksections">
       <div className="ams-v2-finance-worksections-bar flex min-w-0 flex-wrap items-center justify-between gap-3">
-        {!controls && <p className="text-xs font-semibold text-muted">{label}</p>}
+        {showLabel && <p className="text-xs font-semibold text-muted">{label}</p>}
         <DashboardFilterGroup
           ariaLabel={label}
           value={active}
