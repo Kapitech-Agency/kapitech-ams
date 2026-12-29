@@ -95,7 +95,7 @@ test('The Finance worksheet search controls the embedded vendor directory withou
   assert.match(vendors, /embedded\?: boolean; searchTerm\?: string/);
   assert.match(vendors, /const effectiveSearchQuery = searchTerm \?\? searchQuery/);
   assert.match(vendors, /v\.name\.toLowerCase\(\)\.includes\(effectiveSearchQuery\.toLowerCase\(\)\)/);
-  assert.match(workspace, /!\['vendors','accounts-payable','cash-bank','petty-cash','project-finance','operational-budget','team-fee','project-allocation'\]\.includes\(activeTab.key\) && <AdminFilterToolbar/);
+  assert.match(workspace, /!\['vendors','accounts-payable','cash-bank','petty-cash','project-finance','operational-budget','team-fee','project-allocation','journal','chart-of-accounts'\]\.includes\(activeTab.key\) && <AdminFilterToolbar/);
   assert.match(vendors, /searchValue=\{effectiveSearchQuery\} onSearchChange=\{onSearchChange \|\| setSearchQuery\}/);
 });
 
@@ -983,11 +983,11 @@ test('Monthly Closing separates checklist completion from authoritative source v
   assert.match(closing, /month-end statement or count evidence that matches the posted General Ledger/);
   assert.match(closing, /tab: 'journal'/);
   assert.match(closing, /tab: 'cash-bank'/);
-  assert.match(closing, /navigate\('\/admin\/finance\?tab=' \+ review\.tab\)/);
+  assert.match(closing, /navigate\(review\.tab==='cash-bank' \? financeBankingUrl\('reconciliation'\) : '\/admin\/finance\?tab=' \+ review\.tab\)/);
   assert.match(closing, /Review Journal/);
   assert.match(closing, /Review Cash & Bank/);
   assert.match(closing, /This workspace does not guess a separate readiness score/);
-  assert.match(closing, /disabled=\{locked\|\|completed!==WORKBOOK_CLOSING_ITEMS\.length\|\|registerSaving\}/);
+  assert.match(closing, /disabled=\{closingUnavailable\|\|locked\|\|completed!==WORKBOOK_CLOSING_ITEMS\.length\|\|registerSaving\}/);
 });
 
 

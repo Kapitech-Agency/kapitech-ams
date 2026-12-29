@@ -130,8 +130,8 @@ test('New and Edit project dates use the shared, matched drawer calendar',async(
  assert.match(form,/startDate:value/);
  assert.match(form,/targetEndDate:value/);
  const picker=await readFile('src/components/ui/CustomDatePicker.tsx','utf8');
- assert.match(picker,/matchAnchorWidth=\{stableDrawer\}/);
- assert.match(picker,/stableGeometry=\{stableDrawer\}/);
+ assert.match(picker,/matchAnchorWidth=\{stableDrawer \|\| matchAnchorWidth\}/);
+ assert.match(picker,/stableGeometry=\{stableDrawer \|\| stable\}/);
  assert.match(picker,/withinDrawer=\{stableDrawer\}/);
  const portal=await readFile('src/components/ui/DropdownPortal.tsx','utf8');
  assert.match(portal,/withinDrawer \? anchorRef.current\?\.closest\('\.ams-drawer'\)/);

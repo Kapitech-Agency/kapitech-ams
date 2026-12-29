@@ -20,6 +20,9 @@ interface CustomDatePickerProps {
   slug?: string;
   /** Matched, stable geometry for compact form controls inside a drawer. */
   stableDrawer?: boolean;
+  /** Opt-in stable geometry for standalone controls. */
+  stable?: boolean;
+  matchAnchorWidth?: boolean;
   'aria-label'?: string;
 }
 
@@ -62,6 +65,8 @@ export const CustomDatePicker = ({
   locale = 'en-US',
   slug,
   stableDrawer = false,
+  stable = false,
+  matchAnchorWidth = false,
   'aria-label': ariaLabel
 }: CustomDatePickerProps) => {
   const selectedDate = parsePickerValue(value, type);
@@ -159,7 +164,7 @@ export const CustomDatePicker = ({
           if (event.key === 'ArrowDown' && !isOpen) {
             event.preventDefault();
             openPicker();
-            if (stableDrawer) requestAnimationFrame(()=>requestAnimationFrame(()=>{
+            if (stableDrawer || stable) requestAnimationFrame(()=>requestAnimationFrame(()=>{
               if(type==='date')dayRefs.current.get(selectedDate?toLocalIsoDate(selectedDate):todayDate)?.focus({preventScroll:true});
               else monthRefs.current.get(toLocalIsoMonth(selectedDate||today))?.focus({preventScroll:true});
             }));
@@ -181,11 +186,11 @@ export const CustomDatePicker = ({
         open={isOpen}
         anchorRef={triggerRef}
         onClose={() => setIsOpen(false)}
-        matchAnchorWidth={stableDrawer}
-        stableGeometry={stableDrawer}
+        matchAnchorWidth={stableDrawer || matchAnchorWidth}
+        stableGeometry={stableDrawer || stable}
         withinDrawer={stableDrawer}
         maxMenuHeight={stableDrawer ? 360 : undefined}
-        className={'ams-popover-surface w-[292px] max-w-[calc(100vw-16px)] p-3 font-sans text-xs text-fg ' + (stableDrawer ? 'ams-stable-date-popover overflow-y-auto overscroll-contain' : 'overflow-hidden')}
+        className={'ams-popover-surface w-[292px] max-w-[calc(100vw-16px)] p-3 font-sans text-xs text-fg ' + (stableDrawer || stable ? 'ams-stable-date-popover overflow-y-auto overscroll-contain' : 'overflow-hidden')}
       >
         <div role="dialog" aria-label={type === 'month' ? 'Choose month' : 'Choose date'} className="space-y-3">
           <div className="flex items-center justify-between gap-2">

@@ -125,7 +125,7 @@ test('Month-end checklist visualization is based on existing completed controls,
   const branch = source.slice(source.indexOf("case 'monthly-closing':"), source.indexOf("case 'project-allocation':"));
   assert.match(branch, /max=\{WORKBOOK_CLOSING_ITEMS.length\} value=\{completed\}/);
   assert.match(branch, /Checklist completion is not final close readiness/);
-  assert.match(branch, /disabled=\{locked\|\|completed!==WORKBOOK_CLOSING_ITEMS.length\|\|registerSaving\}/);
+  assert.match(branch, /disabled=\{closingUnavailable\|\|locked\|\|completed!==WORKBOOK_CLOSING_ITEMS.length\|\|registerSaving\}/);
 });
 
 test('V2 Finance overview uses compact real metric labels and source-aware next actions', async()=>{

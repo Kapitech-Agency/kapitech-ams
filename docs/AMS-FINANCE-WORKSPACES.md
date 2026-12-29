@@ -77,6 +77,10 @@ Each worksheet opens on its primary task. Multi-part worksheets use the shared O
 | Accounting | Month-End Close | Existing month picker, checklist, reviewer and lock controls |
 | Reports | Annual Summary | Formal annual statement from existing reporting source |
 
+### Accounting workspace
+
+Month-End Close uses one closing month with matched calendar geometry, checklist progress and period lock state. Saved owners, dates, review notes and record controls remain visible. Evidence links open Journal and Banking Reconciliation; the server remains authoritative for all closing gates. Journal Entries separates source queues, saved journals and account mapping. Source queues are paginated without a hidden 50-row cutoff; date/search are display scopes only, while draft generation remains an all-date server operation. Exceptions show their reasons without assuming IDR amounts. The journal details drawer shows saved lines and source references read-only; creation uses the existing multiline editor. Chart of Accounts is a date-independent directory using shared controls. Unavailable checklist, lock, journal or custom-account sources are not inferred as zero or open. Accounting refreshes while visible and idle, not during an editor, inspection or confirmation.
+
 ## Boundaries and evidence
 
 No backend, API, auth/RBAC, persistence, formula, account mapping, source selection, transaction, maker-checker, period lock, idempotency or bank-provider behavior is changed. Existing form handlers, permission conditions and optimistic/version guards remain authoritative. No new bank integration or production financial operation is implied.

@@ -666,7 +666,7 @@ const REGISTER_FORMS: Record<string, { title: string; description: string; field
   },
   'journal-entry': {
     title:'General Journal Entry',
-    description:'A balanced double-entry is required. This form creates a two-line journal; complex entries need an extended line editor.',
+    description:'Create a balanced IDR journal draft with two or more lines. Review and posting remain separate steps.',
     fields:[
       {key:'date',label:'Journal date',type:'date',required:true},
       {key:'reference',label:'Reference',type:'text',required:true},
@@ -771,6 +771,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
   const [registerSaving, setRegisterSaving] = useState(false);
   const [registerActionError, setRegisterActionError] = useState<string | null>(null);
   const [journalSyncSummary, setJournalSyncSummary] = useState<string | null>(null);
+  const [journalInspectionId, setJournalInspectionId] = useState<string | null>(null);
   const [editor, setEditor] = useState<{ type: string; record?: WorkbookRecord; payload: Record<string, any> } | null>(null);
   const [registerEditorDirty, setRegisterEditorDirty] = useState(false);
   const [pendingConfirmation, setPendingConfirmation] = useState<FinanceConfirmation | null>(null);
@@ -878,15 +879,16 @@ const FinanceWorkbookWorkspace: React.FC = () => {
   }, [loadData]);
 
   useEffect(() => {
-    if (!canViewFinancials || activeGroup.key !== 'overview' && activeGroup.key !== 'banking' && activeGroup.key !== 'projects' && !['accounts-payable','vendors'].includes(activeTab.key)) return;
-    const refreshWhenVisible = () => { if (document.visibilityState === 'visible' && (activeGroup.key === 'overview' || (!editor && !vendorContractEditor && !pendingConfirmation && !refreshing && !loading))) void loadData(true); };
+    if (!canViewFinancials || activeGroup.key !== 'overview' && activeGroup.key !== 'banking' && activeGroup.key !== 'projects' && activeGroup.key !== 'accounting' && !['accounts-payable','vendors'].includes(activeTab.key)) return;
+    const refreshWhenVisible = () => { if (document.visibilityState === 'visible' && (activeGroup.key === 'overview' || (!editor && !vendorContractEditor && !pendingConfirmation && !journalInspectionId && !registerSaving && !refreshing && !loading))) void loadData(true); };
     const interval = window.setInterval(refreshWhenVisible, 60_000);
     document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => { window.clearInterval(interval); document.removeEventListener('visibilitychange', refreshWhenVisible); };
-  }, [canViewFinancials, activeGroup.key, activeTab.key, loadData, editor, vendorContractEditor, pendingConfirmation, refreshing, loading]);
+  }, [canViewFinancials, activeGroup.key, activeTab.key, loadData, editor, vendorContractEditor, pendingConfirmation, journalInspectionId, registerSaving, refreshing, loading]);
 
   useEffect(() => {
     setSearchText('');
+    setJournalInspectionId(null);
     setRegisterActionError(null);
   }, [worksheetKey]);
 
@@ -1656,7 +1658,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
 
   const renderRegisterEditor = () => {
     if (!editor) return null;
-    const supplierEditor = ['vendor-bill','vendor-bill-payment','cash-bank-opening','cash-bank-transaction','cash-reconciliation','petty-cash-voucher','project-finance','operational-budget','team-fee','project-allocation'].includes(editor.type);
+    const supplierEditor = ['vendor-bill','vendor-bill-payment','cash-bank-opening','cash-bank-transaction','cash-reconciliation','petty-cash-voucher','project-finance','operational-budget','team-fee','project-allocation','chart-of-accounts','journal-entry','monthly-closing'].includes(editor.type);
     const definition = REGISTER_FORMS[editor.type];
     if (!definition) return null;
     return (
@@ -1776,15 +1778,15 @@ const FinanceWorkbookWorkspace: React.FC = () => {
             const debitTotal = journalLines.reduce((sum, line) => sum + Math.max(0, Number(line.debit) || 0), 0);
             const creditTotal = journalLines.reduce((sum, line) => sum + Math.max(0, Number(line.credit) || 0), 0);
             const balanced = Math.abs(debitTotal - creditTotal) <= 0.01 && journalLines.length >= 2 && journalLines.every((line) => Boolean(line.accountCode) && ((Number(line.debit) > 0) !== (Number(line.credit) > 0)));
-            return <div className="space-y-3 rounded-card border border-line bg-bg p-3">
+            return <div className="space-y-4 rounded-card border border-line bg-bg p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div><p className="text-xs font-semibold text-fg">Journal lines</p><p className="mt-1 text-[11px] text-muted">Use as many lines as needed. Each line must have one debit or one credit; total debits must equal total credits.</p></div>
                 <Button type="button" variant="secondary" icon={<Plus size={14}/>} onClick={addJournalLine} disabled={journalLines.length >= 100}>Add line</Button>
               </div>
-              <div className="space-y-2">
-                {journalLines.map((line, index) => <div key={index} className="grid gap-2 rounded-control border border-line p-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
-                  <label className="block text-[11px] font-medium text-muted">Account {index + 1}
-                    <CustomSelect value={String(line.accountCode || '')} onChange={(value) => changeJournalLine(index,'accountCode',value)} options={getRegisterFieldOptions({key:'journalAccountCode',label:'Account',type:'select',optionSource:'accounts'})} className="mt-1.5 w-full" triggerClassName="h-10 min-h-10 w-full" placeholder="Select account" aria-label={'Journal line ' + (index + 1) + ' account'}/>
+              <div className="space-y-3">
+                {journalLines.map((line, index) => <div key={index} className="grid gap-2 rounded-control border border-line p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+                  <label className="block sm:col-span-3 text-[11px] font-medium text-muted">Account {index + 1}
+                    <CustomSelect stable value={String(line.accountCode || '')} onChange={(value) => changeJournalLine(index,'accountCode',value)} options={getRegisterFieldOptions({key:'journalAccountCode',label:'Account',type:'select',optionSource:'accounts'})} className="mt-1.5 w-full" triggerClassName="h-10 min-h-10 w-full" placeholder="Select account" aria-label={'Journal line ' + (index + 1) + ' account'}/>
                   </label>
                   <label className="block text-[11px] font-medium text-muted">Debit (IDR)
                     <input type="number" min="0" step="0.01" value={line.debit ?? ''} onChange={(event) => changeJournalLine(index,'debit',event.target.value)} className="mt-1.5 block h-10 min-h-10 w-full rounded-control border border-line bg-panel px-3 text-[13px] text-fg outline-none focus:border-accent" aria-label={'Journal line ' + (index + 1) + ' debit'}/>
@@ -2313,7 +2315,9 @@ const FinanceWorkbookWorkspace: React.FC = () => {
       case 'dashboard':
         return renderSummary(true);
       case 'chart-of-accounts': {
-        const customAccounts = getRegisterRecords('chart-of-accounts')
+        const accountsUnavailable = registerErrors.some(error=>error.startsWith('Finance register chart-of-accounts:'));
+        const allCustomAccounts = getRegisterRecords('chart-of-accounts').filter(record=>!EXCEL_CHART_OF_ACCOUNTS.some(account=>account.code===String(record.payload.code || record.recordKey)));
+        const customAccounts = (accountsUnavailable ? [] : allCustomAccounts)
           .filter((record) => matching([record.payload.code, record.payload.name, record.payload.accountType, record.payload.normalBalance, record.payload.description]))
           .filter((record) => !EXCEL_CHART_OF_ACCOUNTS.some((account) => account.code === String(record.payload.code || record.recordKey)));
         const baseCodes = new Set(EXCEL_CHART_OF_ACCOUNTS.map((account) => account.code));
@@ -2337,17 +2341,22 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         ];
         return (
           <div className="space-y-4">
-            <WorkbookNote title="Chart of Accounts">
-              Default accounts remain fixed for consistent finance reporting. Create and edit additional agency-specific accounts here. Existing report calculations are not changed by adding an account; account posting and reporting mappings must be supported before it is treated as a reconciled ledger source.
-            </WorkbookNote>
+            <AdminMetricStrip className="gap-4" metrics={[
+              {id:'coa-default',label:'Default accounts',value:EXCEL_CHART_OF_ACCOUNTS.length,context:'Fixed account reference',icon:<FileText size={15}/>},
+              {id:'coa-custom',label:'Custom accounts',value:accountsUnavailable?'—':allCustomAccounts.length,context:accountsUnavailable?'Source unavailable':'Saved account records',icon:<Landmark size={15}/>},
+              {id:'coa-active',label:'Active accounts',value:accountsUnavailable?'—':EXCEL_CHART_OF_ACCOUNTS.filter(account=>account.active).length+allCustomAccounts.filter(record=>record.payload.active!==false).length,context:'Available account codes',icon:<ShieldAlert size={15}/>}
+            ]}/>
+            {accountsUnavailable && <WorkbookNote tone="warning" title="Account register unavailable">Only the fixed reference accounts are shown. Retry before managing or using additional accounts.</WorkbookNote>}
+            <AdminFilterToolbar slug="finance-accounts-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search accounts" searchPlaceholder="Account code, name or type" activeFilterCount={0} onReset={()=>setSearchText('')}/>
             <FinanceDataTable
               title="Chart of Accounts"
-              description="Account codes and normal balances used by finance records. Default accounts are reference-only; custom accounts can be managed here."
-              columns={[{ label: 'Account code' }, { label: 'Account name' }, { label: 'Account type' }, { label: 'Normal balance' }, { label: 'Description' }, { label: 'Status' }, { label: 'Management' }]}
+              description="Fixed default accounts and saved custom accounts. Account type and normal balance guide journal entry."
+              columns={[{ label: 'Account code' }, { label: 'Account name' }, { label: 'Account type' }, { label: 'Normal balance' }, { label: 'Description' }, { label: 'Status' }, { label: 'Actions' }]}
               rows={accountRows}
               emptyMessage="No chart-of-account rows match the current search."
-              actions={registerAddButton('chart-of-accounts', 'Add account')}
+              emptyTitle={accountsUnavailable ? "Custom accounts unavailable" : "No matching accounts"}
             />
+            <WorkbookNote title="Account mapping and reporting">Default accounts remain fixed for consistent reporting. A custom account must have supported posting and report mappings before it is treated as a reconciled ledger source.</WorkbookNote>
           </div>
         );
       }
@@ -3264,6 +3273,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         );
       }
       case 'monthly-closing': {
+        const closingUnavailable=registerErrors.some(error=>error.startsWith('Finance register monthly-closing:')||error.startsWith('Finance register monthly-closing-lock:'));
         const records=getRegisterRecords('monthly-closing').filter((record)=>String(record.payload.period||record.periodKey||'')===selectedClosingMonth);
         const locked=getRegisterRecords('monthly-closing-lock').some((record)=>String(record.periodKey||record.payload.period||'')===selectedClosingMonth);
         const closingPurposes: Record<string,string> = {
@@ -3280,9 +3290,9 @@ const FinanceWorkbookWorkspace: React.FC = () => {
           'Management approval': 'Record management sign-off only after the preceding controls have been reviewed.'
         };
         const rows=WORKBOOK_CLOSING_ITEMS.map((item)=>{
-          const record=records.find((candidate)=>String(candidate.payload.checklistItem||'').toLowerCase()===item.label.toLowerCase());
+          const record=closingUnavailable?undefined:records.find((candidate)=>String(candidate.payload.checklistItem||'').toLowerCase()===item.label.toLowerCase());
           const state=String(record?.payload.status||record?.status||'Open');
-          return {id:item.label,cells:[item.label,item.owner,record?<StatusBadge value={state}/>:<AdminStatusBadge tone="warning">Not recorded</AdminStatusBadge>,closingPurposes[item.label]||'Review and document before the period is closed.',record?registerRecordActions('monthly-closing',record):canManageFinanceRecords?<Button variant="secondary" type="button" icon={<Plus size={14} />} className="whitespace-nowrap" disabled={locked||registerSaving} onClick={()=>openRegisterForm('monthly-closing',undefined,{period:selectedClosingMonth,checklistItem:item.label,status:'Open'})}>Create control</Button>:<span className="text-muted">View only</span>]};
+          return {id:item.label,cells:[item.label,<div><p>{record?.payload.pic || item.owner || '—'}</p><p className="mt-1 text-[11px] text-muted">{record?.payload.pic?'Assigned owner':'Default owner'}</p></div>,closingUnavailable?<AdminStatusBadge tone="warning">Unavailable</AdminStatusBadge>:record?<StatusBadge value={state}/>:<AdminStatusBadge tone="warning">Not recorded</AdminStatusBadge>,record?.payload.date ? formatDate(record.payload.date) : '—',<div className="max-w-[330px]"><p>{closingPurposes[item.label]||'Review before the period is closed.'}</p>{record?.payload.notes && <p className="mt-1 text-[11px] text-muted">{String(record.payload.notes)}</p>}</div>,closingUnavailable?'—':record?registerRecordActions('monthly-closing',record):canManageFinanceRecords?<Button variant="secondary" type="button" icon={<Plus size={14} />} className="whitespace-nowrap" disabled={locked||registerSaving} onClick={()=>openRegisterForm('monthly-closing',undefined,{period:selectedClosingMonth,checklistItem:item.label,status:'Open'})}>Create control</Button>:<span className="text-muted">View only</span>]};
         });
         const completed=WORKBOOK_CLOSING_ITEMS.filter((item)=>records.some((record)=>String(record.payload.checklistItem||'').toLowerCase()===item.label.toLowerCase()&&String(record.payload.status||record.status)==='Done')).length;
         const closeEvidenceReviews = [
@@ -3303,28 +3313,25 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         ];
         return (
           <div className="space-y-4">
-<AdminPanel className="ams-operational-panel ams-overview-panel" title="Closing period" description={locked?'Selected closing month is closed':'Checklist completion is not final close readiness.'} bodyClassName="px-4 pb-4">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                <label className="block max-w-xs flex-1 text-xs font-medium text-muted">Closing month
-                  <CustomDatePicker type="month" value={selectedClosingMonth} onChange={setSelectedClosingMonth} locale={locale} className="mt-1.5 w-full" triggerClassName="h-10 min-h-10" aria-label="Closing month" slug="finance-closing-month-picker" />
-                </label>
-                <div className="flex items-center gap-2">
-                  <AdminStatusBadge tone={locked?'success':'warning'}>{locked?'Closed':'Open'}</AdminStatusBadge>
-                  {canApproveFinanceRecords && <Button type="button" variant="secondary" disabled={locked||completed!==WORKBOOK_CLOSING_ITEMS.length||registerSaving} loading={registerSaving} onClick={()=>setPendingConfirmation({kind:'close-period',period:selectedClosingMonth})}>Close period</Button>}
+<AdminPanel className="ams-operational-panel ams-overview-panel" title="Closing period" description="Checklist completion is not final close readiness." actions={<CustomDatePicker type="month" value={selectedClosingMonth} onChange={setSelectedClosingMonth} locale={locale} stable matchAnchorWidth required className="w-[var(--ams-v2-calendar-width,352px)] max-w-full" triggerClassName="h-9 min-h-9 ams-stable-period-trigger" aria-label="Closing month" slug="finance-closing-month-picker" />} bodyClassName="p-4">
+              <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                <div className="min-w-0 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold text-fg">Checklist progress</h3><span className="text-xs tabular-nums text-muted">{closingUnavailable?'—':completed + ' of ' + WORKBOOK_CLOSING_ITEMS.length + ' controls complete'}</span></div>
+                  {closingUnavailable ? <p className="text-xs text-muted" role="status">Checklist or period lock could not be verified.</p> : <progress className="ams-finance-checklist-progress" max={WORKBOOK_CLOSING_ITEMS.length} value={completed} aria-label="Completed checklist controls"/>}
+                  <p className="text-xs leading-5 text-muted">Review the final evidence for {selectedClosingMonth} before requesting closure.</p>
+                </div>
+                <div className="flex min-w-0 flex-col items-start justify-between gap-3 border-t border-line pt-4 lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
+                  <div><p className="text-xs text-muted">Period status</p><div className="mt-2"><AdminStatusBadge tone={closingUnavailable?'warning':locked?'success':'warning'}>{closingUnavailable?'Unavailable':locked?'Closed':'Open'}</AdminStatusBadge></div></div>
+                  {canApproveFinanceRecords && <Button type="button" variant="secondary" disabled={closingUnavailable||locked||completed!==WORKBOOK_CLOSING_ITEMS.length||registerSaving} loading={registerSaving} onClick={()=>setPendingConfirmation({kind:'close-period',period:selectedClosingMonth})}>Close period</Button>}
                 </div>
               </div>
-              <div className="mt-4 border-t border-line pt-3">
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold text-fg">Checklist progress</p><p className="text-xs tabular-nums text-muted">{completed} of {WORKBOOK_CLOSING_ITEMS.length} controls are marked Done.</p></div>
-                <progress className="ams-finance-checklist-progress" max={WORKBOOK_CLOSING_ITEMS.length} value={completed} aria-label="Completed checklist controls" />
-                <p className="mt-2 text-xs leading-5 text-muted">Review the authoritative source gates below before requesting closure.</p>
-              </div>
             </AdminPanel>
-<FinanceWorksheetSections label="Month-end close steps" defaultSection="checklist" sections={[
+<FinanceWorksheetSections label="Month-end close steps" showLabel={false} defaultSection="checklist" sections={[
 { key: 'evidence', label: 'Review close evidence', content: <>
 <AdminPanel className="ams-operational-panel ams-overview-panel" title="Final close validation" bodyClassName="p-4">
               <div className="space-y-3">
                 <p className="text-xs leading-5 text-muted">
-                  The server performs the final checks when you request closure. It requires all 11 controls to be Done, no unresolved source-journal exceptions or period drafts, balanced posted journals, and month-end statement or count evidence that matches the posted General Ledger for each required cash account. This workspace does not guess a separate readiness score.
+                  The server performs the final checks when you request closure. It requires all 11 controls to be Done, no unresolved source-journal exceptions or period drafts, balanced posted journals, and month-end statement or count evidence that matches the posted General Ledger for each required cash account. This workspace does not guess a separate readiness score. Select {selectedClosingMonth} in the linked views before reviewing the period evidence.
                 </p>
                 <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
                   {closeEvidenceReviews.map((review) => (
@@ -3333,7 +3340,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
                         <h3 className="text-xs font-semibold text-fg">{review.title}</h3>
                         <p className="mt-1 text-xs leading-5 text-muted">{review.description}</p>
                       </div>
-                      <Button type="button" variant="secondary" icon={<ArrowUpRight size={14} />} className="shrink-0" onClick={() => navigate('/admin/finance?tab=' + review.tab)}>{review.action}</Button>
+                      <Button type="button" variant="secondary" icon={<ArrowUpRight size={14} />} className="shrink-0" onClick={() => navigate(review.tab==='cash-bank' ? financeBankingUrl('reconciliation') : '/admin/finance?tab=' + review.tab)}>{review.action}</Button>
                     </div>
                   ))}
                 </div>
@@ -3341,7 +3348,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
             </AdminPanel>
 </> },
 { key: 'checklist', label: 'Complete checklist', content: <>
-<FinanceDataTable title="Monthly closing checklist" description="One saved row for each monthly closing control, with an assigned owner, sign-off date, and review notes." columns={[{label:'Checklist item'},{label:'Default owner'},{label:'Status'},{label:'Control purpose'},{label:'Actions'}]} rows={rows} emptyMessage="Create the checklist rows before requesting month-end close."/>
+<FinanceDataTable title="Monthly closing checklist" description="One saved row for each monthly closing control, with an assigned owner, sign-off date, and review notes." columns={[{label:'Checklist item'},{label:'Owner'},{label:'Status'},{label:'Recorded date'},{label:'Control purpose and notes'},{label:'Actions'}]} rows={rows} emptyMessage="Create the checklist rows before requesting month-end close."/>
 </> }
 ]} />
           </div>
@@ -3623,8 +3630,10 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         );
       }
       case 'journal': {
+        const journalUnavailable=registerErrors.some(error=>error.startsWith('Finance register journal-entry:')||error.startsWith('Finance register monthly-closing-lock:'));
+        const sourceQueueUnavailable=journalUnavailable||sourceErrors.some(error=>error.startsWith('Invoices:')||error.startsWith('Expenses:'))||registerErrors.some(error=>['cash-bank-transaction','vendor-bill','vendor-bill-payment','chart-of-accounts','cash-bank-opening','balance-sheet-opening'].some(type=>error.startsWith('Finance register '+type+':')));
         const allJournalRecords = getRegisterRecords('journal-entry');
-        const records = allJournalRecords.filter((record) => matchesDate(record.payload.date || record.createdAt) && matching([record.payload.date,record.payload.reference,record.payload.description,record.payload.projectId,record.status]));
+        const records = (journalUnavailable?[]:allJournalRecords).filter((record) => matchesDate(record.payload.date || record.createdAt) && matching([record.payload.date,record.payload.reference,record.payload.description,record.payload.projectId,record.payload.sourceType,record.payload.sourceId,record.status]));
         const plan = buildFinanceSourceJournalDrafts(reportInvoices, expenses as any[], getRegisterRecords('cash-bank-transaction'), getRegisterRecords('vendor-bill'), getRegisterRecords('vendor-bill-payment'), getRegisterRecords('chart-of-accounts').map((record) => ({ code: String(record.payload.code || record.recordKey), name: String(record.payload.name || ''), accountType: String(record.payload.accountType || ''), active: record.payload.active !== false })), [
           ...getRegisterRecords('cash-bank-opening').map((record) => ({ id: record.id, recordType: 'cash-bank-opening' as const, recordKey: record.recordKey, status: record.status, payload: record.payload })),
           ...getRegisterRecords('balance-sheet-opening').map((record) => ({ id: record.id, recordType: 'balance-sheet-opening' as const, recordKey: record.recordKey, status: record.status, payload: record.payload }))
@@ -3646,6 +3655,8 @@ const FinanceWorkbookWorkspace: React.FC = () => {
               description: draft.description,
               amount: draft.lines.reduce((sum, line) => sum + line.debit, 0),
               source: draft.sourceType,
+              skipped: false,
+              reason: '',
               status,
               tone: source?.status === 'posted' ? 'success' as const : source ? 'info' as const : 'warning' as const
             };
@@ -3657,22 +3668,34 @@ const FinanceWorkbookWorkspace: React.FC = () => {
             description: item.description,
             amount: item.amount,
             source: item.sourceType,
-            status: 'Skipped · ' + item.reason,
+            status: 'Skipped',
+            skipped: true,
+            reason: item.reason,
             tone: 'warning' as const
           }))
-        ].filter((row) => matchesDate(row.date) && matching([row.date,row.reference,row.description,row.source,row.status])).sort((a,b) => String(b.date).localeCompare(String(a.date))).slice(0,50);
+        ];
+        const journalSourceLabels: Record<string,string> = {'invoice-issued':'Invoice issued','invoice-payment':'Client receipt','expense':'Expense recognition','expense-payment':'Expense settlement','cash-bank-transfer':'Cash transfer','vendor-bill-issued':'Supplier bill','vendor-bill-payment':'Supplier payment','cash-bank-opening':'Cash opening balance','balance-sheet-opening':'Opening balance'};
+        const visibleJournalSources=(sourceQueueUnavailable?[]:journalSources).filter(row=>matchesDate(row.date)&&matching([row.date,row.reference,row.description,row.source,journalSourceLabels[row.source],row.status,row.reason])).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+        const queueScope=journalSources.filter(row=>matchesDate(row.date));
+
         return (
           <div className="space-y-4">
-            <WorkbookNote tone="info" title="Source sync creates drafts only">
-              Generate source drafts prepares invoice-recognition entries where the tax mapping is supported, client receipts that clear Accounts Receivable, classifiable expense entries, vendor bill payments with a supported account proposal, and posted internal cash transfers. Nothing is approved or posted automatically. Unsupported tax or payment-account mappings stay skipped with a reason; verify each source and its related ledger entry before approval.
-            </WorkbookNote>
+            <AdminMetricStrip className="gap-4" metrics={[
+              {id:'journal-ready',label:'Ready to generate',value:sourceQueueUnavailable?'—':queueScope.filter(row=>row.status==='Ready to generate draft').length,context:'Source events · selected dates',icon:<FileText size={15}/>},
+              {id:'journal-review',label:'Drafts to review',value:journalUnavailable?'—':allJournalRecords.filter(record=>record.status==='draft'&&matchesDate(record.payload.date||record.createdAt)).length,context:'Saved drafts · selected dates',icon:<ShieldAlert size={15}/>},
+              {id:'journal-posted',label:'Posted journals',value:journalUnavailable?'—':allJournalRecords.filter(record=>record.status==='posted'&&matchesDate(record.payload.date||record.createdAt)).length,context:'IDR ledger · selected dates',icon:<Landmark size={15}/>},
+              {id:'journal-skips',label:'Source exceptions',value:sourceQueueUnavailable?'—':queueScope.filter(row=>row.skipped).length,context:'Review mapping or evidence',icon:<ShieldAlert size={15}/>}
+            ]}/>
+            <WorkbookNote title="Source sync creates drafts only">Generate source drafts processes eligible source records across all dates, not just the displayed filter. Generation never posts a journal. Unsupported amounts or account mappings remain in the exceptions queue. Review the original source and supporting evidence before posting.</WorkbookNote>
 {journalSyncSummary && <WorkbookNote tone="info" title="Source journal sync result">{journalSyncSummary}</WorkbookNote>}
-<FinanceWorksheetSections label="Journal workflow" sections={[
+<FinanceWorksheetSections label="Journal workflow" showLabel={false} sections={[
 { key: 'queue', label: 'Source queue', content: <>
-<FinanceDataTable title="Source transaction posting queue" description="Source rows show the matching journal state or why automatic draft creation was skipped. These rows are not themselves journal entries." columns={[{label:'Date'},{label:'Reference'},{label:'Source'},{label:'Description'},{label:'Amount',align:'right'},{label:'Posting state'}]} rows={journalSources.map((row)=>({id:row.id,cells:[formatDate(row.date),row.reference||'—',row.source,row.description,formatMoney(row.amount),<AdminStatusBadge tone={row.tone}>{row.status}</AdminStatusBadge>]}))} emptyMessage="No eligible or skipped source rows were found." actions={canManageFinanceRecords ? <Button variant="secondary" type="button" loading={registerSaving} disabled={registerSaving} icon={<RefreshCw size={14}/>} onClick={() => void syncSourceJournalDrafts()}>Generate source drafts</Button> : null}/>
+<AdminFilterToolbar slug="finance-journal-queue-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search source queue" searchPlaceholder="Reference, source or exception" activeFilterCount={0} onReset={()=>setSearchText('')} actions={<AdminComponentPeriodControl scopeLabel="Source dates" matchDesktopWidth/>}/>
+<FinanceDataTable title="Source transaction posting queue" description="IDR-only draft generation processes all eligible dates. Skipped amounts are not assumed to be IDR." columns={[{label:'Date'},{label:'Reference'},{label:'Source'},{label:'Description'},{label:'Amount',align:'right'},{label:'Posting state'}]} rows={visibleJournalSources.map((row)=>({id:row.id,cells:[formatDate(row.date),row.reference||'—',journalSourceLabels[row.source]||row.source,row.description,row.skipped?'—':formatMoney(row.amount),<div className="space-y-1"><AdminStatusBadge tone={row.tone}>{row.status}</AdminStatusBadge>{row.reason&&<p className="max-w-[260px] text-[11px] leading-4 text-muted">{row.reason}</p>}</div>]}))} emptyTitle={sourceQueueUnavailable?'Source queue unavailable':'No matching source events'} emptyMessage={sourceQueueUnavailable?'Retry Finance sources before generating drafts.':'Eligible source events and exceptions will appear here.'} actions={canManageFinanceRecords && !sourceQueueUnavailable ? <Button variant="secondary" type="button" loading={registerSaving} disabled={registerSaving} icon={<RefreshCw size={14}/>} onClick={() => void syncSourceJournalDrafts()}>Generate source drafts</Button> : null}/>
 </> },
 { key: 'journal', label: 'Journal entries', content: <>
-<FinanceDataTable title="General Journal" description="Generated records retain their source reference. Review every draft and supporting document; a different authorized user must approve/post it. Posted entries are immutable." columns={[{label:'Date'},{label:'Reference'},{label:'Description'},{label:'Project'},{label:'Debit total',align:'right'},{label:'Credit total',align:'right'},{label:'Status'},{label:'Actions'}]} rows={records.map((record)=>({id:record.id,cells:[formatDate(record.payload.date),String(record.payload.reference||record.recordKey),String(record.payload.description||''),String(record.payload.projectId||'—'),formatMoney(Number(record.payload.debitTotal)||0),formatMoney(Number(record.payload.creditTotal)||0),<StatusBadge value={record.status}/>,registerRecordActions('journal-entry',record)]}))} emptyMessage="No general journal entries have been saved." actions={registerAddButton('journal-entry','Add journal entry')}/>
+<AdminFilterToolbar slug="finance-journal-register-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search journal entries" searchPlaceholder="Reference, description or project" activeFilterCount={0} onReset={()=>setSearchText('')} actions={<AdminComponentPeriodControl scopeLabel="Journal dates" matchDesktopWidth/>}/>
+<FinanceDataTable title="General Journal" description="Saved IDR entries. Review lines and evidence before a different authorized user posts; posted journals are immutable." columns={[{label:'Date'},{label:'Reference'},{label:'Description'},{label:'Project'},{label:'Debit total',align:'right'},{label:'Credit total',align:'right'},{label:'Status'},{label:'Actions'}]} rows={records.map((record)=>({id:record.id,cells:[formatDate(record.payload.date),String(record.payload.reference||record.recordKey),String(record.payload.description||''),String(record.payload.projectId||'—'),record.payload.debitTotal==null?'—':formatMoney(Number(record.payload.debitTotal)||0),record.payload.creditTotal==null?'—':formatMoney(Number(record.payload.creditTotal)||0),<StatusBadge value={record.status}/>,<div className="flex flex-wrap items-center gap-2"><DashboardControl type="button" variant="action" size="compact" onClick={()=>setJournalInspectionId(record.id)}>View details</DashboardControl>{registerRecordActions('journal-entry',record)}</div>]}))} emptyTitle={journalUnavailable?'Journal register unavailable':'No matching journal entries'} emptyMessage={journalUnavailable?'Retry Finance sources before reviewing ledger entries.':'Saved drafts and posted entries appear here.'} actions={!journalUnavailable&&!registerErrors.some(error=>error.startsWith('Finance register chart-of-accounts:'))&&registerAddButton('journal-entry','Add journal entry')}/>
 </> },
 { key: 'mapping', label: 'Account mapping', content: <>
 <FinanceDataTable title="Journal account mapping" description="Source-linked entries follow accrual accounting. Invoice issue, client receipts, cost recognition and settlements are separate drafts. Finance must review and post each entry." columns={[{label:'Source event'},{label:'Debit'},{label:'Credit'},{label:'Review requirement'}]} rows={[
@@ -3814,7 +3837,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
   }
 
   const financePage = (
-    <AdminPageShell featureSlug="excel-aligned-finance-workspace" className={'ams-finance-workspace ams-operational-workspace' + (['accounts-payable','expenses','vendors','cash-bank','petty-cash','project-finance','operational-budget','team-fee','project-allocation'].includes(activeTab.key) ? ' ams-finance-spend-workspace' : '') + (activeGroup.key==='banking' ? ' ams-finance-banking-workspace' : '')}>
+    <AdminPageShell featureSlug="excel-aligned-finance-workspace" className={'ams-finance-workspace ams-operational-workspace' + (['accounts-payable','expenses','vendors','cash-bank','petty-cash','project-finance','operational-budget','team-fee','project-allocation','journal','chart-of-accounts','monthly-closing'].includes(activeTab.key) ? ' ams-finance-spend-workspace' : '') + (activeGroup.key==='banking' ? ' ams-finance-banking-workspace' : '')}>
       <AdminModuleHeader
         slug="finance-workspace-header"
         eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency','Finance',activeGroup.label,worksheetLabel]}/>}
@@ -3833,7 +3856,8 @@ const FinanceWorkbookWorkspace: React.FC = () => {
             {activeTab.key==='operational-budget' && registerAddButton('operational-budget','New budget line',{month:defaultFinanceMonth})}
             {activeTab.key==='team-fee' && registerAddButton('team-fee','New team fee')}
             {activeTab.key==='project-allocation' && registerAddButton('project-allocation','New allocation')}
-            {!['quotations', 'revenue', 'accounts-receivable', 'expenses', 'accounts-payable', 'vendors', 'cash-bank', 'petty-cash', 'project-finance', 'operational-budget', 'team-fee', 'project-allocation', 'executive-summary', 'dashboard'].includes(activeTab.key) && <Button variant="secondary" type="button" icon={<RefreshCw size={14}/>} onClick={() => void loadData(true)} loading={refreshing}>Refresh data</Button>}
+            {activeTab.key==='chart-of-accounts' && !loading && !registerErrors.some(error=>error.startsWith('Finance register chart-of-accounts:')) && registerAddButton('chart-of-accounts','Add account')}
+            {!['quotations', 'revenue', 'accounts-receivable', 'expenses', 'accounts-payable', 'vendors', 'cash-bank', 'petty-cash', 'project-finance', 'operational-budget', 'team-fee', 'project-allocation', 'executive-summary', 'dashboard', 'monthly-closing', 'journal', 'chart-of-accounts'].includes(activeTab.key) && <Button variant="secondary" type="button" icon={<RefreshCw size={14}/>} onClick={() => void loadData(true)} loading={refreshing}>Refresh data</Button>}
           </div>
         )}
         className="mb-0"
@@ -3844,7 +3868,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
       <div className="min-w-0 space-y-4" key={worksheetKey}>
       {displayCurrency === 'USD' && <AdminModuleNotice tone="info">USD display conversion is unavailable until a verified exchange rate and timestamp are configured. Amounts remain in their original currency; accounting records are unchanged.</AdminModuleNotice>}
       {activeGroup.key !== 'receivables' && !['expenses','accounts-payable','vendors','cash-bank','petty-cash','project-finance','operational-budget','team-fee','project-allocation'].includes(activeTab.key) && !['chart-of-accounts','monthly-closing','executive-summary','dashboard'].includes(activeTab.key) && (activeTab.key !== 'cash-bank' || bankView === 'movements' || bankView === 'reconciliation') && (!SEARCHABLE_FINANCE_TABS.has(activeTab.key) || activeTab.key === 'vendors' || (activeTab.key === 'cash-bank' && bankView === 'reconciliation')) && <div className="ams-local-period-row" data-ams-slug="finance-worksheet-period"><AdminComponentPeriodControl scopeLabel={activeTab.key==='annual-summary' ? 'Report year' : 'Worksheet period'} yearOnly={activeTab.key==='annual-summary'} report={['dashboard','monthly-pnl','cash-flow','balance-sheet','annual-summary'].includes(activeTab.key)} matchDesktopWidth /></div>}
-      {(activeTab.key !== 'cash-bank' || bankView === 'movements') && SEARCHABLE_FINANCE_TABS.has(activeTab.key) && !['vendors','accounts-payable','cash-bank','petty-cash','project-finance','operational-budget','team-fee','project-allocation'].includes(activeTab.key) && <AdminFilterToolbar slug="finance-worksheet-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search this view" searchPlaceholder="Search this worksheet…" activeFilterCount={Number(reportPeriodEnabled)} onReset={() => setSearchText('')} actions={activeTab.key !== 'chart-of-accounts' ? <AdminComponentPeriodControl scopeLabel="Worksheet period" report={activeTab.key==='balance-sheet'} matchDesktopWidth /> : undefined} />}
+      {(activeTab.key !== 'cash-bank' || bankView === 'movements') && SEARCHABLE_FINANCE_TABS.has(activeTab.key) && !['vendors','accounts-payable','cash-bank','petty-cash','project-finance','operational-budget','team-fee','project-allocation','journal','chart-of-accounts'].includes(activeTab.key) && <AdminFilterToolbar slug="finance-worksheet-search" searchValue={searchText} onSearchChange={setSearchText} searchLabel="Search this view" searchPlaceholder="Search this worksheet…" activeFilterCount={Number(reportPeriodEnabled)} onReset={() => setSearchText('')} actions={activeTab.key !== 'chart-of-accounts' ? <AdminComponentPeriodControl scopeLabel="Worksheet period" report={activeTab.key==='balance-sheet'} matchDesktopWidth /> : undefined} />}
       <div className="min-w-0 space-y-4" data-ams-feature-slug={activeTab.key} data-ams-slug="finance-active-worksheet">
         {(Boolean(registerActionError && !editor) || registerErrors.length > 0 || sourceErrors.length > 0) && (
           <AdminModuleNotice
@@ -3865,7 +3889,7 @@ const FinanceWorkbookWorkspace: React.FC = () => {
                 </p>
               )}
               {(registerErrors.length > 0 || sourceErrors.length > 0) && (
-                <p>Previously loaded records remain visible where available. Treat affected data as stale until the source refreshes successfully.</p>
+                <div className="flex flex-wrap items-center justify-between gap-2"><p>Previously loaded records remain visible where available. Treat affected data as stale until the source refreshes successfully.</p>{activeGroup.key==='accounting' && <Button type="button" variant="secondary" loading={refreshing} disabled={refreshing||registerSaving} onClick={()=>void loadData(true)}>Retry Finance sources</Button>}</div>
               )}
             </div>
           </AdminModuleNotice>
@@ -3881,6 +3905,29 @@ const FinanceWorkbookWorkspace: React.FC = () => {
           </div>
         </section>
       )}
+      {journalInspectionId && (() => {
+        const record=getRegisterRecords('journal-entry').find(item=>item.id===journalInspectionId);
+        const lines=record && Array.isArray(record.payload.lines)?record.payload.lines as Array<Record<string,any>>:[];
+        const value=(amount:unknown)=>amount===null||amount===undefined||amount===''||!Number.isFinite(Number(amount))?'—':formatMoney(Number(amount));
+        return <Drawer open onClose={()=>setJournalInspectionId(null)} size="2xl" slug="finance-journal-details" title="Journal details" description="Read-only saved journal lines and source reference." footer={<Button type="button" variant="secondary" onClick={()=>setJournalInspectionId(null)}>Close</Button>}>
+          {!record ? <DashboardEmptyState title="Journal unavailable" description="The saved journal could not be found."/> : <div className="space-y-4">
+            <div className="rounded-card border border-line p-4 space-y-3">
+              <div className="flex items-start justify-between gap-3"><div><p className="text-xs text-muted">{formatDate(record.payload.date)}</p><h3 className="mt-1 text-sm font-semibold text-fg">{String(record.payload.reference||record.recordKey)}</h3><p className="mt-1 text-xs text-muted">{String(record.payload.description||'—')}</p></div><StatusBadge value={record.status}/></div>
+              <dl className="grid gap-3 border-t border-line pt-3 sm:grid-cols-2">
+                <div><dt className="text-xs text-muted">Source type</dt><dd className="mt-1 break-words text-sm">{String(record.payload.sourceType||'Manual journal')}</dd></div>
+                <div><dt className="text-xs text-muted">Source reference</dt><dd className="mt-1 break-all text-sm">{String(record.payload.sourceId||'—')}</dd></div>
+                <div><dt className="text-xs text-muted">Project</dt><dd className="mt-1 break-all text-sm">{String(record.payload.projectId||record.projectId||'—')}</dd></div>
+                <div><dt className="text-xs text-muted">Notes</dt><dd className="mt-1 break-words text-sm">{String(record.payload.notes||'—')}</dd></div>
+              </dl>
+            </div>
+            <div className="overflow-x-auto rounded-card border border-line"><table className="w-full text-left text-xs"><caption className="px-4 py-3 text-left font-semibold">Saved journal lines · IDR</caption><thead className="border-t border-line bg-bg text-muted"><tr><th className="p-3">Account</th><th className="p-3 text-right">Debit</th><th className="p-3 text-right">Credit</th></tr></thead><tbody>
+              {lines.map((line,index)=><tr key={index} className="border-t border-line"><td className="p-3"><p>{String(line.accountCode||'—')} · {String(line.accountName||'—')}</p>{line.notes&&<p className="mt-1 text-muted">{String(line.notes)}</p>}</td><td className="p-3 text-right tabular-nums">{value(line.debit)}</td><td className="p-3 text-right tabular-nums">{value(line.credit)}</td></tr>)}
+              {!lines.length&&<tr><td colSpan={3} className="p-4 text-muted">No saved line details returned. Verify the original record before posting.</td></tr>}
+            </tbody><tfoot className="border-t border-line font-semibold"><tr><th className="p-3">Saved totals</th><td className="p-3 text-right tabular-nums">{value(record.payload.debitTotal)}</td><td className="p-3 text-right tabular-nums">{value(record.payload.creditTotal)}</td></tr></tfoot></table></div>
+            <AdminModuleNotice tone="info">This view does not change the journal. Review supporting documents and follow the existing maker-checker posting process.</AdminModuleNotice>
+          </div>}
+        </Drawer>;
+      })()}
       {renderRegisterEditor()}
       {renderVendorContractEditor()}
       <Modal
