@@ -47,3 +47,13 @@ export function sortInboxMessages(items: readonly ContactSubmission[], sort: Inb
     return sort === 'oldest' ? ad-bd : bd-ad;
   });
 }
+
+
+/** Resolve only an exact canonical record in the current authorized, filtered
+ * register. Opening this route is presentation-only and never saves status. */
+export function resolveInboxMessageSelection<T extends {id: string}>(records: readonly T[], id: string, pageSize: number): {record:T; page:number} | null {
+  const index = records.findIndex(record => record.id === id);
+  if (index < 0) return null;
+  const size = Math.max(1, Math.floor(pageSize) || 1);
+  return {record:records[index],page:Math.floor(index / size) + 1};
+}

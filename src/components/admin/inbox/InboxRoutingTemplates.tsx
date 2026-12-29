@@ -72,7 +72,7 @@ export const InboxRoutingTemplates: React.FC = () => {
   };
 
   return <AdminPageShell featureSlug="inbox-routing-templates-workspace" className="ams-inbox-message-redesign ams-inbox-routing-templates">
-    <AdminModuleHeader slug="inbox-routing-templates-header" variant="workspace" title="Inbox"
+    <AdminModuleHeader slug="inbox-routing-templates-header" variant="workspace" title="Routing & templates"
       description="Keep incoming requests organized and agency responses consistent."
       actions={section === 'templates' ? <DashboardControl to="/admin/inbox?view=messages" icon={<MessageSquare size={14} />}>Open messages</DashboardControl> : undefined}
     />
@@ -89,6 +89,10 @@ export const InboxRoutingTemplates: React.FC = () => {
         action={<DashboardControl to="/admin/inbox?view=messages" icon={<MessageSquare size={14} />}>Review messages</DashboardControl>}
       />
     </AdminPanel> : <>
+
+      <div ref={root} className={'ams-template-workspace' + (selected ? ' has-selection' : '')}>
+        <AdminPanel slug="inbox-response-template-library" className="ams-inbox-panel ams-template-register" title="Response Templates"
+          description="Existing built-in responses used in Messages." actions={<span className="ams-routing-source-label">{filtered.length} of {templates.length}</span>}>
       <AdminFilterToolbar slug="inbox-template-controls" ariaLabel="Template controls"
         searchValue={query} onSearchChange={(value) => { setQuery(value); if (templateKey) selectTemplate(); }}
         searchLabel="Search response templates" searchPlaceholder="Search templates or response content…"
@@ -97,9 +101,6 @@ export const InboxRoutingTemplates: React.FC = () => {
           onChange={(value) => { setCategory(value); if (templateKey) selectTemplate(); }}
           options={[{ value: 'all', label: 'All categories' }, ...categories.map((value) => ({ value, label: value }))]} /></AdminFilterField>
       </AdminFilterToolbar>
-      <div ref={root} className={'ams-template-workspace' + (selected ? ' has-selection' : '')}>
-        <AdminPanel slug="inbox-response-template-library" className="ams-inbox-panel ams-template-register" title="Response Templates"
-          description="Existing built-in responses used in Messages." actions={<span className="ams-routing-source-label">{filtered.length} of {templates.length}</span>}>
           {filtered.length ? <div className="ams-template-list">{filtered.map((item) => {
             const Icon = item.icon;
             return <button type="button" key={item.key} data-template-key={item.key} className="ams-template-row" aria-pressed={selected?.key === item.key}

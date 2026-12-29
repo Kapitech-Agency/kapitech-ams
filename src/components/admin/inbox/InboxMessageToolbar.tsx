@@ -16,20 +16,20 @@ export function InboxMessageNavigation({ category, saved, table = false, sourceU
     return '/admin/inbox?' + query;
   };
   return <div className="ams-inbox2-navigation" data-ams-feature-slug="inbox-navigation">
-    <AdminSectionTabs ariaLabel="Message categories" activeKey={category} className="ams-inbox-workspace-tabs ams-inbox2-categories" items={[
+    <div className="ams-v2-inbox-nav-block"><span className="ams-v2-inbox-nav-label">Category</span><AdminSectionTabs ariaLabel="Message categories" activeKey={category} className="ams-inbox-workspace-tabs ams-inbox2-categories" items={[
       { key: 'messages', label: 'All Messages', to: href('messages') },
       { key: 'client', label: 'Sales Inquiries', to: href('client') },
       { key: 'client-requests', label: 'Client Requests', to: href('client-requests') },
       { key: 'project-support', label: 'Project & Support', to: href('project-support') },
       { key: 'vendor-intake', label: 'Vendor Intake', to: href('vendor-intake') },
-    ]} />
-    {!sourceUnavailable && <AdminSectionTabs ariaLabel="Message saved views" activeKey={saved} variant="secondary" className="ams-inbox2-saved" items={[
+    ]} /></div>
+    {!sourceUnavailable && <div className="ams-v2-inbox-nav-block ams-v2-inbox-queue-block"><span className="ams-v2-inbox-nav-label">Queue</span><AdminSectionTabs ariaLabel="Message saved views" activeKey={saved} variant="secondary" className="ams-inbox2-saved" items={[
       { key: 'all', label: 'All', to: href(category) },
       { key: 'action-needed', label: 'Action needed', to: href(category, 'action-needed') },
       { key: 'unassigned', label: 'Unassigned', to: href(category, 'unassigned') },
       { key: 'unread', label: 'Unread', to: href(category, 'unread') },
       { key: 'starred', label: 'Starred', to: href(category, 'starred') },
-    ]} />}
+    ]} /></div>}
   </div>;
 }
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useReportingPeriod } from '../../lib/ReportingPeriodContext';
 // Shared module chrome renders the canonical ams-page-header primitive.
 import { Link, useSearchParams } from 'react-router-dom';
@@ -27,7 +27,7 @@ import { AdminModuleHeader, AdminSectionTabs, AdminPageShell } from '../../compo
 import { InboxMessageNavigation, InboxMessageToolbar } from '../../components/admin/inbox/InboxMessageToolbar';
 import { DashboardControl } from '../../components/admin/DashboardControls';
 import { isInboxUnassigned, isInboxActionable } from '../../lib/inboxTriage';
-import { sortInboxMessages, type InboxCategory, type InboxSort } from '../../components/admin/inbox/inboxPresentation';
+import { resolveInboxMessageSelection, sortInboxMessages, type InboxCategory, type InboxSort } from '../../components/admin/inbox/inboxPresentation';
 import { MessageWorkspace } from '../../components/admin/inbox/MessageWorkspace';
 import { InboxFollowUps } from '../../components/admin/inbox/InboxFollowUps';
 import { InboxRoutingTemplates } from '../../components/admin/inbox/InboxRoutingTemplates';
@@ -47,6 +47,8 @@ const AdminInboxMessages: React.FC = () => {
   const canManageClients = hasAdminPermission('canManageClients');
   type InboxTab = 'messages' | 'client' | 'unread' | 'starred' | 'client-requests' | 'project-support' | 'vendor-intake';
   const [searchParams, setSearchParams] = useSearchParams();
+  const requestedMessageId = searchParams.get('message');
+  const consumedMessageRequest = useRef<string | null>(null);
   const requestedTab = searchParams.get('view') as InboxTab | null;
   const supportedInboxViews: readonly string[] = ['messages', 'client', 'unread', 'starred', 'client-requests', 'project-support', 'vendor-intake'];
   const hasViewParameter = searchParams.has('view');
@@ -533,6 +535,17 @@ const AdminInboxMessages: React.FC = () => {
     [filteredItems, sort]
   );
 
+
+  const closeMessageSelection = () => {
+    setSelectedSubmission(null);
+    if (searchParams.has('message')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('message');
+      setSearchParams(next, { replace:true });
+    }
+  };
+
+
   useEffect(() => {
     if (selectedSubmission && !filteredItems.some((item) => item.id === selectedSubmission.id)) setSelectedSubmission(null);
   }, [filteredItems]);
@@ -541,6 +554,25 @@ const AdminInboxMessages: React.FC = () => {
   const pagedItems = filteredItems.slice((page - 1) * pageSize, page * pageSize);
   useEffect(() => { setPage((current) => Math.min(current, pageCount)); }, [pageCount]);
   useEffect(() => { setPage(1); }, [activeInboxTab, savedView, filterStatus, filterPriority, filterOwner, filterChannel, searchQuery, reportPeriodValue, reportPeriodEnabled, sort]);
+
+  // Exact read-only handoff from Dashboard. The current role/category/filters
+  // already constrain inboxListItems; never fall back to another message.
+  useEffect(() => {
+    if (!requestedMessageId) { consumedMessageRequest.current = null; return; }
+    if (loading || loadError || isUnavailableCategory) return;
+    const requestKey = categoryView + ':' + savedView + ':' + requestedMessageId;
+    if (consumedMessageRequest.current === requestKey) return;
+    consumedMessageRequest.current = requestKey;
+    const selection = resolveInboxMessageSelection<ContactSubmission>(inboxListItems, requestedMessageId, pageSize);
+    if (!selection) {
+      setSelectedSubmission(null);
+      setToastMessage({ text: language === 'id' ? 'Pesan tidak tersedia dalam daftar saat ini.' : 'The requested message is not available in this inbox scope.', tone:'danger' });
+      return;
+    }
+    setPage(selection.page);
+    handleSelectSubmission(selection.record);
+  }, [requestedMessageId, loading, loadError, isUnavailableCategory, categoryView, savedView, inboxListItems, pageSize, language]);
+
 
   // Export CSV
   const handleExportCSV = () => {
@@ -627,6 +659,7 @@ const AdminInboxMessages: React.FC = () => {
         table={viewMode === 'table'} onView={(table) => {
           const next = new URLSearchParams(searchParams);
           if (table) next.set('layout', 'table'); else next.delete('layout');
+          next.delete('message');
           setSelectedSubmission(null);
           setViewMode(table ? 'table' : 'split');
           setSearchParams(next);
@@ -656,7 +689,7 @@ const AdminInboxMessages: React.FC = () => {
           commercial={activeInboxTab === 'client'}
           page={page} pageSize={pageSize} onPage={setPage} onPageSize={setPageSize}
           onSelect={handleSelectSubmission}
-          onBack={() => setSelectedSubmission(null)}
+          onBack={closeMessageSelection}
           onReset={() => { setSearchQuery(''); setFilterStatus('all'); setFilterPriority('all'); setFilterOwner('all'); setFilterChannel('all'); setPage(1); if (savedView !== 'all') { const next = new URLSearchParams(searchParams); next.set('view', categoryView); next.delete('saved'); setSearchParams(next); } }}
           onRetry={() => void refreshInbox()}
           onStar={handleToggleStar}

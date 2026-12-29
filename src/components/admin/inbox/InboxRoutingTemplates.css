@@ -45,3 +45,8 @@
   .ams-routing-category { flex-basis: 100%; }
   .ams-routing-category > div { width: 100%; }
 }
+
+.ams-shell.ams-v2 .ams-inbox-routing-templates .ams-inbox-panel{border-radius:16px;box-shadow:var(--ams-v2-panel-shadow);}
+.ams-shell.ams-v2 .ams-inbox-routing-templates .ams-template-register .ams-filter-toolbar{margin:4px 16px 12px;}
+.ams-shell.ams-v2 .ams-inbox-routing-templates .ams-template-register .ams-template-list{padding:4px 16px 16px;}
+.ams-shell.ams-v2 .ams-inbox-routing-templates .ams-template-register .ams-template-row{border:1px solid var(--line);border-radius:11px;margin-bottom:7px;}

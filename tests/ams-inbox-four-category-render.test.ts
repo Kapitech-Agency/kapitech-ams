@@ -191,12 +191,12 @@ test('all Inbox module routes expose exactly one current workspace on shared res
   }
 });
 
-test('Messages, Follow-ups and Routing share module heading and primary tab styling without changing filters into tabs', () => {
-  const cases = [['?view=messages', 'Message categories'], ['?view=follow-ups&followup=upcoming', 'Follow-up views'], ['?view=routing-templates&section=templates', 'Routing and template sections']];
-  for (const [search, label] of cases) {
+test('Messages, Follow-ups and Routing use distinct worksheet headings and shared primary tab styling without changing filters into tabs', () => {
+  const cases = [['?view=messages', 'Message categories', 'Inbox'], ['?view=follow-ups&followup=upcoming', 'Follow-up views', 'Follow-ups'], ['?view=routing-templates&section=templates', 'Routing and template sections', 'Routing &amp; templates']];
+  for (const [search, label, heading] of cases) {
     const html = renderPage('/admin/inbox' + search);
     assert.equal((html.match(/<h1\b/g) || []).length, 1);
-    assert.match(html, /<h1\b[^>]*>[\s\S]*?>Inbox<\/span>/);
+    assert.ok(html.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/)?.[0].includes('>'+heading+'</span>'));
     assert.match(html, /ams-inbox-workspace-tabs/);
     assert.equal((navigation(html, label).match(/aria-current="page"/g) || []).length, 1);
   }

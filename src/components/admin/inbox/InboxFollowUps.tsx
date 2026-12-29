@@ -28,7 +28,7 @@ export const InboxFollowUps: React.FC = () => {
   }, [params, requested, setParams]);
 
   return <AdminPageShell featureSlug="inbox-follow-ups-workspace" className="ams-inbox-message-redesign ams-inbox-follow-ups">
-    <AdminModuleHeader slug="inbox-follow-ups-header" variant="workspace" title="Inbox"
+    <AdminModuleHeader slug="inbox-follow-ups-header" variant="workspace" title="Follow-ups"
       description="Scheduled conversations, creative feedback and technical next steps."
     />
     <AdminSectionTabs ariaLabel="Follow-up views" activeKey={view.key} className="ams-inbox-workspace-tabs ams-inbox-follow-ups-tabs" items={FOLLOW_UP_VIEWS.map((item) => ({

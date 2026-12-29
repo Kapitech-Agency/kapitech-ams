@@ -1,7 +1,8 @@
-import React, { useEffect, useRef } from 'react';
-import { ArrowUpRight, Building2, Check, FileText, Inbox, Mail, Phone, Star, Trash2, User } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, Building2, Check, FileText, Inbox, Mail, Phone, Star, Trash2, User, X, AlertCircle, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { ContactSubmission } from '../../../lib/submissions';
+import { isInboxHighPriority, isInboxUnassigned } from '../../../lib/inboxTriage';
 import { AdminTablePagination } from '../AdminModulePrimitives';
 import { DashboardControl } from '../DashboardControls';
 import { DashboardEmptyState } from '../DashboardEmptyState';
@@ -35,15 +36,28 @@ export const MessageWorkspace: React.FC<Props> = (p) => {
   const lastSelection = useRef<string | null>(null);
   const selected = p.selected;
   const selectedId = selected?.id;
+  const [wideReview, setWideReview] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1120px)').matches);
   useEffect(() => {
-    if (selectedId) readerTitle.current?.focus({ preventScroll: true });
+    const media = window.matchMedia('(min-width: 1120px)');
+    const update = () => setWideReview(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  const inlineReader = wideReview && !p.table && !p.loading && !p.unavailable && !p.sourceUnavailable && p.items.length > 0;
+  const reviewCounts = {
+    unassigned: p.items.filter(isInboxUnassigned).length,
+    new: p.items.filter(item => item.status === 'new').length,
+    high: p.items.filter(isInboxHighPriority).length
+  };
+  useEffect(() => {
+    if (selectedId) { lastSelection.current = selectedId; readerTitle.current?.focus({ preventScroll: true }); }
     else if (lastSelection.current) {
       const buttons: NodeListOf<HTMLButtonElement> | undefined = register.current?.querySelectorAll('[data-message-id]');
       buttons?.forEach((button) => {
         if (button.dataset.messageId === lastSelection.current) button.focus({ preventScroll: true });
       });
     }
-  }, [selectedId]);
+  }, [selectedId, inlineReader]);
   const select = (item: ContactSubmission) => { lastSelection.current = item.id; p.onSelect(item); };
   const date = (value: string) => {
     const parsed = new Date(value);
@@ -74,10 +88,10 @@ export const MessageWorkspace: React.FC<Props> = (p) => {
 
   const readerFooter = selected ? (<footer className="ams-message-reader-footer is-drawer-footer"><div className="ams-message-next-actions"><DashboardControl variant="primary" to={`mailto:${selected.email}`} showArrow={false} icon={<Mail size={14} />}>Reply by email</DashboardControl><DashboardControl onClick={p.onTemplates} icon={<FileText size={14} />}>{t('Response templates', 'Template balasan')}</DashboardControl></div><span className="ams-message-footer-note">Replies open in your email app</span></footer>) : null;
 
-  const reader = (<section data-ams-feature-slug="inbox-message-reader" id="message-workspace-reader" className="ams-message-reader ams-message-reader--drawer" aria-label={t('Message detail', 'Detail pesan')}>
+  const reader = (<section data-ams-feature-slug="inbox-message-reader" id="message-workspace-reader" className={'ams-message-reader ' + (inlineReader ? 'ams-message-reader--inline' : 'ams-message-reader--drawer')} aria-label={t('Message detail', 'Detail pesan')} tabIndex={inlineReader ? 0 : undefined}>
       {p.loading ? <div className="ams-message-reader-content" aria-label={t('Loading message detail', 'Memuat detail pesan')}><Skeleton className="h-8 w-1/2" /><Skeleton className="h-4 w-3/4" /><Skeleton className="h-32 w-full" /></div> : selected ? <>
         <header className="ams-message-reader-header">
-          <div className="ams-message-reader-utilities"><span>{content.title}</span>{star(selected)}</div>
+          <div className="ams-message-reader-utilities"><span>{content.title}</span><div className="ams-v2-reader-utilities">{star(selected)}{inlineReader && <button className="ams-v2-reader-close" type="button" disabled={p.savingNote || p.converting} onClick={p.onBack} aria-label={t('Close message detail', 'Tutup detail pesan')}><X size={18}/></button>}</div></div>
           <h2 ref={readerTitle} tabIndex={-1} className="ams-message-subject">{subject(selected)}</h2>
           <div className="ams-message-reader-context"><span><Building2 size={14} aria-hidden="true" />{context(selected)}</span><span className="ams-message-row-context">{badges(selected)}</span></div>
         </header>
@@ -95,7 +109,7 @@ export const MessageWorkspace: React.FC<Props> = (p) => {
 
     </section>);
 
-  return <div className={'ams-message-workspace' + (selected ? ' has-selection' : '') + (p.table ? ' is-table' : '') + (!p.loading && p.items.length === 0 ? ' has-empty-state' : '')} data-ams-feature-slug="message-workspace">
+  return <div className={'ams-message-workspace' + (selected ? ' has-selection' : '') + (p.table ? ' is-table' : '') + (inlineReader ? ' is-review-split' : '') + (!p.loading && p.items.length === 0 ? ' has-empty-state' : '')} data-ams-feature-slug="message-workspace">
     <section ref={register} className="ams-inbox-panel ams-message-register" aria-label={t('Message register', 'Daftar pesan')}>
       <header className="ams-inbox-panel-header ams-message-panel-heading"><div className="ams-message-queue-title"><h2>{content.title}</h2>{!p.loading && !p.unavailable && !p.sourceUnavailable && <span className="ams-message-count">{p.items.length}</span>}</div><span>{!p.sourceUnavailable && (p.sort==='priority' ? t('Priority first','Prioritas dahulu') : p.sort==='oldest' ? t('Oldest first','Terlama dahulu') : t('Newest first', 'Terbaru dahulu'))}</span></header>
       {p.loading ? <div role="status" aria-label={t('Loading messages', 'Memuat pesan')} className="ams-message-loading">{[0, 1, 2, 3, 4].map((row) => <div key={row} className="ams-message-loading-row"><Skeleton className="h-4 w-1/2" /><Skeleton className="h-3 w-3/4" /><Skeleton className="h-3 w-full" /><Skeleton className="h-3 w-1/3" /></div>)}</div>
@@ -111,7 +125,7 @@ export const MessageWorkspace: React.FC<Props> = (p) => {
           </tr>)}</tbody>
         </table></div> : <div className="ams-message-rows" data-ams-feature-slug="inbox-message-list" data-ams-slug="inbox-message-list">
           {pageItems.map((item) => <div key={item.id} className={'ams-message-row' + (selected?.id === item.id ? ' is-selected' : '')}>
-            <button type="button" className="ams-message-row-select" data-message-id={item.id} aria-pressed={selected?.id === item.id} aria-haspopup="dialog" aria-controls={selected?.id === item.id ? "message-workspace-reader" : undefined} onClick={() => select(item)}>
+            <button type="button" className="ams-message-row-select" data-message-id={item.id} aria-pressed={selected?.id === item.id} aria-haspopup={inlineReader ? undefined : "dialog"} aria-controls={selected?.id === item.id ? "message-workspace-reader" : undefined} onClick={() => select(item)}>
               <span className="ams-message-row-top"><span className="ams-message-row-person"><span className="ams-message-avatar ams-message-avatar--small" aria-hidden="true">{(item.fullName || item.email).slice(0, 1).toUpperCase()}</span><span><strong>{item.fullName || item.email}</strong><span className="ams-message-company">{item.company || item.email}</span></span></span><time dateTime={item.createdAt}>{date(item.createdAt)}</time></span>
               <span className="ams-message-row-brief"><span className="ams-message-row-subject">{subject(item)}</span><span className="ams-message-preview">{item.message || t('No message provided', 'Pesan tidak disertakan')}</span></span>
               <span className="ams-message-row-bottom"><span className="ams-message-row-context">{recordType(item)}{badges(item)}</span><span className={'ams-message-owner' + (!String(item.assignedTo || '').trim() ? ' ams-message-unassigned' : '')}><User size={12} aria-hidden="true" />{item.assignedTo || t('Unassigned', 'Belum ditugaskan')}</span></span>
@@ -121,6 +135,19 @@ export const MessageWorkspace: React.FC<Props> = (p) => {
       {p.items.length > 0 && !p.loading && <AdminTablePagination total={p.items.length} page={p.page} pageSize={p.pageSize} onPageChange={p.onPage} onPageSizeChange={p.onPageSize} itemLabel={t('messages', 'pesan')} slug="message-workspace-pagination" />}
     </section>
 
-    <Drawer slug="inbox-message-detail-drawer" open={Boolean(selected)} onClose={() => { if (!p.savingNote && !p.converting) p.onBack(); }} title={t('Message detail','Detail pesan')} size="2xl" initialFocusRef={readerTitle} closeOnEscape={!p.savingNote && !p.converting} footer={readerFooter}>{reader}</Drawer>
+    {inlineReader ? (
+      <aside className="ams-v2-message-pane" aria-label={t('Inbox review panel','Panel tinjauan inbox')}>
+        {selected ? <>{reader}{readerFooter}</> : (
+          <section className="ams-v2-inbox-review" aria-label={t('Current queue overview','Ringkasan antrean saat ini')}>
+            <div className="ams-v2-inbox-review-header"><div><h2>{t('Review your inbox','Tinjau inbox Anda')}</h2><p>{t('Start with unassigned or high-priority messages.','Mulai dengan pesan tanpa PIC atau prioritas tinggi.')}</p></div><span className="ams-v2-review-total">{p.items.length}</span></div>
+            <div className="ams-v2-inbox-review-metrics">
+              {[{label:t('Unassigned','Belum ditugaskan'),count:reviewCounts.unassigned,icon:<UserRound size={18}/>,tone:'warning'}, {label:t('New messages','Pesan baru'),count:reviewCounts.new,icon:<Mail size={18}/>,tone:'info'}, {label:t('High priority','Prioritas tinggi'),count:reviewCounts.high,icon:<AlertCircle size={18}/>,tone:'danger'}].map(metric=><div key={metric.label} className="ams-v2-inbox-review-metric"><span className={'ams-v2-inbox-review-icon is-'+metric.tone}>{metric.icon}</span><span>{metric.label}</span><strong>{metric.count}</strong></div>)}
+            </div>
+            <p className="ams-v2-inbox-review-note">{t('Counts reflect the current filtered register and may overlap.','Jumlah berasal dari daftar yang sedang difilter dan dapat tumpang tindih.')}</p>
+            <div className="ams-v2-select-message"><span className="ams-v2-inbox-review-icon"><Inbox size={22}/></span><div><h3>{t('Select a message to review','Pilih pesan untuk ditinjau')}</h3><p>{t('Read the complete brief, see the owner and status, and choose the next action without leaving this page.','Baca brief lengkap, lihat PIC dan status, lalu pilih langkah berikutnya tanpa meninggalkan halaman ini.')}</p></div></div>
+          </section>
+        )}
+      </aside>
+    ) : <Drawer slug="inbox-message-detail-drawer" open={Boolean(selected)} onClose={() => { if (!p.savingNote && !p.converting) p.onBack(); }} title={t('Message detail','Detail pesan')} size="2xl" initialFocusRef={readerTitle} closeOnEscape={!p.savingNote && !p.converting} footer={readerFooter}>{reader}</Drawer>}
   </div>;
 };

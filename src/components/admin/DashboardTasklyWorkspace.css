@@ -423,3 +423,8 @@
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-analytics-workspace[data-ams-feature-slug="dashboard-analytics-workspace"] > :is(.ams-v2-analytics-layout,.ams-v2-analysis-disclosure) {
   width:100%;min-width:0;max-width:none;height:auto;align-self:stretch;
 }
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-priority-message{display:flex;align-items:center;gap:9px;min-height:43px;padding:6px 8px;margin-inline:8px;border-bottom:1px solid var(--line);color:var(--muted);}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-priority-message:hover{background:var(--panel-hover);border-radius:8px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-message-avatar{width:28px;height:28px;flex:0 0 28px;display:grid;place-items:center;border-radius:8px;background:color-mix(in srgb,var(--text) 6%,var(--panel));color:var(--muted);font-weight:650;font-size:12px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-priority-message .ams-v2-action-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-message-status{font-size:11px;white-space:nowrap;text-transform:capitalize;color:var(--muted);}

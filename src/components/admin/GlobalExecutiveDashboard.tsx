@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import './GlobalExecutiveDashboard.css';
 import './DashboardTasklyWorkspace.css';
 import { DashboardEmptyState } from './DashboardEmptyState';
+import { getInboxMessageSubject } from './inbox/inboxPresentation';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -2750,7 +2751,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
   const dashboardDayLabel = new Intl.DateTimeFormat('en-GB', {weekday:'long',day:'numeric',month:'long'}).format(new Date());
   const inboxPriorityCount = canOpenInbox && inboxTriageSummary.state === 'ready' ? inboxTriageSummary.unassignedCount ?? 0 : 0;
   const overviewContext = inboxPriorityCount > 0
-    ? dashboardDayLabel + ' · ' + inboxPriorityCount + ' inquiries need assignment.'
+    ? dashboardDayLabel + ' · ' + inboxPriorityCount + ' inbound messages need assignment.'
     : dashboardDayLabel + ' · Review your delivery priorities and client commitments.';
 
   return (
@@ -2870,9 +2871,9 @@ export const GlobalExecutiveDashboard: React.FC = () => {
               value={openProjectCount ?? '—'}
               detail={projectSourceAvailable ? 'Creative & IT delivery' : operationalSnapshot.loading ? 'Loading projects' : 'Project source unavailable'}
               href="/admin/projects?projects=all" icon={<FolderKanban size={16}/>} tone="projects" /> : null}
-            {canOpenInbox ? <DashboardGlanceMetric label="Unassigned inquiries"
+            {canOpenInbox ? <DashboardGlanceMetric label="Unassigned messages"
               value={inboxTriageSummary.unassignedCount ?? '—'}
-              detail={inboxTriageSummary.state === 'ready' ? inboxTriageSummary.newCount+' new inquiries' : inboxTriageSummary.state === 'loading' ? 'Loading inquiries' : 'Inbox source unavailable'}
+              detail={inboxTriageSummary.state === 'ready' ? inboxTriageSummary.newCount+' new messages' : inboxTriageSummary.state === 'loading' ? 'Loading inquiries' : 'Inbox source unavailable'}
               href="/admin/inbox?view=messages&saved=unassigned" icon={<Users size={16}/>} tone="inbox" emphasized={inboxTriageSummary.state==='ready' && (inboxTriageSummary.unassignedCount ?? 0)>0} /> : null}
           </section>
           <div className="ams-dashboard-work-layout" data-ams-feature-slug="dashboard-taskly-workspace">
@@ -2888,9 +2889,16 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                 {canOpenInbox && inboxTriageSummary.state === 'ready' && ((inboxTriageSummary.unassignedCount ?? 0) > 0 || (inboxTriageSummary.newCount ?? 0) > 0) ? (
                   <div className="ams-v2-action-queue" aria-label="Priority inbox work">
                     {(inboxTriageSummary.unassignedCount ?? 0) > 0 ? <Link to="/admin/inbox?view=messages&saved=unassigned" className="ams-v2-action-row">
-                      <span className="ams-v2-action-icon is-urgent"><Inbox size={18}/></span><span className="ams-v2-action-copy"><strong>Unassigned inquiries</strong><small>Assign an owner and review incoming client requests.</small></span><span className="ams-v2-action-count is-urgent">{inboxTriageSummary.unassignedCount}</span><ChevronRight size={16}/></Link> : null}
+                      <span className="ams-v2-action-icon is-urgent"><Inbox size={18}/></span><span className="ams-v2-action-copy"><strong>Unassigned messages</strong><small>Assign an owner and review incoming requests.</small></span><span className="ams-v2-action-count is-urgent">{inboxTriageSummary.unassignedCount}</span><ChevronRight size={16}/></Link> : null}
                     {(inboxTriageSummary.newCount ?? 0) > 0 ? <Link to="/admin/inbox?view=messages&saved=unread" className="ams-v2-action-row">
-                      <span className="ams-v2-action-icon is-info"><Send size={18}/></span><span className="ams-v2-action-copy"><strong>New inquiries</strong><small>Review submissions awaiting initial triage.</small></span><span className="ams-v2-action-count">{inboxTriageSummary.newCount}</span><ChevronRight size={16}/></Link> : null}
+                      <span className="ams-v2-action-icon is-info"><Send size={18}/></span><span className="ams-v2-action-copy"><strong>New messages</strong><small>Review submissions awaiting initial triage.</small></span><span className="ams-v2-action-count">{inboxTriageSummary.newCount}</span><ChevronRight size={16}/></Link> : null}
+                    {inboxTriageSummary.actionable.filter(isInboxUnassigned).slice(0,2).map(message => (
+                      <Link key={message.id} to={'/admin/inbox?view=messages&saved=unassigned&message='+encodeURIComponent(message.id)} className="ams-v2-priority-message">
+                        <span className="ams-v2-message-avatar" aria-hidden="true">{(message.fullName || message.company || 'M').slice(0,1).toUpperCase()}</span>
+                        <span className="ams-v2-action-copy"><strong>{getInboxMessageSubject(message)}</strong><small>{message.fullName || message.company || 'Inbound message'}</small></span>
+                        <span className="ams-v2-message-status">{String(message.status || 'Status unavailable').replace(/-/g,' ')}</span><ChevronRight size={15}/>
+                      </Link>
+                    ))}
                   </div>
                 ) : null}
                 <div className="ams-v2-task-label">Task queue</div>

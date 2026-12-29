@@ -10,7 +10,7 @@
     "reachableFiles": 121,
     "componentFiles": 44,
     "sharedComponentFiles": 18,
-    "cssBytes": 632090
+    "cssBytes": 643879
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -826,8 +826,8 @@
     {
       "file": "src/components/admin/DashboardTasklyWorkspace.css",
       "reachable": true,
-      "bytes": 29405,
-      "rules": 180,
+      "bytes": 30289,
+      "rules": 185,
       "exactDuplicateRules": 0
     },
     {
@@ -840,15 +840,15 @@
     {
       "file": "src/components/admin/inbox/InboxFollowUps.css",
       "reachable": true,
-      "bytes": 983,
-      "rules": 8,
+      "bytes": 1442,
+      "rules": 13,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/inbox/InboxRoutingTemplates.css",
       "reachable": true,
-      "bytes": 4019,
-      "rules": 42,
+      "bytes": 4525,
+      "rules": 46,
       "exactDuplicateRules": 0
     },
     {
@@ -861,8 +861,8 @@
     {
       "file": "src/components/admin/inbox/MessageWorkspace.css",
       "reachable": true,
-      "bytes": 17702,
-      "rules": 158,
+      "bytes": 27642,
+      "rules": 219,
       "exactDuplicateRules": 0
     },
     {
@@ -932,7 +932,7 @@
         "CheckCircle2": 16,
         "ChevronDown": 4,
         "ChevronLeft": 1,
-        "ChevronRight": 6,
+        "ChevronRight": 7,
         "CircleDollarSign": 9,
         "Clock3": 4,
         "Code2": 2,
@@ -951,7 +951,7 @@
         "Filter": 2,
         "FolderKanban": 19,
         "Inbox": 1,
-        "Link": 12,
+        "Link": 13,
         "Palette": 2,
         "ReceiptText": 9,
         "RefreshCw": 6,
