@@ -6,11 +6,11 @@
     "Import reachability is conservative and does not prove each export/selector is used. Never auto-delete based on this report."
   ],
   "summary": {
-    "sourceFiles": 149,
-    "reachableFiles": 145,
+    "sourceFiles": 151,
+    "reachableFiles": 147,
     "componentFiles": 55,
     "sharedComponentFiles": 19,
-    "cssBytes": 838710
+    "cssBytes": 849440
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -1008,6 +1008,13 @@
       "exactDuplicateRules": 0
     },
     {
+      "file": "src/components/admin/AdminNotificationCenter.css",
+      "reachable": true,
+      "bytes": 11025,
+      "rules": 66,
+      "exactDuplicateRules": 0
+    },
+    {
       "file": "src/components/admin/clients/ClientsWorkspace.css",
       "reachable": true,
       "bytes": 4378,
@@ -1122,8 +1129,8 @@
     {
       "file": "src/index.css",
       "reachable": true,
-      "bytes": 55337,
-      "rules": 399,
+      "bytes": 55042,
+      "rules": 396,
       "exactDuplicateRules": 0
     },
     {

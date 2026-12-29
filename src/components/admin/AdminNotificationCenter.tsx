@@ -1,203 +1,255 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, CheckCheck, AlertCircle, BellOff } from '../../lib/untitled-ui-icon-bridge';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { AlertCircle, ArrowUpRight, Bell, BellOff, Check, CheckCheck, ClipboardCheck, CircleDollarSign, FolderKanban, Inbox, RefreshCw, X } from '../../lib/untitled-ui-icon-bridge';
 import Button from '../ui/Button';
 import { api } from '../../lib/apiClient';
+import { getAdminSession } from '../../lib/adminAuth';
+import { getAmsRole } from '../../lib/amsNavigationAccess';
 import { useLanguage } from '../../lib/LanguageContext';
 import { DropdownPortal } from '../ui/DropdownPortal';
 import { Skeleton } from '../ui/Skeleton';
+import { filterNotifications, formatNotificationTime, isPriorityNotification, markConfirmedNotificationsRead, normalizeNotifications, notificationDateGroup, notificationDestination, NOTIFICATION_GROUP_ORDER, type NotificationCategory, type NotificationFilter, type NotificationItem } from '../../lib/notificationPresentation';
+import './AdminNotificationCenter.css';
 
-type ServerNotification = {
-  id: string;
-  title?: string;
-  message?: string;
-  type?: string;
-  createdAt?: string;
-  isRead?: boolean;
-  readAt?: string | null;
-};
+const PAGE_SIZE = 30;
+const categoryIcons = {lead:Inbox,finance:CircleDollarSign,approval:ClipboardCheck,project:FolderKanban,system:Bell,other:Bell};
+type PendingRead = { kind: 'one'; id: string } | { kind: 'all' };
 
 export const AdminNotificationCenter: React.FC = () => {
   const { language } = useLanguage();
-  const [items, setItems] = useState<ServerNotification[]>([]);
-  const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [actionMessage, setActionMessage] = useState<string | null>(null);
-  const [markingAllRead, setMarkingAllRead] = useState(false);
+  const session = getAdminSession();
+  const userId = session?.user.id || '';
+  const role = session?.user ? getAmsRole(session.user) : null;
+  const location = useLocation();
+  const t = useCallback((en: string,id: string) => language === 'id' ? id : en,[language]);
+  const [items,setItems] = useState<NotificationItem[]>([]);
+  const [open,setOpen] = useState(false);
+  const [filter,setFilter] = useState<NotificationFilter>('all');
+  const [limit,setLimit] = useState(PAGE_SIZE);
+  const [expanded,setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const [hasLoaded,setHasLoaded] = useState(false);
+  const [loading,setLoading] = useState(true);
+  const [error,setError] = useState<string|null>(null);
+  const [actionMessage,setActionMessage] = useState<string|null>(null);
+  const [pending,setPending] = useState<PendingRead|null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const firstFilterRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const lifecycleRef = useRef(0);
+  const mountedRef = useRef(false);
+  const requestRef = useRef(0);
+  const readingRef = useRef(false);
+  const writingRef = useRef(false);
 
-  const refresh = async (silent = false) => {
+  const refresh = useCallback(async (silent = false) => {
+    if (!mountedRef.current || !userId || readingRef.current || writingRef.current) return;
+    readingRef.current = true;
+    const request = ++requestRef.current;
     if (!silent) setLoading(true);
+    const current = () => mountedRef.current && requestRef.current === request;
     try {
       const res = await api.notifications.getAll();
-      if (res.success && Array.isArray(res.data?.notifications)) {
-        setItems((res.data.notifications as Array<ServerNotification & { read?: boolean; timestamp?: string }>)
-          .map((notification) => ({
-            ...notification,
-            isRead: typeof notification.isRead === 'boolean'
-              ? notification.isRead
-              : Boolean(notification.read),
-            createdAt: notification.createdAt || notification.timestamp
-          })));
-        setError(null);
+      if (!current()) return;
+      if (!res.success || !Array.isArray(res.data?.notifications)) {
+        setError(t('Notifications could not be loaded.','Notifikasi tidak dapat dimuat.'));
         return;
       }
-
-      setError(language === 'id' ? 'Notifikasi tidak dapat dimuat.' : 'Notifications could not be loaded.');
+      setItems(normalizeNotifications(res.data.notifications));
+      setHasLoaded(true);
+      setError(null);
     } catch {
-      setError(language === 'id' ? 'Notifikasi tidak dapat dimuat.' : 'Notifications could not be loaded.');
+      if (current()) setError(t('Notifications could not be loaded.','Notifikasi tidak dapat dimuat.'));
     } finally {
-      if (!silent) setLoading(false);
+      if (current()) {
+        readingRef.current = false;
+        setLoading(false);
+      }
     }
-  };
+  },[userId,t]);
 
   useEffect(() => {
+    mountedRef.current = true;
+    ++lifecycleRef.current;
+    setItems([]);setHasLoaded(false);setLoading(true);setError(null);setPending(null);setActionMessage(null);
+    setFilter('all');setLimit(PAGE_SIZE);setExpanded(new Set());
     void refresh();
-    const timer = window.setInterval(() => void refresh(true), 30000);
-    return () => window.clearInterval(timer);
-  }, [language]);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'hidden') void refresh(true);
+    },30000);
+    return () => {
+      mountedRef.current = false;
+      ++lifecycleRef.current;
+      ++requestRef.current;
+      readingRef.current = false;
+      writingRef.current = false;
+      window.clearInterval(timer);
+    };
+  },[refresh]);
 
-  const unread = useMemo(() => items.filter(item => !item.isRead && !item.readAt).length, [items]);
+  useEffect(() => { setOpen(false); },[location.key]);
+
+  useEffect(() => {
+    if (!open) return;
+    void refresh(true);
+    // The shared portal measures and positions itself on the next frame.
+    // Move keyboard focus into the now-visible nonmodal dialog, once per open.
+    let secondFrame = 0;
+    const frame = requestAnimationFrame(() => {
+      secondFrame = requestAnimationFrame(() => firstFilterRef.current?.focus({preventScroll:true}));
+    });
+    return () => { cancelAnimationFrame(frame);cancelAnimationFrame(secondFrame); };
+  },[open,refresh]);
+
+  const unread = useMemo(() => items.filter(item=>!item.isRead).length,[items]);
+  const priority = useMemo(() => items.filter(isPriorityNotification).length,[items]);
+  const filtered = useMemo(() => filterNotifications(items,filter),[items,filter]);
+  const visible = filtered.slice(0,limit);
+  const now = new Date();
+  const dateGroups = NOTIFICATION_GROUP_ORDER.map(key=>({key,items:visible.filter(item=>notificationDateGroup(item.createdAt,now)===key)})).filter(group=>group.items.length);
+  const writeDisabled = Boolean(error || loading || !hasLoaded || pending);
+  const closePanel = () => {setOpen(false);triggerRef.current?.focus({preventScroll:true});};
+  const changeFilter = (value:NotificationFilter) => {setFilter(value);setLimit(PAGE_SIZE);listRef.current?.scrollTo({top:0,behavior:'auto'});};
+
+  async function performRead(ids: string[], kind: PendingRead, operation: () => Promise<{success:boolean}>) {
+    // Only server-acknowledged writes update the read indicator. Ignore any
+    // earlier polling response and reconcile once from the authoritative API.
+    if (!ids.length || writeDisabled || writingRef.current || !userId) return;
+    writingRef.current = true;
+    ++requestRef.current;
+    readingRef.current = false;
+    const lifecycle = lifecycleRef.current;
+    setPending(kind);setActionMessage(null);
+    const current = () => mountedRef.current && lifecycleRef.current === lifecycle;
+    try {
+      const result = await operation();
+      if (!current()) return;
+      if (result.success) setItems(previous=>markConfirmedNotificationsRead(previous,ids));
+      else setActionMessage(t('Read status could not be confirmed. Review the refreshed list before retrying.','Status baca belum terkonfirmasi. Periksa daftar setelah dimuat ulang.'));
+    } catch {
+      if (current()) setActionMessage(t('Read status could not be confirmed. Review the refreshed list before retrying.','Status baca belum terkonfirmasi. Periksa daftar setelah dimuat ulang.'));
+    } finally {
+      if (current()) {
+        writingRef.current = false;
+        setPending(null);
+        void refresh(true);
+      }
+    }
+  }
 
   const markRead = async (id: string) => {
-    const now = new Date().toISOString();
-    setItems(prev => prev.map(item => item.id === id ? { ...item, isRead: true, readAt: now } : item));
-    try {
-      const res = await api.notifications.markRead(id);
-      if (!res.success) {
-        setActionMessage(language === 'id' ? 'Status dibaca disimpan sementara di sesi ini.' : 'Read state is being kept locally for this session.');
-      } else {
-        setActionMessage(null);
-      }
-    } catch {
-      setActionMessage(language === 'id' ? 'Status dibaca disimpan sementara di sesi ini.' : 'Read state is being kept locally for this session.');
-    }
+    if (!items.some(item=>item.id===id && !item.isRead)) return;
+    await performRead([id],{kind:'one',id},()=>api.notifications.markRead(encodeURIComponent(id)));
   };
-
   const markAllRead = async () => {
-    if (markingAllRead || unread === 0) return;
-    setMarkingAllRead(true);
-    const now = new Date().toISOString();
-    setItems(prev => prev.map(item => ({ ...item, isRead: true, readAt: now })));
-
-    try {
-      const res = await api.notifications.markAllRead();
-      if (!res.success) {
-        setActionMessage(language === 'id' ? 'Status baca disimpan sementara di sesi ini.' : 'Read state is being kept locally for this session.');
-      } else {
-        setActionMessage(null);
-      }
-    } catch {
-      setActionMessage(language === 'id' ? 'Status baca disimpan sementara di sesi ini.' : 'Read state is being kept locally for this session.');
-    } finally {
-      setMarkingAllRead(false);
-    }
+    await performRead(items.filter(item=>!item.isRead).map(item=>item.id),{kind:'all'},()=>api.notifications.markAllRead());
   };
 
-  return (
-    <div className="relative">
-      <div className="relative">
-        <Button
-          ref={triggerRef}
-          type="button"
-          variant="ghost"
-          onClick={() => setOpen(v => !v)}
-          aria-label={language === 'id' ? 'Notifikasi' : 'Notifications'}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          aria-controls="ams-notification-menu"
-          icon={<Bell size={16} />}
-          className={`h-9 w-9 p-0 ${open ? 'bg-bg text-fg' : ''}`}
-        />
-        {!error && unread > 0 && (
-          <span className="pointer-events-none absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-badge border-2 border-panel bg-accent px-1 text-[9px] font-semibold text-white">
-            {unread > 99 ? '99+' : unread}
-          </span>
-        )}
-      </div>
+  const filterOptions: {key:NotificationFilter;label:string;count:number}[] = [
+    {key:'all',label:t('All','Semua'),count:items.length},
+    {key:'unread',label:t('Unread','Belum dibaca'),count:unread},
+    {key:'priority',label:t('Priority','Prioritas'),count:priority}
+  ];
+  const groupLabels = {today:t('Today','Hari ini'),yesterday:t('Yesterday','Kemarin'),earlier:t('Earlier','Sebelumnya'),undated:t('Date not recorded','Tanggal tidak tercatat')};
+  const categoryLabel = (category:NotificationCategory) => ({
+    lead:t('Inbox','Inbox'),finance:t('Finance','Finance'),approval:t('Approval','Persetujuan'),project:t('Projects','Projects'),system:t('System','Sistem'),other:t('Other','Lainnya')
+  })[category];
+  const severityLabel = (severity:NotificationItem['severity']) => ({
+    info:t('Info','Info'),warning:t('Warning','Peringatan'),danger:t('Urgent','Mendesak'),critical:t('Critical','Kritis')
+  })[severity];
+  const titleOf = (item:NotificationItem) => item.title || t('Notification','Notifikasi');
+  const emptyTitle = error ? t('No matching notifications in the last loaded feed','Tidak ada notifikasi yang sesuai di daftar terakhir') : filter==='unread' ? t('You’re all caught up','Semua sudah dibaca') : filter==='priority' ? t('No priority notifications','Tidak ada notifikasi prioritas') : t('No notifications.','Belum ada notifikasi.');
+  const emptyDescription = error ? t('Refresh to check current updates.','Muat ulang untuk memeriksa pembaruan terbaru.') : filter==='unread' ? t('No unread notifications in your loaded feed.','Tidak ada notifikasi belum dibaca dalam daftar ini.') : filter==='priority' ? t('Warnings and urgent updates will appear here.','Peringatan dan pembaruan mendesak akan muncul di sini.') : t('Updates sent to your workspace will appear here.','Pembaruan untuk workspace Anda akan muncul di sini.');
 
-      <DropdownPortal
-        open={open}
-        anchorRef={triggerRef}
-        onClose={() => setOpen(false)}
-        align="right"
-        offset={8}
-        className="ams-notification-surface w-[min(380px,calc(100vw-24px))] overflow-hidden"
-      >
-        <section id="ams-notification-menu" role="dialog" aria-label={language === 'id' ? 'Notifikasi' : 'Notifications'}>
-          <div className="ams-notification-header flex min-h-14 items-center justify-between gap-3 border-b border-line px-4">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <p className="text-[13px] font-semibold text-fg">{language === 'id' ? 'Notifikasi' : 'Notifications'}</p>
+  return <div className="ams-notification-trigger-wrap">
+    <Button ref={triggerRef} type="button" variant="ghost" onClick={()=>setOpen(value=>!value)}
+      aria-label={t('Notifications','Notifikasi')+(!error && hasLoaded && unread>0 ? ': '+unread+' '+t('unread','belum dibaca') : '')}
+      aria-haspopup="dialog" aria-expanded={open} aria-controls={open?'ams-notification-menu':undefined}
+      icon={<Bell size={18} aria-hidden="true"/>} className={'ams-notification-trigger h-9 w-9 p-0'+(open?' is-open':'')}/>
+    {!error && unread > 0 && (
+      <span className="ams-notification-badge" aria-hidden="true">{unread>99?'99+':unread}</span>
+    )}
 
-              </div>
-              <p className="mt-0.5 text-[11px] text-muted">{error ? (language === 'id' ? 'Tidak tersedia' : 'Unavailable') : loading ? (language === 'id' ? 'Memuat…' : 'Loading…') : unread + (language === 'id' ? ' belum dibaca' : ' unread')}</p>
-            </div>
-            {!error && unread > 0 && (
-              <Button
-                type="button"
-                variant="ghost"
-                loading={markingAllRead}
-                onClick={() => void markAllRead()}
-                icon={<CheckCheck size={14} />}
-                className="min-h-9 px-2 text-[11px] text-muted"
-              >
-                {language === 'id' ? 'Tandai semua' : 'Mark all read'}
-              </Button>
-            )}
+    <DropdownPortal open={open} anchorRef={triggerRef} onClose={()=>setOpen(false)} align="right" offset={8} stableGeometry
+      className="ams-notification-surface ams-notification-center-popover">
+      <section id="ams-notification-menu" className="ams-notification-center" role="dialog" aria-labelledby="ams-notification-title">
+        <header className="ams-notification-header">
+          <div className="ams-notification-heading">
+            <h2 id="ams-notification-title">{t('Notifications','Notifikasi')}</h2>
+            <p>{error ? t('Source unavailable','Sumber tidak tersedia') : !hasLoaded ? t('Loading updates…','Memuat pembaruan…') : unread>0 ? unread+' '+t('unread notifications','notifikasi belum dibaca') : t('You’re up to date','Tidak ada pesan belum dibaca')}</p>
           </div>
-          {actionMessage && (
-            <div role="status" className="border-b border-line bg-warning/5 px-4 py-2.5 text-[11px] leading-5 text-warning">
-              {actionMessage}
+          <Button type="button" variant="ghost" icon={<X size={17}/>} onClick={closePanel} aria-label={t('Close notifications','Tutup notifikasi')} className="ams-notification-icon-action"/>
+        </header>
+
+        <div className="ams-notification-toolbar">
+          <div role="group" aria-label={t('Notification filters','Filter notifikasi')} className="ams-notification-tabs">
+            {filterOptions.map(option=><button key={option.key} ref={option.key==='all'?firstFilterRef:undefined} type="button" aria-pressed={filter===option.key}
+              className={'ams-notification-tab'+(filter===option.key?' is-active':'')} onClick={()=>changeFilter(option.key)}>
+              <span>{option.label}</span>{hasLoaded && !error && option.key!=='all' && option.count>0 && <span className="ams-notification-tab-count">{option.count}</span>}
+            </button>)}
+          </div>
+          <Button type="button" variant="ghost" icon={<RefreshCw size={15}/>} className="ams-notification-icon-action" title={t('Refresh notifications','Muat ulang notifikasi')} aria-label={t('Refresh notifications','Muat ulang notifikasi')} disabled={loading || Boolean(pending)} onClick={()=>void refresh()}/>
+          <Button type="button" variant="ghost" icon={<CheckCheck size={16}/>} className="ams-notification-mark-all" title={t('Mark all accessible notifications as read','Tandai semua notifikasi yang dapat diakses sebagai dibaca')} aria-label={t('Mark all read','Tandai semua dibaca')} loading={pending?.kind==='all'} disabled={writeDisabled || unread===0} onClick={()=>void markAllRead()}>{t('Mark all read','Tandai semua')}</Button>
+        </div>
+
+        {actionMessage && <div className="ams-notification-message" role="status"><AlertCircle size={15}/><span>{actionMessage}</span></div>}
+        {error && hasLoaded && <div className="ams-notification-message" role="status"><AlertCircle size={15}/><span>{t('Showing last loaded notifications. Refresh failed.','Menampilkan notifikasi terakhir. Muat ulang gagal.')}</span></div>}
+
+        <div ref={listRef} className="ams-notification-list" aria-busy={loading} aria-label={t('Notification feed','Daftar notifikasi')}>
+          {loading && !hasLoaded ? (
+            <div aria-label={t('Loading notifications','Memuat notifikasi')} role="status" className="ams-notification-skeletons">
+              {Array.from({length:3}).map((_,index)=><div key={index} className="ams-notification-skeleton-row"><Skeleton className="h-9 w-9 rounded-control shrink-0"/><div className="min-w-0 flex-1 space-y-2"><Skeleton className="h-3 w-2/5"/><Skeleton className="h-3 w-full"/><Skeleton className="h-2.5 w-1/3"/></div></div>)}
             </div>
-          )}
-          <div className="ams-notification-list max-h-[min(60vh,460px)] overflow-y-auto overscroll-contain custom-scrollbar">
-            {error ? (
-              <div className="px-4 py-10 text-center" role="status">
-                <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-control border border-danger/20 bg-danger/10 text-danger">
-                  <AlertCircle size={16} />
-                </div>
-                <p className="mt-3 text-[12px] font-medium text-fg">{error}</p>
-                <Button type="button" variant="secondary" onClick={() => void refresh()} className="mt-3 min-h-9 px-3">
-                  {language === 'id' ? 'Coba lagi' : 'Retry'}
-                </Button>
-              </div>
-            ) : loading && items.length === 0 ? (
-              <div className="space-y-1 p-2" aria-label={language === 'id' ? 'Memuat notifikasi' : 'Loading notifications'} role="status">
-                {Array.from({ length: 3 }).map((_, index) => (
-                  <div key={index} className="flex gap-3 border-b border-line px-2 py-3.5 last:border-b-0">
-                    <Skeleton className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full" />
-                    <div className="min-w-0 flex-1 space-y-2">
-                      <Skeleton className="h-3 w-2/5" />
-                      <Skeleton className="h-3 w-full" />
-                      <Skeleton className="h-2.5 w-1/3" />
+          ) : error && !hasLoaded ? (
+            <div className="ams-notification-state" role="status">
+              <span className="ams-notification-state-icon is-error"><AlertCircle size={21}/></span>
+              <h3>{error}</h3><p>{t('Retry to retrieve your notifications.','Coba lagi untuk memuat notifikasi Anda.')}</p>
+              <Button type="button" variant="secondary" icon={<RefreshCw size={14}/>} onClick={()=>void refresh()}>{t('Retry','Coba lagi')}</Button>
+            </div>
+          ) : filtered.length===0 ? (
+            <div className="ams-notification-state" role="status">
+              <span className="ams-notification-state-icon">{filter==='priority'?<AlertCircle size={21}/>:filter==='unread'?<CheckCheck size={21}/>:<BellOff size={21}/>}</span>
+              <h3>{emptyTitle}</h3><p>{emptyDescription}</p>
+              {filter!=='all' && items.length>0 && <Button type="button" variant="secondary" onClick={()=>changeFilter('all')}>{t('View all notifications','Lihat semua notifikasi')}</Button>}
+            </div>
+          ) : dateGroups.map(group=>(
+            <section key={group.key} aria-label={groupLabels[group.key]} className="ams-notification-date-group">
+              <h3>{groupLabels[group.key]}</h3>
+              <div role="list">{group.items.map(item=>{
+                const Icon = categoryIcons[item.category];
+                const destination = notificationDestination(item.linkUrl,role);
+                const isExpanded = expanded.has(item.id);
+                const longMessage = item.message.length>180;
+                return <article role="listitem" key={item.id} className={'ams-notification-item'+(!item.isRead?' is-unread':'')}>
+                  <span aria-hidden="true" className="ams-notification-type-icon" data-category={item.category}><Icon size={18}/></span>
+                  <div className="ams-notification-copy">
+                    <div className="ams-notification-item-heading">
+                      <h4>{titleOf(item)}</h4>
+                      {!item.isRead && <><span className="ams-notification-unread-dot" aria-hidden="true"/><span className="sr-only">{t('Unread','Belum dibaca')}</span></>}
+                    </div>
+                    {item.message && <p className={'ams-notification-description'+(longMessage&&!isExpanded?' is-clamped':'')}>{item.message}</p>}
+                    {longMessage && <button type="button" className="ams-notification-text-action" aria-expanded={isExpanded} onClick={()=>setExpanded(previous=>{const next=new Set(previous);if(next.has(item.id))next.delete(item.id);else next.add(item.id);return next;})}>{isExpanded?t('Show less','Tampilkan lebih sedikit'):t('Read more','Baca selengkapnya')}</button>}
+                    <div className="ams-notification-meta">
+                      <span>{categoryLabel(item.category)}</span><span className="ams-notification-meta-separator" aria-hidden="true"/>
+                      {item.createdAt ? <time dateTime={item.createdAt}>{formatNotificationTime(item.createdAt,language,now)}</time>:<span>{formatNotificationTime(null,language,now)}</span>}
+                      {isPriorityNotification(item) && <span className="ams-notification-severity" data-severity={item.severity}>{severityLabel(item.severity)}</span>}
                     </div>
                   </div>
-                ))}
-              </div>
-            ) : items.length === 0 ? (
-              <div className="px-4 py-10 text-center" role="status">
-                <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-control border border-line bg-bg text-muted">
-                  <BellOff size={16} />
-                </div>
-                <p className="mt-3 text-[12px] font-medium text-fg">{language === 'id' ? 'Tidak ada notifikasi.' : 'No notifications.'}</p>
-                <p className="mt-1 text-[11px] text-muted">{language === 'id' ? 'Notifikasi baru akan muncul di sini.' : 'New notifications will appear here.'}</p>
-              </div>
-            ) : items.slice(0, 30).map(item => (
-              <button key={item.id} type="button" onClick={() => void markRead(item.id)} className={`ams-notification-item w-full border-b border-line px-4 py-3.5 text-left transition-colors hover:bg-panel-hover focus-visible:outline-none focus-visible:bg-panel-hover ${(!item.isRead && !item.readAt) ? 'is-unread border-l-2 border-l-accent pl-[14px]' : ''}`}>
-                <div className="flex gap-3">
-                  <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${(!item.isRead && !item.readAt) ? 'bg-accent' : 'bg-line'}`} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[12px] font-semibold text-fg">{item.title || item.type || (language === 'id' ? 'Notifikasi sistem' : 'System notification')}</p>
-                    <p className="mt-1 line-clamp-2 text-[11px] leading-5 text-muted">{item.message || ''}</p>
-                    {item.createdAt && <p className="mt-1.5 text-[10px] text-muted">{new Date(item.createdAt).toLocaleString(language === 'id' ? 'id-ID' : 'en-US')}</p>}
+                  <div className="ams-notification-row-actions">
+                    {!item.isRead ? <Button type="button" variant="ghost" icon={<Check size={16}/>} className="ams-notification-icon-action ams-notification-read-action"
+                      aria-label={t('Mark as read','Tandai dibaca')+': '+titleOf(item)} title={t('Mark as read','Tandai dibaca')} disabled={writeDisabled} loading={pending?.kind==='one'&&pending.id===item.id} onClick={()=>void markRead(item.id)}/> : <span className="sr-only">{t('Read','Sudah dibaca')}</span>}
+                    {destination && <Link className="ams-notification-icon-action ams-notification-link" to={destination} onClick={()=>setOpen(false)} aria-label={t('Open workspace','Buka workspace')+': '+titleOf(item)} title={t('Open workspace','Buka workspace')}><ArrowUpRight size={16} aria-hidden="true"/></Link>}
                   </div>
-                </div>
-              </button>
-            ))}
-          </div>
-        </section>
-      </DropdownPortal>
-    </div>
-  );
+                </article>;
+              })}</div>
+            </section>
+          ))}
+        </div>
+
+        {hasLoaded && <footer className="ams-notification-footer">
+          <span>{error?t('Last loaded feed','Daftar terakhir'):visible.length+' / '+filtered.length+' '+t('loaded','dimuat')} · WIB</span>
+          {visible.length<filtered.length && <Button type="button" variant="secondary" className="ams-notification-load-more" onClick={()=>setLimit(value=>value+PAGE_SIZE)}>{t('Load more','Muat lagi')}</Button>}
+        </footer>}
+      </section>
+    </DropdownPortal>
+  </div>;
 };

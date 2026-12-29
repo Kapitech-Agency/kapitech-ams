@@ -22,7 +22,7 @@ test('Notifications show unavailable sources, never sample operational records',
   assert.match(notifications, /api\.notifications\.getAll\(\)/);
   assert.match(notifications, /Notifications could not be loaded\./);
   assert.match(notifications, /\{!error && unread > 0 && \(/);
-  assert.match(notifications, /api\.notifications\.markRead\(id\)/);
+  assert.match(notifications, /api\.notifications\.markRead\(encodeURIComponent\(id\)\)/);
   assert.match(notifications, /api\.notifications\.markAllRead\(\)/);
   assert.match(notifications, /No notifications\./);
 });

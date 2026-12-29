@@ -1,0 +1,135 @@
+/* Notification Center is a global workspace utility, not a second module.
+   The shared portal owns geometry; this surface owns its internal scroll. */
+.ams-notification-trigger-wrap{position:relative;flex:0 0 auto}
+.ams-shell .ams-notification-trigger{position:relative;color:var(--muted)}
+.ams-shell .ams-notification-trigger.is-open{background:var(--panel-hover);color:var(--text)}
+.ams-notification-badge{
+  position:absolute;inset-block-start:-4px;inset-inline-end:-5px;pointer-events:none;
+  display:inline-flex;align-items:center;justify-content:center;
+  min-inline-size:18px;block-size:18px;padding-inline:4px;border:2px solid var(--panel);
+  border-radius:999px;background:var(--accent);color:white;font-size:10px;font-weight:700;line-height:1;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.ams-portal-root .ams-notification-center-popover{
+  container:ams-notifications / inline-size;
+  display:flex;flex-direction:column;min-width:0;width:min(440px,calc(100vw - 16px));
+  overflow:hidden;background:var(--panel);color:var(--text);border:1px solid var(--line);
+  border-radius:var(--radius-card,12px);box-shadow:0 8px 28px color-mix(in srgb,var(--text) 12%,transparent);
+}
+.ams-notification-center{
+  display:flex;flex-direction:column;flex:1 1 auto;min-width:0;min-height:0;max-height:inherit;
+  color:var(--text);background:var(--panel);
+}
+.ams-notification-center .ams-notification-header{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:var(--ams-space-8);
+  padding:var(--ams-space-16) var(--ams-space-16) var(--ams-space-12);background:var(--panel);flex:0 0 auto;
+}
+.ams-notification-heading{min-width:0}
+.ams-notification-heading h2{color:var(--text);font-size:var(--ams-type-title);font-weight:700;line-height:1.4;margin:0}
+.ams-notification-heading p{font-size:var(--ams-type-label);line-height:1.5;color:var(--muted);margin-top:var(--ams-space-4)}
+.ams-notification-toolbar{
+  display:flex;gap:var(--ams-space-4);align-items:center;justify-content:space-between;
+  padding:0 var(--ams-space-12) var(--ams-space-8);border-bottom:1px solid var(--line);flex:0 0 auto;
+}
+.ams-notification-tabs{display:flex;align-items:center;gap:var(--ams-space-4);min-width:0;flex:1 1 auto}
+.ams-notification-tab{
+  display:flex;align-items:center;gap:var(--ams-space-4);min-height:var(--ams-space-36,2.25rem);
+  padding:var(--ams-space-4) var(--ams-space-8);border:1px solid transparent;border-radius:var(--radius-control,8px);
+  color:var(--muted);font-size:var(--ams-type-label);line-height:1.3;font-weight:600;white-space:nowrap;
+  background:transparent;cursor:pointer;
+}
+.ams-notification-tab:hover{color:var(--text);background:var(--bg)}
+.ams-notification-tab.is-active{color:var(--text);background:var(--bg);border-color:var(--line)}
+.ams-notification-tab-count{font-variant-numeric:tabular-nums;color:var(--muted);font-size:var(--ams-type-label-compact)}
+.ams-notification-center .ams-notification-icon-action{
+  display:inline-flex;align-items:center;justify-content:center;gap:0;flex:0 0 auto;
+  color:var(--muted);background:transparent;border:1px solid transparent;border-radius:var(--radius-control,8px);
+  width:var(--ams-space-36,2.25rem);min-width:var(--ams-space-36,2.25rem);
+  height:var(--ams-space-36,2.25rem);min-height:var(--ams-space-36,2.25rem);padding:0;cursor:pointer;text-decoration:none;
+}
+.ams-notification-center .ams-notification-icon-action:hover:not(:disabled){background:var(--bg);border-color:var(--line);color:var(--text)}
+.ams-notification-center .ams-notification-icon-action:disabled{opacity:.45;cursor:not-allowed}
+.ams-notification-message{
+  display:flex;align-items:flex-start;gap:var(--ams-space-8);flex:0 0 auto;
+  margin:var(--ams-space-8) var(--ams-space-12) 0;padding:var(--ams-space-8);
+  background:color-mix(in srgb,var(--warning) 8%,var(--panel));border:1px solid color-mix(in srgb,var(--warning) 25%,var(--line));
+  border-radius:var(--radius-control,8px);color:var(--text);font-size:var(--ams-type-label);line-height:1.4;
+}
+.ams-notification-message svg{flex:0 0 auto;color:var(--warning);margin-top:2px}
+.ams-notification-list{
+  min-height:0;max-height:min(58dvh,28rem);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+  flex:1 1 auto;scrollbar-width:thin;scrollbar-color:var(--muted) transparent;
+}
+.ams-notification-date-group>h3{
+  margin:0;padding:var(--ams-space-12) var(--ams-space-16) var(--ams-space-8);
+  font-size:var(--ams-type-label-compact);font-weight:650;line-height:1.4;color:var(--muted);
+}
+.ams-portal-root .ams-notification-center .ams-notification-item{
+  display:grid;grid-template-columns:var(--ams-space-36,2.25rem) minmax(0,1fr) auto;
+  align-items:start;gap:var(--ams-space-12);margin:0 var(--ams-space-8);padding:var(--ams-space-12) var(--ams-space-8);
+  color:var(--text);border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;
+}
+.ams-portal-root .ams-notification-center .ams-notification-item.is-unread{background:color-mix(in srgb,var(--accent) 3%,var(--panel));border-radius:var(--radius-control,8px);border-bottom-color:transparent}
+.ams-portal-root .ams-notification-center .ams-notification-item:hover{background:var(--bg)}
+.ams-notification-type-icon{
+  display:grid;place-items:center;width:var(--ams-space-36,2.25rem);height:var(--ams-space-36,2.25rem);
+  color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-control,8px);
+}
+.ams-notification-item.is-unread .ams-notification-type-icon{
+  color:var(--accent-text);background:color-mix(in srgb,var(--accent) 8%,var(--panel));border-color:transparent;
+}
+.ams-notification-copy{min-width:0;padding-top:2px}
+.ams-notification-item-heading{display:flex;align-items:baseline;gap:var(--ams-space-8)}
+.ams-notification-item-heading h4{font-size:var(--ams-type-body-compact);font-weight:600;line-height:1.4;color:var(--text);margin:0;overflow-wrap:anywhere}
+.ams-notification-item.is-unread .ams-notification-item-heading h4{font-weight:700}
+.ams-notification-unread-dot{display:inline-block;flex:0 0 7px;width:7px;height:7px;border-radius:50%;background:var(--accent);align-self:center}
+.ams-notification-description{font-size:var(--ams-type-label);font-weight:400;line-height:1.55;color:var(--muted);overflow-wrap:anywhere;white-space:pre-line;margin-top:var(--ams-space-4)}
+.ams-notification-description.is-clamped{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ams-notification-text-action{color:var(--text);font-size:var(--ams-type-label);font-weight:600;text-decoration:underline;text-underline-offset:2px;background:none;border:0;padding:var(--ams-space-4) 0;cursor:pointer}
+.ams-notification-meta{display:flex;align-items:center;flex-wrap:wrap;gap:var(--ams-space-4);color:var(--muted);font-size:var(--ams-type-label-compact);line-height:1.4;margin-top:var(--ams-space-8)}
+.ams-notification-meta-separator{width:3px;height:3px;flex:0 0 3px;border-radius:50%;background:var(--muted)}
+.ams-notification-severity{border:1px solid var(--line);border-radius:var(--radius-badge,5px);padding:2px var(--ams-space-4);font-weight:600;line-height:1.25;color:var(--muted)}
+.ams-notification-severity[data-severity="warning"]{color:var(--warning);border-color:color-mix(in srgb,var(--warning) 25%,var(--line));background:color-mix(in srgb,var(--warning) 7%,var(--panel))}
+.ams-notification-severity:is([data-severity="danger"],[data-severity="critical"]){color:var(--danger);border-color:color-mix(in srgb,var(--danger) 25%,var(--line));background:color-mix(in srgb,var(--danger) 7%,var(--panel))}
+.ams-notification-row-actions{display:flex;flex-direction:column;align-items:center;gap:2px}
+.ams-notification-center .ams-notification-row-actions .ams-notification-icon-action{
+  width:var(--ams-space-32);min-width:var(--ams-space-32);height:var(--ams-space-32);min-height:var(--ams-space-32);
+}
+.ams-notification-state{display:flex;align-items:center;flex-direction:column;gap:var(--ams-space-8);text-align:center;padding:var(--ams-space-32) var(--ams-space-24)}
+.ams-notification-state-icon{display:grid;place-items:center;width:var(--ams-space-48);height:var(--ams-space-48);border:1px solid var(--line);border-radius:var(--radius-card,12px);background:var(--bg);color:var(--muted)}
+.ams-notification-state-icon.is-error{color:var(--danger)}
+.ams-notification-state h3{font-size:var(--ams-type-body);font-weight:650;color:var(--text);line-height:1.4;margin:0}
+.ams-notification-state p{font-size:var(--ams-type-label);line-height:1.5;color:var(--muted);margin:0}
+.ams-notification-state button{margin-top:var(--ams-space-4)}
+.ams-notification-skeletons{padding:0 var(--ams-space-16)}
+.ams-notification-skeleton-row{display:flex;align-items:center;gap:var(--ams-space-12);border-bottom:1px solid var(--line);padding-block:var(--ams-space-16)}
+.ams-notification-footer{display:flex;align-items:center;justify-content:space-between;gap:var(--ams-space-8);min-height:var(--ams-space-40);padding:var(--ams-space-8) var(--ams-space-16);border-top:1px solid var(--line);font-size:var(--ams-type-label-compact);color:var(--muted);background:var(--panel);flex:0 0 auto}
+.ams-notification-footer .ams-notification-load-more{min-height:var(--ams-space-32)}
+@media(pointer:coarse){
+  .ams-notification-center .ams-notification-icon-action,.ams-notification-center .ams-notification-row-actions .ams-notification-icon-action{
+    width:var(--ams-space-40);min-width:var(--ams-space-40);height:var(--ams-space-40);min-height:var(--ams-space-40)
+  }
+  .ams-notification-tab{min-height:var(--ams-space-40)}
+}
+@container ams-notifications (max-width:400px){
+  .ams-notification-toolbar{padding-inline:var(--ams-space-8);flex-wrap:wrap}
+  .ams-notification-tabs{flex:1 1 100%}
+  .ams-notification-tab{flex:1 1 auto;justify-content:center}
+  .ams-notification-toolbar>.ams-notification-icon-action:first-of-type{margin-inline-start:auto}
+  .ams-portal-root .ams-notification-center .ams-notification-item{gap:var(--ams-space-8);margin-inline:var(--ams-space-4)}
+}
+
+/* Explicit bulk action label avoids confusing it with the individual read mark. */
+.ams-notification-center .ams-notification-mark-all{
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--ams-space-4);flex:0 0 auto;
+  min-height:var(--ams-space-36,2.25rem);padding:var(--ams-space-4) var(--ams-space-8);
+  border:1px solid transparent;border-radius:var(--radius-control,8px);color:var(--muted);background:transparent;
+  font-size:var(--ams-type-label);font-weight:600;white-space:nowrap;
+}
+.ams-notification-center .ams-notification-mark-all:hover:not(:disabled){background:var(--bg);border-color:var(--line);color:var(--text)}
+.ams-notification-center .ams-notification-mark-all:disabled{opacity:.45;cursor:not-allowed}
+.ams-notification-row-actions{min-width:var(--ams-space-32)}
+@media(pointer:coarse){
+  .ams-notification-center .ams-notification-mark-all{min-height:var(--ams-space-40)}
+  .ams-notification-row-actions{min-width:var(--ams-space-40)}
+}
