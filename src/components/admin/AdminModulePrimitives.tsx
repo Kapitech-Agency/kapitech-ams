@@ -738,10 +738,12 @@ export const AdminTablePagination: React.FC<AdminTablePaginationProps> = ({
               onChange={handlePageSizeChange}
               options={pageSizeOptions.map((value) => ({ value: String(value), label: String(value) }))}
               size="xs"
+              aria-label={pageSizeAriaLabel}
               fitMenuWidth={fitPageSizeMenuWidth}
               stable={stablePageSizeMenu}
+              className={stablePageSizeMenu ? "ams-stable-page-size-select" : undefined}
+              menuClassName={stablePageSizeMenu ? "ams-stable-page-size-popover" : undefined}
               triggerClassName={fitPageSizeMenuWidth ? "shrink-0 h-9 min-h-9" : "w-[76px] shrink-0 h-9 min-h-9"}
-              aria-label={pageSizeAriaLabel}
             />
           </div>}
 

@@ -1162,3 +1162,9 @@
 .ams-portal-root .ams-stable-select-popover .ams-dropdown-item[data-selected="true"] svg{color:var(--text);}
 .ams-portal-root .ams-stable-select-popover .ams-dropdown-item .whitespace-nowrap{white-space:normal;overflow-wrap:anywhere;}
 .ams-portal-root [data-ams-stable-popover] { transform:none;scale:none;transition:none; }
+
+/* Numeric page size controls reserve room for two digits and a checkmark. */
+.ams-stable-select.ams-stable-page-size-select{min-inline-size:84px;}
+.ams-portal-root .ams-stable-select-popover.ams-stable-page-size-popover .ams-dropdown-item .whitespace-nowrap{
+  white-space:nowrap;overflow-wrap:normal;
+}

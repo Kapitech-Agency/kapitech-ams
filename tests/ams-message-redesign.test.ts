@@ -120,3 +120,27 @@ test('approved commercial scan table omits long details but the existing drawer 
   assert.match(detail, /Web development/);
   assert.match(detail, /Budget discussed at discovery/);
 });
+
+ test('desktop Review shows a bounded batch and Load more instead of Table pagination', () => {
+  const savedWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'window', { configurable:true, value:{ matchMedia: () => ({matches:true}) } });
+  try {
+    const items = Array.from({length:45}, (_,i) => ({...record,id:'test-'+i,fullName:'QA sender '+i}));
+    const review = render({items, pageSize:50});
+    assert.equal((review.match(/data-message-id=/g)||[]).length, 20);
+    assert.match(review,/Showing 20 of 45 messages/);
+    assert.match(review,/Load more/);
+    assert.doesNotMatch(review,/Rows per page|Table pagination/);
+    const linked = render({items,selected:items[44],page:5});
+    assert.equal((linked.match(/data-message-id=/g)||[]).length,45);
+    assert.match(linked,/Showing 45 of 45 messages/);
+    assert.doesNotMatch(linked,/Load more|Rows per page/);
+    const table = render({items,table:true,pageSize:10});
+    assert.equal((table.match(/data-message-id=/g)||[]).length,10);
+    assert.match(table,/Rows per page|Table pagination/);
+    assert.match(table,/ams-stable-page-size-select/);
+  } finally {
+    if (savedWindow) Object.defineProperty(globalThis,'window',savedWindow);
+    else Reflect.deleteProperty(globalThis,'window');
+  }
+ });

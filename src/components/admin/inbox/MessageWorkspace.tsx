@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Building2, Check, FileText, Inbox, Mail, Phone, Star, Trash2, User, X, AlertCircle, UserRound } from 'lucide-react';
+import { ArrowUpRight, Building2, Check, FileText, Inbox, Mail, Phone, Star, Trash2, User, X, AlertCircle, UserRound, ChevronDown } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { ContactSubmission } from '../../../lib/submissions';
 import { isInboxHighPriority, isInboxUnassigned } from '../../../lib/inboxTriage';
@@ -8,7 +8,7 @@ import { DashboardControl } from '../DashboardControls';
 import { DashboardEmptyState } from '../DashboardEmptyState';
 import { Drawer } from '../../ui/Drawer';
 import { Skeleton } from '../../ui/Skeleton';
-import { INBOX_CATEGORY_CONTENT, getInboxMessageSubject, getInboxMessageContext, getInboxRecordTypeLabel, formatInboxBudget, type InboxCategory, type InboxSort } from './inboxPresentation';
+import { INBOX_CATEGORY_CONTENT, getInboxMessageSubject, getInboxMessageContext, getInboxRecordTypeLabel, formatInboxBudget, getInboxReviewLimit, INBOX_REVIEW_BATCH_SIZE, type InboxCategory, type InboxSort } from './inboxPresentation';
 import './MessageWorkspace.css';
 
 type Props = {
@@ -16,6 +16,7 @@ type Props = {
   loading: boolean; unavailable: boolean; sourceEmpty: boolean;
   language: string; table: boolean; commercial?: boolean;
   category?: InboxCategory; sourceUnavailable?: boolean; sort?: InboxSort; canOpenVendors?: boolean;
+  reviewScopeKey?: string;
   page: number; pageSize: number; onPage: (page: number) => void; onPageSize: (size: number) => void;
   onSelect: (item: ContactSubmission) => void; onBack: () => void; onReset: () => void; onRetry: () => void;
   onStar: (event: React.MouseEvent, id: string, starred?: boolean) => void;
@@ -47,7 +48,21 @@ export const MessageWorkspace: React.FC<Props> = (p) => {
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
   }, []);
+  const reviewScope = p.reviewScopeKey ?? category + ':' + (p.sort ?? 'newest');
+  const [reviewState, setReviewState] = useState({ scope: reviewScope, limit: INBOX_REVIEW_BATCH_SIZE });
   const inlineReader = wideReview && !p.table && !p.loading && !p.unavailable && !p.sourceUnavailable && p.items.length > 0;
+  const selectedIndex = selectedId ? p.items.findIndex(item => item.id === selectedId) : -1;
+  const reviewLimit = getInboxReviewLimit(p.items.length, reviewState.scope === reviewScope ? reviewState.limit : INBOX_REVIEW_BATCH_SIZE, selectedIndex);
+  // A new query starts a new review window. A read-only deep link can reveal
+  // its selected record without altering Table's page size or page number.
+  useLayoutEffect(() => {
+    if (!inlineReader) return;
+    setReviewState(previous => {
+      const limit = Math.max(previous.scope === reviewScope ? previous.limit : INBOX_REVIEW_BATCH_SIZE, getInboxReviewLimit(p.items.length, INBOX_REVIEW_BATCH_SIZE, selectedIndex));
+      return previous.scope === reviewScope && previous.limit === limit ? previous : { scope: reviewScope, limit };
+    });
+  }, [inlineReader, reviewScope, selectedIndex, p.items.length]);
+  const loadMoreReview = () => setReviewState({ scope: reviewScope, limit: reviewLimit + INBOX_REVIEW_BATCH_SIZE });
   // Measure the unscrolled workspace origin once per layout change, not on
   // every wheel event; both panes then own independent bounded scroll areas.
   useLayoutEffect(() => {
@@ -79,7 +94,17 @@ export const MessageWorkspace: React.FC<Props> = (p) => {
   useLayoutEffect(() => {
     if (inlineReader && selectedId && readerRef.current) readerRef.current.scrollTop = 0;
   }, [inlineReader, selectedId]);
-  useLayoutEffect(() => { if (listRef.current) listRef.current.scrollTop = 0; }, [category, p.page, p.pageSize, p.sort]);
+  useLayoutEffect(() => { if (listRef.current) listRef.current.scrollTop = 0; }, [reviewScope, inlineReader ? 0 : p.page, inlineReader ? 0 : p.pageSize, p.table]);
+  useLayoutEffect(() => {
+    if (!inlineReader || !selectedId || !listRef.current) return;
+    const list = listRef.current;
+    const candidates: NodeListOf<HTMLElement> = list.querySelectorAll('[data-message-id]');
+    const selectedRow = Array.from<HTMLElement>(candidates).find(row => row.dataset.messageId === selectedId);
+    if (!selectedRow) return;
+    const box = list.getBoundingClientRect(), row = selectedRow.getBoundingClientRect();
+    if (row.top < box.top) list.scrollTop -= box.top - row.top;
+    else if (row.bottom > box.bottom) list.scrollTop += row.bottom - box.bottom;
+  }, [inlineReader, selectedId, reviewScope]);
   const reviewCounts = {
     unassigned: p.items.filter(isInboxUnassigned).length,
     new: p.items.filter(item => item.status === 'new').length,
@@ -101,6 +126,7 @@ export const MessageWorkspace: React.FC<Props> = (p) => {
   };
   const status = (item: ContactSubmission) => ({ new: t('New', 'Baru'), 'in-review': t('In review', 'Ditinjau'), contacted: t('Contacted', 'Dihubungi'), closed: item.type === 'inquiry' || !item.type ? t('Closed deal', 'Deal ditutup') : t('Closed', 'Ditutup') }[item.status] || item.status);
   const pageItems = p.items.slice((p.page - 1) * p.pageSize, p.page * p.pageSize);
+  const reviewItems = inlineReader ? p.items.slice(0, reviewLimit) : pageItems;
   const subject = (item: ContactSubmission) => getInboxMessageSubject(item);
   const context = (item: ContactSubmission) => getInboxMessageContext(item);
   const star = (item: ContactSubmission) => <button type="button" className={'ams-message-star' + (item.starred ? ' is-saved' : '')} disabled={!p.canManage} aria-pressed={Boolean(item.starred)} aria-label={`${item.starred ? t('Unstar', 'Hapus bintang') : t('Star', 'Beri bintang')} ${item.fullName || item.email}`} onClick={(event) => p.onStar(event, item.id, item.starred)}><Star size={16} aria-hidden="true" /></button>;
@@ -154,8 +180,8 @@ export const MessageWorkspace: React.FC<Props> = (p) => {
             <td><span className="ams-message-source-cell">{recordType(item)}<span className="ams-message-secondary">{item.source || t('Not recorded', 'Tidak tercatat')}</span></span></td>
             <td><time dateTime={item.createdAt}>{date(item.createdAt)}</time></td><td>{star(item)}</td>
           </tr>)}</tbody>
-        </table></div> : <div ref={listRef} className="ams-message-rows" role={inlineReader ? "region" : undefined} aria-label={inlineReader ? t("Message list", "Daftar pesan") : undefined} tabIndex={inlineReader ? 0 : undefined} data-ams-feature-slug="inbox-message-list" data-ams-slug="inbox-message-list">
-          {pageItems.map((item) => <div key={item.id} className={'ams-message-row' + (selected?.id === item.id ? ' is-selected' : '')}>
+        </table></div> : <div ref={listRef} id="message-workspace-list" className="ams-message-rows" role={inlineReader ? "region" : undefined} aria-label={inlineReader ? t("Message list", "Daftar pesan") : undefined} tabIndex={inlineReader ? 0 : undefined} data-ams-feature-slug="inbox-message-list" data-ams-slug="inbox-message-list">
+          {reviewItems.map((item) => <div key={item.id} className={'ams-message-row' + (selected?.id === item.id ? ' is-selected' : '')}>
             <button type="button" className="ams-message-row-select" data-message-id={item.id} aria-pressed={selected?.id === item.id} aria-haspopup={inlineReader ? undefined : "dialog"} aria-controls={selected?.id === item.id ? "message-workspace-reader" : undefined} onClick={() => select(item)}>
               <span className="ams-message-row-top"><span className="ams-message-row-person"><span className="ams-message-avatar ams-message-avatar--small" aria-hidden="true">{(item.fullName || item.email).slice(0, 1).toUpperCase()}</span><span><strong>{item.fullName || item.email}</strong><span className="ams-message-company">{item.company || item.email}</span></span></span><time dateTime={item.createdAt}>{date(item.createdAt)}</time></span>
               <span className="ams-message-row-brief"><span className="ams-message-row-subject">{subject(item)}</span><span className="ams-message-preview">{item.message || t('No message provided', 'Pesan tidak disertakan')}</span></span>
@@ -163,7 +189,10 @@ export const MessageWorkspace: React.FC<Props> = (p) => {
             </button>{star(item)}
           </div>)}
         </div>}
-      {p.items.length > 0 && !p.loading && <AdminTablePagination total={p.items.length} page={p.page} pageSize={p.pageSize} onPageChange={p.onPage} onPageSizeChange={p.onPageSize} itemLabel={t('messages', 'pesan')} slug="message-workspace-pagination" stablePageSizeMenu />}
+      {p.items.length > 0 && !p.loading && (inlineReader ? <footer className="ams-message-review-footer" aria-label={t('Review list controls', 'Kontrol daftar tinjauan')}>
+        <span role="status" aria-live="polite">{t(`Showing ${reviewItems.length} of ${p.items.length} messages`, `Menampilkan ${reviewItems.length} dari ${p.items.length} pesan`)}</span>
+        {reviewItems.length < p.items.length && <DashboardControl variant="action" icon={<ChevronDown size={14} aria-hidden="true"/>} ariaControls="message-workspace-list" onClick={loadMoreReview}>{t('Load more', 'Muat lainnya')}</DashboardControl>}
+      </footer> : <AdminTablePagination total={p.items.length} page={p.page} pageSize={p.pageSize} onPageChange={p.onPage} onPageSizeChange={p.onPageSize} itemLabel={t('messages', 'pesan')} slug="message-workspace-pagination" stablePageSizeMenu fitPageSizeMenuWidth />)}
     </section>
 
     {inlineReader ? (

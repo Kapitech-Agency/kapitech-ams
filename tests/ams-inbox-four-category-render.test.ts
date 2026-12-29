@@ -6,7 +6,7 @@ import test from 'node:test';
 import { buildSync } from 'esbuild';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { formatInboxBudget, getInboxRecordTypeLabel, type InboxCategory } from '../src/components/admin/inbox/inboxPresentation';
+import { formatInboxBudget, getInboxRecordTypeLabel, getInboxReviewLimit, type InboxCategory } from '../src/components/admin/inbox/inboxPresentation';
 import { getAmsModuleSubnavigation, isAmsModuleSubnavigationItemActive } from '../src/lib/amsModuleSubnavigation';
 
 const root = process.cwd();
@@ -240,4 +240,14 @@ test('Inbox uses the opt-in shared desktop matched calendar without removing sea
   assert.match(html, /ams-component-period-control--match-desktop/);
   assert.match(html, /aria-label="Choose period: Received dates"/);
   assert.match(html, /aria-label="Search inbound messages"/);
+});
+
+test('Review batch limit preserves filtered count and reveals selected deep links', () => {
+  assert.equal(getInboxReviewLimit(11), 11);
+  assert.equal(getInboxReviewLimit(45), 20);
+  assert.equal(getInboxReviewLimit(45,40),40);
+  assert.equal(getInboxReviewLimit(45,60),45);
+  assert.equal(getInboxReviewLimit(45,20,44),45);
+  assert.equal(getInboxReviewLimit(100,20,24),40);
+  assert.equal(getInboxReviewLimit(0,40),0);
 });

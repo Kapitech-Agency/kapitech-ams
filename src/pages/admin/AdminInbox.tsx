@@ -672,6 +672,7 @@ const AdminInboxMessages: React.FC = () => {
       {/* ------------------------------------------------------------- */}
       <MessageWorkspace
           items={inboxListItems}
+          reviewScopeKey={JSON.stringify([categoryView, savedView, filterStatus, filterPriority, filterOwner, filterChannel, searchQuery, reportPeriodValue, reportPeriodEnabled, sort])}
           selected={selectedSubmission}
           loading={loading && !isUnavailableCategory}
           unavailable={Boolean(loadError) && submissions.length === 0 && !isUnavailableCategory}

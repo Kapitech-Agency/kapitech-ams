@@ -57,3 +57,11 @@ export function resolveInboxMessageSelection<T extends {id: string}>(records: re
   const size = Math.max(1, Math.floor(pageSize) || 1);
   return {record:records[index],page:Math.floor(index / size) + 1};
 }
+
+/** Desktop Review batches already-authorized records without changing Table pagination. */
+export const INBOX_REVIEW_BATCH_SIZE = 20;
+export function getInboxReviewLimit(total: number, limit: number = INBOX_REVIEW_BATCH_SIZE, selectedIndex = -1): number {
+  const available = Math.max(0, Math.floor(total));
+  const selectedBatch = selectedIndex < 0 ? 0 : Math.ceil((selectedIndex + 1) / INBOX_REVIEW_BATCH_SIZE) * INBOX_REVIEW_BATCH_SIZE;
+  return Math.min(available, Math.max(INBOX_REVIEW_BATCH_SIZE, limit, selectedBatch));
+}

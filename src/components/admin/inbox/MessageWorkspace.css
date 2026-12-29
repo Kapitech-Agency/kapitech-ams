@@ -443,3 +443,11 @@
   }
   .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-reader--inline .ams-message-reader-header{padding-top:var(--ams-space-8);}
 }
+
+/* Review has a compact loaded-record footer, not Table pagination. */
+.ams-message-review-footer{
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0;gap:var(--ams-v2-control-gap,8px);
+  border-top:1px solid var(--line);padding:var(--ams-space-12,12px) var(--ams-v2-panel-inset,16px);color:var(--muted);font-size:var(--ams-type-label,12px);line-height:1.5;
+}
+.ams-message-review-footer>span{min-width:0;}
+.ams-message-review-footer>.ams-dashboard-control{flex-shrink:0;}
