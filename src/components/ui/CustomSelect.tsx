@@ -26,6 +26,7 @@ interface CustomSelectProps {
   disabled?: boolean;
   prefixIcon?: React.ReactNode;
   fitMenuWidth?: boolean;
+  stable?: boolean;
   slug?: string;
   'aria-label'?: string;
 }
@@ -44,12 +45,14 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   disabled = false,
   prefixIcon,
   fitMenuWidth = false,
+  stable = false,
   slug,
   'aria-label': ariaLabel
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const keyboardNavigation = useRef(false);
   const listboxId = useId();
 
   const selectedOption = options.find((opt) => opt.value === value);
@@ -71,6 +74,20 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   })();
 
   useEffect(() => setActiveIndex(selectedIndex), [selectedIndex]);
+  // Keep an active keyboard option visible by scrolling only its own menu.
+  useEffect(() => {
+    if (!stable || !isOpen || !keyboardNavigation.current) return;
+    const frame = requestAnimationFrame(() => {
+      const option = document.getElementById(`${listboxId}-option-${activeIndex}`);
+      const menu = option?.closest<HTMLElement>('.ams-stable-select-popover');
+      if (!option || !menu) return;
+      const row = option.getBoundingClientRect();
+      const box = menu.getBoundingClientRect();
+      if (row.top < box.top) menu.scrollTop -= box.top - row.top;
+      else if (row.bottom > box.bottom) menu.scrollTop += row.bottom - box.bottom;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [stable, isOpen, activeIndex, listboxId]);
 
   const sizeClasses = {
     xs: 'h-8 min-h-8 px-2.5 text-[11px] gap-2 rounded-control',
@@ -79,15 +96,16 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   };
 
   return (
-    <div data-ams-slug={slug} className={`relative inline-block text-left ${className} ${fitMenuWidth ? 'ams-dashboard-fit-select' : ''}`}>
+    <div data-ams-slug={slug} className={`relative inline-block text-left ${className} ${fitMenuWidth ? 'ams-dashboard-fit-select' : ''} ${stable ? 'ams-stable-select' : ''}`}>
       {fitMenuWidth ? <span aria-hidden="true" className="ams-dashboard-select-sizer">{[placeholder === 'Select option...' ? '' : placeholder, ...options.map(option => option.label)].map((label, index) => <span key={index}>{label}</span>)}</span> : null}
       <button
         id={id}
         type="button"
         disabled={disabled}
-        onClick={() => !disabled && setIsOpen((open) => !open)}
+        onClick={() => { if (!disabled) { keyboardNavigation.current = true; setIsOpen(open => !open); } }}
         onKeyDown={(e) => {
           if (disabled) return;
+          keyboardNavigation.current = true;
 
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
             e.preventDefault();
@@ -162,8 +180,10 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
         anchorRef={triggerRef}
         onClose={() => setIsOpen(false)}
         align={align}
-        matchAnchorWidth={fitMenuWidth}
-        className={`ams-popover-surface w-max min-w-[140px] sm:min-w-[180px] max-w-[calc(100vw-16px)] max-h-[min(320px,calc(100dvh-16px))] overflow-y-auto overscroll-contain p-1 custom-scrollbar font-sans text-xs ${menuClassName} ${fitMenuWidth ? 'ams-dashboard-matched-popover' : ''}`}
+        matchAnchorWidth={fitMenuWidth || stable}
+        stableGeometry={stable}
+        maxMenuHeight={stable ? 320 : undefined}
+        className={`ams-popover-surface w-max min-w-[140px] sm:min-w-[180px] max-w-[calc(100vw-16px)] max-h-[min(320px,calc(100dvh-16px))] overflow-y-auto overscroll-contain p-1 custom-scrollbar font-sans text-xs ${menuClassName} ${fitMenuWidth ? 'ams-dashboard-matched-popover' : ''} ${stable ? 'ams-stable-select-popover' : ''}`}
       >
         <div id={listboxId} role="listbox" aria-label={placeholder}>
           {options.length === 0 ? (
@@ -180,13 +200,14 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                   type="button"
                   disabled={option.disabled}
                   aria-disabled={option.disabled || undefined}
-                  onMouseEnter={() => { if (!option.disabled) setActiveIndex(index); }}
+                  onMouseEnter={() => { keyboardNavigation.current = false; if (!option.disabled) setActiveIndex(index); }}
                   onClick={() => {
                     if (option.disabled) return;
                     onChange(option.value);
                     setActiveIndex(index);
                     setIsOpen(false);
-                    triggerRef.current?.focus();
+                    if (stable) triggerRef.current?.focus({ preventScroll: true });
+                    else triggerRef.current?.focus();
                   }}
                   role="option"
                   aria-selected={isSelected}

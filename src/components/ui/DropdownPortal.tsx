@@ -11,6 +11,8 @@ interface DropdownPortalProps {
   offset?: number;
   allowNestedPopovers?: boolean;
   matchAnchorWidth?: boolean;
+  stableGeometry?: boolean;
+  maxMenuHeight?: number;
 }
 
 const AMS_PORTAL_TOKENS = [
@@ -53,18 +55,18 @@ const getPortalRoot = () => {
 };
 
 export const DropdownPortal: React.FC<DropdownPortalProps> = ({
-  open, anchorRef, onClose, children, className = '', align = 'left', offset = 6, allowNestedPopovers = false, matchAnchorWidth = false
+  open, anchorRef, onClose, children, className = '', align = 'left', offset = 6, allowNestedPopovers = false, matchAnchorWidth = false, stableGeometry = false, maxMenuHeight
 }) => {
   const menuRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
-  const [style, setStyle] = useState<React.CSSProperties>({ visibility: 'hidden' });
+  const [style, setStyle] = useState<React.CSSProperties>({ visibility: 'hidden', ...(stableGeometry ? { position: 'fixed' } : {}) });
 
   onCloseRef.current = onClose;
 
   useLayoutEffect(() => {
     if (!open) return;
 
-    setStyle({ visibility: 'hidden' });
+    setStyle({ visibility: 'hidden', ...(stableGeometry ? { position: 'fixed' } : {}) });
 
     let frame = 0;
     const updatePosition = () => {
@@ -75,15 +77,24 @@ export const DropdownPortal: React.FC<DropdownPortalProps> = ({
         if (!anchor || !menu) return;
 
         const rect = anchor.getBoundingClientRect();
-        const menuRect = menu.getBoundingClientRect();
         const viewportPadding = 8;
         const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
         const viewportWidth = window.visualViewport?.width ?? window.innerWidth;
+        // Measure the final width before the first visible frame. The unconstrained
+        // scroll height stays constant when the menu is clipped by the viewport.
+        if (stableGeometry && matchAnchorWidth) {
+          menu.style.width = Math.min(rect.width, Math.max(0, viewportWidth - viewportPadding * 2)) + 'px';
+          menu.style.minWidth = '0';
+          menu.style.boxSizing = 'border-box';
+        }
+        const menuRect = menu.getBoundingClientRect();
+        const naturalHeight = stableGeometry ? Math.min(maxMenuHeight ?? Infinity, menu.scrollHeight + (menu.offsetHeight - menu.clientHeight)) : menuRect.height;
         const availableBelow = Math.max(0, viewportHeight - rect.bottom - viewportPadding - offset);
         const availableAbove = Math.max(0, rect.top - viewportPadding - offset);
-        const canOpenUp = availableBelow < menuRect.height && availableAbove > availableBelow;
-        const maxHeight = Math.max(120, canOpenUp ? availableAbove : availableBelow);
-        const constrainedHeight = Math.min(menuRect.height, maxHeight);
+        const canOpenUp = availableBelow < naturalHeight && availableAbove > availableBelow;
+        const availableHeight = Math.max(0, canOpenUp ? availableAbove : availableBelow);
+        const maxHeight = stableGeometry ? Math.min(maxMenuHeight ?? Infinity, availableHeight) : Math.max(120, availableHeight);
+        const constrainedHeight = Math.min(naturalHeight, maxHeight);
         const top = canOpenUp
           ? Math.max(viewportPadding, rect.top - constrainedHeight - offset)
           : Math.min(
@@ -97,7 +108,7 @@ export const DropdownPortal: React.FC<DropdownPortalProps> = ({
           Math.min(rawLeft, viewportWidth - menuWidth - viewportPadding)
         );
 
-        setStyle({
+        const nextStyle: React.CSSProperties = {
           position: 'fixed',
           top,
           left,
@@ -106,7 +117,8 @@ export const DropdownPortal: React.FC<DropdownPortalProps> = ({
           maxHeight,
           zIndex: 1000,
           visibility: 'visible'
-        });
+        };
+        setStyle(previous => stableGeometry && Object.entries(nextStyle).every(([key, value]) => previous[key as keyof React.CSSProperties] === value) ? previous : nextStyle);
       });
     };
 
@@ -120,9 +132,11 @@ export const DropdownPortal: React.FC<DropdownPortalProps> = ({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        if (stableGeometry && Array.from(document.querySelectorAll('[data-ams-stable-popover]')).at(-1) !== menuRef.current) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         onCloseRef.current();
+        if (stableGeometry) anchorRef.current?.focus({ preventScroll: true });
       }
     };
 
@@ -157,13 +171,13 @@ export const DropdownPortal: React.FC<DropdownPortalProps> = ({
       document.removeEventListener('pointerdown', handlePointerDown, true);
       document.removeEventListener('keydown', handleKeyDown, true);
     };
-  }, [open, anchorRef, align, offset, allowNestedPopovers, matchAnchorWidth]);
+  }, [open, anchorRef, align, offset, allowNestedPopovers, matchAnchorWidth, stableGeometry, maxMenuHeight]);
 
   if (!open) return null;
 
   const portalRoot = getPortalRoot();
   return createPortal(
-    <div ref={menuRef} style={style} className={className}>
+    <div ref={menuRef} style={style} className={className} data-ams-stable-popover={stableGeometry ? true : undefined}>
       {children}
     </div>,
     portalRoot

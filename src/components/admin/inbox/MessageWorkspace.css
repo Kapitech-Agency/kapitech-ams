@@ -254,7 +254,7 @@
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-nav-block .ams-inbox2-categories>a[aria-current=page]{background:var(--panel);border-color:var(--line);font-weight:700;}
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-queue-block .ams-inbox2-saved{gap:2px;background:color-mix(in srgb,var(--text) 3%,var(--panel));border:1px solid var(--line);border-radius:10px;padding:2px;}
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-queue-block .ams-inbox2-saved>a{min-height:32px;padding:5px 8px;font-size:11px;}
-.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-message-pane:has(.ams-message-reader--inline){max-height:min(var(--ams-v2-reader-available,calc(100dvh - 385px)),calc(100dvh - var(--ams-v2-page-top) - var(--ams-v2-panel-inset)));}
+.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-message-pane:has(.ams-message-reader--inline){max-height:min(var(--ams-v2-reader-available,calc(100dvh - 385px)),calc(100dvh - var(--ams-v2-page-top) - var(--ams-v2-page-bottom)));}
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-message-pane>.ams-message-reader-footer{flex-shrink:0;}
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-reader--inline .ams-message-handling{padding:12px;border:1px solid var(--line);border-radius:11px;background:color-mix(in srgb,var(--bg) 60%,var(--panel));}
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-metric.is-action:hover{background:var(--panel-hover);border-color:var(--muted);}
@@ -420,4 +420,23 @@
   .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-select-message{
     display:block;padding:var(--ams-v2-panel-heading-gap) 0 0;
   }
+}
+
+/* Desktop Review owns two bounded scroll surfaces. Wheel input never chains
+   to the outer page at a reader/list edge; close and reply stay available. */
+@media(min-width:1120px){
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split>.ams-message-register{
+    max-height:var(--ams-v2-reader-available,calc(100dvh - 385px));min-height:0;
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split>.ams-message-register>:is(.ams-message-panel-heading,.ams-table-pagination){flex-shrink:0;}
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split .ams-message-rows{
+    flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-gutter:stable;
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-reader--inline{
+    overscroll-behavior-y:contain;scrollbar-gutter:stable;overflow-anchor:none;
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-reader-sticky-bar{
+    position:sticky;top:0;z-index:2;padding:var(--ams-space-8) var(--ams-v2-panel-inset);background:var(--panel);border-bottom:1px solid var(--line);
+  }
+  .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-reader--inline .ams-message-reader-header{padding-top:var(--ams-space-8);}
 }

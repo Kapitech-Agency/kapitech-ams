@@ -57,13 +57,13 @@ export const InboxMessageToolbar: React.FC<Props> = (p) => {
     searchValue={p.search} onSearchChange={p.onSearch} searchLabel="Search inbound messages" searchPlaceholder="Search messages…"
     activeFilterCount={activeFilters} onReset={p.onReset} actions={<>
         <AdminComponentPeriodControl scopeLabel="Received dates" matchDesktopWidth />
-        <CustomSelect aria-label="Sort messages" value={p.sort} onChange={value=>p.onSort(value as InboxSort)} options={[{value:'newest',label:'Newest first'},{value:'oldest',label:'Oldest first'},{value:'priority',label:'Priority first'}]} size="sm" className="min-w-0" />
+        <CustomSelect stable fitMenuWidth aria-label="Sort messages" value={p.sort} onChange={value=>p.onSort(value as InboxSort)} options={[{value:'newest',label:'Newest first'},{value:'oldest',label:'Oldest first'},{value:'priority',label:'Priority first'}]} size="sm" className="min-w-0" />
         <DashboardFilterGroup ariaLabel="Message register view" className="ams-inbox2-view-switch" value={p.table ? 'table' : 'split'} options={[
           { value: 'split', label: <><LayoutGrid size={14} /><span>Review</span></> },
           { value: 'table', label: <><TableIcon size={14} /><span>Table</span></> },
         ]} onChange={(value) => p.onView(value === 'table')} />
         <DashboardControl buttonRef={moreButton} ariaLabel="More message actions" ariaExpanded={moreOpen} ariaControls="inbox-more-actions" onClick={() => setMoreOpen(!moreOpen)} trailingIcon={<ChevronDown size={14} />}>More</DashboardControl>
-        <DropdownPortal open={moreOpen} anchorRef={moreButton} onClose={() => setMoreOpen(false)} align="right" className="ams-inbox2-more-content">
+        <DropdownPortal open={moreOpen} anchorRef={moreButton} onClose={() => setMoreOpen(false)} align="right" stableGeometry className="ams-popover-surface ams-inbox2-more-content">
           <div id="inbox-more-actions">
             <button type="button" onClick={() => { setMoreOpen(false); p.onExport(); }} disabled={!p.canExport} title="Exports records from the current base inbox category; saved view, search and filters are not applied."><Download size={16} />Export CSV</button>
             <button type="button" onClick={() => { setMoreOpen(false); p.onProcess(); }} disabled={!p.canManage || p.busy || !p.newCount} title="Processes all new records in the base category, not only visible filtered results."><Check size={16} />Process new records (category)</button>
@@ -74,9 +74,9 @@ export const InboxMessageToolbar: React.FC<Props> = (p) => {
           </div>
         </DropdownPortal>
     </>}>
-      <AdminFilterField label="Status"><CustomSelect slug="inbox-message-status-filter" aria-label="Filter messages by status" value={p.status} onChange={p.onStatus} options={p.statuses.map((option) => ({ ...option, label: option.value === 'all' ? 'All statuses' : option.label.replace(/^Status: /, '') }))} /></AdminFilterField>
-      <AdminFilterField label="Priority"><CustomSelect slug="inbox-message-priority-filter" aria-label="Filter messages by priority" value={p.priority} onChange={p.onPriority} options={[{ value: 'all', label: 'All priorities' }, { value: 'urgent', label: 'Urgent' }, { value: 'high', label: 'High' }, { value: 'normal', label: 'Normal' }, { value: 'low', label: 'Low' }]} /></AdminFilterField>
-      <AdminFilterField label="Owner / PIC"><CustomSelect slug="inbox-message-owner-filter" aria-label="Filter messages by owner" value={p.owner} onChange={p.onOwner} options={p.owners} /></AdminFilterField>
-      <AdminFilterField label="Record type"><CustomSelect slug="inbox-message-channel-filter" aria-label="Filter messages by channel" value={p.channel} onChange={p.onChannel} options={p.channels} /></AdminFilterField>
+      <AdminFilterField label="Status"><CustomSelect stable fitMenuWidth slug="inbox-message-status-filter" aria-label="Filter messages by status" value={p.status} onChange={p.onStatus} options={p.statuses.map((option) => ({ ...option, label: option.value === 'all' ? 'All statuses' : option.label.replace(/^Status: /, '') }))} /></AdminFilterField>
+      <AdminFilterField label="Priority"><CustomSelect stable fitMenuWidth slug="inbox-message-priority-filter" aria-label="Filter messages by priority" value={p.priority} onChange={p.onPriority} options={[{ value: 'all', label: 'All priorities' }, { value: 'urgent', label: 'Urgent' }, { value: 'high', label: 'High' }, { value: 'normal', label: 'Normal' }, { value: 'low', label: 'Low' }]} /></AdminFilterField>
+      <AdminFilterField label="Owner / PIC"><CustomSelect stable fitMenuWidth slug="inbox-message-owner-filter" aria-label="Filter messages by owner" value={p.owner} onChange={p.onOwner} options={p.owners} /></AdminFilterField>
+      <AdminFilterField label="Record type"><CustomSelect stable fitMenuWidth slug="inbox-message-channel-filter" aria-label="Filter messages by channel" value={p.channel} onChange={p.onChannel} options={p.channels} /></AdminFilterField>
   </AdminFilterToolbar>;
 };

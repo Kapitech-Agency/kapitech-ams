@@ -22,6 +22,7 @@ interface CustomReportPeriodPickerProps {
   locale?: string;
   slug?: string;
   compact?: boolean;
+  stable?: boolean;
   allowedModes?: ReportingPeriodMode[];
 }
 
@@ -40,6 +41,7 @@ export const CustomReportPeriodPicker: React.FC<CustomReportPeriodPickerProps> =
   locale = 'en-US',
   slug = 'report-period-picker',
   compact = false,
+  stable = false,
   allowedModes = ['month','quarter','year']
 }) => {
   const { language } = useLanguage();
@@ -90,6 +92,7 @@ export const CustomReportPeriodPicker: React.FC<CustomReportPeriodPickerProps> =
         <label className="block min-w-0 text-xs font-medium text-muted">
           {isId ? 'Jenis periode' : 'Period type'}
           <CustomSelect
+            stable={stable}
             value={mode}
             onChange={changeMode}
             options={MODE_OPTIONS.filter(option => allowedModes.includes(option.value as ReportingPeriodMode)).map((option) => ({ ...option, label: isId ? (option.value === 'month' ? 'Bulan' : option.value === 'quarter' ? 'Kuartal' : 'Tahun') : option.label }))}
@@ -101,6 +104,7 @@ export const CustomReportPeriodPicker: React.FC<CustomReportPeriodPickerProps> =
         <label className="block min-w-0 text-xs font-medium text-muted">
           {isId ? 'Tahun laporan' : 'Reporting year'}
           <CustomSelect
+            stable={stable}
             value={String(parsedYear)}
             onChange={(year) => onChange(setReportingPeriodYear(value, mode, Number(year)))}
             options={years.map((year) => ({ value: String(year), label: String(year) }))}
@@ -113,6 +117,7 @@ export const CustomReportPeriodPicker: React.FC<CustomReportPeriodPickerProps> =
           <label className="block min-w-0 text-xs font-medium text-muted">
             {mode === 'month' ? (isId ? 'Bulan laporan' : 'Reporting month') : (isId ? 'Kuartal laporan' : 'Reporting quarter')}
             <CustomSelect
+            stable={stable}
               value={mode === 'month' ? selectedMonth : selectedQuarter}
               onChange={(period) => onChange(mode === 'month' ? String(parsedYear) + '-' + period : String(parsedYear) + '-Q' + period)}
               options={mode === 'month' ? monthOptions : quarterOptions}

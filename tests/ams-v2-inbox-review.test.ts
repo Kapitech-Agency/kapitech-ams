@@ -40,9 +40,31 @@ test('V2 reader puts the actual brief and scope before authorized triage fields 
  const s=await readFile('src/components/admin/inbox/MessageWorkspace.tsx','utf8');
  const css=await readFile('src/components/admin/inbox/MessageWorkspace.css','utf8');
  assert.ok(s.indexOf('className="ams-message-brief"') < s.indexOf('className="ams-message-scope"') && s.indexOf('className="ams-message-scope"') < s.indexOf('className="ams-message-handling"'));
- assert.match(s,/window.innerHeight - Math.max\(inset, pane.getBoundingClientRect\(\).top\) - 16/);
+ assert.match(s,/workspace\.getBoundingClientRect\(\)\.top - scrollOwner\.getBoundingClientRect\(\)\.top \+ scrollOwner\.scrollTop/);
+ assert.match(s,/scrollOwner\.clientHeight - naturalTop - bottom/);
+ assert.doesNotMatch(s,/scrollOwner\??\.addEventListener\([\x27\x22]scroll/);
  assert.match(s,/--ams-v2-reader-available/);
- assert.match(css,/max-height:min\(var\(--ams-v2-reader-available,calc\(100dvh - 385px\)\),calc\(100dvh - var\(--ams-v2-page-top\) - var\(--ams-v2-panel-inset\)\)\)/);
+ assert.match(css,/max-height:min\(var\(--ams-v2-reader-available,calc\(100dvh - 385px\)\),calc\(100dvh - var\(--ams-v2-page-top\) - var\(--ams-v2-page-bottom\)\)\)/);
+ assert.match(css,/overscroll-behavior-y:contain/);
+ assert.match(css,/ams-v2-reader-sticky-bar[\s\S]*?position:sticky/);
+ assert.match(s,/readerRef.current.scrollTop = 0/);
  assert.match(s,/view:'unassigned'/);
  assert.match(s,/view:'unread'/);
 });
+
+ test('Inbox opts into stable matched select geometry, including nested periods and page size', async () => {
+ const select=await readFile('src/components/ui/CustomSelect.tsx','utf8');
+ const portal=await readFile('src/components/ui/DropdownPortal.tsx','utf8');
+ const toolbar=await readFile('src/components/admin/inbox/InboxMessageToolbar.tsx','utf8');
+ const period=await readFile('src/components/admin/AdminReportingPeriodBar.tsx','utf8');
+ const css=await readFile('src/index.css','utf8');
+ assert.match(toolbar,/CustomSelect stable fitMenuWidth aria-label="Sort messages"/);
+ assert.match(toolbar,/CustomSelect stable fitMenuWidth slug="inbox-message-owner-filter"/);
+ assert.match(select,/matchAnchorWidth=\{fitMenuWidth \|\| stable\}/);
+ assert.match(select,/maxMenuHeight=\{stable \? 320 : undefined\}/);
+ assert.match(portal,/menu\.scrollHeight/);
+ assert.match(portal,/focus\(\{ preventScroll: true \}\)/);
+ assert.match(period,/stableGeometry=\{matchDesktopWidth\}/);
+ assert.match(period,/stable=\{matchDesktopWidth\}/);
+ assert.match(css,/ams-stable-select-popover[\s\S]*?overflow-y:auto/);
+ });

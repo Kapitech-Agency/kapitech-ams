@@ -1129,3 +1129,36 @@
   border-color:var(--muted);box-shadow:none;
   outline:2px solid var(--muted);outline-offset:2px;
 }
+
+/* Shared opt-in stable selects: neutral selection, anchored width, no press scale.
+   Fixed-width fields retain their layout; compact selects reserve the longest label. */
+.ams-stable-select > button,
+.ams-shell .ams-stable-period-trigger,
+.ams-shell .ams-stable-period-trigger:active {
+  transform:none;scale:none;transition-property:background-color,border-color,color;
+}
+.ams-stable-select > button[aria-expanded="true"] {
+  border-color:var(--muted);background:var(--panel-hover);color:var(--text);
+}
+.ams-stable-select > button > svg { transition:none; }
+.ams-stable-select.ams-dashboard-fit-select {
+  display:inline-grid;grid-template-columns:minmax(0,1fr);width:max-content;max-width:100%;min-width:0;
+}
+.ams-stable-select.ams-dashboard-fit-select>button,
+.ams-stable-select.ams-dashboard-fit-select>.ams-dashboard-select-sizer { grid-area:1/1; }
+.ams-stable-select.ams-dashboard-fit-select>.ams-dashboard-select-sizer {
+  visibility:hidden;pointer-events:none;display:grid;min-width:0;font-size:13px;font-weight:500;padding-inline:28px;
+}
+.ams-stable-select.ams-dashboard-fit-select>.ams-dashboard-select-sizer>span{grid-area:1/1;white-space:nowrap;}
+.ams-portal-root .ams-stable-select-popover {
+  background:var(--panel);border-radius:var(--radius-control);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+}
+.ams-portal-root .ams-stable-select-popover .ams-dropdown-item {
+  width:100%;min-width:0;gap:8px;color:var(--muted);background:transparent;
+}
+.ams-portal-root .ams-stable-select-popover .ams-dropdown-item:not(:disabled):is(:hover,[data-active="true"],[data-selected="true"]) {
+  background:var(--panel-hover);color:var(--text);
+}
+.ams-portal-root .ams-stable-select-popover .ams-dropdown-item[data-selected="true"] svg{color:var(--text);}
+.ams-portal-root .ams-stable-select-popover .ams-dropdown-item .whitespace-nowrap{white-space:normal;overflow-wrap:anywhere;}
+.ams-portal-root [data-ams-stable-popover] { transform:none;scale:none;transition:none; }

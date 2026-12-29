@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Building2, Check, FileText, Inbox, Mail, Phone, Star, Trash2, User, X, AlertCircle, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { ContactSubmission } from '../../../lib/submissions';
@@ -34,6 +34,9 @@ export const MessageWorkspace: React.FC<Props> = (p) => {
   const readerTitle = useRef<HTMLHeadingElement>(null);
   const register = useRef<HTMLElement>(null);
   const paneRef = useRef<HTMLElement>(null);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const readerRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const lastSelection = useRef<string | null>(null);
   const selected = p.selected;
   const selectedId = selected?.id;
@@ -45,28 +48,38 @@ export const MessageWorkspace: React.FC<Props> = (p) => {
     return () => media.removeEventListener('change', update);
   }, []);
   const inlineReader = wideReview && !p.table && !p.loading && !p.unavailable && !p.sourceUnavailable && p.items.length > 0;
-  // Keep the response footer visible in the actual remaining viewport,
-  // including when category/filter rows wrap or the main workspace scrolls.
-  useEffect(() => {
-    const pane = paneRef.current;
-    if (!pane || !inlineReader || !selectedId) return;
-    const scrollOwner = pane.closest('main');
+  // Measure the unscrolled workspace origin once per layout change, not on
+  // every wheel event; both panes then own independent bounded scroll areas.
+  useLayoutEffect(() => {
+    const workspace = workspaceRef.current;
+    const scrollOwner = workspace?.closest('main');
+    if (!workspace || !scrollOwner || !inlineReader) return;
     let frame = 0;
     const update = () => {
       frame = 0;
-      const inset = Number.parseFloat(getComputedStyle(pane).top) || 24;
-      const available = Math.max(320, Math.floor(window.innerHeight - Math.max(inset, pane.getBoundingClientRect().top) - 16));
-      pane.style.setProperty('--ams-v2-reader-available', available + 'px');
+      const shell = workspace.closest('.ams-page-shell');
+      const bottom = shell ? Number.parseFloat(getComputedStyle(shell).paddingBottom) || 32 : 32;
+      const naturalTop = workspace.getBoundingClientRect().top - scrollOwner.getBoundingClientRect().top + scrollOwner.scrollTop;
+      const available = Math.max(320, Math.floor(scrollOwner.clientHeight - naturalTop - bottom));
+      const next = available + 'px';
+      if (workspace.style.getPropertyValue('--ams-v2-reader-available') !== next) workspace.style.setProperty('--ams-v2-reader-available', next);
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
     update();
-    scrollOwner?.addEventListener('scroll', schedule, {passive:true});
     window.addEventListener('resize', schedule);
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
-    if (scrollOwner) observer?.observe(scrollOwner);
-    if (pane.parentElement) observer?.observe(pane.parentElement);
-    return () => { scrollOwner?.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule); observer?.disconnect(); if(frame) cancelAnimationFrame(frame); pane.style.removeProperty('--ams-v2-reader-available'); };
+    observer?.observe(scrollOwner);
+    if (workspace.parentElement) observer?.observe(workspace.parentElement);
+    // The filters and category navigation change the natural workspace position.
+    for (let sibling = workspace.parentElement?.firstElementChild; sibling; sibling = sibling.nextElementSibling) {
+      if (sibling !== workspace) observer?.observe(sibling);
+    }
+    return () => { window.removeEventListener('resize', schedule); observer?.disconnect(); if(frame) cancelAnimationFrame(frame); workspace.style.removeProperty('--ams-v2-reader-available'); };
+  }, [inlineReader]);
+  useLayoutEffect(() => {
+    if (inlineReader && selectedId && readerRef.current) readerRef.current.scrollTop = 0;
   }, [inlineReader, selectedId]);
+  useLayoutEffect(() => { if (listRef.current) listRef.current.scrollTop = 0; }, [category, p.page, p.pageSize, p.sort]);
   const reviewCounts = {
     unassigned: p.items.filter(isInboxUnassigned).length,
     new: p.items.filter(item => item.status === 'new').length,
@@ -105,10 +118,11 @@ export const MessageWorkspace: React.FC<Props> = (p) => {
 
   const readerFooter = selected ? (<footer className="ams-message-reader-footer is-drawer-footer"><div className="ams-message-next-actions"><DashboardControl variant="primary" to={`mailto:${selected.email}`} showArrow={false} icon={<Mail size={14} />}>Reply by email</DashboardControl><DashboardControl onClick={p.onTemplates} icon={<FileText size={14} />}>{t('Response templates', 'Template balasan')}</DashboardControl></div><span className="ams-message-footer-note">Replies open in your email app</span></footer>) : null;
 
-  const reader = (<section data-ams-feature-slug="inbox-message-reader" id="message-workspace-reader" className={'ams-message-reader ' + (inlineReader ? 'ams-message-reader--inline' : 'ams-message-reader--drawer')} aria-label={t('Message detail', 'Detail pesan')} tabIndex={inlineReader ? 0 : undefined}>
+  const reader = (<section ref={readerRef} data-ams-feature-slug="inbox-message-reader" id="message-workspace-reader" className={'ams-message-reader ' + (inlineReader ? 'ams-message-reader--inline' : 'ams-message-reader--drawer')} aria-label={t('Message detail', 'Detail pesan')} tabIndex={inlineReader ? 0 : undefined}>
       {p.loading ? <div className="ams-message-reader-content" aria-label={t('Loading message detail', 'Memuat detail pesan')}><Skeleton className="h-8 w-1/2" /><Skeleton className="h-4 w-3/4" /><Skeleton className="h-32 w-full" /></div> : selected ? <>
+        {inlineReader && <div className="ams-message-reader-utilities ams-v2-reader-sticky-bar"><span>{content.title}</span><div className="ams-v2-reader-utilities">{star(selected)}<button className="ams-v2-reader-close" type="button" disabled={p.savingNote || p.converting} onClick={p.onBack} aria-label={t('Close message detail', 'Tutup detail pesan')}><X size={18}/></button></div></div>}
         <header className="ams-message-reader-header">
-          <div className="ams-message-reader-utilities"><span>{content.title}</span><div className="ams-v2-reader-utilities">{star(selected)}{inlineReader && <button className="ams-v2-reader-close" type="button" disabled={p.savingNote || p.converting} onClick={p.onBack} aria-label={t('Close message detail', 'Tutup detail pesan')}><X size={18}/></button>}</div></div>
+          {!inlineReader && <div className="ams-message-reader-utilities"><span>{content.title}</span><div className="ams-v2-reader-utilities">{star(selected)}</div></div>}
           <h2 ref={readerTitle} tabIndex={-1} className="ams-message-subject">{subject(selected)}</h2>
           <div className="ams-message-reader-context"><span><Building2 size={14} aria-hidden="true" />{context(selected)}</span><span className="ams-message-row-context">{badges(selected)}</span></div>
         </header>
@@ -126,7 +140,7 @@ export const MessageWorkspace: React.FC<Props> = (p) => {
 
     </section>);
 
-  return <div className={'ams-message-workspace' + (selected ? ' has-selection' : '') + (p.table ? ' is-table' : '') + (inlineReader ? ' is-review-split' : '') + (!p.loading && p.items.length === 0 ? ' has-empty-state' : '')} data-ams-feature-slug="message-workspace">
+  return <div ref={workspaceRef} className={'ams-message-workspace' + (selected ? ' has-selection' : '') + (p.table ? ' is-table' : '') + (inlineReader ? ' is-review-split' : '') + (!p.loading && p.items.length === 0 ? ' has-empty-state' : '')} data-ams-feature-slug="message-workspace">
     <section ref={register} className="ams-inbox-panel ams-message-register" aria-label={t('Message register', 'Daftar pesan')}>
       <header className="ams-inbox-panel-header ams-message-panel-heading"><div className="ams-message-queue-title"><h2>{content.title}</h2>{!p.loading && !p.unavailable && !p.sourceUnavailable && <span className="ams-message-count">{p.items.length}</span>}</div><span>{!p.sourceUnavailable && (p.sort==='priority' ? t('Priority first','Prioritas dahulu') : p.sort==='oldest' ? t('Oldest first','Terlama dahulu') : t('Newest first', 'Terbaru dahulu'))}</span></header>
       {p.loading ? <div role="status" aria-label={t('Loading messages', 'Memuat pesan')} className="ams-message-loading">{[0, 1, 2, 3, 4].map((row) => <div key={row} className="ams-message-loading-row"><Skeleton className="h-4 w-1/2" /><Skeleton className="h-3 w-3/4" /><Skeleton className="h-3 w-full" /><Skeleton className="h-3 w-1/3" /></div>)}</div>
@@ -140,7 +154,7 @@ export const MessageWorkspace: React.FC<Props> = (p) => {
             <td><span className="ams-message-source-cell">{recordType(item)}<span className="ams-message-secondary">{item.source || t('Not recorded', 'Tidak tercatat')}</span></span></td>
             <td><time dateTime={item.createdAt}>{date(item.createdAt)}</time></td><td>{star(item)}</td>
           </tr>)}</tbody>
-        </table></div> : <div className="ams-message-rows" data-ams-feature-slug="inbox-message-list" data-ams-slug="inbox-message-list">
+        </table></div> : <div ref={listRef} className="ams-message-rows" role={inlineReader ? "region" : undefined} aria-label={inlineReader ? t("Message list", "Daftar pesan") : undefined} tabIndex={inlineReader ? 0 : undefined} data-ams-feature-slug="inbox-message-list" data-ams-slug="inbox-message-list">
           {pageItems.map((item) => <div key={item.id} className={'ams-message-row' + (selected?.id === item.id ? ' is-selected' : '')}>
             <button type="button" className="ams-message-row-select" data-message-id={item.id} aria-pressed={selected?.id === item.id} aria-haspopup={inlineReader ? undefined : "dialog"} aria-controls={selected?.id === item.id ? "message-workspace-reader" : undefined} onClick={() => select(item)}>
               <span className="ams-message-row-top"><span className="ams-message-row-person"><span className="ams-message-avatar ams-message-avatar--small" aria-hidden="true">{(item.fullName || item.email).slice(0, 1).toUpperCase()}</span><span><strong>{item.fullName || item.email}</strong><span className="ams-message-company">{item.company || item.email}</span></span></span><time dateTime={item.createdAt}>{date(item.createdAt)}</time></span>
@@ -149,7 +163,7 @@ export const MessageWorkspace: React.FC<Props> = (p) => {
             </button>{star(item)}
           </div>)}
         </div>}
-      {p.items.length > 0 && !p.loading && <AdminTablePagination total={p.items.length} page={p.page} pageSize={p.pageSize} onPageChange={p.onPage} onPageSizeChange={p.onPageSize} itemLabel={t('messages', 'pesan')} slug="message-workspace-pagination" />}
+      {p.items.length > 0 && !p.loading && <AdminTablePagination total={p.items.length} page={p.page} pageSize={p.pageSize} onPageChange={p.onPage} onPageSizeChange={p.onPageSize} itemLabel={t('messages', 'pesan')} slug="message-workspace-pagination" stablePageSizeMenu />}
     </section>
 
     {inlineReader ? (

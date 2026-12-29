@@ -98,7 +98,7 @@ export const InboxRoutingTemplates: React.FC = () => {
         searchValue={query} onSearchChange={(value) => { setQuery(value); if (templateKey) selectTemplate(); }}
         searchLabel="Search response templates" searchPlaceholder="Search templates or response content…"
         activeFilterCount={category === 'all' ? 0 : 1} onReset={resetFilters}>
-        <AdminFilterField label="Category"><CustomSelect aria-label="Filter templates by category" value={category}
+        <AdminFilterField label="Category"><CustomSelect stable fitMenuWidth aria-label="Filter templates by category" value={category}
           onChange={(value) => { setCategory(value); if (templateKey) selectTemplate(); }}
           options={[{ value: 'all', label: 'All categories' }, ...categories.map((value) => ({ value, label: value }))]} /></AdminFilterField>
       </AdminFilterToolbar>

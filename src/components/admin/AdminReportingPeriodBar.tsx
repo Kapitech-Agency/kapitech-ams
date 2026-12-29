@@ -50,7 +50,8 @@ export const AdminComponentPeriodControl: React.FC<{ scopeLabel: string; report?
         title={scopeLabel + ' · ' + (report || enabled ? label : (isId ? 'Semua tanggal' : 'All dates'))}
         className={[
           'h-9 min-h-9 gap-1.5 px-3 text-xs min-w-[124px] sm:justify-between',
-          enabled ? 'border-line bg-panel-hover text-fg' : ''
+          enabled ? 'border-line bg-panel-hover text-fg' : '',
+          matchDesktopWidth ? 'ams-stable-period-trigger' : ''
         ].join(' ')}
         slug="component-reporting-period-trigger"
       >
@@ -59,7 +60,7 @@ export const AdminComponentPeriodControl: React.FC<{ scopeLabel: string; report?
         {matched && <ChevronDown size={14} aria-hidden="true" className="shrink-0 text-muted" />}
       </Button>
 
-      <DropdownPortal open={open} anchorRef={anchorRef} onClose={() => setOpen(false)} align="right" allowNestedPopovers matchAnchorWidth={matched}
+      <DropdownPortal open={open} anchorRef={anchorRef} onClose={() => setOpen(false)} align="right" allowNestedPopovers matchAnchorWidth={matched} stableGeometry={matchDesktopWidth}
         className="ams-popover-surface ams-component-period-popover w-[min(360px,calc(100vw-24px))] p-3">
         <section
           id={popoverId}
@@ -92,6 +93,7 @@ export const AdminComponentPeriodControl: React.FC<{ scopeLabel: string; report?
               onChange={setValue}
               locale={locale}
               compact
+              stable={matchDesktopWidth}
               allowedModes={yearOnly ? ['year'] : undefined}
               slug="component-reporting-period-picker"
             />

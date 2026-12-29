@@ -20,7 +20,7 @@ test('Dashboard dropdown width is opt-in, including page-size control', async ()
   assert.match(portal, /matchAnchorWidth = false/);
   assert.match(portal, /matchAnchorWidth \? Math\.min\(rect\.width/);
   assert.match(select, /fitMenuWidth = false/);
-  assert.match(select, /matchAnchorWidth=\{fitMenuWidth\}/);
+  assert.match(select, /matchAnchorWidth=\{fitMenuWidth \|\| stable\}/);
   assert.match(dashboard, /fitPageSizeMenuWidth/);
 });
 
