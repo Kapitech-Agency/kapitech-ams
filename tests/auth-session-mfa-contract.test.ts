@@ -48,5 +48,5 @@ test('users required to enrol MFA can reach personal security setup without admi
 
   // MFA enrollment is self-service; privileged settings remain separately gated.
   assert.match(settings, /if \(canManageAdminAccounts\) void loadAccounts\(\)/);
-  assert.match(settings, /\{canManageAdminAccounts && \(/);
+  assert.match(settings, /\{canManageAdminAccounts && accessView === 'accounts' && \(/);
 });

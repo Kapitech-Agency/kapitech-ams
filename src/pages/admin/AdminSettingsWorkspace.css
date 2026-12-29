@@ -10,7 +10,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
   container: ams-settings-content / inline-size;
 }
 .ams-shell.ams-v2 .ams-settings-workspace-content > * {
@@ -180,4 +180,22 @@
   .ams-shell.ams-v2 .ams-settings-mfa-card [class~="sm:grid-cols-2"] {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* The settings rail is an approved exception; worksheet controls and card rhythm
+   match the canonical module design system. */
+.ams-shell.ams-v2 .ams-settings-workspace-content .ams-v2-settings-evidence-grid,
+.ams-shell.ams-v2 .ams-settings-workspace-content .ams-v2-settings-meta-form {
+  align-items: stretch;
+}
+.ams-shell.ams-v2 .ams-settings-workspace-content .ams-section-tabs--scroll { margin-inline: 0; }
+.ams-shell.ams-v2 .ams-settings-workspace-content :is(.ams-settings-account-summary-grid, .ams-v2-settings-evidence-grid) > section { min-width: 0; }
+
+.ams-shell.ams-v2 .ams-settings-workspace-content .ams-settings-metric-strip { grid-template-columns: minmax(0, 1fr); }
+@container ams-settings-content (min-width: 520px) {
+  .ams-shell.ams-v2 .ams-settings-workspace-content .ams-settings-metric-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container ams-settings-content (min-width: 820px) {
+  .ams-shell.ams-v2 .ams-settings-workspace-content .ams-settings-metric-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ams-shell.ams-v2 .ams-settings-workspace-content .ams-settings-metric-strip--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

@@ -395,7 +395,9 @@ test('Settings worksheets have canonical route ownership and normalize unknown q
   assert.ok(source.includes("if (value === 'audit') return 'audit';"));
   assert.ok(source.includes("if (value === 'security' || value === 'profile' || value === 'rbac') return 'security';"));
   assert.ok(source.includes("if (value === 'integrations' || value === 'branding' || value === 'api') return 'integrations';"));
-  assert.ok(source.includes('setSearchParams({ tab: allowed }, { replace: true });'));
+  assert.ok(source.includes("next.set('tab', activeTab);",));
+  assert.ok(source.includes("next.set('access', 'security');"));
+  assert.ok(source.includes("next.set('access', 'roles');"));
 });
 
 test('Dashboard invalid view parameters fall back to the sole Overview workspace', () => {

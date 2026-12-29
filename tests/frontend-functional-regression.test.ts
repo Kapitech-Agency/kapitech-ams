@@ -156,7 +156,7 @@ test('MFA enrolment route is accessible before module permissions are evaluated'
 
   assert.match(gate, /const isRequiredMfaEnrollmentRoute =[\s\S]*moduleKey === 'settings'[\s\S]*session\?\.user\?\.mfaEnabled !== true[\s\S]*location\.pathname === '\/admin\/settings'[\s\S]*get\('tab'\) === 'security'/);
   assert.match(gate, /if \(isRequiredMfaEnrollmentRoute\) return <>{children}<\/>;/);
-  assert.match(settings, /\{canManageAdminAccounts && \(/);
+  assert.match(settings, /\{canManageAdminAccounts && accessView === 'accounts' && \(/);
   assert.match(settings, /requestedTab === 'security' && !mfaSetupRequired && !canManageAdminAccounts && !canAccessServer/);
 });
 

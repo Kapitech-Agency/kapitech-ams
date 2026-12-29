@@ -15,6 +15,7 @@ import {
   FileCheck2,
   KeyRound,
   Layers,
+  Landmark,
   Lock,
   Palette,
   Save,
@@ -31,10 +32,11 @@ import {
 import { Drawer } from '../../components/ui/Drawer';
 import { Modal } from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
-import { AdminMetricCard, AdminMetricStrip, AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminSectionTabs, AdminTablePagination, AdminWorkspaceNavigationContext } from '../../components/admin/AdminModulePrimitives';
+import { AdminMetricCard, AdminMetricStrip, AdminPanel, AdminStatusBadge, AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminSectionTabs, AdminTablePagination, AdminWorkspaceNavigationContext } from '../../components/admin/AdminModulePrimitives';
 import {
   AdminAccount,
   AdminTier,
+  StakeholderPermissions,
   SecurityAuditLog,
   createAdminAccount,
   deleteAdminAccount,
@@ -48,13 +50,29 @@ import { SiteMetaSettings } from '../../lib/cmsStore';
 import { api } from '../../lib/apiClient';
 import { AdminFilterField, AdminFilterToolbar } from '../../components/admin/AdminFilterToolbar';
 import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState';
+import { DashboardControl } from '../../components/admin/DashboardControls';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import { createQrCode, qrCodeToPath } from '../../lib/qrcodegen';
 import { getAmsModuleSubnavigation } from '../../lib/amsModuleSubnavigation';
 import { getAmsRole } from '../../lib/amsNavigationAccess';
 
 type SettingsTab = 'overview' | 'audit' | 'security' | 'integrations';
-type IntegrationView = 'overview' | 'website-cms';
+type IntegrationView = 'overview' | 'website-cms' | 'kopra-h2h';
+type SystemView = 'status' | 'migrations' | 'backups';
+type AccessView = 'accounts' | 'roles' | 'security';
+const kopraSections = [
+  { key: 'status', label: 'Overview & Status' },
+  { key: 'connection', label: 'Connection & Environment' },
+  { key: 'accounts', label: 'Accounts & Mapping' },
+  { key: 'sync', label: 'Synchronization & Diagnostics' },
+  { key: 'audit', label: 'Audit Trail' },
+] as const;
+const kopraUrl = '/admin/settings?tab=integrations&integration=kopra-h2h';
+const permissionGroups: { title: string; items: [keyof StakeholderPermissions, string][] }[] = [
+  { title: 'Finance', items: [['canViewFinancials', 'View financial records'], ['canManageInvoices', 'Manage invoices'], ['canApproveBudgets', 'Approve budgets']] },
+  { title: 'Clients & delivery', items: [['canManageCrm', 'Manage inquiries & client relationships'], ['canManageClients', 'Manage clients'], ['canManageProjects', 'Manage projects'], ['canManageKanbanTasks', 'Manage tasks'], ['canManageVendors', 'Manage vendors']] },
+  { title: 'Website & administration', items: [['canManageCmsContent', 'Manage website content'], ['canAccessServerAndApi', 'Access server & API settings'], ['canRunDataMigration', 'Run data migrations'], ['canViewSecurityAuditLogs', 'View security audit logs'], ['canManageAdminAccounts', 'Manage admin accounts']] },
+];
 type AuditOutcome = 'all' | 'success' | 'attention';
 type AuditLogDetail = SecurityAuditLog & { actorRole?: string; userAgent?: string };
 
@@ -91,6 +109,7 @@ type ProductionReadiness = {
   status?: {
     datasource?: string;
     reason?: string;
+    migrations?: { requiredMigrationCount: number; required: string[]; applied: string[]; checksumComplete: boolean; complete: boolean; error?: string | null };
   };
 };
 
@@ -137,10 +156,7 @@ const StatusBadge: React.FC<{
   label: string;
   icon?: React.ReactNode;
 }> = ({ tone = 'neutral', label, icon }) => (
-  <span className={'inline-flex items-center gap-1.5 rounded-badge border px-2 py-1 text-[10px] font-semibold ' + statusClasses[tone]}>
-    {icon || <span className="h-1.5 w-1.5 rounded-full bg-current" />}
-    {label}
-  </span>
+  <AdminStatusBadge tone={tone} icon={icon || <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />}>{label}</AdminStatusBadge>
 );
 
 const accountMfaLabel = (value: boolean | undefined) =>
@@ -160,6 +176,84 @@ const SummaryCard: React.FC<{
   <AdminMetricCard label={label} value={value} context={context} icon={icon} change={<StatusBadge tone={tone} label={status} />}
     toneClassName={tone === 'success' ? 'text-success' : tone === 'warning' ? 'text-warning' : tone === 'info' ? 'text-info' : 'text-muted'} />
 );
+
+const MigrationWorkspace: React.FC<{readiness: ProductionReadiness | null; loading: boolean; stale: boolean; onRefresh: () => void}> = ({readiness, loading, stale, onRefresh}) => {
+  const migration = readiness?.status?.migrations;
+  const known = Boolean(migration && !migration.error && Array.isArray(migration.required) && Array.isArray(migration.applied));
+  const versions = known && migration ? [...new Set([...migration.required, ...migration.applied])] : [];
+  return <>
+    <AdminMetricStrip className="ams-settings-metric-strip" metrics={[
+      {label:'Required migrations',value:known ? String(migration!.requiredMigrationCount) : '—',context:'Server migration manifest',icon:<Layers size={15}/>},
+      {label:'Applied migrations',value:known ? String(migration!.applied.length) : '—',context:'Database migration history',icon:<Database size={15}/>},
+      {label:'Checksum validation',value:known ? (migration!.checksumComplete ? 'Verified' : 'Review required') : 'Not reported',context:'Server integrity result',icon:<FileCheck2 size={15}/>},
+      {label:'Migration readiness',value:known ? (migration!.complete ? 'Ready' : 'Review required') : 'Not reported',context:'Current server gate',icon:<ShieldCheck size={15}/>},
+    ]}/>
+    <AdminPanel title="Migration register" description="Read-only required and applied versions from production readiness." actions={<Button variant="secondary" onClick={onRefresh} loading={loading} icon={<Activity size={15}/>}>Refresh status</Button>} className="ams-overview-panel" bodyClassName="min-w-0">
+      {loading && <div className="px-4 py-3 text-xs text-muted" role="status">Refreshing migration evidence…</div>}
+      {stale && <div className="px-4 py-3 text-xs text-warning" role="status">Some system checks could not refresh. Review the source status before relying on these results.</div>}
+      {!known || !versions.length ? <DashboardEmptyState inset eyebrow="Migration register" icon={<Database size={17}/>} title={loading ? 'Checking migration status' : known ? 'No versions returned' : 'Migration evidence unavailable'} description={known ? 'The server did not return migration versions.' : 'Required and applied versions cannot be verified from the current response.'}/> :
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Migration versions">
+          <table className="settings-system-table w-full"><thead><tr><th>Version</th><th>Required</th><th>Applied</th><th>Status</th></tr></thead>
+            <tbody>{versions.map(version => { const required = migration!.required.includes(version); const applied = migration!.applied.includes(version); return <tr key={version}><td className="font-mono text-xs text-fg">{version}</td><td>{required ? 'Yes' : 'No'}</td><td>{applied ? 'Yes' : 'No'}</td><td><AdminStatusBadge tone={required && applied ? 'neutral' : 'warning'}>{required && applied ? 'Applied' : required ? 'Pending' : 'Extra version'}</AdminStatusBadge></td></tr>; })}</tbody>
+          </table>
+        </div>}
+    </AdminPanel>
+  </>;
+};
+
+type KopraSection = typeof kopraSections[number]['key'];
+const KopraSettingsPreview: React.FC<{activeSection: KopraSection}> = ({activeSection}) => {
+  const fields = (rows: [string, string][]) => <dl className="divide-y divide-line">{rows.map(([label, value]) => <div key={label} className="flex flex-wrap items-center justify-between gap-2 py-3"><dt className="text-xs text-muted">{label}</dt><dd className="text-xs font-medium text-fg">{value}</dd></div>)}</dl>;
+  const unavailableRegister = (title: string, description: string, cols: string[], empty: string) => (
+    <AdminPanel title={title} description={description} className="ams-overview-panel" actions={<AdminStatusBadge tone="neutral">Source not connected</AdminStatusBadge>}>
+      <div className="overflow-x-auto" role="region" tabIndex={0} aria-label={title}><table className="settings-system-table min-w-max w-full"><thead><tr>{cols.map(col => <th key={col}>{col}</th>)}</tr></thead><tbody><tr><td colSpan={cols.length}><DashboardEmptyState eyebrow={title} icon={<Landmark size={17}/>} title={empty} description="No provider evidence is available. This is not a confirmed empty register."/></td></tr></tbody></table></div>
+    </AdminPanel>
+  );
+  return <section className="space-y-4 min-w-0" data-ams-feature-slug="settings-kopra-preview">
+    <AdminModuleNotice tone="warning"><strong>Frontend design preview.</strong> Kopra is not connected. Enrollment, server configuration and API activation are pending; no bank calls, credential changes or transfers are enabled.</AdminModuleNotice>
+    <AdminSectionTabs ariaLabel="Kopra integration sections" activeKey={activeSection} overflow="scroll" items={kopraSections.map(section => ({...section, to: kopraUrl + '&kopra=' + section.key}))}/>
+    {activeSection === 'status' && <>
+      <AdminMetricStrip className="ams-settings-metric-strip" metrics={[
+        { label:'Connection', value:'Not connected', context:'Provider activation pending', icon:<Landmark size={15}/> },
+        { label:'Environment', value:'Not verified', context:'No verified environment', icon:<Layers size={15}/> },
+        { label:'Mapped accounts', value:'—', context:'Source not connected', icon:<Database size={15}/> },
+        { label:'Last synchronization', value:'—', context:'No provider result', icon:<Clock3 size={15}/> },
+      ]}/>
+      <div className="grid gap-3 lg:grid-cols-2 items-stretch">
+        <AdminPanel title="Integration readiness" description="Provider activation prerequisites." className="ams-overview-panel" bodyClassName="px-4 py-2">
+          {fields([['Service agreement','Not verified'],['Approved test environment','Not verified'],['Connection & credentials','Not configured in this preview'],['Account mapping','Not available'],['Production approval','Not verified']])}
+        </AdminPanel>
+        <AdminPanel title="Banking operations" description="Manual finance workflow remains available." className="ams-overview-panel" bodyClassName="p-4 space-y-3">
+          <p className="text-xs text-muted">Live balances, statements, beneficiary checks and transfers require verified provider activation. Continue recording completed transactions manually in Finance.</p>
+          <DashboardControl to={kopraUrl+'&kopra=connection'} className="ams-dashboard-card-action">Review connection prerequisites</DashboardControl>
+        </AdminPanel>
+      </div>
+    </>}
+    {activeSection === 'connection' && <div className="grid gap-3 lg:grid-cols-2 items-stretch">
+      <AdminPanel title="Connection & environment" description="Environment and service settings are server-owned." className="ams-overview-panel" bodyClassName="p-4 space-y-3">
+        <label className="block"><span className="mb-1 block text-xs text-muted">Environment</span><input className="ams-control w-full" value="Not verified" readOnly/></label>
+        <label className="block"><span className="mb-1 block text-xs text-muted">Service activation</span><input className="ams-control w-full" value="Pending provider enrollment" readOnly/></label>
+        <label className="block"><span className="mb-1 block text-xs text-muted">Incident / submission control</span><input className="ams-control w-full" value="No submission capability in this preview" readOnly/></label>
+        <Button variant="secondary" disabled icon={<Activity size={15}/>}>Test connection</Button>
+      </AdminPanel>
+      <AdminPanel title="Credential & certificate status" description="Secret values must remain on the server." className="ams-overview-panel" bodyClassName="px-4 py-2">
+        {fields([['Credential configuration','Not verified'],['Certificate expiry','Not reported'],['Network authorization','Not verified'],['Production enablement','Unavailable']])}
+        <AdminModuleNotice tone="info">Credential entry, rotation and production activation will only be available through an approved server-managed configuration.</AdminModuleNotice>
+      </AdminPanel>
+    </div>}
+    {activeSection === 'accounts' && <>
+      {unavailableRegister('Authorized account mapping','Map provider accounts to existing Finance bank account records.', ['Bank account (masked)','Currency','Finance account','Mapping status'], 'Account mapping unavailable')}
+    </>}
+    {activeSection === 'sync' && <>
+      <div className="grid gap-3 lg:grid-cols-2 items-stretch">
+        <AdminPanel title="Synchronization policy" description="Provider-supported schedules and checkpoints." className="ams-overview-panel" bodyClassName="px-4 py-2">{fields([['Balance inquiry','Not activated'],['Statement synchronization','Not activated'],['Last checkpoint','Not reported'],['Callback status','Not reported']])}</AdminPanel>
+        <AdminPanel title="Connection diagnostics" description="Redacted service results only." className="ams-overview-panel" bodyClassName="px-4 py-2">{fields([['Last connection test','Not reported'],['Last successful sync','Not reported'],['Incident mode','Not available']])}</AdminPanel>
+      </div>
+      {unavailableRegister('Synchronization history','Provider responses and redacted diagnostics.', ['Time','Service','Reference','Outcome'], 'Diagnostics source unavailable')}
+    </>}
+    {activeSection === 'audit' && unavailableRegister('Integration audit trail','Read-only history of authorized configuration events.', ['Timestamp','Actor','Event','Outcome'], 'Integration audit source unavailable')}
+  </section>;
+};
 
 export const AdminSettings: React.FC = () => {
   const { matchesDate, value: reportPeriodValue, enabled: reportPeriodEnabled, clearFilter: clearAuditPeriod } = useReportingPeriod();
@@ -199,50 +293,46 @@ export const AdminSettings: React.FC = () => {
   const requestedTab = normalizeTab(requestedTabParam);
   const requestedIntegration = searchParams.get('integration');
   const hasIntegrationParameter = searchParams.has('integration');
-  const integrationView: IntegrationView = requestedIntegration === 'website-cms' ? 'website-cms' : 'overview';
-  const [activeTab, setActiveTab] = useState<SettingsTab>(requestedTab);
+  const integrationView: IntegrationView = requestedIntegration === 'website-cms' || requestedIntegration === 'kopra-h2h' ? requestedIntegration : 'overview';
+  const systemParam = searchParams.get('system');
+  const systemView: SystemView = systemParam === 'migrations' || systemParam === 'backups' ? systemParam : 'status';
+  const accessParam = searchParams.get('access');
+  const accessView: AccessView = mfaSetupRequired || !canManageAdminAccounts || requestedTabParam === 'profile' || accessParam === 'security'
+    ? 'security' : accessParam === 'roles' || requestedTabParam === 'rbac' ? 'roles' : 'accounts';
+  const kopraSection = kopraSections.find(section => section.key === searchParams.get('kopra'))?.key ?? 'status';
   const fallbackTab: SettingsTab = canAccessServer ? 'overview' : canViewAuditLogs ? 'audit' : (mfaSetupRequired || canManageAdminAccounts) ? 'security' : 'overview';
 
-  useEffect(() => {
-    const allowed: SettingsTab =
+  const activeTab: SettingsTab =
       ((requestedTab === 'overview' || requestedTab === 'integrations') && !canAccessServer) ||
       (requestedTab === 'audit' && !canViewAuditLogs) ||
       (requestedTab === 'security' && !mfaSetupRequired && !canManageAdminAccounts && !canAccessServer)
         ? fallbackTab
         : requestedTab;
 
-    if (activeTab !== allowed) setActiveTab(allowed);
-    if (allowed !== requestedTab || (requestedTabParam !== null && requestedTabParam !== allowed)) {
-      setSearchParams({ tab: allowed }, { replace: true });
-    }
-  }, [
-    activeTab,
-    canAccessServer,
-    canManageAdminAccounts,
-    canViewAuditLogs,
-    fallbackTab,
-    mfaSetupRequired,
-    requestedTab,
-    requestedTabParam,
-    setSearchParams
-  ]);
-
   useEffect(() => {
-    if (!hasIntegrationParameter) return;
-    if (activeTab === 'integrations' && requestedIntegration === 'website-cms') return;
-
-    setSearchParams((current) => {
-      const next = new URLSearchParams(current);
-      next.delete('integration');
-      return next;
-    }, { replace: true });
-  }, [activeTab, hasIntegrationParameter, requestedIntegration, setSearchParams]);
+    const invalidIntegration = hasIntegrationParameter && (activeTab !== 'integrations' || (requestedIntegration !== 'website-cms' && requestedIntegration !== 'kopra-h2h'));
+    const invalidSystem = systemParam !== null && (activeTab !== 'overview' || !['status', 'migrations', 'backups'].includes(systemParam));
+    const invalidAccess = accessParam !== null && (activeTab !== 'security' || !['accounts', 'roles', 'security'].includes(accessParam));
+    const invalidKopra = searchParams.has('kopra') && (activeTab !== 'integrations' || integrationView !== 'kopra-h2h' || !kopraSections.some(section => section.key === searchParams.get('kopra')));
+    if (activeTab !== requestedTab || (requestedTabParam !== null && requestedTabParam !== activeTab) || invalidIntegration || invalidSystem || invalidAccess || invalidKopra) {
+      setSearchParams((current) => {
+        const next = new URLSearchParams(current);
+        next.set('tab', activeTab);
+        if (invalidIntegration) next.delete('integration');
+        if (invalidSystem) next.delete('system');
+        if (invalidAccess) next.delete('access');
+        if (invalidKopra) next.delete('kopra');
+        if (activeTab === 'security' && requestedTabParam === 'profile') next.set('access', 'security');
+        if (activeTab === 'security' && requestedTabParam === 'rbac') next.set('access', 'roles');
+        return next;
+      }, { replace: true });
+    }
+  }, [activeTab, requestedTab, requestedTabParam, hasIntegrationParameter, requestedIntegration, integrationView, systemParam, accessParam, searchParams, setSearchParams]);
 
   const selectTab = (tab: SettingsTab) => {
     if ((tab === 'overview' || tab === 'integrations') && !canAccessServer) return;
     if (tab === 'audit' && !canViewAuditLogs) return;
     if (tab === 'security' && !mfaSetupRequired && !canManageAdminAccounts && !canAccessServer) return;
-    setActiveTab(tab);
     setSearchParams({ tab });
   };
 
@@ -317,6 +407,8 @@ export const AdminSettings: React.FC = () => {
   const [auditPageSize, setAuditPageSize] = useState(10);
 
   const [accounts, setAccounts] = useState<AdminAccount[]>([]);
+  const [roleAccountId, setRoleAccountId] = useState('');
+  const roleAccount = accounts.find(account => account.id === roleAccountId) ?? accounts[0];
   const [accountSearch, setAccountSearch] = useState('');
   const [accountRoleFilter, setAccountRoleFilter] = useState('all');
   const [accountStatusFilter, setAccountStatusFilter] = useState<AdminAccount['status'] | 'all'>('all');
@@ -540,7 +632,9 @@ export const AdminSettings: React.FC = () => {
         failures.push('notification status');
       }
 
-      if (readinessRes?.success && readinessRes.data) {
+      // The existing readiness endpoint returns HTTP 409 for a valid not-ready result.
+      if ((readinessRes?.success || readinessRes?.status === 409) && readinessRes.data
+        && typeof readinessRes.data.productionReady === 'boolean' && readinessRes.data.gates) {
         setProductionReadiness(readinessRes.data);
       } else {
         failures.push('production readiness');
@@ -622,8 +716,7 @@ export const AdminSettings: React.FC = () => {
       if (canAccessServer) void loadOverview();
     }
     if (activeTab === 'integrations') {
-      if (canAccessServer) void loadOverview();
-      void loadMeta();
+      if (canAccessServer) { void loadOverview(); void loadMeta(); }
     }
   }, [activeTab, canAccessServer, canManageAdminAccounts, loadAccounts, loadAuditLogs, loadMeta, loadOverview]);
 
@@ -1002,7 +1095,7 @@ export const AdminSettings: React.FC = () => {
             : activeTab === 'audit'
               ? 'Search and review server-recorded security and administrative events.'
               : 'Review server-managed connections, public metadata, and integration health.'}
-        actions={canAccessServer && activeTab === 'overview' ? (
+        actions={canAccessServer && activeTab === 'overview' && systemView !== 'migrations' ? (
           <>
             <Button
               type="button"
@@ -1011,7 +1104,7 @@ export const AdminSettings: React.FC = () => {
               loading={integrityLoading}
               icon={<FileCheck2 size={15} />}
             >
-              Trigger Integrity Check
+              Verify integrity
             </Button>
             <Button
               type="button"
@@ -1020,7 +1113,7 @@ export const AdminSettings: React.FC = () => {
               loading={snapshotLoading}
               icon={<Database size={15} />}
             >
-              Create Snapshot
+              Create snapshot
             </Button>
           </>
         ) : undefined}
@@ -1082,14 +1175,23 @@ export const AdminSettings: React.FC = () => {
       )}
 
       {activeTab === 'overview' && !canAccessServer && (
-        <section className="rounded-card border border-line bg-panel p-5" role="status">
+        <section className="rounded-card border border-line bg-panel p-4" role="status">
           <h2 className="text-sm font-semibold text-fg">System settings access is restricted</h2>
           <p className="mt-2 text-xs leading-5 text-muted">This account does not have permission to view backup, server, or integration settings. Contact an administrator if you need access.</p>
         </section>
       )}
 
       {activeTab === 'overview' && canAccessServer && (
-        <section data-ams-feature-slug="settings-overview" data-ams-slug="settings-overview" aria-label="System Status Summary" className="ams-v2-settings-overview space-y-5">
+        <section data-ams-feature-slug="settings-overview" data-ams-slug="settings-overview" aria-label="System Status Summary" className="ams-v2-settings-overview space-y-4">
+          <AdminSectionTabs ariaLabel="System worksheets" activeKey={systemView} overflow="scroll" items={[
+            { key: 'status', label: 'System Status', to: '/admin/settings?tab=overview' },
+            { key: 'migrations', label: 'Database Migrations', to: '/admin/settings?tab=overview&system=migrations' },
+            { key: 'backups', label: 'Backup Management', to: '/admin/settings?tab=overview&system=backups' },
+          ]} />
+          {systemView === 'migrations' ? (
+            <MigrationWorkspace readiness={productionReadiness} loading={overviewLoading} stale={Boolean(overviewLoadError)} onRefresh={() => void loadOverview()} />
+          ) : <>
+          {systemView === 'status' && (
           <div data-ams-feature-slug="settings-overview-status-summary" data-ams-slug="settings-overview-status-summary" className="ams-settings-glance-grid grid gap-3">
             <SummaryCard
               label="Backup & Recovery" icon={<Database size={15}/>}
@@ -1119,14 +1221,16 @@ export const AdminSettings: React.FC = () => {
             <SummaryCard label="Production readiness" icon={<Activity size={15}/>} value={readinessLabel} status={productionReadiness ? 'Server reported' : overviewLoading ? 'Checking' : 'Unavailable'} tone={readinessTone} context={productionReadiness ? 'Server-side environment gates; review the integrity details.' : 'The latest readiness result is not available.'} />
           </div>
 
-          <div className={'ams-v2-settings-evidence-grid' + (backups.length === 0 ? ' ams-v2-settings-evidence-grid--empty' : '')}>
-          <section data-ams-feature-slug="settings-system-integrity" data-ams-slug="settings-system-integrity" className="rounded-card border border-line bg-panel p-5">
+          )}
+          <div className={'ams-v2-settings-evidence-grid' + (systemView === 'status' && backups.length === 0 ? ' ams-v2-settings-evidence-grid--empty' : '')}>
+          {systemView === 'status' && (
+          <section data-ams-feature-slug="settings-system-integrity" data-ams-slug="settings-system-integrity" className="rounded-card border border-line bg-panel p-4">
             <div className="flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2">
                 <Activity size={18} className="text-muted" />
                 <div>
                   <h2 className="text-sm font-semibold text-fg">System Integrity</h2>
-                  <p className="mt-1 text-[10px] text-muted">Server-side checks across backup, audit, and production readiness controls.</p>
+                  <p className="mt-1 text-xs text-muted">Server-side checks across backup, audit, and production readiness controls.</p>
                 </div>
               </div>
               <StatusBadge
@@ -1152,8 +1256,8 @@ export const AdminSettings: React.FC = () => {
                 return (
                   <div key={label} className="flex items-center justify-between gap-2 border-b border-line px-2 py-2.5" aria-label={label + ': ' + gateLabel}>
                     <div className="min-w-0">
-                      <span className="block text-[10px] text-muted">{label}</span>
-                      <span className="mt-1 block text-[10px] font-medium text-fg">{gateLabel}</span>
+                      <span className="block text-xs text-muted">{label}</span>
+                      <span className="mt-1 block text-xs font-medium text-fg">{gateLabel}</span>
                     </div>
                     {ready === true
                       ? <Check size={14} className="shrink-0 text-success" aria-label="Ready" />
@@ -1166,19 +1270,27 @@ export const AdminSettings: React.FC = () => {
             </div>
 
             {productionReadiness?.status?.reason && (
-              <div className="mt-3 rounded-control border border-warning/20 bg-warning/5 px-3 py-2.5 text-[11px] leading-5 text-warning">
+              <div className="mt-3 rounded-control border border-warning/20 bg-warning/5 px-3 py-2.5 text-xs leading-5 text-warning">
                 {productionReadiness.status.reason}
               </div>
             )}
           </section>
 
+          )}
+          {systemView === 'backups' && (
+            <AdminMetricStrip className="ams-settings-metric-strip ams-settings-metric-strip--three" metrics={[
+              {label:'Latest backup',value:formatUtc(securityStatus?.latestBackupAt),context:'Server-reported snapshot time',icon:<Database size={15}/>},
+              {label:'Backup integrity',value:backupIntegrity ? (backupIntegrity.valid ? 'Verified' : 'Review required') : 'Not reported',context:backupIntegrity?.checkedAt ? formatUtc(backupIntegrity.checkedAt) : 'No verification timestamp',icon:<FileCheck2 size={15}/>},
+              {label:'Restore rehearsal',value:securityStatus?.restoreVerified === true ? 'Verified' : securityStatus?.restoreVerified === false ? 'Not verified' : 'Not reported',context:formatUtc(securityStatus?.restoreVerifiedAt),icon:<ShieldCheck size={15}/>},
+            ]} />
+          )}
           <section data-ams-feature-slug="settings-backup-history" data-ams-slug="settings-backup-history" className="overflow-hidden rounded-card border border-line bg-panel">
-            <div className="flex flex-col gap-3 border-b border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 border-b border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2">
                 <Clock3 size={17} className="text-muted" />
                 <h2 className="text-sm font-semibold text-fg">Recent Production Backups</h2>
               </div>
-              <span className="text-[10px] text-muted">
+              <span className="text-xs text-muted">
                 Retention: {backupRetentionDays ? backupRetentionDays + ' days' : 'Provider-managed backup'}
               </span>
             </div>
@@ -1200,12 +1312,12 @@ export const AdminSettings: React.FC = () => {
               ) : (
                 <>
                   {overviewLoading && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-bg px-5 py-2 text-[11px] text-muted" role="status">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-bg px-5 py-2 text-xs text-muted" role="status">
                       <span>Refreshing backup status. Previously loaded entries remain visible.</span>
                     </div>
                   )}
                   {backupLoadError && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-warning/20 bg-warning/5 px-5 py-3 text-[11px] text-warning" role="alert">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-warning/20 bg-warning/5 px-5 py-3 text-xs text-warning" role="alert">
                       <span>{backupLoadError} Showing the last successfully loaded backup entries.</span>
                       <Button type="button" variant="secondary" onClick={() => void loadOverview()} disabled={overviewLoading} loading={overviewLoading}>Retry</Button>
                     </div>
@@ -1218,16 +1330,13 @@ export const AdminSettings: React.FC = () => {
                         <div className="flex min-w-0 items-start justify-between gap-3">
                           <div className="min-w-0">
                             <p className="break-all font-mono text-xs font-medium text-fg">{archiveIdentifier(backup.createdAt, index)}</p>
-                            <p className="mt-1 text-[10px] text-muted">Production snapshot</p>
+                            <p className="mt-1 text-xs text-muted">Production snapshot</p>
                           </div>
                           <StatusBadge {...backupVerificationFor(backup)} />
                         </div>
                         <div className="mt-3 grid grid-cols-2 gap-3 border-y border-line py-3">
-                          <div className="min-w-0"><p className="text-[10px] text-muted">Size</p><p className="mt-1 text-xs tabular-nums text-fg">{formatSize(backup.sizeBytes)}</p></div>
-                          <div className="min-w-0"><p className="text-[10px] text-muted">Created (UTC)</p><p className="mt-1 break-words text-xs tabular-nums text-fg">{formatUtc(backup.createdAt)}</p></div>
-                        </div>
-                        <div className="mt-3 flex justify-end">
-                          <button type="button" onClick={() => void triggerIntegrityCheck()} disabled={integrityLoading} className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] text-muted transition-colors hover:bg-panel-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-wait disabled:opacity-50"><CheckCircle2 size={13} />Verify integrity</button>
+                          <div className="min-w-0"><p className="text-xs text-muted">Size</p><p className="mt-1 text-xs tabular-nums text-fg">{formatSize(backup.sizeBytes)}</p></div>
+                          <div className="min-w-0"><p className="text-xs text-muted">Created (UTC)</p><p className="mt-1 break-words text-xs tabular-nums text-fg">{formatUtc(backup.createdAt)}</p></div>
                         </div>
                       </article>
                     ))}
@@ -1241,37 +1350,25 @@ export const AdminSettings: React.FC = () => {
                       <th>Size</th>
                       <th>Created</th>
                       <th>Status</th>
-                      <th className="text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody>
                     {backups.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="px-3 py-6 text-center text-xs text-muted">
+                        <td colSpan={5} className="px-3 py-6 text-center text-xs text-muted">
                           'No production backup snapshots are available.'
                         </td>
                       </tr>
                     ) : backups.slice(0, 8).map((backup, index) => (
                       <tr key={backup.createdAt + String(index)}>
-                        <td className="font-mono text-[11px] text-fg">{archiveIdentifier(backup.createdAt, index)}</td>
+                        <td className="font-mono text-xs text-fg">{archiveIdentifier(backup.createdAt, index)}</td>
                         <td>
-                          <span className="inline-flex rounded-badge border border-line bg-bg px-1.5 py-0.5 text-[10px] text-muted">Snapshot</span>
+                          <span className="inline-flex rounded-badge border border-line bg-bg px-1.5 py-0.5 text-xs text-muted">Snapshot</span>
                         </td>
-                        <td className="font-mono text-[11px] tabular-nums text-muted">{formatSize(backup.sizeBytes)}</td>
-                        <td className="text-[11px] text-muted tabular-nums">{formatUtc(backup.createdAt)}</td>
+                        <td className="font-mono text-xs tabular-nums text-muted">{formatSize(backup.sizeBytes)}</td>
+                        <td className="text-xs text-muted tabular-nums">{formatUtc(backup.createdAt)}</td>
                         <td>
                           <StatusBadge {...backupVerificationFor(backup)} />
-                        </td>
-                        <td className="text-right">
-                          <button
-                            type="button"
-                            onClick={() => void triggerIntegrityCheck()}
-                            disabled={integrityLoading}
-                            className="inline-flex min-h-8 items-center gap-1.5 rounded-control border border-line bg-bg px-2.5 text-[11px] text-muted transition-colors hover:bg-panel hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                          >
-                            <CheckCircle2 size={13} />
-                            Verify
-                          </button>
                         </td>
                       </tr>
                     ))}
@@ -1283,20 +1380,21 @@ export const AdminSettings: React.FC = () => {
             </div>
           </section>
           </div>
+          </>}
         </section>
       )}
 
       {activeTab === 'audit' && canViewAuditLogs && (
         <section data-ams-feature-slug="settings-audit-register" data-ams-slug="settings-audit-register" className="rounded-card border border-line bg-panel">
-          <div className="border-b border-line px-5 py-4">
+          <div className="border-b border-line px-4 py-3">
             <div className="flex items-center gap-2">
               <Clock3 size={18} className="text-muted" />
               <div>
                 <div className="flex items-center gap-2">
                   <h2 className="text-sm font-semibold text-fg">Immutable System Audit Log</h2>
-                  <span className="rounded-badge border border-line bg-bg px-2 py-0.5 text-[10px] font-mono text-muted">Write-Once Ledger</span>
+                  <span className="rounded-badge border border-line bg-bg px-2 py-0.5 text-xs font-mono text-muted">Write-Once Ledger</span>
                 </div>
-                <p className="mt-1 text-[10px] leading-4 text-muted">Authentication, RBAC, and security operations reported by the server.</p>
+                <p className="mt-1 text-xs leading-4 text-muted">Authentication, RBAC, and security operations reported by the server.</p>
               </div>
             </div>
           </div>
@@ -1304,15 +1402,7 @@ export const AdminSettings: React.FC = () => {
           <div className="px-4 pt-3 pb-2">
               <AdminFilterToolbar slug="settings-audit-filter-bar" searchValue={auditQuery} onSearchChange={setAuditQuery} searchLabel="Search audit actor, event, details or origin/IP" searchPlaceholder="Search actor, event, details, or IP..."
                 activeFilterCount={Number(auditActorFilter !== 'all') + Number(auditEventFilter !== 'all') + Number(auditOutcome !== 'all') + Number(reportPeriodEnabled)} onReset={() => { clearAuditPeriod(); setAuditQuery(''); setAuditActorFilter('all'); setAuditEventFilter('all'); setAuditOutcome('all'); setAuditPage(1); }}
-              actions={<><AdminComponentPeriodControl scopeLabel="Event dates" /><button
-              type="button"
-              onClick={handleExportLogs}
-              disabled={filteredLogs.length === 0}
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-control border border-line bg-bg px-3 text-[11px] text-muted transition-colors hover:bg-panel hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
-            >
-              <Download size={13} />
-              Export CSV
-            </button></>}>
+              actions={<><AdminComponentPeriodControl scopeLabel="Event dates" /><Button type="button" variant="secondary" onClick={handleExportLogs} disabled={filteredLogs.length === 0} icon={<Download size={15}/>}>Export CSV</Button></>}>
                 <AdminFilterField label="Actor"><CustomSelect
               value={auditActorFilter}
               onChange={setAuditActorFilter}
@@ -1348,18 +1438,18 @@ export const AdminSettings: React.FC = () => {
               slug="settings-audit-outcome-filter"
             /></AdminFilterField>
               </AdminFilterToolbar>
-              <p className="mt-2 text-[10px] leading-4 text-muted" >Event dates apply only to this audit log. Search covers recorded actor, event, details and origin/IP fields.</p>
+              <p className="mt-2 text-xs leading-4 text-muted" >Event dates apply only to this audit log. Search covers recorded actor, event, details and origin/IP fields.</p>
             </div>
 
           {auditLoading && logs.length > 0 && (
-            <div className="flex items-start gap-2.5 border-b border-line bg-bg px-5 py-3 text-[11px] text-muted" role="status" aria-live="polite">
+            <div className="flex items-start gap-2.5 border-b border-line bg-bg px-5 py-3 text-xs text-muted" role="status" aria-live="polite">
               <Activity size={14} className="mt-0.5 shrink-0" />
               <span>Refreshing audit log. Previously loaded entries remain visible while the latest events are being checked.</span>
             </div>
           )}
 
           {auditError && filteredLogs.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-danger/20 bg-danger/5 px-5 py-3 text-[11px] text-danger" role="alert">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-danger/20 bg-danger/5 px-5 py-3 text-xs text-danger" role="alert">
               <span>{auditError} Showing the last successfully loaded entries.</span>
               <Button type="button" variant="secondary" onClick={() => void loadAuditLogs()} disabled={auditLoading} loading={auditLoading}>Retry</Button>
             </div>
@@ -1387,23 +1477,22 @@ export const AdminSettings: React.FC = () => {
                     <article key={log.id} role="listitem" data-ams-slug={'settings-audit-card-' + log.id} className="min-w-0 rounded-card border border-line bg-bg p-3.5">
                       <div className="flex min-w-0 items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="text-[10px] tabular-nums text-muted">{formatUtc(log.timestamp)}</p>
+                          <p className="text-xs tabular-nums text-muted">{formatUtc(log.timestamp)}</p>
                           <p className="mt-1 break-words text-xs font-semibold text-fg">{log.actor || 'System'}</p>
                         </div>
                         <StatusBadge tone={isCritical ? 'danger' : isWarning ? 'warning' : 'success'} label={isCritical ? 'Critical' : isWarning ? 'Warning' : 'Success'} />
                       </div>
                       <div className="mt-3 border-y border-line py-3">
-                        <span className="inline-flex max-w-full break-all rounded-badge border border-line bg-panel px-2 py-1 font-mono text-[10px] font-medium text-fg">{log.action}</span>
+                        <span className="inline-flex max-w-full break-all rounded-badge border border-line bg-panel px-2 py-1 font-mono text-xs font-medium text-fg">{log.action}</span>
                         <p className="mt-2 break-words text-xs leading-5 text-muted">{log.details || 'No additional details'}</p>
                       </div>
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[10px] text-muted">Origin / IP</span>
-                        <span className="break-all font-mono text-[10px] text-fg">{log.ip || 'Internal cluster'}</span>
+                        <span className="text-xs text-muted">Origin / IP</span>
+                        <span className="break-all font-mono text-xs text-fg">{log.ip || 'Internal cluster'}</span>
                       </div>
                       <div className="mt-3 flex justify-end border-t border-line pt-3">
-                        <button type="button" onClick={() => setSelectedAuditLog(log)} className="inline-flex min-h-8 items-center rounded-control border border-line bg-panel px-3 text-[10px] font-medium text-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={'View details for ' + log.action}>
-                          View details
-                        </button>
+                        <Button variant="secondary" type="button" onClick={() => setSelectedAuditLog(log)} aria-label={'View details for ' + log.action}>View details
+                        </Button>
                       </div>
                     </article>
                   );
@@ -1428,22 +1517,22 @@ export const AdminSettings: React.FC = () => {
                     const isWarning = log.severity === 'warning';
                     return (
                       <tr key={log.id}>
-                        <td className="break-words font-mono text-[10px] tabular-nums text-muted">{formatUtc(log.timestamp)}</td>
+                        <td className="break-words font-mono text-xs tabular-nums text-muted">{formatUtc(log.timestamp)}</td>
                         <td>
                           <div className="flex min-w-0 items-center gap-2">
-                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-control border border-line bg-bg text-[10px] font-mono font-semibold text-fg">
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-control border border-line bg-bg text-xs font-mono font-semibold text-fg">
                               {String(log.actor || 'SYS').slice(0, 2).toUpperCase()}
                             </span>
-                            <span className="min-w-0 break-words text-[11px] font-medium text-fg">{log.actor || 'System'}</span>
+                            <span className="min-w-0 break-words text-xs font-medium text-fg">{log.actor || 'System'}</span>
                           </div>
                         </td>
                         <td>
-                          <span className="inline-flex max-w-full break-all rounded-badge border border-line bg-bg px-2 py-0.5 font-mono text-[10px] font-medium text-fg">
+                          <span className="inline-flex max-w-full break-all rounded-badge border border-line bg-bg px-2 py-0.5 font-mono text-xs font-medium text-fg">
                             {log.action}
                           </span>
                         </td>
-                        <td className="break-words text-[11px] text-muted">{log.details}</td>
-                        <td className="break-all font-mono text-[10px] text-muted">{log.ip || 'Internal cluster'}</td>
+                        <td className="break-words text-xs text-muted">{log.details}</td>
+                        <td className="break-all font-mono text-xs text-muted">{log.ip || 'Internal cluster'}</td>
                         <td className="text-right">
                           <StatusBadge
                             tone={isCritical ? 'danger' : isWarning ? 'warning' : 'success'}
@@ -1451,9 +1540,8 @@ export const AdminSettings: React.FC = () => {
                           />
                         </td>
                         <td className="text-right">
-                          <button type="button" onClick={() => setSelectedAuditLog(log)} className="inline-flex min-h-8 items-center rounded-control border border-line bg-bg px-2.5 text-[10px] font-medium text-muted hover:bg-panel hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={'View details for ' + log.action}>
-                            View
-                          </button>
+                          <Button variant="secondary" type="button" onClick={() => setSelectedAuditLog(log)} aria-label={'View details for ' + log.action}>View
+                          </Button>
                         </td>
                       </tr>
                     );
@@ -1481,14 +1569,20 @@ export const AdminSettings: React.FC = () => {
       )}
 
       {activeTab === 'security' && (
-        <section className="ams-v2-settings-security space-y-5">
+        <section className="ams-v2-settings-security space-y-4">
+          {canManageAdminAccounts && !mfaSetupRequired && <AdminSectionTabs ariaLabel="Access worksheets" activeKey={accessView} overflow="scroll" items={[
+            { key: 'accounts', label: 'User Accounts', to: '/admin/settings?tab=security' },
+            { key: 'roles', label: 'Roles & Permissions', to: '/admin/settings?tab=security&access=roles' },
+            { key: 'security', label: 'Security & MFA', to: '/admin/settings?tab=security&access=security' },
+          ]} />}
+          {accessView === 'security' && (
           <div className="ams-settings-account-summary-grid grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <section className="rounded-card border border-line bg-panel p-5">
+            <section className="rounded-card border border-line bg-panel p-4">
               <div className="flex items-center gap-2 border-b border-line pb-4">
                 <UserCheck size={18} className="text-muted" />
                 <div>
                   <h2 className="text-sm font-semibold text-fg">Account profile & identity</h2>
-                  <p className="mt-1 text-[10px] leading-4 text-muted">Identity and login state are sourced from the server session.</p>
+                  <p className="mt-1 text-xs leading-4 text-muted">Identity and login state are sourced from the server session.</p>
                 </div>
               </div>
 
@@ -1505,27 +1599,27 @@ export const AdminSettings: React.FC = () => {
 
               <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <div className="min-w-0 border-t border-line px-1 py-3">
-                  <p className="text-[10px] text-muted">Role</p>
+                  <p className="text-xs text-muted">Role</p>
                   <p className="mt-1 text-xs font-semibold text-fg">{session?.user?.role || storedCreds.role}</p>
                 </div>
                 <div className="min-w-0 border-t border-line px-1 py-3">
-                  <p className="text-[10px] text-muted">Division</p>
+                  <p className="text-xs text-muted">Division</p>
                   <p className="mt-1 text-xs font-semibold text-fg">{storedCreds.division || 'Not reported'}</p>
                 </div>
                 <div className="min-w-0 border-t border-line px-1 py-3">
-                  <p className="text-[10px] text-muted">Last login</p>
+                  <p className="text-xs text-muted">Last login</p>
                   <p className="mt-1 text-xs font-semibold text-fg">{formatUtc(session?.user?.lastLogin)}</p>
                 </div>
               </div>
             </section>
 
-            <section className="ams-settings-mfa-card rounded-card border border-line bg-panel p-5">
+            <section className="ams-settings-mfa-card rounded-card border border-line bg-panel p-4">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
                 <div className="flex min-w-0 items-center gap-2">
                   <Lock size={18} className="text-muted" />
                   <div>
                     <h2 className="text-sm font-semibold text-fg">Security & MFA policy</h2>
-                    <p className="mt-1 text-[10px] leading-4 text-muted">Manage your authenticator enrollment for secure sign-in.</p>
+                    <p className="mt-1 text-xs leading-4 text-muted">Manage your authenticator enrollment for secure sign-in.</p>
                   </div>
                 </div>
                 <StatusBadge
@@ -1541,7 +1635,7 @@ export const AdminSettings: React.FC = () => {
                     <Smartphone size={18} className={mfaEnabled ? 'text-success' : 'text-warning'} />
                     <div>
                       <p className="text-xs font-semibold text-fg">Multi-factor authentication</p>
-                      <p className="mt-1 text-[10px] leading-5 text-muted">
+                      <p className="mt-1 text-xs leading-5 text-muted">
                         {mfaEnabled
                           ? 'Your account requires an authenticator code during sign-in. Keep your recovery codes somewhere secure.'
                           : 'Protect this account with a TOTP authenticator app. The setup secret is shown once during enrollment.'}
@@ -1585,8 +1679,8 @@ export const AdminSettings: React.FC = () => {
                 {mfaMode === 'setup' && mfaSetupData && (
                   <div className="mt-4 space-y-4 border-t border-line pt-4">
                     <div className="rounded-control border border-info/20 bg-info/10 px-3 py-3">
-                      <p className="text-[11px] font-semibold text-fg">1. Add the account to your authenticator</p>
-                      <p className="mt-1 text-[10px] leading-5 text-muted">Use the manual setup key below in Google Authenticator, Microsoft Authenticator, 1Password, or another compatible TOTP app.</p>
+                      <p className="text-xs font-semibold text-fg">1. Add the account to your authenticator</p>
+                      <p className="mt-1 text-xs leading-5 text-muted">Use the manual setup key below in Google Authenticator, Microsoft Authenticator, 1Password, or another compatible TOTP app.</p>
                     </div>
 
                     <div className="ams-settings-mfa-setup-grid grid gap-3 lg:grid-cols-[220px_minmax(0,1fr)]">
@@ -1594,7 +1688,7 @@ export const AdminSettings: React.FC = () => {
                         <div className="flex items-center justify-between gap-2">
                           <div>
                             <span className="text-xs font-medium text-muted">Scan with your phone</span>
-                            <p className="mt-1 text-[10px] leading-4 text-muted">Open your authenticator app and scan this QR code.</p>
+                            <p className="mt-1 text-xs leading-4 text-muted">Open your authenticator app and scan this QR code.</p>
                           </div>
                           <Smartphone size={14} className="text-accent-text" />
                         </div>
@@ -1610,7 +1704,7 @@ export const AdminSettings: React.FC = () => {
                               <path d={qrCodeToPath(mfaQrCode, 4)} fill="currentColor" />
                             </svg>
                           ) : (
-                            <div className="flex h-[180px] w-[180px] items-center justify-center text-center text-[10px] text-muted">
+                            <div className="flex h-[180px] w-[180px] items-center justify-center text-center text-xs text-muted">
                               QR code unavailable
                             </div>
                           )}
@@ -1621,21 +1715,21 @@ export const AdminSettings: React.FC = () => {
                         <div className="rounded-control border border-line bg-panel p-3">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-medium text-muted">Setup key</span>
-                            <button type="button" onClick={() => void copyMfaValue(mfaSetupData.secret)} className="inline-flex min-h-8 items-center gap-1 rounded-control border border-line bg-bg px-2.5 text-[10px] text-muted hover:text-fg">
+                            <button type="button" onClick={() => void copyMfaValue(mfaSetupData.secret)} className="inline-flex min-h-8 items-center gap-1 rounded-control border border-line bg-bg px-2.5 text-xs text-muted hover:text-fg">
                               <Copy size={11} />Copy
                             </button>
                           </div>
-                          <p className="mt-2 break-all rounded-control border border-line bg-bg px-3 py-2 font-mono text-[11px] font-semibold tracking-[0.08em] text-fg">{mfaSetupData.secret}</p>
+                          <p className="mt-2 break-all rounded-control border border-line bg-bg px-3 py-2 font-mono text-xs font-semibold tracking-[0.08em] text-fg">{mfaSetupData.secret}</p>
                         </div>
 
                         <div className="rounded-control border border-line bg-panel p-3">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-medium text-muted">Authenticator URI</span>
-                            <button type="button" onClick={() => void copyMfaValue(mfaSetupData.otpAuthUri)} className="inline-flex min-h-8 items-center gap-1 rounded-control border border-line bg-bg px-2.5 text-[10px] text-muted hover:text-fg">
+                            <button type="button" onClick={() => void copyMfaValue(mfaSetupData.otpAuthUri)} className="inline-flex min-h-8 items-center gap-1 rounded-control border border-line bg-bg px-2.5 text-xs text-muted hover:text-fg">
                               <Copy size={11} />Copy
                             </button>
                           </div>
-                          <p className="mt-2 max-h-24 overflow-y-auto break-all rounded-control border border-line bg-bg px-3 py-2 font-mono text-[10px] leading-4 text-muted">{mfaSetupData.otpAuthUri}</p>
+                          <p className="mt-2 max-h-24 overflow-y-auto break-all rounded-control border border-line bg-bg px-3 py-2 font-mono text-xs leading-4 text-muted">{mfaSetupData.otpAuthUri}</p>
                         </div>
                       </div>
                     </div>
@@ -1643,7 +1737,7 @@ export const AdminSettings: React.FC = () => {
                     <form onSubmit={handleVerifyMfaSetup} className="rounded-control border border-line bg-panel p-3">
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                         <label className="min-w-0 flex-1">
-                          <span className="mb-1 block text-[10px] font-medium text-muted">2. Verify the 6-digit TOTP code</span>
+                          <span className="mb-1 block text-xs font-medium text-muted">2. Verify the 6-digit TOTP code</span>
                           <input
                             value={mfaSetupCode}
                             onChange={(event) => setMfaSetupCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
@@ -1665,12 +1759,12 @@ export const AdminSettings: React.FC = () => {
                 {mfaMode === 'disable' && mfaEnabled && (
                   <form onSubmit={handleDisableMfa} className="mt-4 space-y-3 border-t border-line pt-4">
                     <div className="rounded-control border border-danger/20 bg-danger/10 px-3 py-3">
-                      <p className="text-[11px] font-semibold text-fg">Disable MFA</p>
-                      <p className="mt-1 text-[10px] leading-5 text-muted">This removes the extra sign-in factor for this account. Confirm with the current password and a valid authenticator code.</p>
+                      <p className="text-xs font-semibold text-fg">Disable MFA</p>
+                      <p className="mt-1 text-xs leading-5 text-muted">This removes the extra sign-in factor for this account. Confirm with the current password and a valid authenticator code.</p>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <label>
-                        <span className="mb-1 block text-[10px] font-medium text-muted">Current password</span>
+                        <span className="mb-1 block text-xs font-medium text-muted">Current password</span>
                         <input
                           type="password"
                           value={mfaDisablePassword}
@@ -1680,7 +1774,7 @@ export const AdminSettings: React.FC = () => {
                         />
                       </label>
                       <label>
-                        <span className="mb-1 block text-[10px] font-medium text-muted">Current MFA code</span>
+                        <span className="mb-1 block text-xs font-medium text-muted">Current MFA code</span>
                         <input
                           value={mfaDisableCode}
                           onChange={(event) => setMfaDisableCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
@@ -1701,7 +1795,7 @@ export const AdminSettings: React.FC = () => {
                 )}
 
                 {mfaMessage && (
-                  <div className={'mt-4 rounded-control border px-3 py-2.5 text-[10px] ' + (mfaMessage.success ? 'border-success/20 bg-success/10 text-success' : 'border-danger/20 bg-danger/10 text-danger')} role="status">
+                  <div className={'mt-4 rounded-control border px-3 py-2.5 text-xs ' + (mfaMessage.success ? 'border-success/20 bg-success/10 text-success' : 'border-danger/20 bg-danger/10 text-danger')} role="status">
                     {mfaMessage.text}
                   </div>
                 )}
@@ -1711,24 +1805,24 @@ export const AdminSettings: React.FC = () => {
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <p className="text-xs font-semibold text-fg">Recovery codes</p>
-                        <p className="mt-1 text-[10px] leading-5 text-muted">These codes are shown after enrollment. Save them now. Each code can be used once.</p>
+                        <p className="mt-1 text-xs leading-5 text-muted">These codes are shown after enrollment. Save them now. Each code can be used once.</p>
                       </div>
                       <div className="flex shrink-0 gap-2">
-                        <button type="button" onClick={() => void copyMfaValue(mfaRecoveryCodes.join('\n'))} className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[10px] font-medium text-fg hover:bg-bg">
+                        <button type="button" onClick={() => void copyMfaValue(mfaRecoveryCodes.join('\n'))} className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-xs font-medium text-fg hover:bg-bg">
                           <Copy size={12} />Copy codes
                         </button>
-                        <button type="button" onClick={downloadRecoveryCodes} className="inline-flex min-h-9 items-center gap-1.5 rounded-control bg-accent px-3 text-[10px] font-medium text-white hover:bg-accent/90">
+                        <button type="button" onClick={downloadRecoveryCodes} className="inline-flex min-h-9 items-center gap-1.5 rounded-control bg-accent px-3 text-xs font-medium text-white hover:bg-accent/90">
                           <Download size={12} />Download
                         </button>
                       </div>
                     </div>
                     <div className="mt-3 grid gap-2 sm:grid-cols-2">
                       {mfaRecoveryCodes.map((code) => (
-                        <code key={code} className="rounded-control border border-line bg-bg px-3 py-2 text-center font-mono text-[11px] text-fg">{code}</code>
+                        <code key={code} className="rounded-control border border-line bg-bg px-3 py-2 text-center font-mono text-xs text-fg">{code}</code>
                       ))}
                     </div>
                     <div className="mt-3 flex flex-col gap-3 border-t border-warning/20 pt-3 sm:flex-row sm:items-center sm:justify-between">
-                      <label className="flex items-start gap-2 text-[10px] text-muted">
+                      <label className="flex items-start gap-2 text-xs text-muted">
                         <input
                           type="checkbox"
                           checked={mfaRecoverySaved}
@@ -1741,7 +1835,7 @@ export const AdminSettings: React.FC = () => {
                         type="button"
                         disabled={!mfaRecoverySaved}
                         onClick={() => setMfaRecoveryCodes(null)}
-                        className="inline-flex min-h-9 items-center justify-center rounded-control border border-line bg-panel px-3 text-[10px] font-medium text-muted hover:bg-bg hover:text-fg disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex min-h-9 items-center justify-center rounded-control border border-line bg-panel px-3 text-xs font-medium text-muted hover:bg-bg hover:text-fg disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         Done
                       </button>
@@ -1751,11 +1845,11 @@ export const AdminSettings: React.FC = () => {
 
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <div className="rounded-control border border-line bg-bg p-3">
-                    <p className="text-[10px] text-muted">Session expiry</p>
+                    <p className="text-xs text-muted">Session expiry</p>
                     <p className="mt-1 text-xs font-semibold text-fg">Server enforced</p>
                   </div>
                   <div className="rounded-control border border-line bg-bg p-3">
-                    <p className="text-[10px] text-muted">Active users with MFA</p>
+                    <p className="text-xs text-muted">Active users with MFA</p>
                     <p className="mt-1 text-xs font-semibold tabular-nums text-fg">
                       {securityStatus ? securityStatus.mfaEnabledCount + ' / ' + securityStatus.activeUserCount : overviewLoading ? 'Checking…' : 'Not reported'}
                     </p>
@@ -1767,15 +1861,16 @@ export const AdminSettings: React.FC = () => {
 
 
 
-          {canManageAdminAccounts && (
+          )}
+          {canManageAdminAccounts && accessView === 'accounts' && (
             <>
               <section data-ams-feature-slug="settings-account-directory" data-ams-slug="settings-account-directory" className="overflow-hidden rounded-card border border-line bg-panel">
-                <div className="flex flex-col gap-3 border-b border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 border-b border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-2">
                     <Users size={18} className="text-muted" />
                     <div>
                       <h2 className="text-sm font-semibold text-fg">Admin access accounts</h2>
-                      <p className="mt-1 text-[10px] leading-4 text-muted">Roles and permissions remain server-managed.</p>
+                      <p className="mt-1 text-xs leading-4 text-muted">Roles and permissions remain server-managed.</p>
                     </div>
                   </div>
                   <Button type="button" variant="primary" onClick={handleOpenAddAccount} icon={<UserPlus size={14} />}>
@@ -1810,17 +1905,17 @@ export const AdminSettings: React.FC = () => {
                     slug="settings-account-status-filter"
                   /></AdminFilterField>
               </AdminFilterToolbar>
-              <p className="mt-2 text-[10px] leading-4 text-muted" role="status">Showing {filteredAccounts.length} of {accounts.length} accounts. Search uses the existing name, username, and email fields.</p>
+              <p className="mt-2 text-xs leading-4 text-muted" role="status">Showing {filteredAccounts.length} of {accounts.length} accounts. Search uses the existing name, username, and email fields.</p>
             </div>
 
                 {accountsLoading && accounts.length > 0 && (
-                  <div className="flex items-start gap-2.5 border-b border-line bg-bg px-5 py-3 text-[11px] text-muted" role="status" aria-live="polite">
+                  <div className="flex items-start gap-2.5 border-b border-line bg-bg px-5 py-3 text-xs text-muted" role="status" aria-live="polite">
                     <Activity size={14} className="mt-0.5 shrink-0" />
                     <span>Refreshing admin accounts. Previously loaded account rows remain visible while the latest list is being checked.</span>
                   </div>
                 )}
                 {accountsError && accounts.length > 0 && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-danger/20 bg-danger/5 px-5 py-3 text-[11px] text-danger" role="alert">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-danger/20 bg-danger/5 px-5 py-3 text-xs text-danger" role="alert">
                     <span>{accountsError} Showing the last successfully loaded accounts.</span>
                     <Button type="button" variant="secondary" onClick={() => void loadAccounts()} disabled={accountsLoading} loading={accountsLoading}>Retry</Button>
                   </div>
@@ -1878,22 +1973,22 @@ export const AdminSettings: React.FC = () => {
                             <div className="flex min-w-0 items-start justify-between gap-3">
                               <div className="min-w-0">
                                 <p className="break-words text-sm font-semibold text-fg">{account.name}</p>
-                                <p className="mt-1 break-words font-mono text-[10px] text-muted">{account.username}</p>
-                                <p className="mt-1 break-all text-[10px] text-muted">{account.email}</p>
+                                <p className="mt-1 break-words font-mono text-xs text-muted">{account.username}</p>
+                                <p className="mt-1 break-all text-xs text-muted">{account.email}</p>
                               </div>
                               <StatusBadge tone={account.status === 'active' ? 'success' : 'warning'} label={account.status === 'active' ? 'Active' : 'Suspended'} />
                             </div>
                             <div className="mt-3 grid grid-cols-2 gap-3 border-y border-line py-3">
-                              <div className="min-w-0"><p className="text-[10px] text-muted">Role</p><p className="mt-1 break-words text-xs text-fg">{account.role}</p></div>
-                              <div className="min-w-0"><p className="text-[10px] text-muted">Division</p><p className="mt-1 break-words text-xs text-fg">{account.division}</p></div>
-                              <div className="min-w-0"><p className="text-[10px] text-muted">MFA</p><div className="mt-1"><StatusBadge tone={accountMfaTone(account.mfaEnabled)} label={accountMfaLabel(account.mfaEnabled)} /></div></div>
-                              <div className="min-w-0"><p className="text-[10px] text-muted">Last login (UTC)</p><p className="mt-1 break-words text-xs tabular-nums text-fg">{formatUtc(account.lastLogin)}</p></div>
+                              <div className="min-w-0"><p className="text-xs text-muted">Role</p><p className="mt-1 break-words text-xs text-fg">{account.role}</p></div>
+                              <div className="min-w-0"><p className="text-xs text-muted">Division</p><p className="mt-1 break-words text-xs text-fg">{account.division}</p></div>
+                              <div className="min-w-0"><p className="text-xs text-muted">MFA</p><div className="mt-1"><StatusBadge tone={accountMfaTone(account.mfaEnabled)} label={accountMfaLabel(account.mfaEnabled)} /></div></div>
+                              <div className="min-w-0"><p className="text-xs text-muted">Last login (UTC)</p><p className="mt-1 break-words text-xs tabular-nums text-fg">{formatUtc(account.lastLogin)}</p></div>
                             </div>
                             <div className="mt-3 flex justify-end">
                               {isCurrentMaster && !masterAccount ? (
-                                <button type="button" onClick={() => { setDeleteAccountMessage(null); setConfirmDelete({ id: account.id, name: account.name }); }} className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] text-muted hover:border-danger/30 hover:bg-danger/10 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"><Trash2 size={13} />Delete</button>
+                                <Button type="button" variant="destructive" onClick={() => { setDeleteAccountMessage(null); setConfirmDelete({ id: account.id, name: account.name }); }} icon={<Trash2 size={14}/>}>Delete</Button>
                               ) : (
-                                <span className="text-[10px] text-muted">{masterAccount ? 'Root account' : 'Master access required'}</span>
+                                <span className="text-xs text-muted">{masterAccount ? 'Root account' : 'Master access required'}</span>
                               )}
                             </div>
                           </article>
@@ -1920,27 +2015,20 @@ export const AdminSettings: React.FC = () => {
                             <tr key={account.id}>
                               <td>
                                 <div className="min-w-0">
-                                  <p className="text-[11px] font-medium text-fg">{account.name}</p>
-                                  <p className="mt-1 font-mono text-[10px] text-muted">{account.username} · {account.email}</p>
+                                  <p className="text-xs font-medium text-fg">{account.name}</p>
+                                  <p className="mt-1 font-mono text-xs text-muted">{account.username} · {account.email}</p>
                                 </div>
                               </td>
-                              <td className="text-[11px] text-fg">{account.role}</td>
-                              <td className="text-[11px] text-muted">{account.division}</td>
+                              <td className="text-xs text-fg">{account.role}</td>
+                              <td className="text-xs text-muted">{account.division}</td>
                               <td><StatusBadge tone={account.status === 'active' ? 'success' : 'warning'} label={account.status === 'active' ? 'Active' : 'Suspended'} /></td>
                               <td><StatusBadge tone={accountMfaTone(account.mfaEnabled)} label={accountMfaLabel(account.mfaEnabled)} /></td>
-                              <td className="text-[11px] tabular-nums text-muted">{formatUtc(account.lastLogin)}</td>
+                              <td className="text-xs tabular-nums text-muted">{formatUtc(account.lastLogin)}</td>
                               <td className="text-right">
                                 {isCurrentMaster && !masterAccount ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => { setDeleteAccountMessage(null); setConfirmDelete({ id: account.id, name: account.name }); }}
-                                    className="inline-flex min-h-8 items-center gap-1.5 rounded-control border border-line bg-bg px-2.5 text-[11px] text-muted hover:border-danger/30 hover:bg-danger/10 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                                  >
-                                    <Trash2 size={13} />
-                                    Delete
-                                  </button>
+                                  <Button type="button" variant="destructive" onClick={() => { setDeleteAccountMessage(null); setConfirmDelete({ id: account.id, name: account.name }); }} icon={<Trash2 size={14}/>}>Delete</Button>
                                 ) : (
-                                  <span className="text-[10px] text-muted">{masterAccount ? 'Root account' : 'Master access required'}</span>
+                                  <span className="text-xs text-muted">{masterAccount ? 'Root account' : 'Master access required'}</span>
                                 )}
                               </td>
                             </tr>
@@ -1966,67 +2054,38 @@ export const AdminSettings: React.FC = () => {
                 )}
               </section>
 
-              <section className="overflow-hidden rounded-card border border-line bg-panel">
-                <div className="flex items-center gap-2 border-b border-line px-5 py-4">
-                  <Layers size={18} className="text-muted" />
-                  <div>
-                    <h2 className="text-sm font-semibold text-fg">Stakeholder access standards</h2>
-                    <p className="mt-1 text-[10px] leading-4 text-muted">Reference matrix for finance, client management, delivery, and system access.</p>
-                  </div>
-                </div>
-                <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Scrollable stakeholder access matrix">
-                  <table className="settings-system-table min-w-[900px]">
-                    <thead>
-                      <tr>
-                        <th>Tier & role</th>
-                        <th>Financial & invoicing</th>
-                        <th>Client records & leads</th>
-                        <th>Sprint & tasks</th>
-                        <th>System & cloud API</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td className="font-semibold text-fg">Stakeholder Executive</td>
-                        <td className="text-success">Approval & audit</td>
-                        <td className="text-success">Full client-lead visibility</td>
-                        <td className="text-warning">Milestone review</td>
-                        <td className="text-muted">Governance</td>
-                      </tr>
-                      <tr>
-                        <td className="font-semibold text-fg">Teknisi IT / Systems Engineer</td>
-                        <td className="text-muted">No financial access</td>
-                        <td className="text-muted">No access</td>
-                        <td className="text-success">Technical tasks</td>
-                        <td className="text-success">Server & diagnostics</td>
-                      </tr>
-                      <tr>
-                        <td className="font-semibold text-fg">Tier 2: Project Manager</td>
-                        <td className="text-warning">View & draft invoices</td>
-                        <td className="text-success">Manage pipeline</td>
-                        <td className="text-success">Sprint planning</td>
-                        <td className="text-muted">View only</td>
-                      </tr>
-                      <tr>
-                        <td className="font-semibold text-fg">Tier 3: Operational Staff</td>
-                        <td className="text-muted">No access</td>
-                        <td className="text-info">Assigned deals</td>
-                        <td className="text-success">Assigned tasks</td>
-                        <td className="text-muted">No access</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </section>
             </>
           )}
-          <details className="ams-settings-password-disclosure rounded-card border border-line bg-panel p-5">
+          {canManageAdminAccounts && accessView === 'roles' && (
+            <AdminPanel title="Account permissions" description="Inspect permissions reported for each saved account. Changes remain server-managed." slug="settings-role-permissions" className="ams-overview-panel" bodyClassName="p-4 space-y-4">
+              {accountsLoading && !roleAccount ? <p role="status" className="text-xs text-muted">Loading accounts…</p> : accountsError ? (
+                <AdminModuleNotice tone="warning"><div className="flex items-center justify-between gap-3"><span>Account permissions could not be refreshed.</span><Button variant="secondary" onClick={() => void loadAccounts()}>Retry</Button></div></AdminModuleNotice>
+              ) : !roleAccount ? (
+                <DashboardEmptyState eyebrow="Account permissions" icon={<ShieldCheck size={17}/>} title="No accounts available" description="Create an authorized account before reviewing its permissions." />
+              ) : <>
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <label className="min-w-0 flex-1 max-w-md"><span className="mb-1 block text-xs text-muted">Account</span><CustomSelect aria-label="Account for permission review" value={roleAccount.id} options={accounts.map(account => ({value: account.id, label: account.name || account.username}))} onChange={setRoleAccountId} className="w-full" triggerClassName="w-full" /></label>
+                  <AdminStatusBadge tone="neutral">{roleAccount.role}</AdminStatusBadge>
+                </div>
+                <div className="grid gap-3 lg:grid-cols-3">
+                  {permissionGroups.map(group => <section key={group.title} className="min-w-0 rounded-card border border-line p-3">
+                    <h3 className="text-sm font-semibold text-fg">{group.title}</h3>
+                    <dl className="mt-2 divide-y divide-line">
+                      {group.items.map(([key, label]) => { const value = roleAccount.permissions?.[key]; return <div key={key} className="flex flex-wrap items-center justify-between gap-2 py-2.5"><dt className="text-xs text-muted">{label}</dt><dd><AdminStatusBadge tone={value === true ? 'success' : 'neutral'}>{value === true ? 'Granted' : value === false ? 'Not granted' : 'Not reported'}</AdminStatusBadge></dd></div>; })}
+                    </dl>
+                  </section>)}
+                </div>
+              </>}
+            </AdminPanel>
+          )}
+          {accessView === 'security' && (
+          <details className="ams-settings-password-disclosure rounded-card border border-line bg-panel p-4">
             <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <KeyRound size={18} className="text-muted" />
                 <div>
                   <h2 className="text-sm font-semibold text-fg">Change account password</h2>
-                  <p className="mt-1 text-[10px] leading-4 text-muted">Current password verification is required before the server saves a new password.</p>
+                  <p className="mt-1 text-xs leading-4 text-muted">Current password verification is required before the server saves a new password.</p>
                 </div>
               </div>
               {securityStatusMessage && (
@@ -2041,7 +2100,7 @@ export const AdminSettings: React.FC = () => {
             <form onSubmit={handleUpdateSecurity} data-ams-feature-slug="settings-password-form" data-ams-slug="settings-password-form" className="mt-4 space-y-4 border-t border-line pt-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <label>
-                  <span className="mb-1 block text-[10px] font-medium text-muted">New password</span>
+                  <span className="mb-1 block text-xs font-medium text-muted">New password</span>
                   <input
                     type="password" autoComplete="new-password"
                     required
@@ -2052,7 +2111,7 @@ export const AdminSettings: React.FC = () => {
                   />
                 </label>
                 <label>
-                  <span className="mb-1 block text-[10px] font-medium text-muted">Confirm new password</span>
+                  <span className="mb-1 block text-xs font-medium text-muted">Confirm new password</span>
                   <input
                     type="password" autoComplete="new-password"
                     required
@@ -2064,7 +2123,7 @@ export const AdminSettings: React.FC = () => {
                 </label>
               </div>
               <label className="block">
-                <span className="mb-1 block text-[10px] font-medium text-muted">Current password</span>
+                <span className="mb-1 block text-xs font-medium text-muted">Current password</span>
                 <input
                   type="password" autoComplete="current-password"
                   required
@@ -2081,25 +2140,26 @@ export const AdminSettings: React.FC = () => {
               </div>
             </form>
           </details>
+          )}
         </section>
       )}
 
       {activeTab === 'integrations' && canAccessServer && (
-        <section className="ams-v2-settings-integrations space-y-5">
+        <section className="ams-v2-settings-integrations space-y-4">
           <AdminSectionTabs
             ariaLabel="Integration worksheets"
             activeKey={integrationView}
-            className="w-full border-b border-line pb-2"
+            overflow="scroll"
             items={[
               { key: 'overview', label: 'Integration Overview', to: '/admin/settings?tab=integrations' },
               { key: 'website-cms', label: 'Website & CMS Integrations', to: '/admin/settings?tab=integrations&integration=website-cms' },
-              { key: 'kopra-h2h', label: 'Bank Mandiri Kopra H2H', to: '/admin/settings?tab=integrations', available: false },
+              { key: 'kopra-h2h', label: 'Bank Mandiri Kopra H2H', to: kopraUrl },
             ]}
           />
           {integrationView === 'overview' ? (
             <>
               {overviewLoading && productionReadiness && (
-                <div data-ams-feature-slug="settings-integration-refresh-status" className="flex items-start gap-2.5 rounded-card border border-line bg-panel px-4 py-3 text-[11px] text-muted" role="status" aria-live="polite">
+                <div data-ams-feature-slug="settings-integration-refresh-status" className="flex items-start gap-2.5 rounded-card border border-line bg-panel px-4 py-3 text-xs text-muted" role="status" aria-live="polite">
                   <Activity size={14} className="mt-0.5 shrink-0" />
                   <span>Refreshing server readiness. Previously loaded server readiness results remain visible while the latest checks run.</span>
                 </div>
@@ -2109,7 +2169,7 @@ export const AdminSettings: React.FC = () => {
                 <Database size={18} className="text-muted" />
                 <div>
                   <h2 className="text-sm font-semibold text-fg">Server-managed connections</h2>
-                  <p className="mt-1 text-[10px] leading-4 text-muted">Production credentials and endpoints stay outside the browser.</p>
+                  <p className="mt-1 text-xs leading-4 text-muted">Production credentials and endpoints stay outside the browser.</p>
                 </div>
               </div>
 
@@ -2120,14 +2180,24 @@ export const AdminSettings: React.FC = () => {
                 {label:'Backup / DR',value:backupRecoveryLabel,context:'Freshness, integrity and restore evidence.',icon:<ShieldCheck size={15}/>}
               ]} />
               </section>
+              <div className="grid gap-3 lg:grid-cols-2 items-stretch">
+                <AdminPanel title="Website & CMS" description="Public identity, metadata and visitor preferences." className="ams-overview-panel" bodyClassName="p-4 flex flex-col gap-3" actions={<AdminStatusBadge tone="neutral">Settings</AdminStatusBadge>}>
+                  <p className="text-xs text-muted">Provider connectivity and synchronization are not reported.</p>
+                  <DashboardControl className="ams-dashboard-card-action" to="/admin/settings?tab=integrations&integration=website-cms">Open settings</DashboardControl>
+                </AdminPanel>
+                <AdminPanel title="Bank Mandiri Kopra H2H" description="Company bank connection and configuration." className="ams-overview-panel" bodyClassName="p-4 flex flex-col gap-3" actions={<AdminStatusBadge tone="neutral">Not connected</AdminStatusBadge>}>
+                  <p className="text-xs text-muted">Provider enrollment and API activation pending.</p>
+                  <DashboardControl className="ams-dashboard-card-action" to={kopraUrl}>View integration</DashboardControl>
+                </AdminPanel>
+              </div>
             </>
-          ) : (
-            <section data-ams-feature-slug="settings-website-cms-settings" data-ams-slug="settings-website-cms-settings" className="rounded-card border border-line bg-panel p-5">
+          ) : integrationView === 'website-cms' ? (
+            <section data-ams-feature-slug="settings-website-cms-settings" data-ams-slug="settings-website-cms-settings" className="rounded-card border border-line bg-panel p-4">
               <div className="flex items-center gap-2 border-b border-line pb-4">
                 <Palette size={18} className="text-muted" />
                 <div>
                   <h2 className="text-sm font-semibold text-fg">Brand identity & metadata</h2>
-                  <p className="mt-1 text-[10px] leading-4 text-muted">Manage public metadata through the existing CMS API. This view does not report provider connection or content-sync health.</p>
+                  <p className="mt-1 text-xs leading-4 text-muted">Manage public metadata through the existing CMS API. This view does not report provider connection or content-sync health.</p>
                 </div>
               </div>
 
@@ -2146,7 +2216,7 @@ export const AdminSettings: React.FC = () => {
                   <h3>Public identity</h3>
                   <p className="text-xs text-muted">Website title, description and default content language.</p>
                 <label>
-                  <span className="mb-1 block text-[10px] font-medium text-muted">Site title</span>
+                  <span className="mb-1 block text-xs font-medium text-muted">Site title</span>
                   <input
                     value={metaSettings.siteTitle}
                     onChange={(event) => setMetaSettings({ ...metaSettings, siteTitle: event.target.value })}
@@ -2154,7 +2224,7 @@ export const AdminSettings: React.FC = () => {
                   />
                 </label>
                 <label>
-                  <span className="mb-1 block text-[10px] font-medium text-muted">Site description</span>
+                  <span className="mb-1 block text-xs font-medium text-muted">Site description</span>
                   <textarea
                     rows={3}
                     value={metaSettings.siteDescription}
@@ -2163,7 +2233,7 @@ export const AdminSettings: React.FC = () => {
                   />
                 </label>
                   <label>
-                    <span className="mb-1 block text-[10px] font-medium text-muted">Default language</span>
+                    <span className="mb-1 block text-xs font-medium text-muted">Default language</span>
                     <CustomSelect
                       value={metaSettings.defaultLanguage}
                       onChange={(value) => setMetaSettings({ ...metaSettings, defaultLanguage: value as 'en' | 'id' })}
@@ -2182,7 +2252,7 @@ export const AdminSettings: React.FC = () => {
                   <h3>Contact & visitor experience</h3>
                   <p className="text-xs text-muted">Receiving email and website notification preferences.</p>
                   <label>
-                    <span className="mb-1 block text-[10px] font-medium text-muted">Notification email</span>
+                    <span className="mb-1 block text-xs font-medium text-muted">Notification email</span>
                     <input
                       type="email"
                       value={metaSettings.contactReceiverEmail}
@@ -2191,7 +2261,7 @@ export const AdminSettings: React.FC = () => {
                     />
                   </label>
                 <div className="grid gap-2">
-                  <label className="flex min-h-9 items-center gap-2 rounded-control border border-line bg-bg px-3 text-[11px] text-fg">
+                  <label className="flex min-h-9 items-center gap-2 rounded-control border border-line bg-bg px-3 text-xs text-fg">
                     <input
                       type="checkbox"
                       checked={metaSettings.enableSoundAlerts}
@@ -2200,7 +2270,7 @@ export const AdminSettings: React.FC = () => {
                     />
                     Enable sound alerts
                   </label>
-                  <label className="flex min-h-9 items-center gap-2 rounded-control border border-line bg-bg px-3 text-[11px] text-fg">
+                  <label className="flex min-h-9 items-center gap-2 rounded-control border border-line bg-bg px-3 text-xs text-fg">
                     <input
                       type="checkbox"
                       checked={metaSettings.enableLiveChat}
@@ -2211,7 +2281,7 @@ export const AdminSettings: React.FC = () => {
                   </label>
                 </div>
                 </div>
-                {metaMessage && <div className={'rounded-control border px-3 py-2.5 text-[11px] ' + (metaMessage.success ? 'border-success/20 bg-success/10 text-success' : 'border-danger/20 bg-danger/10 text-danger')} role={metaMessage.success ? 'status' : 'alert'}>{metaMessage.text}</div>}
+                {metaMessage && <div className={'rounded-control border px-3 py-2.5 text-xs ' + (metaMessage.success ? 'border-success/20 bg-success/10 text-success' : 'border-danger/20 bg-danger/10 text-danger')} role={metaMessage.success ? 'status' : 'alert'}>{metaMessage.text}</div>}
                 <div className="ams-v2-settings-meta-actions flex justify-end pt-1">
                   <Button type="submit" variant="primary" loading={metaSaving} icon={<Save size={14} />}>
                     Save changes
@@ -2220,14 +2290,14 @@ export const AdminSettings: React.FC = () => {
               </form>
               )}
             </section>
-          )}
+          ) : <KopraSettingsPreview activeSection={kopraSection} />}
           {integrationView === 'overview' && (
-            <section data-ams-feature-slug="settings-integration-health" data-ams-slug="settings-integration-health" className="rounded-card border border-line bg-panel p-5">
+            <section data-ams-feature-slug="settings-integration-health" data-ams-slug="settings-integration-health" className="rounded-card border border-line bg-panel p-4">
               <div className="flex items-center gap-2 border-b border-line pb-4">
                 <ShieldCheck size={18} className="text-muted" />
                 <div>
                   <h2 className="text-sm font-semibold text-fg">Production readiness signals</h2>
-                  <p className="mt-1 text-[10px] leading-4 text-muted">Server-side environment checks. These states do not confirm a third-party provider connection or a successful delivery/sync.</p>
+                  <p className="mt-1 text-xs leading-4 text-muted">Server-side environment checks. These states do not confirm a third-party provider connection or a successful delivery/sync.</p>
                 </div>
               </div>
               <div className="ams-v2-settings-gate-grid mt-4 grid gap-2 sm:grid-cols-2">
@@ -2242,7 +2312,7 @@ export const AdminSettings: React.FC = () => {
                   const tone = gate === true ? 'success' : gate === false ? 'warning' : 'neutral';
                   return (
                     <div key={key} className="flex items-center justify-between gap-3 border-b border-line px-2 py-3">
-                      <span className="text-[10px] text-muted">{label}</span>
+                      <span className="text-xs text-muted">{label}</span>
                       <StatusBadge
                         tone={tone}
                         label={stateLabel}
@@ -2269,7 +2339,7 @@ export const AdminSettings: React.FC = () => {
         onClose={() => !isCreatingAccount && setIsAddAccountModalOpen(false)}
         size="lg"
         title="Add admin access account"
-        description="Create a server-managed account with the role policy already defined by AMS."
+        description="Create an admin account using existing AMS role permissions."
         footer={
           <>
             <Button type="button" variant="secondary" onClick={() => setIsAddAccountModalOpen(false)} disabled={isCreatingAccount}>
@@ -2281,9 +2351,9 @@ export const AdminSettings: React.FC = () => {
           </>
         }
       >
-        <form id="add-admin-account-form" data-ams-feature-slug="settings-add-account-form" data-ams-slug="settings-add-account-form" onSubmit={submitNewAccount} className="space-y-5">
+        <form id="add-admin-account-form" data-ams-feature-slug="settings-add-account-form" data-ams-slug="settings-add-account-form" onSubmit={submitNewAccount} className="space-y-4">
           <div>
-            <label className="mb-2 block text-[10px] font-semibold text-muted">Select stakeholder role</label>
+            <label className="mb-2 block text-xs font-medium text-muted">Select stakeholder role</label>
             <div className="grid gap-2 sm:grid-cols-2">
               {[
                 ['Stakeholder Executive', 'Executive stakeholder and approval access', Users],
@@ -2297,6 +2367,7 @@ export const AdminSettings: React.FC = () => {
                   <button
                     key={String(role)}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => handleRoleChangeForNewAccount(role as AdminTier)}
                     className={'rounded-card border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ' + (
                       selected
@@ -2308,7 +2379,7 @@ export const AdminSettings: React.FC = () => {
                       <RoleIcon size={15} className={selected ? 'text-accent-text' : 'text-muted'} />
                       <span className="text-xs font-semibold text-fg">{String(role)}</span>
                     </div>
-                    <p className="mt-1 text-[10px] leading-4 text-muted">{String(description)}</p>
+                    <p className="mt-1 text-xs leading-4 text-muted">{String(description)}</p>
                   </button>
                 );
               })}
@@ -2322,19 +2393,19 @@ export const AdminSettings: React.FC = () => {
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <label>
-              <span className="mb-1 block text-[10px] font-medium text-muted">Full name</span>
+              <span className="mb-1 block text-xs font-medium text-muted">Full name</span>
               <input required value={newAccName} onChange={(event) => setNewAccName(event.target.value)} className="ams-control w-full bg-bg" placeholder="Enter full name" />
             </label>
             <label>
-              <span className="mb-1 block text-[10px] font-medium text-muted">Username</span>
+              <span className="mb-1 block text-xs font-medium text-muted">Username</span>
               <input required value={newAccUsername} onChange={(event) => setNewAccUsername(event.target.value)} className="ams-control w-full bg-bg" placeholder="Enter username" />
             </label>
             <label>
-              <span className="mb-1 block text-[10px] font-medium text-muted">Email</span>
+              <span className="mb-1 block text-xs font-medium text-muted">Email</span>
               <input required type="email" value={newAccEmail} onChange={(event) => setNewAccEmail(event.target.value)} className="ams-control w-full bg-bg" placeholder="name@company.com" />
             </label>
             <label>
-              <span className="mb-1 block text-[10px] font-medium text-muted">Temporary password</span>
+              <span className="mb-1 block text-xs font-medium text-muted">Temporary password</span>
               <input type="password" autoComplete="new-password" required minLength={12} maxLength={128} value={newAccPassword} onChange={(event) => setNewAccPassword(event.target.value)} className="ams-control w-full bg-bg" />
             </label>
           </div>
@@ -2343,13 +2414,13 @@ export const AdminSettings: React.FC = () => {
             <div className="flex items-start gap-2">
               <ShieldAlert size={15} className="mt-0.5 text-info" />
               <div>
-                <p className="text-[11px] font-semibold text-fg">Server-managed role policy</p>
-                <p className="mt-1 text-[10px] leading-5 text-muted">Permissions are applied by the server from the selected role. The browser does not override the access policy.</p>
+                <p className="text-xs font-semibold text-fg">Server-managed role policy</p>
+                <p className="mt-1 text-xs leading-5 text-muted">Permissions are applied by the server from the selected role. The browser does not override the access policy.</p>
               </div>
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5">
-              <span className="rounded-badge border border-line bg-panel px-2 py-1 text-[10px] font-medium text-muted">{newAccRole}</span>
-              <span className="rounded-badge border border-info/20 bg-info/10 px-2 py-1 text-[10px] font-medium text-info">{newAccDivision}</span>
+              <span className="rounded-badge border border-line bg-panel px-2 py-1 text-xs font-medium text-muted">{newAccRole}</span>
+              <span className="rounded-badge border border-info/20 bg-info/10 px-2 py-1 text-xs font-medium text-info">{newAccDivision}</span>
             </div>
           </div>
         </form>
@@ -2392,7 +2463,7 @@ export const AdminSettings: React.FC = () => {
           <div data-ams-feature-slug="settings-audit-event-details" className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
               <div>
-                <p className="text-[10px] text-muted">Recorded outcome</p>
+                <p className="text-xs text-muted">Recorded outcome</p>
                 <div className="mt-1">
                   <StatusBadge
                     tone={selectedAuditLog.severity === 'critical' ? 'danger' : selectedAuditLog.severity === 'warning' ? 'warning' : 'success'}
@@ -2400,37 +2471,37 @@ export const AdminSettings: React.FC = () => {
                   />
                 </div>
               </div>
-              <span className="font-mono text-[10px] text-muted">{selectedAuditLog.id}</span>
+              <span className="font-mono text-xs text-muted">{selectedAuditLog.id}</span>
             </div>
 
             <dl className="grid gap-3 sm:grid-cols-2">
               <div className="min-w-0 rounded-control border border-line bg-bg p-3">
-                <dt className="text-[10px] text-muted">Actor</dt>
+                <dt className="text-xs text-muted">Actor</dt>
                 <dd className="mt-1 break-words text-xs font-medium text-fg">{selectedAuditLog.actor || 'System'}</dd>
               </div>
               <div className="min-w-0 rounded-control border border-line bg-bg p-3">
-                <dt className="text-[10px] text-muted">Actor role</dt>
+                <dt className="text-xs text-muted">Actor role</dt>
                 <dd className="mt-1 break-words text-xs font-medium text-fg">{selectedAuditLog.actorRole || 'Not recorded'}</dd>
               </div>
               <div className="min-w-0 rounded-control border border-line bg-bg p-3">
-                <dt className="text-[10px] text-muted">Timestamp (UTC)</dt>
+                <dt className="text-xs text-muted">Timestamp (UTC)</dt>
                 <dd className="mt-1 break-words text-xs font-medium text-fg">{formatUtc(selectedAuditLog.timestamp)}</dd>
               </div>
               <div className="min-w-0 rounded-control border border-line bg-bg p-3">
-                <dt className="text-[10px] text-muted">Origin / IP</dt>
+                <dt className="text-xs text-muted">Origin / IP</dt>
                 <dd className="mt-1 break-all font-mono text-xs text-fg">{selectedAuditLog.ip || 'Internal cluster'}</dd>
               </div>
               <div className="min-w-0 rounded-control border border-line bg-bg p-3 sm:col-span-2">
-                <dt className="text-[10px] text-muted">User agent</dt>
+                <dt className="text-xs text-muted">User agent</dt>
                 <dd className="mt-1 break-all text-xs leading-5 text-fg">{selectedAuditLog.userAgent || 'Not recorded'}</dd>
               </div>
             </dl>
 
             <section className="rounded-control border border-line bg-bg p-4">
-              <h3 className="text-[11px] font-semibold text-fg">Recorded details</h3>
+              <h3 className="text-xs font-semibold text-fg">Recorded details</h3>
               <p className="mt-2 whitespace-pre-wrap break-words text-xs leading-5 text-muted">{selectedAuditLog.details || 'No additional details recorded.'}</p>
             </section>
-            <p className="text-[10px] leading-5 text-muted">Read-only audit metadata. This view does not change the recorded event.</p>
+            <p className="text-xs leading-5 text-muted">Read-only audit metadata. This view does not change the recorded event.</p>
           </div>
         )}
       </Drawer>

@@ -63,7 +63,7 @@ test('Settings reuses canonical destinations without a second page header or sha
   assert.ok(source.includes("if (key === 'access') selectTab('security');"));
   assert.ok(source.includes('ariaLabel="Integration worksheets"'));
   assert.ok(source.includes("/admin/settings?tab=integrations&integration=website-cms"));
-  assert.ok(source.includes("label: 'Bank Mandiri Kopra H2H', to: '/admin/settings?tab=integrations', available: false"));
+  assert.ok(source.includes("label: 'Bank Mandiri Kopra H2H', to: kopraUrl"));
 });
 
 test('Settings rail and compact selector are mutually exclusive and content reflows from actual available width', async () => {
@@ -100,7 +100,7 @@ test('MFA setup stays reachable without admin rights while routine security acce
 test('System integrity and snapshot controls are hidden without server permissions', async () => {
   const source = await read('src/pages/admin/AdminSettings.tsx');
 
-  assert.ok(source.includes("actions={canAccessServer && activeTab === 'overview' ? ("));
+  assert.ok(source.includes("actions={canAccessServer && activeTab === 'overview' && systemView !== 'migrations' ? ("));
   assert.ok(source.includes('if (!canAccessServer || integrityLoading) return;'));
   assert.ok(source.includes('if (!canAccessServer || snapshotLoading) return;'));
 });
@@ -353,12 +353,12 @@ test('Client Onboarding deep-links to a URL-controlled lead scope, not a hidden 
 
 test('Settings Integrations exposes its documented nested navigation without enabling Kopra H2H', async () => {
   const settings = await read('src/pages/admin/AdminSettings.tsx');
-  assert.ok(settings.includes("type IntegrationView = 'overview' | 'website-cms';"));
-  assert.ok(settings.includes("const integrationView: IntegrationView = requestedIntegration === 'website-cms' ? 'website-cms' : 'overview'"));
+  assert.ok(settings.includes("type IntegrationView = 'overview' | 'website-cms' | 'kopra-h2h';"));
+  assert.ok(settings.includes("const integrationView: IntegrationView = requestedIntegration === 'website-cms' || requestedIntegration === 'kopra-h2h' ? requestedIntegration : 'overview'"));
   assert.ok(settings.includes('ariaLabel="Integration worksheets"'));
   assert.ok(settings.includes("{ key: 'overview', label: 'Integration Overview', to: '/admin/settings?tab=integrations' }"));
   assert.ok(settings.includes("{ key: 'website-cms', label: 'Website & CMS Integrations', to: '/admin/settings?tab=integrations&integration=website-cms' }"));
-  assert.ok(settings.includes("{ key: 'kopra-h2h', label: 'Bank Mandiri Kopra H2H', to: '/admin/settings?tab=integrations', available: false }"));
+  assert.ok(settings.includes("{ key: 'kopra-h2h', label: 'Bank Mandiri Kopra H2H', to: kopraUrl }"));
   assert.ok(settings.includes("next.delete('integration')"));
   assert.ok(settings.includes("setSearchParams((current) => {"));
   assert.ok(settings.includes("}, { replace: true });"));
@@ -432,7 +432,7 @@ test('Users & Access account directory searches and scopes the canonical registe
   const filterBar = source.indexOf('slug="settings-account-filter-bar"', accountSection);
   const register = source.indexOf('data-ams-feature-slug="settings-account-cards"', filterBar);
   const pagination = source.indexOf('slug="settings-account-pagination"', register);
-  const accessGuard = source.indexOf('{canManageAdminAccounts && (', source.indexOf("{activeTab === 'security' && ("));
+  const accessGuard = source.indexOf("{canManageAdminAccounts && accessView === 'accounts' && (", source.indexOf("{activeTab === 'security' && ("));
 
   assert.ok(accountSection >= 0 && filterBar > accountSection && register > filterBar && pagination > register);
   assert.ok(accessGuard >= 0 && accessGuard < accountSection, 'Account directory remains inside the existing account-management permission guard.');
@@ -529,4 +529,26 @@ test('Taskly Settings uses concise source-bound summary and form sections', asyn
   assert.match(source, /tone="warning" slug="settings-overview-unavailable"/);
   assert.match(source, /<DashboardEmptyState inset eyebrow="Audit log"/);
   assert.ok(source.indexOf('settings-account-directory') < source.indexOf('ams-settings-password-disclosure'));
+});
+
+test('Settings exposes separate source-bound system and access worksheets without expanding authorization', async () => {
+  const source = await read('src/pages/admin/AdminSettings.tsx');
+  assert.match(source, /ariaLabel="System worksheets"[\s\S]*?Database Migrations[\s\S]*?Backup Management/);
+  assert.match(source, /readinessRes\?\.status === 409/);
+  assert.match(source, /migration\.required[\s\S]*?migration\.applied/);
+  assert.match(source, /mfaSetupRequired \|\| !canManageAdminAccounts[\s\S]*?\? 'security'/);
+  assert.match(source, /canManageAdminAccounts && accessView === 'roles'/);
+  assert.match(source, /roleAccount\.permissions\?\.\[key\]/);
+  assert.doesNotMatch(source, /Stakeholder access standards/);
+});
+test('Kopra preview has five deep-linkable sections and never performs a provider operation', async () => {
+  const source = await read('src/pages/admin/AdminSettings.tsx');
+  const preview = source.slice(source.indexOf('const KopraSettingsPreview:'), source.indexOf('export const AdminSettings:'));
+  for (const label of ['Overview & Status','Connection & Environment','Accounts & Mapping','Synchronization & Diagnostics','Audit Trail']) assert.ok(source.includes(label));
+  for (const section of ['status','connection','accounts','sync','audit']) assert.ok(preview.includes("activeSection === '" + section + "'"));
+  assert.match(preview, /Frontend design preview/);
+  assert.match(preview, /Not connected/);
+  assert.match(preview, /disabled icon=.*Test connection/);
+  assert.doesNotMatch(preview, /api\.|fetch\(|onSubmit|type="password"/);
+  assert.match(source, /activeTab === 'integrations' && canAccessServer/);
 });
