@@ -1,3 +1,4 @@
+import { getTeamPreviewWorksheet } from './lib/teamPreviewNavigation';
 import React, { Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
@@ -107,6 +108,11 @@ const ProjectsWorkspace = lazyWithRetry(
 const AdminDocuments = lazyWithRetry(
   () => import('./pages/admin/AdminDocuments').then((m) => ({ default: m.AdminDocuments })),
   'admin-documents'
+);
+
+const TeamPreviewWorkspace = lazyWithRetry(
+  () => import('./components/admin/team/TeamPreviewWorkspace').then(m=>({default:m.TeamPreviewWorkspace})),
+  'team-preview-workspace'
 );
 
 const AdminTeams = lazyWithRetry(
@@ -302,7 +308,7 @@ const TeamWorkspaceRoute: React.FC = () => {
 
   return (
     <ModuleRoute moduleKey="timelogs" moduleLabel="Team">
-      <AdminTeams />
+      {getTeamPreviewWorksheet(location.pathname,location.search)?<TeamPreviewWorkspace/>:<AdminTeams />}
     </ModuleRoute>
   );
 };
@@ -310,6 +316,7 @@ const TeamWorkspaceRoute: React.FC = () => {
 const VendorWorkspaceRoute: React.FC = () => {
   const location = useLocation();
   const showSkillMatrix = new URLSearchParams(location.search).get('view') === 'skill-matrix';
+  if(getTeamPreviewWorksheet(location.pathname,location.search))return <ModuleRoute moduleKey="vendors" moduleLabel="Vendors"><TeamPreviewWorkspace/></ModuleRoute>;
   return showSkillMatrix ? (
     <ModuleRoute moduleKey="vendors" moduleLabel="Vendors">
       <AdminTeams />
@@ -319,6 +326,11 @@ const VendorWorkspaceRoute: React.FC = () => {
       <AdminVendors />
     </ModuleRoute>
   );
+};
+
+const TimeTrackingWorkspaceRoute:React.FC=()=>{
+  const location=useLocation();
+  return <ModuleRoute moduleKey="timelogs" moduleLabel="Time">{getTeamPreviewWorksheet(location.pathname,location.search)?<TeamPreviewWorkspace/>:<AdminTimeLogs/>}</ModuleRoute>;
 };
 
 const DashboardWorkspaceRoute: React.FC = () => {
@@ -408,7 +420,7 @@ const App = () => {
                 <Route path="approvals" element={<ModuleRoute moduleKey="approvals" moduleLabel="legacy approvals"><AmsNavigationPlaceholder kind="deprecated-approvals" /></ModuleRoute>} />
                 <Route path="documents" element={<ModuleRoute moduleKey="documents" moduleLabel="documents"><AdminDocuments /></ModuleRoute>} />
                 <Route path="team" element={<TeamWorkspaceRoute />} />
-                <Route path="time-logs" element={<ModuleRoute moduleKey="timelogs" moduleLabel="Time"><AdminTimeLogs /></ModuleRoute>} />
+                <Route path="time-logs" element={<TimeTrackingWorkspaceRoute />} />
                 <Route path="vendors" element={<VendorWorkspaceRoute />} />
                 <Route path="clients" element={<Navigate to="/admin/clients/all-clients" replace />} />
                 <Route path="clients/all-clients" element={<ModuleRoute moduleKey="clients" moduleLabel="clients"><ClientsWorkspace /></ModuleRoute>} />

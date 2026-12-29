@@ -55,7 +55,7 @@ test('Time Tracking scopes precede the canonical register and supporting summari
   const ledgerEnd = timeLogs.indexOf('</section>', ledger);
   const billingSummary = timeLogs.indexOf('data-ams-feature-slug="time-billing-classification-summary"');
   const projectSummary = timeLogs.indexOf('data-ams-feature-slug="time-by-project-summary"');
-  const metrics = timeLogs.indexOf('<AdminMetricStrip slug="time-tracking-kpis"');
+  const metrics = timeLogs.indexOf('slug="time-tracking-kpis"');
   assert.ok(header >= 0 && tabs > header && filters > tabs && ledger > filters && ledgerEnd > ledger);
   assert.ok(billingSummary > ledgerEnd && projectSummary > ledgerEnd && metrics > ledgerEnd,
     'The canonical register must precede the billable/project breakdowns and the default overview summary.');

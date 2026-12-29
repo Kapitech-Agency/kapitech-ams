@@ -14,7 +14,7 @@ test('retired CRM and Proposal routes redirect while Approval remains protected 
   assert.ok(source.includes("pathname: '/admin/finance/quotations', search: location.search, hash: location.hash"));
   assert.ok(source.includes('<Route path="approvals" element={<ModuleRoute moduleKey="approvals" moduleLabel="legacy approvals"><AmsNavigationPlaceholder kind="deprecated-approvals" /></ModuleRoute>} />'));
   assert.ok(!source.includes("import('./pages/admin/AdminApprovals')"));
-  assert.ok(source.includes('<Route path="time-logs" element={<ModuleRoute moduleKey="timelogs" moduleLabel="Time"><AdminTimeLogs /></ModuleRoute>} />'));
+  assert.ok(source.includes('<Route path="time-logs" element={<TimeTrackingWorkspaceRoute />} />'));
   assert.ok(!source.includes("default: m.AdminApprovals"));
 });
 test('Finance transaction worksheets keep mutations permission-gated and use embedded workbook workflows', () => {

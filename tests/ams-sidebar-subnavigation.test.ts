@@ -246,19 +246,21 @@ test('Clients and Team & Resources use persistent workspaces while internal view
 
   const team = getAmsModuleSubnavigation('team', 'Admin');
   assert.deepEqual(team.map((item) => item.key), ['team', 'people-ops', 'vendors', 'time']);
-  assert.equal(team.find((item) => item.key === 'people-ops')?.available, false);
+  assert.equal(team.find((item) => item.key === 'people-ops')?.to, '/admin/team?preview=people-profiles');
+  assert.equal(isAmsModuleSubnavigationItemActive(team.find(item=>item.key==='people-ops')!, '/admin/team','?preview=leave-absence'),true);
+  assert.equal(isAmsModuleSubnavigationItemActive(team.find(item=>item.key==='team')!, '/admin/team','?preview=leave-absence'),false);
   assert.equal(isAmsModuleSubnavigationItemActive(team.find((item) => item.key === 'team')!, '/admin/team'), true);
   assert.equal(isAmsModuleSubnavigationItemActive(team.find((item) => item.key === 'vendors')!, '/admin/vendors', '?view=skill-matrix'), true);
 
   const teamSource = await read('src/pages/admin/AdminTeams.tsx');
   assert.match(teamSource, /ariaLabel="Team and capacity views"/);
-  assert.match(teamSource, /label: 'Availability & Workload'.*available: false/);
+  assert.match(teamSource, /label: 'Availability & Workload'.*preview=availability-workload/);
   assert.match(teamSource, /ariaLabel="Vendors and freelancers worksheets"/);
   assert.match(teamSource, /key: 'directory', label: 'Directory'/);
   assert.match(teamSource, /label: 'Skills & Service Matrix'/);
   assert.ok(teamSource.includes("canAccessAmsRoute(navigationRole, '/admin/vendors', '?view=skill-matrix')"));
-  assert.match(teamSource, /label: 'Contracts & Rates'.*available: false/);
-  assert.match(teamSource, /label: 'Engagement Status'.*available: false/);
+  assert.match(teamSource, /label: 'Contracts & Rates'.*preview=contracts-rates/);
+  assert.match(teamSource, /label: 'Engagement Status'.*preview=engagement-status/);
   assert.match(teamSource, /currentView === 'vendor-directory' \|\| currentView === 'skill-matrix'/);
 
   const layout = await fs.readFile(path.join(root, 'src/pages/admin/AdminLayout.tsx'), 'utf8');
@@ -457,8 +459,8 @@ test('Time Tracking activates billing and project worksheets backed by canonical
   assert.match(source, /typeof log\.billable !== 'boolean'/);
   assert.ok(source.includes('Recorded time by project'));
   assert.ok(source.includes('time-billing-classification-summary'));
-  assert.ok(source.includes("key: 'my-timesheet', label: 'My Timesheet', to: '/admin/time-logs', available: false"));
-  assert.ok(source.includes("key: 'timesheet-control', label: 'Timesheet Control', to: '/admin/time-logs', available: false"));
+  assert.ok(source.includes("key: 'my-timesheet', label: 'My Timesheet', to: '/admin/time-logs?preview=my-timesheet'"));
+  assert.ok(source.includes("key: 'timesheet-control', label: 'Timesheet Control', to: '/admin/time-logs?preview=timesheet-control'"));
 });
 
 test('Dashboard owns its approved two-tab page navigation without a duplicate shell copy', async () => {

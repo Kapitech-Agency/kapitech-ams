@@ -1294,7 +1294,7 @@ export const AdminTeams: React.FC = () => {
             { key: 'team-directory', label: 'Team Directory', to: '/admin/team' },
             { key: 'roles-departments', label: 'Roles & Departments', to: '/admin/team?view=roles-departments' },
             { key: 'capacity-allocation', label: 'Capacity Allocation', to: '/admin/team?view=capacity-allocation' },
-            { key: 'availability-workload', label: 'Availability & Workload', to: '/admin/team', available: false },
+            { key: 'availability-workload', label: 'Availability & Workload', to: '/admin/team?preview=availability-workload' },
           ]}
         />
       )}
@@ -1311,12 +1311,13 @@ export const AdminTeams: React.FC = () => {
               label: 'Skills & Service Matrix',
               to: '/admin/vendors?view=skill-matrix',
             }] : []),
-            { key: 'contracts-rates', label: 'Contracts & Rates', to: '/admin/vendors', available: false },
-            { key: 'engagement-status', label: 'Engagement Status', to: '/admin/vendors', available: false },
+            { key: 'contracts-rates', label: 'Contracts & Rates', to: '/admin/vendors?preview=contracts-rates' },
+            { key: 'engagement-status', label: 'Engagement Status', to: '/admin/vendors?preview=engagement-status' },
           ]}
         />
       )}
 
+      <div className="ams-team-body">
       {notice && (
         <div className="flex items-start gap-3 rounded-card border border-line bg-panel p-3 text-xs" role="status">
           <span className={notice.tone === 'success' ? 'mt-0.5 text-success' : 'mt-0.5 text-danger'}>
@@ -1334,11 +1335,11 @@ export const AdminTeams: React.FC = () => {
           <div className="grid gap-3" role="status" aria-live="polite" aria-label="Loading team data">{[1,2,3].map(row=><div key={row} className="flex items-center gap-3 rounded-control border border-line p-3"><Skeleton className="h-10 w-10 shrink-0 rounded-full"/><div className="flex-1 space-y-2"><Skeleton className="h-3 w-36 max-w-full"/><Skeleton className="h-3 w-24 max-w-full"/></div><Skeleton className="h-7 w-24"/></div>)}</div>
         </AdminPanel>
       ) : currentView === 'team-directory' ? (
-        <div className="space-y-4" data-ams-feature-slug="team-directory" data-ams-slug="team-directory">
+        <div className="ams-team-view" data-ams-feature-slug="team-directory" data-ams-slug="team-directory">
 
 
           <AdminFilterToolbar
-            slug="team-directory-filters"
+            slug="team-directory-filters" compactFields
             searchValue={teamSearch}
             onSearchChange={setTeamSearch}
             searchLabel="Search by name, role, email"
@@ -1479,7 +1480,7 @@ export const AdminTeams: React.FC = () => {
                     
         </div>
       ) : currentView === 'roles-departments' ? (
-        <div className="space-y-4" data-ams-feature-slug="team-roles-departments" data-ams-slug="team-roles-departments">
+        <div className="ams-team-view" data-ams-feature-slug="team-roles-departments" data-ams-slug="team-roles-departments">
           <AdminFilterToolbar slug="team-role-directory-search" searchValue={roleSearch} onSearchChange={setRoleSearch} searchLabel="Search roles and departments" searchPlaceholder="Department, role or member" activeFilterCount={0} onReset={()=>setRoleSearch('')}/>
           <AdminPanel slug="team-roles-departments-matrix" title="Department and role matrix" description="Counts are grouped from current team member records. Role and division labels describe the roster, not system access. Manage access policies in Settings → Users & Access." className="overflow-hidden">
             {currentViewDataUnavailable ? (
@@ -1506,7 +1507,7 @@ export const AdminTeams: React.FC = () => {
           
         </div>
       ) : currentView === 'vendor-directory' ? (
-        <div className="space-y-4" data-ams-feature-slug="vendor-directory" data-ams-slug="vendor-directory">
+        <div className="ams-team-view" data-ams-feature-slug="vendor-directory" data-ams-slug="vendor-directory">
           <section className="rounded-card border border-line bg-panel p-4" data-ams-feature-slug="vendor-directory-filters" data-ams-slug="vendor-directory-filters">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex min-w-0 flex-1 flex-col gap-2 xl:flex-row xl:items-center">
@@ -1642,7 +1643,7 @@ export const AdminTeams: React.FC = () => {
             <AdminTablePagination total={vendorRows.length} page={vendorPage} pageSize={vendorPageSize} onPageChange={setVendorPage} onPageSizeChange={setVendorPageSize} itemLabel="external vendors" secondaryLabel="Sorted by Rate (High to Low)" slug="vendor-directory-pagination" />
           </AdminPanel>
 
-          <AdminMetricStrip
+          <AdminMetricStrip className="gap-4"
                       metrics={[
                         {
                           id: 'active-contractors',
@@ -1681,11 +1682,11 @@ export const AdminTeams: React.FC = () => {
                     
         </div>
       ) : currentView === 'capacity-allocation' ? (
-        <div className="space-y-4" data-ams-feature-slug="capacity-allocation" data-ams-slug="capacity-allocation">
+        <div className="ams-team-view" data-ams-feature-slug="capacity-allocation" data-ams-slug="capacity-allocation">
           <DashboardFilterGroup ariaLabel="Allocation workspace" value={capacitySurface} onChange={value=>setCapacitySurface(value as 'plans'|'history')} options={[{value:'plans',label:'Saved plans'},{value:'history',label:'Recorded time'}]}/>
           {capacitySurface==='plans'&&<>
           <AdminFilterToolbar
-            slug="capacity-allocation-filters"
+            slug="capacity-allocation-filters" compactFields
             searchValue={allocationSearch}
             onSearchChange={(value) => { setAllocationSearch(value); setAllocationPage(1); }}
             searchPlaceholder="Search resource or project..."
@@ -1848,8 +1849,8 @@ export const AdminTeams: React.FC = () => {
           </AdminPanel></>}
         </div>
       ) : currentView === 'skill-matrix' ? (
-        <div className="space-y-4" data-ams-feature-slug="skill-matrix" data-ams-slug="skill-matrix">
-          <AdminMetricStrip
+        <div className="ams-team-view" data-ams-feature-slug="skill-matrix" data-ams-slug="skill-matrix">
+          <AdminMetricStrip className="gap-4"
             metrics={[
               { id: 'internal',
                 slug: 'skill-matrix-kpi-internal-members', label: 'Internal members', value: skillMatrixMembersUnavailable ? '—' : members.length, context: sourceAvailability.members === false ? 'Team directory source unavailable' : sourceAvailability.members === null ? 'Loading team directory' : 'Role-aligned capability focus',  icon: <UsersRound size={15} /> },
@@ -1933,7 +1934,7 @@ export const AdminTeams: React.FC = () => {
           </AdminPanel>}
         </div>
       ) : (
-        <div className="space-y-4" data-ams-feature-slug="time-logs" data-ams-slug="time-logs">
+        <div className="ams-team-view" data-ams-feature-slug="time-logs" data-ams-slug="time-logs">
 <div data-ams-feature-slug="time-logs-filters">
           
 
@@ -2050,7 +2051,7 @@ export const AdminTeams: React.FC = () => {
             <AdminTablePagination total={filteredLogs.length} page={timePage} pageSize={timePageSize} onPageChange={setTimePage} onPageSizeChange={setTimePageSize} itemLabel="time entries" slug="time-logs-pagination" />
           </AdminPanel>
 
-          <AdminMetricStrip
+          <AdminMetricStrip className="gap-4"
                       metrics={[
                         { id: 'tracked',
                           slug: 'time-logs-kpi-tracked', label: 'Tracked time', value: currentViewDataUnavailable ? '—' : formatHours(timeMetrics.total), context: currentViewDataUnavailable ? 'Live source unavailable' : 'Current filters',  icon: <Timer size={15} />, toneClassName: 'text-accent-text' },
@@ -2068,6 +2069,8 @@ export const AdminTeams: React.FC = () => {
         </div>
       )}
 
+      </div>
+
       <Drawer
         slug="team-member-detail-drawer"
         open={Boolean(memberDetail)}
@@ -2083,8 +2086,8 @@ export const AdminTeams: React.FC = () => {
         )}
       >
         {memberDetail && (
-          <div className="space-y-5">
-            <div className="grid gap-3 sm:grid-cols-2">
+          <div className="ams-drawer-sections">
+            <div className="ams-drawer-field-grid">
               <div className="rounded-control border border-line bg-bg p-3">
                 <p className="text-[10px] text-muted">Role</p>
                 <p className="mt-1 text-sm font-medium text-fg">{memberDetail.role || 'Not assigned'}</p>
@@ -2191,15 +2194,15 @@ export const AdminTeams: React.FC = () => {
                       </div>
                       {(isAssigned || isLead) && (
                         <div className="mt-3 ams-drawer-field-grid">
-                          <label className="space-y-1">
+                          <label className="ams-accounting-field">
                             <span className="text-[10px] text-muted">Planned weekly allocation (%)</span>
                             <input type="number" min="1" max="100" step="1" value={draft.allocationPercent} onChange={(event) => updateAllocationPlanDraft(key, { allocationPercent: event.target.value })} className="ams-control w-full" placeholder="1–100" aria-label={'Planned allocation percentage for ' + project.name} disabled={!canManageProjects} />
                           </label>
-                          <label className="space-y-1">
+                          <label className="ams-accounting-field">
                             <span className="text-[10px] text-muted">Plan start</span>
                             <CustomDatePicker stableDrawer type="date" value={draft.startDate} onChange={value=>updateAllocationPlanDraft(key,{startDate:value})} className="w-full" triggerClassName="h-10 min-h-10" aria-label={'Allocation start date for ' + project.name} disabled={!canManageProjects}/>
                           </label>
-                          <label className="space-y-1">
+                          <label className="ams-accounting-field">
                             <span className="text-[10px] text-muted">Plan end</span>
                             <CustomDatePicker stableDrawer type="date" value={draft.endDate} min={draft.startDate || undefined} onChange={value=>updateAllocationPlanDraft(key,{endDate:value})} className="w-full" triggerClassName="h-10 min-h-10" aria-label={'Allocation end date for ' + project.name} disabled={!canManageProjects}/>
                           </label>

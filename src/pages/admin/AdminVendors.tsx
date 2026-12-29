@@ -390,8 +390,8 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
           items={[
             { key: 'directory', label: 'Directory', to: '/admin/vendors' },
             ...(canViewSkillMatrix ? [{ key: 'skills', label: 'Skills & Service Matrix', to: '/admin/vendors?view=skill-matrix' }] : []),
-            { key: 'contracts-rates', label: 'Contracts & Rates', to: '/admin/vendors', available: false },
-            { key: 'engagement', label: 'Engagement Status', to: '/admin/vendors', available: false },
+            { key: 'contracts-rates', label: 'Contracts & Rates', to: '/admin/vendors?preview=contracts-rates' },
+            { key: 'engagement-status', label: 'Engagement Status', to: '/admin/vendors?preview=engagement-status' },
           ]}
         />
       )}
@@ -469,12 +469,13 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
           items={[
             { key: 'directory', label: 'Directory', to: '/admin/vendors' },
             ...(canViewSkillMatrix ? [{ key: 'skills', label: 'Skills & Service Matrix', to: '/admin/vendors?view=skill-matrix' }] : []),
-            { key: 'contracts-rates', label: 'Contracts & Rates', to: '/admin/vendors', available: false },
-            { key: 'engagement', label: 'Engagement Status', to: '/admin/vendors', available: false },
+            { key: 'contracts-rates', label: 'Contracts & Rates', to: '/admin/vendors?preview=contracts-rates' },
+            { key: 'engagement-status', label: 'Engagement Status', to: '/admin/vendors?preview=engagement-status' },
           ]}
         />
       )}
 
+      <div className={embedded?"min-w-0 space-y-4":"ams-team-body"}>
       {/* Operation feedback */}
       {statusMessage && (
         <div role={statusTone === 'error' ? 'alert' : 'status'} aria-live={statusTone === 'error' ? 'assertive' : 'polite'} className={'p-3 rounded-card border text-xs font-sans flex items-center justify-between animate-in fade-in duration-200 ' + (statusTone === 'error' ? 'bg-danger/10 border-danger/30 text-danger' : statusTone === 'success' ? 'bg-success/10 border-success/30 text-success' : 'bg-panel border-line text-fg')}>
@@ -497,7 +498,7 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
       {!embedded && directoryFilters}
       <div className={confirmedVendorEmpty ? "ams-v2-team-start-lanes" : "min-w-0"}><VendorDirectorySurface embedded={embedded} title={language === 'id' ? 'Direktori vendor' : embedded ? 'Supplier directory' : 'Vendor directory'} actions={<DashboardControl variant="primary" size="compact" icon={<Plus size={14}/>} disabled={!canManageVendors} onClick={handleOpenAdd}>{language === 'id' ? 'Tambah vendor' : 'New supplier'}</DashboardControl>} description={<span aria-live="polite">{isLoading ? 'Loading vendor directory…' : loadError ? 'Vendor source unavailable · previously loaded profiles may be stale' : confirmedVendorEmpty ? '0 recorded vendor profiles' : filteredVendors.length + ' of ' + vendors.length + ' vendors'}</span>}>
 
-<section data-ams-feature-slug="vendor-directory-list" data-ams-slug="vendor-directory-list" className={filteredVendors.length > 0 ? 'p-4' : undefined} aria-label='Vendor directory records'><div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+<section data-ams-feature-slug="vendor-directory-list" data-ams-slug="vendor-directory-list" className={filteredVendors.length > 0 ? 'p-4' : undefined} aria-label='Vendor directory records'><div className={embedded?"grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3":"grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"}>
         {paginatedVendors.map(vendor => (
           <div
             key={vendor.id}
@@ -666,6 +667,8 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
         {canViewSkillMatrix && <DashboardControl to="/admin/vendors?view=skill-matrix" variant="quiet" icon={<Layers size={17}/>} trailingIcon={<ArrowUpRight size={14}/>}>{language==='id' ? 'Matriks keahlian' : 'Skills & Service Matrix'}</DashboardControl>}
         <p>{language==='id' ? 'Aplikasi Inbox tidak otomatis menjadi vendor. Profil tersimpan adalah direktori resmi.' : 'Inbox applications do not automatically become vendors. Save a canonical vendor profile after review.'}</p>
       </AdminPanel>}</div>
+      </div>
+
       {/* Detail Slideover Drawer */}
       {isDrawerOpen && selectedVendor && (
         <Drawer

@@ -401,8 +401,8 @@ export const AdminTimeLogs: React.FC = () => {
         className="ams-operational-tabs w-full"
         items={[
           { key: 'time-logs', label: 'Time Logs', to: '/admin/time-logs?timeView=time-logs' },
-          { key: 'my-timesheet', label: 'My Timesheet', to: '/admin/time-logs', available: false },
-          { key: 'timesheet-control', label: 'Timesheet Control', to: '/admin/time-logs', available: false },
+          { key: 'my-timesheet', label: 'My Timesheet', to: '/admin/time-logs?preview=my-timesheet' },
+          { key: 'timesheet-control', label: 'Timesheet Control', to: '/admin/time-logs?preview=timesheet-control' },
           { key: 'billable-time', label: 'Billable / Non-billable', to: '/admin/time-logs?timeView=billable-time' },
           { key: 'time-by-project', label: 'Time by Project', to: '/admin/time-logs?timeView=time-by-project' },
         ]}
@@ -432,15 +432,15 @@ export const AdminTimeLogs: React.FC = () => {
               <section data-ams-drawer-layout="sections" aria-labelledby="time-entry-project" className="ams-drawer-form-section">
                 <div><h3 id="time-entry-project" className="text-sm font-semibold text-fg">Project and activity</h3><p className="mt-1 text-xs text-muted">Choose a project and optionally link its task.</p></div>
                 <div className="ams-drawer-field-grid">
-                  <label className="space-y-1.5">
+                  <label className="ams-accounting-field">
                     <span className="text-xs font-medium text-muted">Project</span>
                     <CustomSelect stable withinDrawer aria-label="Project" disabled={projectSourceAvailable!==true} className="w-full" triggerClassName="w-full h-10 min-h-10" value={projectId} onChange={handleProjectChange} options={[{ value: "", label: "Select project" }, ...projects.map(project => ({ value: project.id, label: project.name }))]} />
                   </label>
-                  <label className="space-y-1.5">
+                  <label className="ams-accounting-field">
                     <span className="text-xs font-medium text-muted">Linked task</span>
                     <CustomSelect stable withinDrawer value={taskId} onChange={handleTaskChange} options={[{ value: "", label: "No linked task" }, ...selectedProjectTasks.map(task => ({ value: task.id, label: task.title }))]} disabled={projectSourceAvailable!==true||!projectId || selectedProjectTasks.length === 0} aria-label="Linked task" className="w-full" triggerClassName="w-full h-10" slug="time-entry-task-select" />
                   </label>
-                  <label className="space-y-1.5 ams-accounting-field-full">
+                  <label className="ams-accounting-field ams-accounting-field-full">
                     <span className="text-xs font-medium text-muted">Task / activity</span>
                     <input value={taskTitle} onChange={event => { setTaskTitle(event.target.value); if (selectedProjectTasks.find(task => task.id === taskId)?.title !== event.target.value) setTaskId(''); }} placeholder="Describe the work" className="ams-control w-full" />
                   </label>
@@ -449,11 +449,11 @@ export const AdminTimeLogs: React.FC = () => {
               <section data-ams-drawer-layout="sections" aria-labelledby="time-entry-duration" className="ams-drawer-form-section border-t border-line">
                 <div><h3 id="time-entry-duration" className="text-sm font-semibold text-fg">Recorded time</h3><p className="mt-1 text-xs text-muted">Enter actual duration and date, not a capacity estimate.</p></div>
                 <div className="ams-drawer-field-grid">
-                  <label className="space-y-1.5">
+                  <label className="ams-accounting-field">
                     <span className="text-xs font-medium text-muted">Duration (minutes)</span>
                     <input type="number" min={1} max={1440} value={durationMinutes} onChange={event => setDurationMinutes(Number(event.target.value))} className="ams-control w-full" />
                   </label>
-                  <label className="space-y-1.5">
+                  <label className="ams-accounting-field">
                     <span className="text-xs font-medium text-muted">Date</span>
                     <CustomDatePicker stableDrawer aria-label="Entry date" type="date" value={date} onChange={value=>{setFormDirty(true);setDate(value);}} className="w-full" triggerClassName="w-full h-10 min-h-10"/>
                   </label>
@@ -472,6 +472,7 @@ export const AdminTimeLogs: React.FC = () => {
           )}
         </Drawer>
 
+      <div className="ams-team-body">
         {status && (
           <div role={statusTone === 'error' ? 'alert' : 'status'} aria-live={statusTone === 'error' ? 'assertive' : 'polite'} className={'flex flex-col gap-2 rounded-card border px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between ' + (statusTone === 'error' ? 'border-danger/30 bg-danger/10 text-danger' : statusTone === 'success' ? 'border-success/25 bg-success/10 text-success' : 'border-line bg-panel text-fg')}>
             <span className="min-w-0">{status}</span>
@@ -480,7 +481,7 @@ export const AdminTimeLogs: React.FC = () => {
         )}
 
 
-      {!confirmedTimeEmpty && <AdminFilterToolbar slug="time-tracking-filters" ariaLabel="Time entry scope" searchLabel="Search time entries" searchPlaceholder="Search team member, project, task or notes…" searchValue={registerSearch} onSearchChange={setRegisterSearch}
+      {!confirmedTimeEmpty && <AdminFilterToolbar slug="time-tracking-filters" compactFields ariaLabel="Time entry scope" searchLabel="Search time entries" searchPlaceholder="Search team member, project, task or notes…" searchValue={registerSearch} onSearchChange={setRegisterSearch}
         activeFilterCount={Number(personFilter!=='all')+Number(projectFilter!=='all')+Number(timeView==='billable-time' && billingFilter!=='all')+Number(reportPeriodEnabled)}
         onReset={()=>{clearEntryPeriod();setRegisterSearch('');setPersonFilter('all');setProjectFilter('all');setBillingFilter('all');setPage(1);}} actions={<AdminComponentPeriodControl scopeLabel="Entry dates" matchDesktopWidth />}>
         <AdminFilterField label="Team member"><CustomSelect stable value={personFilter} onChange={setPersonFilter} options={[{ value: 'all', label: 'All team members' }, ...personOptions]} aria-label="Filter time entries by team member" slug="time-tracking-person-filter" className="w-full" triggerClassName="w-full justify-between" /></AdminFilterField>
@@ -501,7 +502,7 @@ export const AdminTimeLogs: React.FC = () => {
               /></AdminFilterField>}
       </AdminFilterToolbar>}
               <div className={confirmedTimeEmpty ? "ams-v2-team-start-lanes" : "min-w-0"}><section data-ams-feature-slug="time-tracking-ledger" data-ams-slug="time-tracking-ledger" className="ams-operational-panel rounded-card border border-line bg-panel overflow-hidden">
-          <div className="px-4 sm:px-5 py-4 border-b border-line flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div className="ams-admin-panel-header border-b border-line flex flex-col sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-sm font-semibold">{timeView === 'time-logs' ? 'Time log register' : timeView === 'billable-time' ? 'Time entries by billing type' : projectFilter === 'all' ? 'Project time entries' : 'Selected project entries'}</h2>
               <p className="text-xs text-muted mt-1">{loading ? 'Loading…' : timeSourceAvailable!==true?'Source unavailable · previously loaded records may be stale':confirmedTimeEmpty ? '0 recorded time entries' : `${filteredLogs.length} entries match the current scope`}</p>
@@ -609,12 +610,12 @@ export const AdminTimeLogs: React.FC = () => {
         </AdminPanel>}</div>
 
       {timeView === 'billable-time' && !confirmedTimeEmpty && (
-        <section className="space-y-3 rounded-card border border-line bg-panel p-3 sm:p-4" data-ams-feature-slug="time-billing-classification-summary" aria-label="Billing classification summary">
+        <section className="ams-team-summary rounded-card border border-line bg-panel" data-ams-feature-slug="time-billing-classification-summary" aria-label="Billing classification summary">
           <div>
             <h2 className="text-sm font-semibold text-fg">Billing classification</h2>
             <p className="mt-1 text-xs leading-5 text-muted">Totals use the selected reporting period, team member, and project scope. Entries without a recorded billing flag remain unclassified.</p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-3">
             {[
               { key: 'billable', label: 'Billable', entries: billableLogs.length, minutes: billableMinutes },
               { key: 'non-billable', label: 'Non-billable', entries: nonBillableLogs.length, minutes: nonBillableMinutes },
@@ -631,7 +632,7 @@ export const AdminTimeLogs: React.FC = () => {
       )}
 
       {timeView === 'time-by-project' && !confirmedTimeEmpty && (
-        <section className="space-y-3 rounded-card border border-line bg-panel p-3 sm:p-4" data-ams-feature-slug="time-by-project-summary" aria-label="Recorded time by project">
+        <section className="ams-team-summary rounded-card border border-line bg-panel" data-ams-feature-slug="time-by-project-summary" aria-label="Recorded time by project">
           <div>
             <h2 className="text-sm font-semibold text-fg">Recorded time by project</h2>
             <p className="mt-1 text-xs leading-5 text-muted">Grouping uses canonical entries in the selected reporting period and team-member scope. Select a project card to update the register scope above.</p>
@@ -639,7 +640,7 @@ export const AdminTimeLogs: React.FC = () => {
           {timeSourceAvailable!==true||projectTimeSummary.length === 0 ? (
             <DashboardEmptyState eyebrow="Project time" icon={<Timer size={17}/>} title={timeSourceAvailable!==true ? 'Project time unavailable' : 'No recorded project time'} description={timeSourceAvailable!==true ? 'Source needs review before confirming project time.' : 'No time entries exist in the selected reporting period and team-member scope.'} />
           ) : (
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {projectTimeSummary.map((item) => {
                 const selected = projectFilter === item.key;
                 return (
@@ -665,7 +666,7 @@ export const AdminTimeLogs: React.FC = () => {
       )}
 
       {timeView === 'time-logs' && !confirmedTimeEmpty && (
-        <AdminMetricStrip slug="time-tracking-kpis"
+        <AdminMetricStrip className="gap-4" slug="time-tracking-kpis"
         metrics={[
           {
             id: 'tracked-time',
@@ -694,6 +695,8 @@ export const AdminTimeLogs: React.FC = () => {
 
 
       )}
+
+      </div>
 
       <ConfirmDialog open={discardTimeDraft} onClose={()=>setDiscardTimeDraft(false)} title="Discard unsaved time entry?" description="The unsaved changes in this entry will be discarded." confirmLabel="Discard" onConfirm={()=>{setDiscardTimeDraft(false);setFormDirty(false);setFormOpen(false);setProjectId('');setProjectName('');setTaskId('');setTaskTitle('');setDurationMinutes(60);setDate(new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10));setBillable(true);setNotes('');}}/>
       <ConfirmDialog

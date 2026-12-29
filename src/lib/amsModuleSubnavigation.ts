@@ -1,3 +1,4 @@
+import { getTeamPreviewWorksheet,teamPreviewUrl } from './teamPreviewNavigation';
 import { FINANCE_AREAS, financeBankingUrl, financeWorksheetUrl, getFinanceArea } from './financeWorkspaceNavigation';
 import { getProjectsDefaultView } from './projectsWorkspaceNavigation';
 import { canAccessAmsRoute, type AmsRole } from './amsNavigationAccess';
@@ -67,7 +68,7 @@ const MODULE_SUBNAVIGATION: Record<AmsSidebarModuleKey, AmsSidebarSubnavigationI
   })),
   team: [
     { key: 'team', label: 'Team & Capacity', to: '/admin/team', slug: 'team-workspace-capacity' },
-    { key: 'people-ops', label: 'People Operations', to: '/admin/team', available: false },
+    { key: 'people-ops', label: 'People Operations', to: teamPreviewUrl('people-profiles'), slug:'team-workspace-people-ops' },
     { key: 'vendors', label: 'Vendors & Freelancers', to: '/admin/vendors', slug: 'team-workspace-vendors' },
     { key: 'time', label: 'Time Tracking', to: '/admin/time-logs', slug: 'team-workspace-time' },
   ],
@@ -170,7 +171,7 @@ export function isAmsModuleSubnavigationItemActive(
   }
   if (itemKey === 'agreements') return path === '/admin/contracts' || path === '/admin/clients/retainers';
   if (itemKey === 'service-health') return path === '/admin/clients/sla-monitoring';
-  if (itemKey === 'team' && path === '/admin/team') return true;
+  if (path === '/admin/team' && (itemKey==='team'||itemKey==='people-ops')) return itemKey===(getTeamPreviewWorksheet(path,search)?.group==='people-ops'?'people-ops':'team');
   if (itemKey === 'vendors') return path === '/admin/vendors';
   if (itemKey === 'time') return path === '/admin/time-logs';
   if (itemKey === 'overview' && path === '/admin/settings') return !params.get('tab') || params.get('tab') === 'overview';

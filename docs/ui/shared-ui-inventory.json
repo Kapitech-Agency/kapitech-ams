@@ -6,11 +6,11 @@
     "Import reachability is conservative and does not prove each export/selector is used. Never auto-delete based on this report."
   ],
   "summary": {
-    "sourceFiles": 137,
-    "reachableFiles": 133,
-    "componentFiles": 48,
+    "sourceFiles": 139,
+    "reachableFiles": 135,
+    "componentFiles": 49,
     "sharedComponentFiles": 19,
-    "cssBytes": 820488
+    "cssBytes": 823648
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -47,6 +47,7 @@
         "src/components/admin/inbox/InboxMessageToolbar.tsx",
         "src/components/admin/inbox/InboxRoutingTemplates.tsx",
         "src/components/admin/projects/ProjectDeliveryWorkspaces.tsx",
+        "src/components/admin/team/TeamPreviewWorkspace.tsx",
         "src/pages/admin/AdminClientRetainers.tsx",
         "src/pages/admin/AdminClients.tsx",
         "src/pages/admin/AdminCmsCareers.tsx",
@@ -103,6 +104,7 @@
         "src/components/admin/projects/ProjectRegistryRecords.tsx",
         "src/components/admin/projects/ProjectStartWorkspace.tsx",
         "src/components/admin/tasks/TaskExecutionViews.tsx",
+        "src/components/admin/team/TeamPreviewWorkspace.tsx",
         "src/pages/admin/AdminClientRetainers.tsx",
         "src/pages/admin/AdminClientSlaMonitoring.tsx",
         "src/pages/admin/AdminClients.tsx",
@@ -288,6 +290,7 @@
         "src/components/admin/projects/ProjectRegistryRecords.tsx",
         "src/components/admin/projects/ProjectStartWorkspace.tsx",
         "src/components/admin/tasks/TaskExecutionViews.tsx",
+        "src/components/admin/team/TeamPreviewWorkspace.tsx",
         "src/pages/admin/AdminClientRetainers.tsx",
         "src/pages/admin/AdminClients.tsx",
         "src/pages/admin/AdminContracts.tsx",
@@ -320,6 +323,7 @@
         "src/components/admin/projects/ProjectRegistryRecords.tsx",
         "src/components/admin/projects/ProjectStartWorkspace.tsx",
         "src/components/admin/tasks/TaskExecutionViews.tsx",
+        "src/components/admin/team/TeamPreviewWorkspace.tsx",
         "src/pages/admin/AdminClientRetainers.tsx",
         "src/pages/admin/AdminClients.tsx",
         "src/pages/admin/AdminCmsCareers.tsx",
@@ -566,6 +570,17 @@
       ]
     },
     {
+      "file": "src/components/admin/team/TeamPreviewWorkspace.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "TeamPreviewWorkspace"
+      ],
+      "consumers": [
+        "src/App.tsx"
+      ]
+    },
+    {
       "file": "src/components/admin/UserAvatar.tsx",
       "kind": "shared",
       "reachable": true,
@@ -632,6 +647,7 @@
         "src/components/admin/ProfileIdentity.tsx",
         "src/components/admin/TasksWorkspace.tsx",
         "src/components/admin/UserProfileSettingsModal.tsx",
+        "src/components/admin/team/TeamPreviewWorkspace.tsx",
         "src/components/ui/ConfirmDialog.tsx",
         "src/components/ui/Drawer.tsx",
         "src/components/ui/Modal.tsx",
@@ -695,6 +711,7 @@
         "default"
       ],
       "consumers": [
+        "src/components/admin/team/TeamPreviewWorkspace.tsx",
         "src/pages/admin/AdminClientRetainers.tsx",
         "src/pages/admin/AdminClients.tsx",
         "src/pages/admin/AdminContracts.tsx",
@@ -734,6 +751,7 @@
         "src/components/admin/inbox/InboxRoutingTemplates.tsx",
         "src/components/admin/projects/ProjectDeliveryWorkspaces.tsx",
         "src/components/admin/tasks/TaskExecutionViews.tsx",
+        "src/components/admin/team/TeamPreviewWorkspace.tsx",
         "src/components/ui/CustomCombobox.tsx",
         "src/components/ui/CustomReportPeriodPicker.tsx",
         "src/pages/admin/AdminClientRetainers.tsx",
@@ -770,6 +788,7 @@
         "src/components/admin/inbox/InboxRoutingTemplates.tsx",
         "src/components/admin/inbox/MessageWorkspace.tsx",
         "src/components/admin/projects/ProjectDeliveryWorkspaces.tsx",
+        "src/components/admin/team/TeamPreviewWorkspace.tsx",
         "src/pages/admin/AdminClientRetainers.tsx",
         "src/pages/admin/AdminClients.tsx",
         "src/pages/admin/AdminCmsCareers.tsx",
@@ -1017,8 +1036,8 @@
     {
       "file": "src/pages/admin/AmsV2Shell.css",
       "reachable": true,
-      "bytes": 59026,
-      "rules": 416,
+      "bytes": 62186,
+      "rules": 436,
       "exactDuplicateRules": 0
     }
   ],

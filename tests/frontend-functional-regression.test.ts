@@ -92,7 +92,7 @@ test('Team legacy links redirect to distinct permission-checked workspaces', asy
   assert.match(app, /requestedView === 'skill-matrix'/);
   assert.match(app, /requestedView === 'time-logs'/);
   assert.ok(app.includes('<Route path="team" element={<TeamWorkspaceRoute />} />'));
-  assert.ok(app.includes('<Route path="time-logs" element={<ModuleRoute moduleKey="timelogs" moduleLabel="Time"><AdminTimeLogs /></ModuleRoute>} />'));
+  assert.ok(app.includes('<Route path="time-logs" element={<TimeTrackingWorkspaceRoute />} />'));
   assert.ok(app.includes('<Route path="vendors" element={<VendorWorkspaceRoute />} />'));
   assert.ok(app.includes('<ModuleRoute moduleKey="vendors" moduleLabel="Vendors">'));
 });
@@ -231,7 +231,7 @@ test('AMS navigation follows the nine-module structure and keeps actions in thei
   assert.equal(teams.includes("to: '/admin/team?view=time-logs'"), false);
 
   assert.ok(app.includes('<Route path="team" element={<TeamWorkspaceRoute />} />'));
-  assert.ok(app.includes('<Route path="time-logs" element={<ModuleRoute moduleKey="timelogs" moduleLabel="Time"><AdminTimeLogs /></ModuleRoute>} />'));
+  assert.ok(app.includes('<Route path="time-logs" element={<TimeTrackingWorkspaceRoute />} />'));
   assert.ok(app.includes('<Route path="vendors" element={<VendorWorkspaceRoute />} />'));
   assert.ok(app.includes('<Route path="crm" element={<Navigate to="/admin/clients/all-clients" replace />} />'));
   assert.ok(app.includes('<Route path="proposals" element={<LegacyQuotationRedirect />} />'));
@@ -433,7 +433,7 @@ test('team directory assignee lookup allows project managers without task-mutati
   assert.match(handler, /requireAnyPermission\('canManageProjects', 'canManageKanbanTasks'\)/);
   assert.match(handler, /username: user\.username/);
   assert.match(handler, /division: user\.division/);
-  assert.ok(app.includes('<Route path="time-logs" element={<ModuleRoute moduleKey="timelogs" moduleLabel="Time"><AdminTimeLogs /></ModuleRoute>} />'));
+  assert.ok(app.includes('<Route path="time-logs" element={<TimeTrackingWorkspaceRoute />} />'));
   assert.ok(app.includes('<ModuleRoute moduleKey="vendors" moduleLabel="Vendors">'));
 });
 
