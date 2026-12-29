@@ -1,0 +1,148 @@
+/* Account-only workspace. Existing record profile popovers, shared drawer
+   primitives, server-owned identity fields and unrelated forms stay unchanged. */
+.ams-account-workspace{
+  --ams-account-muted:#535d6b;--ams-account-success-text:#06734b;--ams-account-danger-text:#b42318;
+  display:flex;flex-direction:column;gap:var(--ams-space-24);min-width:0;
+  font-size:var(--ams-type-body);line-height:1.5;color:var(--text);
+}
+:root[data-theme="dark"] .ams-account-workspace{
+  --ams-account-muted:#c2c8d3;--ams-account-success-text:var(--success);--ams-account-danger-text:var(--danger);
+}
+.ams-account-workspace .ams-account-summary{
+  min-width:0;display:flex;align-items:flex-start;gap:var(--ams-space-16);
+  padding:var(--ams-space-16);border:1px solid var(--line);border-radius:12px;background:var(--bg);
+}
+.ams-account-summary__identity{flex:1;min-width:0;}
+.ams-account-workspace .ams-account-summary__identity h3{
+  margin:0;font-size:calc(var(--ams-type-title) + var(--ams-space-2));line-height:1.4;font-weight:650;
+  letter-spacing:-.02em;overflow-wrap:anywhere;
+}
+.ams-account-workspace .ams-account-summary__identity p{
+  margin:var(--ams-space-4) 0 0;color:var(--ams-account-muted);font-size:var(--ams-type-body-compact);line-height:1.5;
+  overflow-wrap:anywhere;
+}
+.ams-account-summary__actions{
+  display:flex;flex-wrap:wrap;align-items:center;gap:var(--ams-space-8);margin-top:var(--ams-space-12);
+}
+.ams-account-workspace .ams-account-section{
+  min-width:0;display:flex;flex-direction:column;gap:var(--ams-space-12);
+}
+.ams-account-workspace .ams-account-section+.ams-account-section{
+  border-top:1px solid var(--line);padding-top:var(--ams-space-24);
+}
+.ams-account-section__header h3{
+  margin:0;font-size:var(--ams-type-title);line-height:1.5;font-weight:650;color:var(--text);
+}
+.ams-account-workspace .ams-account-section__header p{
+  margin:var(--ams-space-4) 0 0;color:var(--ams-account-muted);font-size:var(--ams-type-label);line-height:1.5;
+}
+.ams-account-data{
+  margin:0;min-width:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;
+}
+.ams-account-data__row{
+  display:grid;grid-template-columns:minmax(7rem,1fr) minmax(0,1.55fr);gap:var(--ams-space-16);
+  align-items:start;min-width:0;padding:var(--ams-space-12) var(--ams-space-16);
+}
+.ams-account-data__row+.ams-account-data__row{border-top:1px solid var(--line);}
+.ams-account-data__row dt{
+  color:var(--ams-account-muted);font-size:var(--ams-type-label);line-height:1.5;font-weight:500;
+}
+.ams-account-data__row dd{
+  margin:0;min-width:0;font-size:var(--ams-type-body-compact);line-height:1.5;font-weight:550;
+  overflow-wrap:anywhere;
+}
+.ams-account-workspace .ams-account-note{
+  margin:0;font-size:var(--ams-type-body-compact);line-height:1.5;color:var(--ams-account-muted);
+  overflow-wrap:anywhere;white-space:pre-wrap;
+}
+.ams-account-workspace .ams-account-identifier{
+  border:1px solid var(--line);border-radius:8px;color:var(--ams-account-muted);
+}
+.ams-account-workspace .ams-account-identifier summary{
+  min-height:var(--ams-space-40);cursor:pointer;padding:var(--ams-space-12) var(--ams-space-16);
+  border-radius:8px;font-size:var(--ams-type-label);font-weight:600;line-height:1.5;
+}
+.ams-account-identifier summary:focus-visible{
+  outline:2px solid var(--ams-account-muted);outline-offset:2px;
+}
+.ams-account-workspace .ams-account-identifier p{
+  padding:0 var(--ams-space-16) var(--ams-space-12);margin:0;overflow-wrap:anywhere;
+}
+.ams-account-workspace .ams-account-fields{
+  display:flex;flex-direction:column;gap:var(--ams-space-16);min-width:0;
+}
+.ams-account-workspace .ams-account-field{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ams-space-4);min-width:0;
+}
+.ams-account-workspace .ams-account-field>label{
+  display:block;margin:0;color:var(--text);font-size:var(--ams-type-body-compact);line-height:1.5;font-weight:600;
+}
+.ams-account-workspace .ams-account-field>label small{
+  font-size:var(--ams-type-label);font-weight:400;color:var(--ams-account-muted);margin-left:var(--ams-space-4);
+}
+.ams-account-workspace .ams-account-field>input,
+.ams-account-workspace .ams-account-field>textarea{
+  display:block;width:100%;min-width:0;box-sizing:border-box;
+  min-height:var(--ams-space-40);font-size:var(--ams-type-body-compact);line-height:1.5;
+}
+.ams-account-workspace .ams-account-field>textarea{min-height:var(--ams-space-96);resize:vertical;}
+.ams-account-workspace .ams-account-field>small,.ams-account-workspace .ams-account-field__help{
+  display:block;margin:0;font-size:var(--ams-type-label);line-height:1.5;color:var(--ams-account-muted);
+}
+.ams-account-field__meta{
+  display:flex;flex-wrap:wrap;align-items:start;justify-content:space-between;gap:var(--ams-space-4) var(--ams-space-8);
+}
+.ams-account-workspace .ams-account-field>small.ams-account-field__error,
+.ams-account-workspace .ams-account-field__error{
+  color:var(--ams-account-danger-text);font-size:var(--ams-type-label);line-height:1.5;
+}
+.ams-account-workspace .ams-account-field [aria-invalid="true"]{border-color:var(--danger);}
+.ams-account-workspace .ams-account-photo-button{
+  display:inline-flex;min-height:var(--ams-space-40);align-items:center;gap:var(--ams-space-8);
+  padding:var(--ams-space-8) var(--ams-space-12);border:1px solid var(--line);border-radius:8px;background:var(--panel);
+  font-size:var(--ams-type-body-compact);line-height:1.5;font-weight:550;color:var(--text);cursor:pointer;
+}
+.ams-account-workspace .ams-account-photo-button:focus-within{
+  outline:2px solid var(--ams-account-muted);outline-offset:2px;
+}
+.ams-account-workspace .ams-account-photo-button:hover{background:var(--panel-hover);}
+.ams-account-workspace .ams-account-feedback{
+  border:1px solid var(--line);border-radius:8px;padding:var(--ams-space-8) var(--ams-space-12);
+  font-size:var(--ams-type-body-compact);line-height:1.5;overflow-wrap:anywhere;
+}
+.ams-account-workspace .ams-account-feedback--success{
+  color:var(--ams-account-success-text);border-color:color-mix(in srgb,var(--success) 35%,var(--line));
+}
+.ams-account-workspace .ams-account-feedback--error{
+  color:var(--ams-account-danger-text);border-color:color-mix(in srgb,var(--danger) 35%,var(--line));
+}
+.ams-account-workspace .ams-account-feedback--info{color:var(--ams-account-muted);background:var(--bg);}
+.ams-account-workspace .ams-account-photo-hint{
+  flex:1 1 100%;font-size:var(--ams-type-label);line-height:1.5;color:var(--ams-account-muted);
+}
+.ams-account-footer-status{flex:1 1 100%;min-width:0;font-size:var(--ams-type-body-compact);line-height:1.5;overflow-wrap:anywhere;}
+.ams-account-footer-status--success{color:#06734b;}
+.ams-account-footer-status--error{color:#b42318;}
+:root[data-theme="dark"] .ams-account-footer-status--success{color:var(--success);}
+:root[data-theme="dark"] .ams-account-footer-status--error{color:var(--danger);}
+.ams-shell.ams-v2 .ams-drawer:has(.ams-account-workspace) .ams-drawer-footer>button{
+  min-height:var(--ams-space-40);height:auto;font-size:var(--ams-type-body-compact);line-height:1.5;
+}
+@container ams-drawer (max-width:399px){
+  .ams-account-workspace{gap:var(--ams-space-24);}
+  .ams-account-workspace .ams-account-summary{gap:var(--ams-space-12);padding:var(--ams-space-12);}
+  .ams-account-workspace .ams-account-summary__identity h3{font-size:var(--ams-type-title);line-height:1.5;}
+  .ams-account-data__row{grid-template-columns:minmax(0,1fr);gap:var(--ams-space-4);padding:var(--ams-space-12);}
+}
+@media(max-width:899px),(pointer:coarse){
+  .ams-shell.ams-v2 .ams-drawer-body .ams-account-workspace .ams-account-field>:is(input:not([type="file"]):not([type="hidden"]),textarea){min-height:var(--ams-space-48);font-size:var(--ams-type-title);}
+  .ams-account-workspace .ams-account-photo-button,
+  .ams-account-workspace .ams-account-summary__actions button,
+  .ams-account-workspace .ams-account-identifier summary{min-height:var(--ams-space-48);}
+  .ams-shell.ams-v2 .ams-drawer:has(.ams-account-workspace) .ams-drawer-close,
+  .ams-shell.ams-v2 .ams-account-discard .ams-modal-close{
+    width:var(--ams-space-48);min-width:var(--ams-space-48);height:var(--ams-space-48);min-height:var(--ams-space-48);
+  }
+  .ams-shell.ams-v2 .ams-drawer:has(.ams-account-workspace) .ams-drawer-footer>button{min-height:var(--ams-space-48);height:auto;}
+  .ams-shell.ams-v2 .ams-account-discard .ams-modal-footer>button{min-height:var(--ams-space-48);height:auto;}
+}

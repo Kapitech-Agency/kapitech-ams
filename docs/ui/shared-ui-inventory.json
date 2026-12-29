@@ -6,11 +6,11 @@
     "Import reachability is conservative and does not prove each export/selector is used. Never auto-delete based on this report."
   ],
   "summary": {
-    "sourceFiles": 128,
-    "reachableFiles": 124,
-    "componentFiles": 46,
+    "sourceFiles": 130,
+    "reachableFiles": 126,
+    "componentFiles": 47,
     "sharedComponentFiles": 18,
-    "cssBytes": 721853
+    "cssBytes": 730256
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -20,6 +20,20 @@
     "src/vite-env.d.ts"
   ],
   "components": [
+    {
+      "file": "src/components/admin/AccountProfileWorkspace.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "AccountDataRows",
+        "AccountProfileSection",
+        "AccountProfileSummary"
+      ],
+      "consumers": [
+        "src/components/admin/ProfileIdentity.tsx",
+        "src/components/admin/UserProfileSettingsModal.tsx"
+      ]
+    },
     {
       "file": "src/components/admin/AdminFilterToolbar.tsx",
       "kind": "shared",
@@ -558,8 +572,8 @@
         "default"
       ],
       "consumers": [
+        "src/components/admin/AccountProfileWorkspace.tsx",
         "src/components/admin/ProfileIdentity.tsx",
-        "src/components/admin/UserProfileSettingsModal.tsx",
         "src/pages/admin/AdminTeams.tsx"
       ]
     },
@@ -799,6 +813,7 @@
         "src/components/admin/CommandPalette.tsx",
         "src/components/admin/ProfileIdentity.tsx",
         "src/components/admin/TasksWorkspace.tsx",
+        "src/components/admin/UserProfileSettingsModal.tsx",
         "src/components/admin/inbox/CannedResponsesModal.tsx",
         "src/components/ui/ConfirmDialog.tsx",
         "src/pages/admin/AdminClients.tsx",
@@ -832,6 +847,13 @@
     }
   ],
   "stylesheets": [
+    {
+      "file": "src/components/admin/AccountProfileWorkspace.css",
+      "reachable": true,
+      "bytes": 8403,
+      "rules": 54,
+      "exactDuplicateRules": 0
+    },
     {
       "file": "src/components/admin/AdminFilterToolbar.css",
       "reachable": true,

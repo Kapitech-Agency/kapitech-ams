@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Briefcase, Building2, Camera, Mail, Phone, Save, Trash2, UserRound } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Camera, Save, Trash2 } from '../../lib/untitled-ui-icon-bridge';
 import { Drawer } from '../ui/Drawer';
 import Button from '../ui/Button';
-import UserAvatar from './UserAvatar';
+import { Modal } from '../ui/Modal';
+import { AccountProfileSummary, AccountProfileSection, AccountDataRows } from './AccountProfileWorkspace';
 import { api } from '../../lib/apiClient';
 import { cacheAdminSession, getAdminSession } from '../../lib/adminAuth';
 
@@ -42,6 +43,9 @@ export const UserProfileSettingsModal: React.FC<UserProfileSettingsModalProps> =
   const [status, setStatus] = useState<{ success: boolean; message: string } | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const keepEditingRef = useRef<HTMLButtonElement>(null);
   const [initialDraft, setInitialDraft] = useState({
     name: displayName,
     bio: '',
@@ -66,13 +70,17 @@ export const UserProfileSettingsModal: React.FC<UserProfileSettingsModalProps> =
     setAvatarUrl(nextDraft.avatarUrl);
     setInitialDraft(nextDraft);
     setPhotoError(null);
+    setEmailError(null);
+    setDiscardOpen(false);
     setStatus(null);
-  }, [open, displayName, user?.id]);
+  // Rehydrate a draft only when the editor opens or the account changes. A
+  // successful save updates displayName in the shell; that must not reset the
+  // saved feedback or overwrite a newly edited draft while this drawer is open.
+  }, [open, user?.id]);
 
   const companyEmail = user?.email || '';
   const primaryPhone = String((user as any)?.phone || '');
 
-  const initialsPreview = useMemo(() => avatarUrl || undefined, [avatarUrl]);
   const currentDraft = useMemo(() => ({
     name,
     bio,
@@ -81,7 +89,12 @@ export const UserProfileSettingsModal: React.FC<UserProfileSettingsModalProps> =
     avatarUrl
   }), [name, bio, personalEmail, additionalPhone, avatarUrl]);
   const isDirty = JSON.stringify(currentDraft) !== JSON.stringify(initialDraft);
+  const nameValid = Boolean(name.trim());
   const emailValid = !personalEmail.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(personalEmail.trim());
+
+  useEffect(() => {
+    if (isDirty && status?.success) setStatus(null);
+  }, [isDirty, status?.success]);
 
   const removePhoto = () => {
     if (saving) return;
@@ -162,6 +175,10 @@ export const UserProfileSettingsModal: React.FC<UserProfileSettingsModalProps> =
         }));
       }
 
+      setName(payload.name);
+      setBio(payload.bio);
+      setPersonalEmail(payload.personalEmail);
+      setAdditionalPhone(payload.additionalPhone);
       setInitialDraft({
         name: payload.name,
         bio: payload.bio,
@@ -184,26 +201,31 @@ export const UserProfileSettingsModal: React.FC<UserProfileSettingsModalProps> =
   };
 
   const requestClose = () => {
-    if (saving || isDirty) return;
+    if (saving) return;
+    if (isDirty) { setDiscardOpen(true); return; }
     onClose();
   };
 
-  const cancelChanges = () => {
-    if (saving) return;
+  const cancelChanges = requestClose;
+  const discardChanges = () => {
+    setDiscardOpen(false);
     onClose();
   };
 
   return (
+    <>
     <Drawer
       open={open}
       onClose={requestClose}
       closeOnOutsideClick={!isDirty && !saving}
       size="xl"
+      initialFocusRef={nameInputRef}
       slug={slug}
       title="Edit profile"
-      description={isDirty ? 'You have unsaved changes. Save them or choose Cancel to discard them.' : 'Update the information shown on your AMS public profile.'}
+      description={isDirty ? 'Unsaved changes. Save your profile or discard the changes.' : 'Manage your profile and optional personal contact information.'}
       footer={(
         <>
+          {status && <div className={`ams-account-footer-status ams-account-footer-status--${status.success ? 'success' : 'error'}`} role={status.success ? 'status' : 'alert'}>{status.message}</div>}
           <Button type="button" variant="secondary" slug={slug + '-cancel'} onClick={cancelChanges} disabled={saving}>
             Cancel
           </Button>
@@ -211,7 +233,7 @@ export const UserProfileSettingsModal: React.FC<UserProfileSettingsModalProps> =
             type="button"
             variant="primary"
             loading={saving}
-            disabled={!isDirty || !emailValid}
+            disabled={!isDirty || !nameValid || !emailValid || !user?.id}
             slug={slug + '-save'}
             icon={<Save size={14} />}
             onClick={() => void handleSave()}
@@ -221,150 +243,75 @@ export const UserProfileSettingsModal: React.FC<UserProfileSettingsModalProps> =
         </>
       )}
     >
-      <div className="space-y-4" data-ams-feature-slug={slug}>
-        <section className="rounded-card border border-line bg-bg p-4 sm:p-5">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <UserAvatar name={name} imageUrl={initialsPreview} size="lg" online />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <div className="text-sm font-semibold text-fg">{name || 'Your name'}</div>
-                <span className="rounded-badge border border-accent/20 bg-accent/8 px-1.5 py-0.5 text-[10px] font-semibold text-accent-text">AMS profile</span>
-              </div>
-              <div className="mt-1 text-xs text-muted">{title}</div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-control border border-line bg-panel px-3 text-xs font-medium text-muted transition-colors hover:border-muted hover:bg-panel-hover hover:text-fg">
-                <Camera size={14} />
-                Change photo
-                  <input type="file" accept="image/*" className="sr-only" onChange={handlePhotoChange} />
-                </label>
-                {avatarUrl && <Button type="button" variant="secondary" slug={slug + '-remove-photo'} icon={<Trash2 size={14} />} onClick={removePhoto} disabled={saving}>Remove photo</Button>}
-              </div>
-              {photoError && <p className="mt-2 text-[11px] text-danger">{photoError}</p>}
+      <div className="ams-account-workspace" data-ams-feature-slug={slug}>
+        <AccountProfileSummary name={name} avatarUrl={avatarUrl} role={title}>
+          <label className="ams-account-photo-button">
+            <Camera size={15} aria-hidden="true"/>
+            Change photo
+            <input type="file" accept="image/*" className="sr-only" aria-label="Change profile photo" disabled={saving} onChange={handlePhotoChange} />
+          </label>
+          {avatarUrl && <Button type="button" variant="secondary" slug={slug + '-remove-photo'} icon={<Trash2 size={14} />} onClick={removePhoto} disabled={saving}>Remove photo</Button>}
+          <small className="ams-account-photo-hint">Image file, maximum 1.5 MB.</small>
+        </AccountProfileSummary>
+        {photoError && <div className="ams-account-feedback ams-account-feedback--error" role="alert">{photoError}</div>}
+        <AccountProfileSection title="Personal details" description="The name and professional bio associated with your AMS profile.">
+          <div className="ams-account-fields">
+            <div className="ams-account-field">
+              <label htmlFor={slug + '-name'}>Full name <small>(required)</small></label>
+              <input id={slug + '-name'} ref={nameInputRef} value={name} onChange={(event) => setName(event.target.value)}
+                required autoComplete="name" disabled={saving} aria-invalid={!nameValid || undefined}
+                aria-describedby={!nameValid ? slug + '-name-error' : undefined}/>
+              {!nameValid && <small id={slug + '-name-error'} className="ams-account-field__error">Enter your full name.</small>}
             </div>
-          </div>
-        </section>
-
-        {status && (
-          <div className={status.success
-            ? 'rounded-control border border-success/20 bg-success/10 px-3 py-2.5 text-xs text-success'
-            : 'rounded-control border border-danger/20 bg-danger/10 px-3 py-2.5 text-xs text-danger'}>
-            {status.message}
-          </div>
-        )}
-
-        {isDirty && (
-          <div className="rounded-control border border-accent/20 bg-accent/6 px-3.5 py-2.5 text-xs text-muted">
-            Unsaved changes are protected from accidental backdrop clicks. Use Save changes or Cancel to leave the dialog.
-          </div>
-        )}
-
-        <div className="grid gap-4 lg:grid-cols-2">
-          <section className="rounded-card border border-line bg-panel p-4">
-            <div className="mb-4 border-b border-line pb-3">
-              <h3 className="text-xs font-semibold text-fg">Identity</h3>
-              <p className="mt-1 text-[10px] leading-4 text-muted">Visible profile information used across the AMS shell.</p>
-            </div>
-
-            <div className="space-y-4">
-              <label className="block space-y-1.5">
-                <span className="text-xs font-medium text-muted">Full name</span>
-                <input value={name} onChange={(event) => setName(event.target.value)} />
-              </label>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <span className="flex items-center gap-1.5 text-xs font-medium text-muted"><Briefcase size={13} />Role</span>
-                  <div className="flex min-h-9 items-center rounded-control border border-line bg-bg px-3 text-[13px] text-fg">
-                    {title}
-                  </div>
-                  <p className="text-[10px] text-muted">Assigned by AMS access policy.</p>
-                </div>
-
-                <div className="space-y-1.5">
-                  <span className="flex items-center gap-1.5 text-xs font-medium text-muted"><Building2 size={13} />Division</span>
-                  <div className="flex min-h-9 items-center rounded-control border border-line bg-bg px-3 text-[13px] text-fg">
-                    {user?.division || 'Operations'}
-                  </div>
-                  <p className="text-[10px] text-muted">Managed by your AMS access policy.</p>
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <span className="text-xs font-medium text-muted">Username</span>
-                <div className="flex min-h-9 items-center rounded-control border border-line bg-bg px-3 text-[13px] text-fg">
-                  {user?.username || '—'}
-                </div>
-                <p className="text-[10px] text-muted">Account identifier cannot be changed from profile.</p>
+            <div className="ams-account-field">
+              <label htmlFor={slug + '-bio'}>Professional bio <small>(optional)</small></label>
+              <textarea id={slug + '-bio'} rows={4} value={bio} onChange={(event) => setBio(event.target.value)}
+                placeholder="A short introduction to your professional work." maxLength={500} disabled={saving}
+                aria-describedby={slug + '-bio-help'} />
+              <div className="ams-account-field__meta">
+                <small id={slug + '-bio-help'} className="ams-account-field__help">Keep it relevant to your work at Kapitech.</small>
+                <small className="ams-account-field__help">{bio.length}/500</small>
               </div>
             </div>
-          </section>
-
-          <section className="rounded-card border border-line bg-panel p-4">
-            <div className="mb-4 border-b border-line pb-3">
-              <h3 className="text-xs font-semibold text-fg">Contact details</h3>
-              <p className="mt-1 text-[10px] leading-4 text-muted">Separate company-managed and personal contact information.</p>
-            </div>
-
-            <div className="space-y-4">
-              <label className="block space-y-1.5">
-                <span className="flex items-center gap-1.5 text-xs font-medium text-muted"><Mail size={13} />Company email</span>
-                <input value={companyEmail} readOnly aria-readonly="true" />
-                <span className="text-[10px] leading-4 text-muted">Managed by Kapitech and cannot be changed here.</span>
-              </label>
-
-              <label className="block space-y-1.5">
-                <span className="flex items-center gap-1.5 text-xs font-medium text-muted"><Mail size={13} />Personal email</span>
-                <input
-                  value={personalEmail}
-                  onChange={(event) => { setPersonalEmail(event.target.value); setEmailError(null); }}
-                  type="email"
-                  placeholder="name@example.com"
-                />
-                {emailError ? <span className="text-[10px] leading-4 text-danger">{emailError}</span> : <span className="text-[10px] leading-4 text-muted">Optional personal contact address.</span>}
-              </label>
-
-              <label className="block space-y-1.5">
-                <span className="flex items-center gap-1.5 text-xs font-medium text-muted"><Phone size={13} />Primary phone</span>
-                <input value={primaryPhone} readOnly aria-readonly="true" placeholder="Managed by company" />
-                <span className="text-[10px] leading-4 text-muted">Company-managed number cannot be changed here.</span>
-              </label>
-
-              <label className="block space-y-1.5">
-                <span className="flex items-center gap-1.5 text-xs font-medium text-muted"><Phone size={13} />Additional phone</span>
-                <input
-                  value={additionalPhone}
-                  onChange={(event) => setAdditionalPhone(event.target.value)}
-                  inputMode="tel"
-                  placeholder="+62 ..."
-                />
-                <span className="text-[10px] leading-4 text-muted">Optional additional contact number.</span>
-              </label>
-            </div>
-          </section>
-        </div>
-
-        <section className="rounded-card border border-line bg-panel p-4">
-          <div className="mb-4 border-b border-line pb-3">
-            <h3 className="text-xs font-semibold text-fg">Professional bio</h3>
-            <p className="mt-1 text-[10px] leading-4 text-muted">A short description shown wherever your AMS profile is presented.</p>
           </div>
-          <textarea
-            rows={4}
-            value={bio}
-            onChange={(event) => setBio(event.target.value)}
-            placeholder="Add a short professional bio."
-            maxLength={500}
-            className="w-full resize-y"
-          />
-          <div className="mt-1 text-right text-[10px] text-muted">{bio.length}/500</div>
-        </section>
-
-        <div className="flex items-start gap-2.5 rounded-control border border-line bg-bg p-3 text-[11px] text-muted">
-          <UserRound size={14} className="mt-0.5 shrink-0 text-accent-text" />
-          <span>These fields update the public profile shown from the AMS sidebar and account controls. Access role and account identity remain managed by AMS.</span>
-        </div>
+        </AccountProfileSection>
+        <AccountProfileSection title="Personal contact" description="Optional contact information, separate from the company-managed account.">
+          <div className="ams-account-fields">
+            <div className="ams-account-field">
+              <label htmlFor={slug + '-email'}>Personal email <small>(optional)</small></label>
+              <input id={slug + '-email'} value={personalEmail} onChange={(event) => { setPersonalEmail(event.target.value); setEmailError(null); }}
+                type="email" autoComplete="email" placeholder="name@example.com" disabled={saving}
+                aria-invalid={!emailValid || undefined} aria-describedby={slug + '-email-help'} />
+              <small id={slug + '-email-help'} className={!emailValid || emailError ? 'ams-account-field__error' : ''}>
+                {emailError || (!emailValid ? 'Enter a valid email address.' : 'Use an email address you can access.')}
+              </small>
+            </div>
+            <div className="ams-account-field">
+              <label htmlFor={slug + '-phone'}>Additional phone <small>(optional)</small></label>
+              <input id={slug + '-phone'} value={additionalPhone} onChange={(event) => setAdditionalPhone(event.target.value)}
+                type="tel" inputMode="tel" autoComplete="tel" placeholder="+62 …" disabled={saving}
+                aria-describedby={slug + '-phone-help'} />
+              <small id={slug + '-phone-help'}>Include the country code where relevant.</small>
+            </div>
+          </div>
+        </AccountProfileSection>
+        <AccountProfileSection title="Company-managed account" description="These fields are read-only here. Access is managed by Kapitech.">
+          <AccountDataRows rows={[
+            { label: 'Username', value: user?.username },
+            { label: 'Role', value: title },
+            { label: 'Division', value: user?.division },
+            { label: 'Company email', value: companyEmail },
+            { label: 'Primary phone', value: primaryPhone },
+          ]} />
+        </AccountProfileSection>
       </div>
     </Drawer>
+    <Modal open={open && discardOpen} onClose={() => setDiscardOpen(false)} size="sm"
+      title="Discard unsaved changes?" description="Your profile changes have not been saved." dialogClassName="ams-account-discard" initialFocusRef={keepEditingRef}
+      footer={<><Button ref={keepEditingRef} type="button" variant="secondary" onClick={() => setDiscardOpen(false)}>Keep editing</Button><Button type="button" variant="destructive" onClick={discardChanges}>Discard changes</Button></>}>
+      <p className="text-sm text-muted">Discarding will leave your saved profile unchanged.</p>
+    </Modal>
+    </>
   );
 };
 

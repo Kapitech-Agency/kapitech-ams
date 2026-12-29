@@ -18,6 +18,7 @@ import {
 import Button from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { Drawer } from '../ui/Drawer';
+import { AccountProfileSummary, AccountProfileSection, AccountDataRows } from './AccountProfileWorkspace';
 import UserAvatar from './UserAvatar';
 
 export interface PublicProfileData {
@@ -444,8 +445,8 @@ export const ProfileIdentity: React.FC<ProfileIdentityProps> = ({
         onClose={closeAll}
         size="xl"
         slug={slug + '-public'}
-        title="Public profile"
-        description="Complete profile information available within your current AMS visibility scope."
+        title={actionMenu ? 'My profile' : 'Public profile'}
+        description={actionMenu ? 'Review your identity and account information.' : 'Complete profile information available within your current AMS visibility scope.'}
         footer={(
           <>
             <Button type="button" variant="secondary" slug={slug + '-public-close'} onClick={closeAll}>
@@ -464,7 +465,7 @@ export const ProfileIdentity: React.FC<ProfileIdentityProps> = ({
                 Edit profile
               </Button>
             )}
-            {onLogout && (
+            {onLogout && !actionMenu && (
               <Button
                 type="button"
                 variant="destructive"
@@ -481,6 +482,30 @@ export const ProfileIdentity: React.FC<ProfileIdentityProps> = ({
           </>
         )}
       >
+        {actionMenu ? (
+          <div className="ams-account-workspace" data-ams-feature-slug={slug + '-account-profile'}>
+            <AccountProfileSummary name={profile.name} avatarUrl={profile.avatarUrl} role={profile.role} />
+            <AccountProfileSection title="Work account" description="Identity and contact information administered by Kapitech.">
+              <AccountDataRows rows={[
+                { label: 'Username', value: profile.username },
+                { label: 'Division', value: profile.division },
+                { label: 'Company email', value: profile.companyEmail },
+                { label: 'Primary phone', value: profile.phone },
+                { label: 'Last sign-in', value: formattedLastActive },
+              ]} />
+              {profile.id && <details className="ams-account-identifier"><summary>Account identifier</summary><p>{profile.id}</p></details>}
+            </AccountProfileSection>
+            <AccountProfileSection title="Personal details" description="Optional information you can manage through Edit profile.">
+              {profile.personalEmail || profile.additionalPhone || profile.bio ? <>
+                {(profile.personalEmail || profile.additionalPhone) && <AccountDataRows rows={[
+                  { label: 'Personal email', value: profile.personalEmail },
+                  { label: 'Additional phone', value: profile.additionalPhone },
+                ]} />}
+                {profile.bio && <div><h4>Professional bio</h4><p className="ams-account-note" data-ams-drawer-keep-typography>{profile.bio}</p></div>}
+              </> : <p className="ams-account-note" data-ams-drawer-keep-typography>No personal contact details or professional bio added.</p>}
+            </AccountProfileSection>
+          </div>
+        ) : (
         <div className="space-y-4" data-ams-feature-slug={slug + '-public-profile'}>
           <section className="rounded-card border border-line bg-bg p-5" data-ams-slug={slug + '-public-identity'}>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -678,6 +703,7 @@ export const ProfileIdentity: React.FC<ProfileIdentityProps> = ({
               </section>
             )}
         </div>
+        )}
       </Drawer>
     </div>
   );
