@@ -155,3 +155,17 @@
 .ams-shell.ams-v2 #vendor-form .ams-v2-vendor-form-pair>*{min-width:0;}
 @media(max-width:599px){.ams-shell.ams-v2 #vendor-form .ams-v2-vendor-form-pair{grid-template-columns:minmax(0,1fr);}}
 .ams-shell.ams-v2 .ams-v2-team-workspace .ams-dashboard-control__label>span.inline-flex{display:inline-flex;align-items:center;white-space:nowrap;}
+
+/* Document Library V2: real category navigation outside the directory and a focused private upload lane. */
+.ams-shell.ams-v2 .documents-module .ams-v2-document-category-bar{min-width:0;display:flex;flex-wrap:wrap;gap:8px;}
+.ams-shell.ams-v2 .documents-module .ams-v2-document-category-bar .ams-dashboard-filter-group{max-width:100%;flex-wrap:wrap;}
+.ams-shell.ams-v2 .documents-module .ams-v2-documents-start{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start;}
+@media(min-width:1100px){.ams-shell.ams-v2 .documents-module .ams-v2-documents-start{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);}}
+.ams-shell.ams-v2 .documents-module .ams-v2-documents-start>[data-ams-slug="documents-directory"]{border-radius:16px;}
+.ams-shell.ams-v2 .documents-module .ams-v2-document-dropzone{border-radius:16px;}
+.ams-shell.ams-v2 .documents-module .ams-v2-document-dropzone-content{padding:7px 4px;}
+.ams-shell.ams-v2 .documents-module .ams-v2-document-dropzone-content>div:first-child{flex-direction:column;align-items:flex-start;gap:10px;}
+.ams-shell.ams-v2 .documents-module .ams-v2-document-dropzone-content h2{font-size:16px;font-weight:700;line-height:22px;}
+.ams-shell.ams-v2 .documents-module .ams-v2-document-dropzone-content>div:last-child{width:100%;flex-wrap:wrap;}
+.ams-shell.ams-v2 .documents-module .ams-v2-document-dropzone-content>div:last-child>button{width:100%;min-height:42px;justify-content:center;}
+.ams-shell.ams-v2 .documents-module .ams-v2-document-dropzone-content p{font-size:13px;line-height:20px;}

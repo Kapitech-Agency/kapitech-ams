@@ -47,3 +47,7 @@ Use four source-backed overview measures, short captions and accessible calculat
 ### Team & Resources V2 recorded delivery context
 
 The roster uses a single canonical member detail action in each list or card. Show actual recorded hours before a 40-hour comparison reference; it is not confirmed availability or utilization. Planned allocations, historical time and vendor skills remain independent evidence. For verified empty vendor and time-log registers, show authorized next actions and source-backed totals with no empty filter grid; unavailable/stale and populated scopes retain their controls.
+
+### Documents V2 private file workspace
+
+Category navigation stays outside the directory so the active collection remains obvious. A verified-empty source displays contextual agency guidance and the actual upload/dropzone in independent lanes; populated, filtered, stale and unavailable collections retain their canonical controls. Category selection is intentional, with a suggestion from the current worksheet if applicable and exact related record IDs verified from loaded sources. No content indexing, document records, or access rights are invented.

@@ -84,6 +84,17 @@ const DOCUMENT_TABS: Array<{ key: TabKey; label: string }> = [
 ];
 
 
+const DOCUMENT_SCOPE: Record<TabKey, {description: string; empty: string; category: string}> = {
+  all: {description:'Secure internal repository for agency operations and delivery documents.',empty:'Store project briefs, deliverables, agreements, SOPs, finance and technical records in the private vault.',category:''},
+  'project-client': {description:'Client briefs, project files, creative deliverables and technical handover records.',empty:'Store briefs, signed project references, creative deliverables and IT handover documents. Link the owning client or project when applicable.',category:'Deliverable'},
+  sops: {description:'Operating procedures, process guides, and internal reference documents.',empty:'Store agency workflows, SOPs, team handbooks and approved process guides.',category:'SOP & Guides'},
+  legal: {description:'Corporate records, signed agreements, and legal documentation.',empty:'Store agreements, NDAs, corporate records and legal evidence in the private vault.',category:'Legal & Corporate'},
+  finance: {description:'Finance, invoice, accounting, and tax documents.',empty:'Store invoice documents, tax evidence and accounting references without duplicating finance records.',category:'Finance & Tax'},
+  hr: {description:'HR policies, personnel records, and people-operations documents.',empty:'Store authorized HR and people-operations records. Only authorized users should access them.',category:'HR & People'},
+  infra: {description:'Security, infrastructure, and access-control documentation.',empty:'Store authorized infrastructure documentation, runbooks and security policies. Keep credentials in the approved secure store.',category:'Security & Keys'},
+};
+const DOCUMENT_UPLOAD_CATEGORIES = ['Contract','Proposal','Invoice','Deliverable','Compliance','SOP & Guides','Legal & Corporate','Finance & Tax','HR & People','Security & Keys'];
+
 const PAGE_SIZES = [10, 25, 50];
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
 const ACCEPTED_TYPES = '.pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip';
@@ -213,7 +224,7 @@ export const AdminDocuments: React.FC = () => {
 
   const [uploadOpen, setUploadOpen] = useState(false);
   const [uploadTitle, setUploadTitle] = useState('');
-  const [uploadCategory, setUploadCategory] = useState('Contract');
+  const [uploadCategory, setUploadCategory] = useState('');
   const [uploadRelatedType, setUploadRelatedType] = useState('General');
   const [uploadRelatedId, setUploadRelatedId] = useState('');
   const [relatedClients, setRelatedClients] = useState<Array<{ id: string; name: string }>>([]);
@@ -479,6 +490,10 @@ export const AdminDocuments: React.FC = () => {
       notify('Enter a document title.');
       return;
     }
+    if (!DOCUMENT_UPLOAD_CATEGORIES.includes(uploadCategory)) {
+      notify('Choose a document category.');
+      return;
+    }
     if (uploadRelatedType !== 'General' && (!uploadRelatedId || !relatedRecords.some((record) => record.id === uploadRelatedId))) {
       notify(relatedRecordError || 'Select an existing client or project record before uploading.');
       return;
@@ -547,7 +562,7 @@ export const AdminDocuments: React.FC = () => {
       setDocuments((current) => [uploaded.data.document, ...current]);
       setUploadOpen(false);
       setUploadTitle('');
-      setUploadCategory('Contract');
+      setUploadCategory('');
       setUploadRelatedType('General');
       setUploadRelatedId('');
       setUploadFile(null);
@@ -608,6 +623,17 @@ export const AdminDocuments: React.FC = () => {
     relatedContextId,
   ].filter(Boolean).length;
   const tabLabel = DOCUMENT_TABS.find((tab) => tab.key === activeTab)?.label || 'All files';
+  const confirmedVaultEmpty = !isLoading && !loadError && documents.length===0;
+  const scopeInfo = DOCUMENT_SCOPE[activeTab];
+  const openUploadForScope = () => {
+    if (!canManageDocuments) return;
+    if (!uploadCategory && scopeInfo.category) setUploadCategory(scopeInfo.category);
+    if (relatedContext && uploadRelatedType==='General' && (relatedContext.entity==='Client' ? relatedClients : relatedProjects).some(record=>record.id===relatedContext.id)) {
+      setUploadRelatedType(relatedContext.entity);
+      setUploadRelatedId(relatedContext.id);
+    }
+    setUploadOpen(true);
+  };
 
   return (
     <AdminPageShell featureSlug="documents-module" className="documents-module">
@@ -627,21 +653,9 @@ export const AdminDocuments: React.FC = () => {
         <AdminModuleHeader
           className="mb-0"
           title={activeTab === 'all' ? 'Document Library' : tabLabel}
-          description={activeTab === 'all'
-            ? 'Secure internal repository for SOPs, legal records, finance documents, and technical assets.'
-            : activeTab === 'sops'
-              ? 'Operating procedures, process guides, and internal reference documents.'
-              : activeTab === 'legal'
-                ? 'Corporate records, signed agreements, and legal documentation.'
-                : activeTab === 'finance'
-                  ? 'Finance, invoice, accounting, and tax documents.'
-                  : activeTab === 'hr'
-                    ? 'HR policies, personnel records, and people-operations documents.'
-                    : 'Security, infrastructure, and access-control documentation.'}
+          description={scopeInfo.description}
           eyebrow={(
-            <AdminStatusBadge tone="info" icon={<LockKeyhole size={12} />}>
-              Private vault
-            </AdminStatusBadge>
+            <span className="inline-flex flex-wrap items-center gap-2"><span>Documents / Library</span><AdminStatusBadge tone="info" icon={<LockKeyhole size={12} />}>Private vault</AdminStatusBadge></span>
           )}
           actions={(
             <>
@@ -650,7 +664,7 @@ export const AdminDocuments: React.FC = () => {
                   type="button"
                   variant="primary"
                   icon={<Plus size={14} />}
-                  onClick={() => setUploadOpen(true)}
+                  onClick={openUploadForScope}
                   data-ams-slug="documents-upload-header"
                 >
                   Upload document
@@ -691,6 +705,15 @@ export const AdminDocuments: React.FC = () => {
           </div>
         )}
 
+          <div className="ams-v2-document-category-bar">
+            <DashboardFilterGroup ariaLabel="Document category" value={activeTab} options={DOCUMENT_TABS.map(tab=>({value:tab.key,label:tab.label}))} onChange={value => {
+              const next = new URLSearchParams(searchParams);
+              if (value === 'all') next.delete('documents'); else next.set('documents', value);
+              setSearchParams(next);
+              setPage(1);
+            }} />
+          </div>
+        <div className={confirmedVaultEmpty ? "ams-v2-documents-start" : "grid min-w-0 gap-4"}>
         <section aria-label="Documents directory" data-ams-slug="documents-directory" className="ams-operational-panel ams-data-table-shell overflow-hidden">
           <div className="flex flex-col gap-3 border-b border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <div className="min-w-0">
@@ -707,15 +730,7 @@ export const AdminDocuments: React.FC = () => {
             </div>
           </div>
 
-          <div className="px-4 pb-2 pt-3">
-            <DashboardFilterGroup ariaLabel="Document category" value={activeTab} options={DOCUMENT_TABS.map(tab=>({value:tab.key,label:tab.label}))} onChange={value => {
-              const next = new URLSearchParams(searchParams);
-              if (value === 'all') next.delete('documents'); else next.set('documents', value);
-              setSearchParams(next);
-              setPage(1);
-            }} />
-          </div>
-        <AdminFilterToolbar
+        {!confirmedVaultEmpty && <AdminFilterToolbar
           slug="documents-filters"
           searchValue={searchQuery}
           onSearchChange={setSearchQuery}
@@ -779,7 +794,7 @@ export const AdminDocuments: React.FC = () => {
             />
           </AdminFilterField>
 
-        </AdminFilterToolbar>
+        </AdminFilterToolbar>}
 
           {isLoading && documents.length === 0 ? (
             <div className="space-y-2 p-4 sm:p-5" role="status" aria-label="Loading documents" data-ams-slug="documents-loading">
@@ -796,10 +811,10 @@ export const AdminDocuments: React.FC = () => {
             <div data-ams-slug="documents-empty">
               <DashboardEmptyState inset eyebrow="Document library" icon={<FileText size={17} />}
                 title={documents.length ? 'No documents match the current filters' : 'No documents in the vault yet'}
-                description={documents.length ? 'Change the search or filters to widen the current document list.' : canManageDocuments ? 'Upload the first internal document to populate this vault.' : 'No documents are visible to your account in the current vault.'}
+                description={documents.length ? 'Change the search or filters to widen the current document list.' : canManageDocuments ? scopeInfo.empty : 'No documents are visible to your account in the current vault.'}
                 action={documents.length && activeFilterCount ? (
                   <Button type="button" variant="secondary" onClick={resetFilters} data-ams-slug="documents-empty-reset">Reset filters</Button>
-                ) : canManageDocuments && documents.length === 0 ? <DashboardControl variant="quiet" icon={<UploadCloud size={14}/>} onClick={()=>setUploadOpen(true)}>Upload document</DashboardControl> : undefined}
+                ) : canManageDocuments && documents.length === 0 && !confirmedVaultEmpty ? <DashboardControl variant="quiet" icon={<UploadCloud size={14}/>} onClick={openUploadForScope}>Upload document</DashboardControl> : undefined}
               />
             </div>
           ) : (
@@ -893,9 +908,9 @@ export const AdminDocuments: React.FC = () => {
           )}
         </section>
 
-      <AdminPanel slug="documents-upload-dropzone" className="border-dashed" bodyClassName="p-3 sm:px-4">
+      {canManageDocuments ? <AdminPanel slug="documents-upload-dropzone" className="border-dashed ams-v2-document-dropzone" bodyClassName="p-3 sm:px-4">
         <div
-          className={'flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between ' + (uploadDragActive ? 'rounded-card bg-accent/5 ring-1 ring-accent/30' : '')}
+          className={(confirmedVaultEmpty ? 'ams-v2-document-dropzone-content flex flex-col gap-4 ' : 'flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between ') + (uploadDragActive ? 'rounded-card bg-accent/5 ring-1 ring-accent/30' : '')}
           onDragEnter={(event) => { event.preventDefault(); setUploadDragActive(true); }}
           onDragOver={(event) => { event.preventDefault(); setUploadDragActive(true); }}
           onDragLeave={() => setUploadDragActive(false)}
@@ -904,7 +919,7 @@ export const AdminDocuments: React.FC = () => {
             setUploadDragActive(false);
             const file = event.dataTransfer.files?.[0] || null;
             pickFile(file);
-            if (file && canManageDocuments && !validateFile(file)) setUploadOpen(true);
+            if (file && canManageDocuments && !validateFile(file)) openUploadForScope();
           }}
           data-ams-feature-slug="documents-dropzone"
         >
@@ -915,8 +930,7 @@ export const AdminDocuments: React.FC = () => {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm font-semibold text-fg">Drop a file into the vault</h2>
-                <span className="rounded-badge border border-info/25 bg-info/10 px-2 py-0.5 text-[10px] font-medium text-info">Private vault</span>
-                <span className="rounded-badge border border-line bg-bg px-2 py-0.5 text-[10px] text-muted">Auto-indexed</span>
+                {!confirmedVaultEmpty && <span className="rounded-badge border border-line bg-bg px-2 py-0.5 text-[10px] text-muted">Metadata search</span>}
               </div>
               <p className="mt-1 max-w-3xl text-xs leading-5 text-muted">Drop or browse a supported office file, ZIP, image, or text document. Maximum 25 MB.</p>
             </div>
@@ -930,7 +944,7 @@ export const AdminDocuments: React.FC = () => {
             onChange={(event) => {
               const file = event.target.files?.[0] || null;
               pickFile(file);
-              if (file && canManageDocuments && !validateFile(file)) setUploadOpen(true);
+              if (file && canManageDocuments && !validateFile(file)) openUploadForScope();
             }}
             data-ams-slug="documents-upload-input"
           />
@@ -948,7 +962,8 @@ export const AdminDocuments: React.FC = () => {
             {uploadFile && <span className="max-w-[220px] truncate text-[11px] text-muted" title={uploadFile.name}>Selected: {uploadFile.name}</span>}
           </div>
         </div>
-      </AdminPanel>
+      </AdminPanel> : confirmedVaultEmpty ? <AdminPanel title="Private document access" description="Files are visible only through your authorized workspace." className="ams-operational-panel" bodyClassName="px-5 pb-5"><p className="text-xs leading-5 text-muted">Document uploads are available only to authorized users.</p></AdminPanel> : null}
+      </div>
       </div>
 
       <Drawer
@@ -960,7 +975,7 @@ export const AdminDocuments: React.FC = () => {
         footer={(
           <>
             <Button type="button" variant="secondary" onClick={() => setUploadOpen(false)} disabled={uploading} data-ams-slug="documents-upload-cancel">Cancel</Button>
-            <Button type="submit" form="documents-upload-form" variant="primary" loading={uploading} disabled={!canManageDocuments || !uploadTitle.trim() || !uploadFile || (uploadRelatedType !== 'General' && (!uploadRelatedId || !relatedRecords.some(record=>record.id===uploadRelatedId)))} icon={<UploadCloud size={14} />} data-ams-slug="documents-upload-submit">Store document</Button>
+            <Button type="submit" form="documents-upload-form" variant="primary" loading={uploading} disabled={!canManageDocuments || !uploadTitle.trim() || !DOCUMENT_UPLOAD_CATEGORIES.includes(uploadCategory) || !uploadFile || (uploadRelatedType !== 'General' && (!uploadRelatedId || !relatedRecords.some(record=>record.id===uploadRelatedId)))} icon={<UploadCloud size={14} />} data-ams-slug="documents-upload-submit">Store document</Button>
           </>
         )}
       >
@@ -970,7 +985,7 @@ export const AdminDocuments: React.FC = () => {
             <input id="documents-upload-title" value={uploadTitle} onChange={(event) => setUploadTitle(event.target.value)} required placeholder="e.g. Master Services Agreement 2026" className="mt-1 h-10 w-full rounded-control border border-line bg-bg px-3 text-xs text-fg outline-none placeholder:text-muted focus:border-accent" />
           </div>
           <div className="ams-drawer-field-grid">
-            <div data-ams-slug="documents-upload-category"><label className="block text-xs font-medium text-muted">Category</label><CustomSelect aria-label="Category" className="w-full" value={uploadCategory} onChange={setUploadCategory} options={['Contract','Proposal','Invoice','Deliverable','Compliance','SOP & Guides','Legal & Corporate','Finance & Tax','HR & People','Security & Keys'].map((value) => ({ value, label: value }))} triggerClassName="mt-1 h-9 min-h-9 w-full" /></div>
+            <div data-ams-slug="documents-upload-category"><label className="block text-xs font-medium text-muted">Category *</label><CustomSelect aria-label="Category" className="w-full" value={uploadCategory} onChange={setUploadCategory} options={[{value:'',label:'Choose category'},...DOCUMENT_UPLOAD_CATEGORIES.map(value=>({value,label:value}))]} triggerClassName="mt-1 h-9 min-h-9 w-full" /></div>
             <div data-ams-slug="documents-upload-related"><label className="block text-xs font-medium text-muted">Related entity</label><CustomSelect aria-label="Related entity" className="w-full" value={uploadRelatedType} onChange={(value) => { setUploadRelatedType(value); setUploadRelatedId(''); }} options={['General','Client','Project'].map((value) => ({ value, label: value }))} triggerClassName="mt-1 w-full" /></div>
           </div>
           {uploadRelatedType !== 'General' && (
