@@ -770,3 +770,69 @@
 @media(max-width:599px){
   .ams-shell.ams-v2 .ams-dashboard-v2 :is(.ams-calendar-period-filter,.ams-dashboard-activity-calendar-filter){flex:1 1 auto;width:100%;}
 }
+
+/* Production audit: the old generic >span constraint must not compress
+   the subject column or right-align the sender. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-inbox-panel .ams-v2-priority-message>.ams-v2-action-copy{
+  flex:1 1 0;max-width:none;min-width:0;text-align:start;align-items:flex-start;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-inbox-panel .ams-v2-priority-message>.ams-v2-message-status{
+  flex:0 0 auto;text-align:end;max-width:35%;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-inbox-panel .ams-v2-priority-message>svg{
+  flex-shrink:0;
+}
+/* Real viewport audit: keep each calendar wide enough for four columns.
+   The old narrow Finance grid used display:contents and text clipped. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel>div:first-child .ams-dashboard-finance-header-actions,
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-panel>div:first-child .ams-dashboard-activity-header-actions,
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-overview-panel>div:first-child .ams-dashboard-analytics-financial-actions{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--ams-space-8);
+  width:auto;max-width:100%;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-finance-panel>div:first-child>div:last-child{
+  display:flex;max-width:100%;width:auto;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 :is(.ams-dashboard-finance-header-actions,.ams-dashboard-analytics-financial-actions)>.ams-card-period-controls,
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-panel .ams-dashboard-activity-header-actions>.ams-dashboard-activity-calendar-filter{
+  width:22rem;flex:0 0 auto;max-width:100%;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-time__header{
+  flex-wrap:wrap;align-items:flex-start;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-time__header-actions{
+  flex:0 0 auto;width:22rem;max-width:100%;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-inquiry-volume .ams-dashboard-inquiry-period-actions{
+  flex:0 0 auto;width:22rem;max-width:100%;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-inquiry-volume .ams-dashboard-inquiry-period-actions .ams-calendar-period-filter{
+  width:100%;max-width:100%;flex:0 0 auto;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-tools .ams-dashboard-activity-filter-group>.ams-dashboard-activity-filter{
+  width:auto;min-width:0;max-width:100%;flex:0 1 auto;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-tools .ams-dashboard-activity-filter-group>.ams-dashboard-activity-filter .ams-dashboard-fit-select{
+  display:inline-grid;width:max-content;max-width:100%;min-width:0;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-tools .ams-dashboard-activity-filter-group>.ams-dashboard-activity-filter .ams-dashboard-fit-select .ams-dashboard-select-trigger{
+  width:100%;
+}
+@media(min-width:1000px){
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel>div:first-child,
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-panel>div:first-child{
+    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  }
+}
+@media(max-width:999px){
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-finance-panel>div:first-child{
+    display:flex;align-items:flex-start;flex-direction:column;
+  }
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-finance-panel>div:first-child>div:last-child{
+    width:100%;
+  }
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel>div:first-child .ams-dashboard-finance-header-actions,
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-panel>div:first-child .ams-dashboard-activity-header-actions{
+    width:100%;justify-content:flex-start;
+  }
+}

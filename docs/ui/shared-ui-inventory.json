@@ -10,7 +10,7 @@
     "reachableFiles": 126,
     "componentFiles": 47,
     "sharedComponentFiles": 18,
-    "cssBytes": 751340
+    "cssBytes": 755195
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -885,14 +885,14 @@
     {
       "file": "src/components/admin/DashboardTasklyWorkspace.css",
       "reachable": true,
-      "bytes": 54327,
-      "rules": 318,
+      "bytes": 58212,
+      "rules": 335,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/GlobalExecutiveDashboard.css",
       "reachable": true,
-      "bytes": 430355,
+      "bytes": 430325,
       "rules": 1971,
       "exactDuplicateRules": 0
     },

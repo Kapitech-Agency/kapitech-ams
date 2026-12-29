@@ -2515,7 +2515,7 @@ test('Dashboard focused action links, inactive tabs and primary icons preserve r
   const css=await read('src/components/admin/GlobalExecutiveDashboard.css');
   const detail=css.slice(css.lastIndexOf('/* The shared stylesheet also targets action links'));
   assert.match(detail,/ams-dashboard-control\.ams-dashboard-control--action\.ams-dashboard-card-action:focus-visible[\s\S]*?outline:2px solid var\(--muted\)/);
-  assert.match(detail,/ams-dashboard-control--primary \.ams-dashboard-control__icon svg \{[\s\S]*?color:#fff/);
+  assert.match(detail,/ams-dashboard-control--primary \.ams-dashboard-control__icon svg \{[\s\S]*?color:inherit/);
   assert.match(detail,/ams-dashboard-view-tab:not\(\.is-active\):not\(\[aria-current="page"\]\):hover[\s\S]*?background:var\(--dashboard-ui-control-hover\)/);
   assert.match(detail,/ams-finance-chart-stage.is-empty.is-unavailable \{[\s\S]*?border:0; background:transparent/);
 });

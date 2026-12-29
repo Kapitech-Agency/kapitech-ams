@@ -1067,7 +1067,7 @@
   line-height: 15px;
 }
 
-.ams-shell .ams-dashboard .ams-dashboard-inbox-item > span {
+.ams-shell .ams-dashboard .ams-dashboard-inbox-item > .ams-v2-message-status {
   max-width: 96px;
   overflow-wrap: anywhere;
   text-align: right;
@@ -11482,10 +11482,8 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
 }
 
 .ams-shell .ams-dashboard .ams-dashboard-activity-table__actor {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  display: table-cell;
+  overflow-wrap: anywhere;
 }
 
 .ams-shell .ams-dashboard .ams-dashboard-activity-table__time {
@@ -13224,7 +13222,7 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
 }
 .ams-shell .ams-dashboard .ams-dashboard-page-header .ams-dashboard-header-actions .ams-dashboard-control.ams-dashboard-control--primary .ams-dashboard-control__icon,
 .ams-shell .ams-dashboard .ams-dashboard-page-header .ams-dashboard-header-actions .ams-dashboard-control.ams-dashboard-control--primary .ams-dashboard-control__icon svg {
-  color:#fff; stroke:currentColor;
+  color:inherit; stroke:currentColor;
 }
 .ams-shell .ams-dashboard .ams-dashboard-toolbar[aria-label="Dashboard view and reporting controls"] > nav.ams-dashboard-view-tabs .ams-dashboard-view-tab:not(.is-active):not([aria-current="page"]):hover {
   border-color:color-mix(in srgb,var(--text) 20%,var(--line)); background:var(--dashboard-ui-control-hover); color:var(--text); box-shadow:none;
