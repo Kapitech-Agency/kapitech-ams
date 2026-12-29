@@ -10,7 +10,7 @@
     "reachableFiles": 126,
     "componentFiles": 47,
     "sharedComponentFiles": 18,
-    "cssBytes": 794817
+    "cssBytes": 795792
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -858,8 +858,8 @@
     {
       "file": "src/components/admin/AdminFilterToolbar.css",
       "reachable": true,
-      "bytes": 3475,
-      "rules": 31,
+      "bytes": 4450,
+      "rules": 37,
       "exactDuplicateRules": 0
     },
     {

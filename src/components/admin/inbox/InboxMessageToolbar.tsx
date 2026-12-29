@@ -53,7 +53,7 @@ export const InboxMessageToolbar: React.FC<Props> = (p) => {
   const moreButton = useRef<HTMLButtonElement>(null);
   const { enabled: periodEnabled } = useReportingPeriod();
   const activeFilters = [p.status, p.priority, p.owner, p.channel].filter((value) => value !== 'all').length + Number(periodEnabled);
-  return <AdminFilterToolbar slug="inbox-message-controls" actionsSlug="inbox-message-actions" ariaLabel="Message controls" columns={4}
+  return <AdminFilterToolbar slug="inbox-message-controls" actionsSlug="inbox-message-actions" ariaLabel="Message controls" columns={4} compactFields
     searchValue={p.search} onSearchChange={p.onSearch} searchLabel="Search inbound messages" searchPlaceholder="Search messages…"
     activeFilterCount={activeFilters} onReset={p.onReset} actions={<>
         <AdminComponentPeriodControl scopeLabel="Received dates" matchDesktopWidth />

@@ -94,7 +94,7 @@ export const InboxRoutingTemplates: React.FC = () => {
       <div ref={root} className={'ams-template-workspace' + (selected ? ' has-selection' : '')}>
         <AdminPanel slug="inbox-response-template-library" className="ams-inbox-panel ams-template-register" title="Response Templates"
           description="Existing built-in responses used in Messages." actions={<AdminStatusBadge tone="neutral">{filtered.length} of {templates.length}</AdminStatusBadge>}>
-      <AdminFilterToolbar slug="inbox-template-controls" ariaLabel="Template controls"
+      <AdminFilterToolbar slug="inbox-template-controls" ariaLabel="Template controls" compactFields
         searchValue={query} onSearchChange={(value) => { setQuery(value); if (templateKey) selectTemplate(); }}
         searchLabel="Search response templates" searchPlaceholder="Search templates or response content…"
         activeFilterCount={category === 'all' ? 0 : 1} onReset={resetFilters}>

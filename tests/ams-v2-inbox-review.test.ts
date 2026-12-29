@@ -68,3 +68,15 @@ test('V2 reader puts the actual brief and scope before authorized triage fields 
  assert.match(period,/stable=\{matchDesktopWidth\}/);
  assert.match(css,/ams-stable-select-popover[\s\S]*?overflow-y:auto/);
  });
+
+ test('Inbox compact filters keep content-sized fields and reset on the same shared baseline', async () => {
+ const toolbar=await readFile('src/components/admin/inbox/InboxMessageToolbar.tsx','utf8');
+ const templates=await readFile('src/components/admin/inbox/InboxRoutingTemplates.tsx','utf8');
+ const shared=await readFile('src/components/admin/AdminFilterToolbar.tsx','utf8');
+ const css=await readFile('src/components/admin/AdminFilterToolbar.css','utf8');
+ assert.match(toolbar,/ariaLabel="Message controls" columns=\{4\} compactFields/);
+ assert.match(templates,/ariaLabel="Template controls" compactFields/);
+ assert.match(shared,/p\.compactFields \? "action" : "quiet"/);
+ assert.match(css,/ams-filter-toolbar-panel--compact\{[\s\S]*?align-items:flex-end/);
+ assert.match(css,/ams-filter-toolbar-panel--compact>\.ams-filter-toolbar-fields\{[\s\S]*?display:flex/);
+ });

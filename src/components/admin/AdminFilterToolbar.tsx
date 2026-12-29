@@ -18,6 +18,7 @@ export interface AdminFilterToolbarProps {
   actions?: React.ReactNode;
   actionsSlug?: string;
   columns?: 3 | 4;
+  compactFields?: boolean;
   children?: React.ReactNode;
 }
 
@@ -39,9 +40,9 @@ export const AdminFilterToolbar: React.FC<AdminFilterToolbarProps> = (p) => {
         {p.actions}
       </div>
     </div>
-    {hasFilters && open && <div id={panelId} className="ams-filter-toolbar-panel" role="region" aria-label="Filter options">
+    {hasFilters && open && <div id={panelId} className={cn("ams-filter-toolbar-panel", p.compactFields && "ams-filter-toolbar-panel--compact")} role="region" aria-label="Filter options">
       <div className={cn('ams-filter-toolbar-fields', filterCount === 1 && 'ams-filter-toolbar-fields--one', filterCount === 2 && 'ams-filter-toolbar-fields--two', filterCount >= 4 && p.columns === 4 && 'ams-filter-toolbar-fields--four')}>{p.children}</div>
-      <div className="ams-filter-toolbar-footer"><DashboardControl variant="quiet" icon={<X size={14} />} onClick={p.onReset} disabled={p.resetDisabled ?? (!p.activeFilterCount && !p.searchValue)}>Reset filters</DashboardControl></div>
+      <div className="ams-filter-toolbar-footer"><DashboardControl variant={p.compactFields ? "action" : "quiet"} icon={<X size={14} />} onClick={p.onReset} disabled={p.resetDisabled ?? (!p.activeFilterCount && !p.searchValue)}>Reset filters</DashboardControl></div>
     </div>}
     {hasFilters && p.activeFilterCount > 0 && !open && <div className="ams-filter-toolbar-applied"><Filter size={12} aria-hidden="true" /><span>{p.activeFilterCount} {p.activeFilterCount === 1 ? 'filter' : 'filters'} applied</span><button type="button" onClick={p.onReset}>Clear filters</button></div>}
   </section>;
