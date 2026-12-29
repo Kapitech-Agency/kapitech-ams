@@ -10,7 +10,7 @@
     "reachableFiles": 132,
     "componentFiles": 48,
     "sharedComponentFiles": 19,
-    "cssBytes": 817305
+    "cssBytes": 819252
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -1016,8 +1016,8 @@
     {
       "file": "src/pages/admin/AmsV2Shell.css",
       "reachable": true,
-      "bytes": 55962,
-      "rules": 393,
+      "bytes": 57909,
+      "rules": 409,
       "exactDuplicateRules": 0
     }
   ],
@@ -1444,12 +1444,12 @@
         "AdminInvoicing": 5,
         "AdminMetricStrip": 9,
         "AdminModuleHeader": 2,
-        "AdminModuleNotice": 5,
+        "AdminModuleNotice": 7,
         "AdminPageShell": 2,
         "AdminPanel": 13,
         "AdminProjectProfitability": 1,
         "AdminSectionTabs": 1,
-        "AdminStatusBadge": 19,
+        "AdminStatusBadge": 22,
         "AdminTablePagination": 1,
         "AdminVendors": 1,
         "AdminWorkspaceBreadcrumb": 1,
@@ -1462,7 +1462,7 @@
         "CustomDatePicker": 4,
         "CustomSelect": 10,
         "DashboardControl": 36,
-        "DashboardEmptyState": 6,
+        "DashboardEmptyState": 7,
         "Download": 9,
         "Drawer": 3,
         "FileText": 7,
@@ -1479,7 +1479,7 @@
         "Trash2": 1,
         "TrendChart": 2,
         "WalletCards": 10,
-        "WorkbookNote": 19
+        "WorkbookNote": 18
       }
     },
     {

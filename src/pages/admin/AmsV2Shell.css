@@ -627,3 +627,24 @@
   .ams-shell.ams-v2 .ams-banking-account-card>.ams-admin-panel-header+div{display:flex;flex:1;flex-direction:column;}
   .ams-shell.ams-v2 .ams-banking-account-card>.ams-admin-panel-header+div>div{flex:1;}
 }
+
+/* Accounting shares the canonical drawer sections and controls.
+   Journal rows respond to actual drawer width, rather than viewport breakpoints. */
+.ams-drawer-body :is(.ams-accounting-editor,.ams-accounting-inspection){display:flex;flex-direction:column;gap:var(--ams-space-16,16px);min-width:0;}
+.ams-drawer-body :is(.ams-accounting-editor,.ams-accounting-inspection) .ams-drawer-form-section{gap:var(--ams-space-12,12px);}
+.ams-drawer-body :is(.ams-accounting-editor,.ams-accounting-inspection) .ams-drawer-form-section.border-t{padding-top:var(--ams-space-16,16px);}
+.ams-drawer-body .ams-accounting-field{display:flex;flex-direction:column;min-width:0;gap:var(--ams-space-8,8px);}
+.ams-drawer-body .ams-accounting-field>*{margin:0;}
+.ams-drawer-body .ams-accounting-field-full{grid-column:1/-1;}
+.ams-drawer-body .ams-accounting-journal-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:var(--ams-space-12,12px);padding:var(--ams-space-12,12px);min-width:0;}
+.ams-drawer-body .ams-accounting-journal-line+.ams-accounting-journal-line{border-top:1px solid var(--line);}
+.ams-drawer-body .ams-accounting-line-account{grid-column:1/-1;}
+.ams-drawer-body .ams-accounting-line-remove{width:40px;min-width:40px;height:40px;min-height:40px;padding:0;}
+.ams-drawer-body .ams-accounting-balance{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ams-space-12,12px);align-items:center;}
+.ams-drawer-body .ams-accounting-balance-status{grid-column:1/-1;}
+@container ams-drawer (min-width:580px){
+  .ams-drawer-body .ams-accounting-journal-line{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;}
+  .ams-drawer-body .ams-accounting-line-account{grid-column:auto;}
+  .ams-drawer-body .ams-accounting-balance:has(.ams-accounting-balance-status){grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;}
+  .ams-drawer-body .ams-accounting-balance-status{grid-column:auto;}
+}

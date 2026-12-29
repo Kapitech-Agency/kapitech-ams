@@ -605,8 +605,8 @@ test('Finance drawer uses the shared drawer header once and keeps source errors 
   assert.ok(start >= 0 && end > start);
   const drawer = workspace.slice(start, end);
 
-  assert.match(drawer, /title=\{editor\.record \? 'Edit ' \+ definition\.title : definition\.title\}/);
-  assert.match(drawer, /description=\{definition\.description\}/);
+  assert.match(drawer, /title=\{accountingEditor \? accountingTitles\[editor\.type\] : editor\.record \? 'Edit ' \+ definition\.title : definition\.title\}/);
+  assert.match(drawer, /description=\{accountingEditor \? [^\n]+ : definition\.description\}/);
   assert.doesNotMatch(drawer, /<h3 className="text-sm font-semibold text-fg">\{definition\.title\}<\/h3>/);
   assert.doesNotMatch(drawer, /<p className="text-xs leading-5 text-muted">\{definition\.description\}<\/p>/);
   assert.match(workspace, /Previously loaded records remain visible where available\. Treat affected data as stale until the source refreshes successfully\./);

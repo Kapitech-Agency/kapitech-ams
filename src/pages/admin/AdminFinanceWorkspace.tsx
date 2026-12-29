@@ -1659,31 +1659,11 @@ const FinanceWorkbookWorkspace: React.FC = () => {
   const renderRegisterEditor = () => {
     if (!editor) return null;
     const supplierEditor = ['vendor-bill','vendor-bill-payment','cash-bank-opening','cash-bank-transaction','cash-reconciliation','petty-cash-voucher','project-finance','operational-budget','team-fee','project-allocation','chart-of-accounts','journal-entry','monthly-closing'].includes(editor.type);
+    const accountingEditor = ['chart-of-accounts','journal-entry','monthly-closing'].includes(editor.type);
     const definition = REGISTER_FORMS[editor.type];
     if (!definition) return null;
-    return (
-      <Drawer
-        open={Boolean(editor)}
-        onClose={() => { if (!registerSaving) { if (registerEditorDirty) setPendingConfirmation({kind:'discard-editor'}); else setEditor(null); } }}
-        title={editor.record ? 'Edit ' + definition.title : definition.title}
-        description={definition.description}
-        footer={
-          <>
-            <Button type="button" variant="secondary" onClick={() => { if (registerEditorDirty) setPendingConfirmation({kind:'discard-editor'}); else setEditor(null); }} disabled={registerSaving}>Cancel</Button>
-            <Button type="submit" form="finance-workbook-register-editor-form" loading={registerSaving} disabled={registerSaving}>
-              {registerSaving ? 'Saving…' : editor.record ? 'Save changes' : 'Save record'}
-            </Button>
-          </>
-        }
-        size="2xl"
-        slug="finance-workbook-register-editor"
-      >
-        <form id="finance-workbook-register-editor-form" onSubmit={(event) => void submitRegisterForm(event)} className={supplierEditor ? "ams-billing-editor ams-finance-spend-editor" : "space-y-5 p-1"}>
-          {registerActionError && (
-            <div className="rounded-control border border-danger/25 bg-danger/5 p-3 text-xs leading-5 text-fg" role="alert">{registerActionError}</div>
-          )}
-          <div className="grid gap-3 sm:grid-cols-2">
-            {definition.fields.filter((field) => !(editor.type === 'journal-entry' && ['debitAccountCode','creditAccountCode','amount'].includes(field.key))).filter((field) => !field.visibleWhen || field.visibleWhen.values.includes(String(editor.payload[field.visibleWhen.key] || ''))).map((field) => {
+    const visibleFields=definition.fields.filter(field=>!(editor.type==='journal-entry'&&['debitAccountCode','creditAccountCode','amount'].includes(field.key))).filter(field=>!field.visibleWhen||field.visibleWhen.values.includes(String(editor.payload[field.visibleWhen.key]||'')));
+    const renderField = (field:RegisterField, fullWidth=false) => {
               const financeSource = editor.type === 'project-allocation'
                 ? getProjectFinanceRecordForRef(String(editor.payload.projectId || editor.record?.projectId || ''), String(editor.payload.projectName || editor.record?.payload.projectName || ''))?.payload
                 : undefined;
@@ -1710,8 +1690,8 @@ const FinanceWorkbookWorkspace: React.FC = () => {
               const disabled = field.readOnly || (editor.record?.recordType === 'chart-of-accounts' && field.key === 'code');
               const commonClass = 'mt-1.5 block h-10 min-h-10 w-full rounded-control border border-line bg-bg px-3 text-[13px] leading-[18px] text-fg outline-none transition-colors focus:border-accent disabled:cursor-not-allowed disabled:opacity-60';
               return (
-                <label key={field.key} className={field.type === 'textarea' ? 'block sm:col-span-2 text-xs font-medium text-muted' : 'block text-xs font-medium text-muted'}>
-                  {field.label}{field.required ? ' *' : ''}
+                <label key={field.key} className={accountingEditor ? 'ams-accounting-field text-xs font-medium text-muted' + (fullWidth || field.type === 'textarea' ? ' ams-accounting-field-full' : '') : field.type === 'textarea' ? 'block sm:col-span-2 text-xs font-medium text-muted' : 'block text-xs font-medium text-muted'}>
+                  {accountingEditor ? <span>{field.label}{field.required ? ' *' : ''}</span> : <>{field.label}{field.required ? ' *' : ''}</>}
                   {field.type === 'textarea' ? (
                     <textarea
                       value={value}
@@ -1763,8 +1743,50 @@ const FinanceWorkbookWorkspace: React.FC = () => {
                   {field.help && <span className="mt-1 block text-[11px] leading-4 text-muted">{field.help}</span>}
                 </label>
               );
-            })}
-          </div>
+
+    };
+    const accountingSection = (id:string,title:string,description:string,keys:string[],fullWidth:string[]=[],separated=false) => (
+      <section aria-labelledby={'finance-editor-'+id} data-ams-drawer-layout="sections" className={'ams-drawer-form-section'+(separated?' border-t border-line':'')}>
+        <div><h3 id={'finance-editor-'+id} className="text-sm font-semibold text-fg">{title}</h3><p className="mt-1 text-xs leading-4 text-muted">{description}</p></div>
+        <div className="ams-drawer-field-grid">{keys.map(key=>visibleFields.find(field=>field.key===key)).filter((field):field is RegisterField=>Boolean(field)).map(field=>renderField(field,fullWidth.includes(field.key)))}</div>
+      </section>
+    );
+    const accountingTitles:Record<string,string> = {'chart-of-accounts':editor.record?'Edit account':'Add account','journal-entry':editor.record?'Edit journal draft':'New journal draft','monthly-closing':editor.record?'Edit closing control':'Create closing control'};
+    return (
+      <Drawer
+        open={Boolean(editor)}
+        onClose={() => { if (!registerSaving) { if (registerEditorDirty) setPendingConfirmation({kind:'discard-editor'}); else setEditor(null); } }}
+        title={accountingEditor ? accountingTitles[editor.type] : editor.record ? 'Edit ' + definition.title : definition.title}
+        description={accountingEditor ? (editor.type==='journal-entry'?'Record a balanced IDR journal. Saving does not post to the ledger.':editor.type==='chart-of-accounts'?'Maintain the code and classification of a custom ledger account.':'Document the selected period control for independent review.') : definition.description}
+        footer={
+          <>
+            <Button type="button" variant="secondary" onClick={() => { if (registerEditorDirty) setPendingConfirmation({kind:'discard-editor'}); else setEditor(null); }} disabled={registerSaving}>Cancel</Button>
+            <Button type="submit" form="finance-workbook-register-editor-form" loading={registerSaving} disabled={registerSaving}>
+              {registerSaving ? 'Saving…' : editor.record ? 'Save changes' : editor.type==='journal-entry'?'Save draft':editor.type==='chart-of-accounts'?'Add account':editor.type==='monthly-closing'?'Save control':'Save record'}
+            </Button>
+          </>
+        }
+        size="2xl"
+        slug="finance-workbook-register-editor"
+      >
+        <form id="finance-workbook-register-editor-form" onSubmit={(event) => void submitRegisterForm(event)} className={accountingEditor ? "ams-billing-editor ams-finance-spend-editor ams-accounting-editor" : supplierEditor ? "ams-billing-editor ams-finance-spend-editor" : "space-y-5 p-1"}>
+          {registerActionError && (
+            <div className="rounded-control border border-danger/25 bg-danger/5 p-3 text-xs leading-5 text-fg" role="alert">{registerActionError}</div>
+          )}
+          {accountingEditor ? <>
+            {editor.type === 'chart-of-accounts' && <>
+              {accountingSection('account-identity','Account identity','Use a unique code and a clear account name.',['code','name'])}
+              {accountingSection('account-classification','Classification','Choose the account type and its normal balance.',['accountType','normalBalance'],[],true)}
+              {accountingSection('account-description','Description','Optional context for using this account.',['description'],['description'],true)}
+            </>}
+            {editor.type === 'journal-entry' && accountingSection('journal-identity','Journal information','Record the date, reference and purpose of this draft.',['date','reference','description','projectId'],['description','projectId'])}
+            {editor.type === 'monthly-closing' && <>
+              {accountingSection('close-control','Closing control','Select the reporting month, control and review status.',['period','status','checklistItem'],['checklistItem'])}
+              {accountingSection('close-owner','Owner and evidence','Record the responsible person and review date.',['pic','date'],[],true)}
+              {accountingSection('close-notes','Review notes','Document the evidence and outstanding follow-up.',['notes'],['notes'],true)}
+              <AdminModuleNotice tone="info">Completing the control requires separate management approval.</AdminModuleNotice>
+            </>}
+          </> : <div className="grid gap-3 sm:grid-cols-2">{visibleFields.map(field=>renderField(field))}</div>}
           {editor.type === 'project-allocation' && (() => {
             const projectFinance = getProjectFinanceRecordForRef(String(editor.payload.projectId || editor.record?.projectId || ''), String(editor.payload.projectName || editor.record?.payload.projectName || ''));
             return <WorkbookNote tone={projectFinance ? 'info' : 'warning'} title={projectFinance ? 'Allocation values linked to Project Finance' : 'Project Finance setup required'}>
@@ -1778,32 +1800,33 @@ const FinanceWorkbookWorkspace: React.FC = () => {
             const debitTotal = journalLines.reduce((sum, line) => sum + Math.max(0, Number(line.debit) || 0), 0);
             const creditTotal = journalLines.reduce((sum, line) => sum + Math.max(0, Number(line.credit) || 0), 0);
             const balanced = Math.abs(debitTotal - creditTotal) <= 0.01 && journalLines.length >= 2 && journalLines.every((line) => Boolean(line.accountCode) && ((Number(line.debit) > 0) !== (Number(line.credit) > 0)));
-            return <div className="space-y-4 rounded-card border border-line bg-bg p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div><p className="text-xs font-semibold text-fg">Journal lines</p><p className="mt-1 text-[11px] text-muted">Use as many lines as needed. Each line must have one debit or one credit; total debits must equal total credits.</p></div>
-                <Button type="button" variant="secondary" icon={<Plus size={14}/>} onClick={addJournalLine} disabled={journalLines.length >= 100}>Add line</Button>
-              </div>
-              <div className="space-y-3">
-                {journalLines.map((line, index) => <div key={index} className="grid gap-2 rounded-control border border-line p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
-                  <label className="block sm:col-span-3 text-[11px] font-medium text-muted">Account {index + 1}
-                    <CustomSelect stable value={String(line.accountCode || '')} onChange={(value) => changeJournalLine(index,'accountCode',value)} options={getRegisterFieldOptions({key:'journalAccountCode',label:'Account',type:'select',optionSource:'accounts'})} className="mt-1.5 w-full" triggerClassName="h-10 min-h-10 w-full" placeholder="Select account" aria-label={'Journal line ' + (index + 1) + ' account'}/>
-                  </label>
-                  <label className="block text-[11px] font-medium text-muted">Debit (IDR)
-                    <input type="number" min="0" step="0.01" value={line.debit ?? ''} onChange={(event) => changeJournalLine(index,'debit',event.target.value)} className="mt-1.5 block h-10 min-h-10 w-full rounded-control border border-line bg-panel px-3 text-[13px] text-fg outline-none focus:border-accent" aria-label={'Journal line ' + (index + 1) + ' debit'}/>
-                  </label>
-                  <label className="block text-[11px] font-medium text-muted">Credit (IDR)
-                    <input type="number" min="0" step="0.01" value={line.credit ?? ''} onChange={(event) => changeJournalLine(index,'credit',event.target.value)} className="mt-1.5 block h-10 min-h-10 w-full rounded-control border border-line bg-panel px-3 text-[13px] text-fg outline-none focus:border-accent" aria-label={'Journal line ' + (index + 1) + ' credit'}/>
-                  </label>
-                  <Button type="button" variant="secondary" icon={<Trash2 size={14}/>} onClick={() => removeJournalLine(index)} disabled={journalLines.length <= 2} aria-label={'Remove journal line ' + (index + 1)}/>
-                </div>)}
-              </div>
-              <div className="grid gap-2 sm:grid-cols-3">
-                <div className="rounded-control border border-line p-2"><p className="text-[10px] text-muted">Total debit</p><p className="mt-1 text-xs font-semibold tabular-nums text-fg">{formatMoney(debitTotal)}</p></div>
-                <div className="rounded-control border border-line p-2"><p className="text-[10px] text-muted">Total credit</p><p className="mt-1 text-xs font-semibold tabular-nums text-fg">{formatMoney(creditTotal)}</p></div>
-                <div className={'rounded-control border p-2 ' + (balanced ? 'border-success/25' : 'border-warning/25')}><p className="text-[10px] text-muted">Balance</p><p className={'mt-1 text-xs font-semibold ' + (balanced ? 'text-success' : 'text-warning')}>{balanced ? 'Balanced' : 'Needs review'}</p></div>
-              </div>
-              <WorkbookNote title="Posting control">The entry is saved as Draft and requires a different authorized user to post it. Source-linked drafts are read-only; correct the source record and regenerate them. Posting an unbalanced journal is blocked by the server.</WorkbookNote>
-            </div>;
+            return <>
+              <section aria-labelledby="finance-editor-journal-lines" data-ams-drawer-layout="sections" className="ams-drawer-form-section border-t border-line">
+                <div className="flex items-start justify-between gap-3"><div><h3 id="finance-editor-journal-lines" className="text-sm font-semibold text-fg">Journal lines</h3><p className="mt-1 text-xs leading-4 text-muted">Enter a debit or a credit for each line. Both totals must match.</p></div><AdminStatusBadge tone="neutral">{journalLines.length} lines</AdminStatusBadge></div>
+                <div className="ams-accounting-journal-lines rounded-card border border-line">
+                  {journalLines.map((line,index)=><div key={index} className="ams-accounting-journal-line">
+                    <label className="ams-accounting-field ams-accounting-line-account text-xs font-medium text-muted"><span>Account {index+1}</span>
+                      <CustomSelect stable value={String(line.accountCode || '')} onChange={(value) => changeJournalLine(index,'accountCode',value)} options={getRegisterFieldOptions({key:'journalAccountCode',label:'Account',type:'select',optionSource:'accounts'})} className="w-full" triggerClassName="h-10 min-h-10 w-full" placeholder="Select account" aria-label={'Journal line ' + (index + 1) + ' account'}/>
+                    </label>
+                    <label className="ams-accounting-field text-xs font-medium text-muted"><span>Debit (IDR)</span>
+                      <input type="number" min="0" step="0.01" value={line.debit ?? ''} onChange={(event) => changeJournalLine(index,'debit',event.target.value)} className="block h-10 min-h-10 w-full rounded-control border border-line bg-bg px-3 text-[13px] text-fg outline-none focus:border-accent" aria-label={'Journal line ' + (index + 1) + ' debit'}/>
+                    </label>
+                    <label className="ams-accounting-field text-xs font-medium text-muted"><span>Credit (IDR)</span>
+                      <input type="number" min="0" step="0.01" value={line.credit ?? ''} onChange={(event) => changeJournalLine(index,'credit',event.target.value)} className="block h-10 min-h-10 w-full rounded-control border border-line bg-bg px-3 text-[13px] text-fg outline-none focus:border-accent" aria-label={'Journal line ' + (index + 1) + ' credit'}/>
+                    </label>
+                    <Button type="button" variant="secondary" icon={<Trash2 size={14}/>} className="ams-accounting-line-remove h-10 min-h-10 w-10 min-w-10 p-0" onClick={() => removeJournalLine(index)} disabled={journalLines.length <= 2} aria-label={'Remove journal line ' + (index + 1)}/>
+                  </div>)}
+                  <div className="flex justify-end border-t border-line p-3"><Button type="button" variant="secondary" icon={<Plus size={14}/>} onClick={addJournalLine} disabled={journalLines.length >= 100}>Add line</Button></div>
+                </div>
+                <div className="ams-accounting-balance rounded-card border border-line p-4" role="status" aria-live="polite">
+                  <div><p className="text-xs text-muted">Total debit</p><p className="mt-1 break-words text-base font-semibold tabular-nums text-fg">{formatMoney(debitTotal)}</p></div>
+                  <div><p className="text-xs text-muted">Total credit</p><p className="mt-1 break-words text-base font-semibold tabular-nums text-fg">{formatMoney(creditTotal)}</p></div>
+                  <div className="ams-accounting-balance-status"><AdminStatusBadge tone={balanced?'success':'warning'}>{balanced?'Balanced':'Needs review'}</AdminStatusBadge></div>
+                </div>
+              </section>
+              {accountingSection('journal-notes','Notes','Optional context or reference to supporting evidence.',['notes'],['notes'],true)}
+              <AdminModuleNotice tone="info">Saving creates a draft. Another authorized user must review and post it. Source-linked drafts are read-only.</AdminModuleNotice>
+            </>;
           })()}
         </form>
       </Drawer>
@@ -3910,21 +3933,30 @@ const FinanceWorkbookWorkspace: React.FC = () => {
         const lines=record && Array.isArray(record.payload.lines)?record.payload.lines as Array<Record<string,any>>:[];
         const value=(amount:unknown)=>amount===null||amount===undefined||amount===''||!Number.isFinite(Number(amount))?'—':formatMoney(Number(amount));
         return <Drawer open onClose={()=>setJournalInspectionId(null)} size="2xl" slug="finance-journal-details" title="Journal details" description="Read-only saved journal lines and source reference." footer={<Button type="button" variant="secondary" onClick={()=>setJournalInspectionId(null)}>Close</Button>}>
-          {!record ? <DashboardEmptyState title="Journal unavailable" description="The saved journal could not be found."/> : <div className="space-y-4">
-            <div className="rounded-card border border-line p-4 space-y-3">
-              <div className="flex items-start justify-between gap-3"><div><p className="text-xs text-muted">{formatDate(record.payload.date)}</p><h3 className="mt-1 text-sm font-semibold text-fg">{String(record.payload.reference||record.recordKey)}</h3><p className="mt-1 text-xs text-muted">{String(record.payload.description||'—')}</p></div><StatusBadge value={record.status}/></div>
-              <dl className="grid gap-3 border-t border-line pt-3 sm:grid-cols-2">
-                <div><dt className="text-xs text-muted">Source type</dt><dd className="mt-1 break-words text-sm">{String(record.payload.sourceType||'Manual journal')}</dd></div>
-                <div><dt className="text-xs text-muted">Source reference</dt><dd className="mt-1 break-all text-sm">{String(record.payload.sourceId||'—')}</dd></div>
-                <div><dt className="text-xs text-muted">Project</dt><dd className="mt-1 break-all text-sm">{String(record.payload.projectId||record.projectId||'—')}</dd></div>
-                <div><dt className="text-xs text-muted">Notes</dt><dd className="mt-1 break-words text-sm">{String(record.payload.notes||'—')}</dd></div>
+          {!record ? <DashboardEmptyState title="Journal unavailable" description="The saved journal could not be found."/> : <div className="ams-accounting-inspection">
+            <section aria-labelledby="journal-details-summary" data-ams-drawer-layout="sections" className="ams-drawer-form-section">
+              <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs text-muted">{formatDate(record.payload.date)}</p><h3 id="journal-details-summary" className="mt-1 break-words text-base font-semibold text-fg">{String(record.payload.reference||record.recordKey)}</h3><p className="mt-1 break-words text-xs text-muted">{String(record.payload.description||'—')}</p></div><StatusBadge value={record.status}/></div>
+              <div className="ams-accounting-balance rounded-card border border-line p-4">
+                <div><p className="text-xs text-muted">Saved debit</p><p className="mt-1 break-words text-base font-semibold tabular-nums text-fg">{value(record.payload.debitTotal)}</p></div>
+                <div><p className="text-xs text-muted">Saved credit</p><p className="mt-1 break-words text-base font-semibold tabular-nums text-fg">{value(record.payload.creditTotal)}</p></div>
+              </div>
+            </section>
+            <section aria-labelledby="journal-details-lines" data-ams-drawer-layout="sections" className="ams-drawer-form-section border-t border-line">
+              <div className="flex items-start justify-between gap-3"><div><h3 id="journal-details-lines" className="text-sm font-semibold text-fg">Journal lines</h3><p className="mt-1 text-xs text-muted">Saved ledger values in IDR.</p></div><AdminStatusBadge tone="neutral">{lines.length} lines</AdminStatusBadge></div>
+              {lines.length ? <div className="overflow-x-auto rounded-card border border-line"><table className="w-full text-left text-xs" aria-label="Saved journal lines"><thead className="bg-bg text-muted"><tr><th scope="col" className="p-3">Account</th><th scope="col" className="p-3 text-right">Debit</th><th scope="col" className="p-3 text-right">Credit</th></tr></thead><tbody>
+                {lines.map((line,index)=><tr key={index} className="border-t border-line"><td className="max-w-[230px] p-3"><p className="font-medium text-fg">{String(line.accountCode||'—')} · {String(line.accountName||'—')}</p>{line.notes&&<p className="mt-1 break-words text-muted">{String(line.notes)}</p>}</td><td className="p-3 text-right tabular-nums">{value(line.debit)}</td><td className="p-3 text-right tabular-nums">{value(line.credit)}</td></tr>)}
+              </tbody><tfoot className="border-t border-line bg-bg font-semibold"><tr><th scope="row" className="p-3">Saved totals</th><td className="p-3 text-right tabular-nums">{value(record.payload.debitTotal)}</td><td className="p-3 text-right tabular-nums">{value(record.payload.creditTotal)}</td></tr></tfoot></table></div> : <DashboardEmptyState inset title="No saved journal lines" description="Verify the original record before posting."/>}
+            </section>
+            <section aria-labelledby="journal-details-source" data-ams-drawer-layout="sections" className="ams-drawer-form-section border-t border-line">
+              <h3 id="journal-details-source" className="text-sm font-semibold text-fg">Source and supporting notes</h3>
+              <dl className="ams-drawer-field-grid">
+                <div><dt className="text-xs text-muted">Source type</dt><dd className="mt-1 break-words text-sm font-medium">{String(record.payload.sourceType||'Manual journal')}</dd></div>
+                <div><dt className="text-xs text-muted">Source reference</dt><dd className="mt-1 break-all text-sm font-medium">{String(record.payload.sourceId||'—')}</dd></div>
+                <div className="ams-accounting-field-full"><dt className="text-xs text-muted">Project</dt><dd className="mt-1 break-all text-sm font-medium">{String(record.payload.projectId||record.projectId||'—')}</dd></div>
+                <div className="ams-accounting-field-full"><dt className="text-xs text-muted">Notes</dt><dd className="mt-1 whitespace-pre-wrap break-words text-sm">{String(record.payload.notes||'—')}</dd></div>
               </dl>
-            </div>
-            <div className="overflow-x-auto rounded-card border border-line"><table className="w-full text-left text-xs"><caption className="px-4 py-3 text-left font-semibold">Saved journal lines · IDR</caption><thead className="border-t border-line bg-bg text-muted"><tr><th className="p-3">Account</th><th className="p-3 text-right">Debit</th><th className="p-3 text-right">Credit</th></tr></thead><tbody>
-              {lines.map((line,index)=><tr key={index} className="border-t border-line"><td className="p-3"><p>{String(line.accountCode||'—')} · {String(line.accountName||'—')}</p>{line.notes&&<p className="mt-1 text-muted">{String(line.notes)}</p>}</td><td className="p-3 text-right tabular-nums">{value(line.debit)}</td><td className="p-3 text-right tabular-nums">{value(line.credit)}</td></tr>)}
-              {!lines.length&&<tr><td colSpan={3} className="p-4 text-muted">No saved line details returned. Verify the original record before posting.</td></tr>}
-            </tbody><tfoot className="border-t border-line font-semibold"><tr><th className="p-3">Saved totals</th><td className="p-3 text-right tabular-nums">{value(record.payload.debitTotal)}</td><td className="p-3 text-right tabular-nums">{value(record.payload.creditTotal)}</td></tr></tfoot></table></div>
-            <AdminModuleNotice tone="info">This view does not change the journal. Review supporting documents and follow the existing maker-checker posting process.</AdminModuleNotice>
+            </section>
+            <AdminModuleNotice tone="info">Read-only journal. Review supporting evidence before the separate posting step.</AdminModuleNotice>
           </div>}
         </Drawer>;
       })()}
