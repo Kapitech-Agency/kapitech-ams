@@ -29,7 +29,7 @@ import {
   ReceiptText,
   Users,
 } from 'lucide-react';
-import { AdminModuleHeader, AdminPageShell, AdminPanel, AdminStatusBadge, AdminTablePagination } from './AdminModulePrimitives';
+import { AdminModuleHeader, AdminPageShell, AdminPanel, AdminStatusBadge, AdminTablePagination, AdminWorkspaceTabs } from './AdminModulePrimitives';
 import { DashboardControl, DashboardFilterGroup } from './DashboardControls';
 import { CustomSelect } from '../ui/CustomSelect';
 import { DropdownPortal } from '../ui/DropdownPortal';
@@ -2812,28 +2812,15 @@ export const GlobalExecutiveDashboard: React.FC = () => {
       />
 
       <section className="ams-dashboard-toolbar flex min-w-0 flex-col gap-3 pb-2 xl:flex-row xl:items-center xl:justify-between" data-ams-feature-slug="dashboard-view-and-reporting-controls" aria-label="Dashboard view and reporting controls">
-        <nav className="ams-dashboard-view-tabs flex min-w-0 flex-wrap items-center gap-1" aria-label="Dashboard views">
-          {([
-            { key: 'overview', label: 'Overview' },
-            { key: 'analytics', label: 'Analytics' }
-          ] as Array<{ key: DashboardWorkspaceView; label: string }>).map((tab) => (
-            <DashboardControl
-              key={tab.key}
-              to={tab.key === 'overview' ? '/admin/dashboard' : '/admin/dashboard?view=' + tab.key}
-              variant="quiet"
-              size="standard"
-              showArrow={false}
-              active={view === tab.key}
-              ariaCurrent={view === tab.key ? 'page' : undefined}
-              className={[
-                'ams-dashboard-view-tab shrink-0 border border-transparent text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
-                view === tab.key ? 'border-line bg-panel text-fg' : 'border-transparent bg-transparent text-muted hover:border-line hover:bg-transparent hover:text-fg'
-              ].join(' ')}
-            >
-              {tab.label}
-            </DashboardControl>
-          ))}
-        </nav>
+        <AdminWorkspaceTabs
+          ariaLabel="Dashboard views"
+          className="ams-dashboard-view-tabs-shared"
+          activeKey={view}
+          items={[
+            {key:'overview', label:'Overview', to:'/admin/dashboard'},
+            {key:'analytics', label:'Analytics', to:'/admin/dashboard?view=analytics'}
+          ]}
+        />
               <nav className="ams-dashboard-header-shortcuts flex min-w-0 flex-wrap items-center gap-1.5" data-ams-feature-slug="dashboard-workspace-shortcuts" aria-label="Dashboard workspace shortcuts">
                 {[
                   { label: 'Tasks', icon: <CheckCircle2 size={13} aria-hidden="true" />, href: '/admin/tasks' },
@@ -3467,44 +3454,47 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                     </div>
                   )}
                 >
-                  <div className="ams-finance-primary-grid grid min-w-0 gap-4 min-[1100px]:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)]">
-                    <div className="ams-finance-primary-metric flex min-w-0 flex-col gap-4">
-                      <div>
-                        <div className="ams-finance-primary-metric__label">
-                          <p className="text-xs font-medium text-muted">{canOpenInvoiceRegister ? 'Outstanding receivables' : 'Expenses recorded in period'}</p>
-                          <span className="ams-finance-primary-metric__icon" aria-hidden="true"><CircleDollarSign size={15} /></span>
+                  <div className="ams-finance-primary-grid ams-finance-review-grid grid min-w-0 gap-4">
+                    <div className="ams-finance-primary-metric ams-finance-summary min-w-0">
+                      <div className="ams-finance-summary__metrics">
+                        <div className="ams-finance-summary__metric">
+                          <div className="ams-finance-primary-metric__label">
+                            <span className="ams-finance-summary__icon" aria-hidden="true"><ReceiptText size={16} /></span>
+                            <p>{canOpenInvoiceRegister ? 'Outstanding receivables' : 'Expenses recorded'}</p>
+                          </div>
+                          <p className="ams-finance-primary-metric__value">
+                            {canOpenInvoiceRegister
+                              ? outstandingValueAvailable && liveOutstanding !== null ? formatLiveMoney(liveOutstanding, financeCurrency) : '—'
+                              : expensesValueAvailable && livePeriodExpenses !== null ? formatLiveMoney(livePeriodExpenses, financeCurrency) : '—'}
+                          </p>
+                          <p className="ams-finance-primary-metric__context ams-finance-receivables__context" role="status">
+                            {canOpenInvoiceRegister
+                              ? operationalSnapshot.invoices === null
+                                ? operationalSnapshot.loading ? 'Loading invoice records…' : 'Invoice source unavailable.'
+                                : outstandingValueAvailable
+                                  ? 'Open issued invoices · current balance'
+                                  : 'No issued invoice records'
+                              : operationalSnapshot.expenses === null
+                                ? operationalSnapshot.loading ? 'Loading expense records…' : 'Expense source unavailable.'
+                                : expensesValueAvailable
+                                  ? 'Eligible expenses · selected period'
+                                  : 'No eligible expense records are available to confirm a selected-period total.'}
+                          </p>
                         </div>
-                        <p className="ams-finance-primary-metric__value mt-2 break-words text-2xl font-semibold tracking-tight tabular-nums text-fg sm:text-3xl">
-                          {canOpenInvoiceRegister
-                            ? outstandingValueAvailable && liveOutstanding !== null ? formatLiveMoney(liveOutstanding, financeCurrency) : '—'
-                            : expensesValueAvailable && livePeriodExpenses !== null ? formatLiveMoney(livePeriodExpenses, financeCurrency) : '—'}
-                        </p>
-                        <p className="ams-finance-primary-metric__context ams-finance-receivables__context mt-1.5 text-[11px] leading-4 text-muted" role="status">
-                          {canOpenInvoiceRegister
-                            ? operationalSnapshot.invoices === null
+                        {canOpenInvoiceRegister && (
+                          <div className="ams-finance-summary__metric ams-dashboard-finance-quick-context">
+                            <div className="ams-finance-primary-metric__label"><span className="ams-finance-summary__icon" aria-hidden="true"><CircleDollarSign size={16} /></span><p>Cash received · period</p></div>
+                            <p className="ams-finance-primary-metric__value">{cashValueAvailable && livePeriodCashCollected !== null ? formatLiveMoney(livePeriodCashCollected, financeCurrency) : '—'}</p>
+                            <p className="ams-finance-primary-metric__context" role="status">{operationalSnapshot.invoices === null
                               ? operationalSnapshot.loading ? 'Loading invoice records…' : 'Invoice source unavailable.'
-                              : outstandingValueAvailable
-                                ? 'Open issued invoices'
-                                : 'No issued invoice records'
-                            : operationalSnapshot.expenses === null
-                              ? operationalSnapshot.loading ? 'Loading expense records…' : 'Expense source unavailable.'
-                              : expensesValueAvailable
-                                ? 'Eligible expenses · selected period'
-                                : 'No eligible expense records are available to confirm a selected-period total.'}
-                        </p>
+                              : cashValueAvailable ? 'Receipts · selected period' : 'No issued invoice records'}</p>
+                          </div>
+                        )}
                       </div>
-
-                      {canOpenInvoiceRegister && <div className="ams-dashboard-finance-quick-context">
-                        <div><p className="text-[10px] text-muted">Cash received · selected period</p><p className="mt-1 text-sm font-semibold tabular-nums text-fg">{cashValueAvailable && livePeriodCashCollected !== null ? formatLiveMoney(livePeriodCashCollected, financeCurrency) : '—'}</p></div>
-                        {dashboardOverview.attentionItemsDataAvailable && dashboardOverview.attentionItems?.find(item => item.id === 'att_invoices_overdue') ? <Link to="/admin/finance?tab=accounts-receivable" className="text-[11px] font-medium text-danger hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Review overdue invoices <ArrowUpRight size={11} aria-hidden="true" className="inline" /></Link> : null}
-                      </div>}
+                      {canOpenInvoiceRegister && dashboardOverview.attentionItemsDataAvailable && dashboardOverview.attentionItems?.find(item => item.id === 'att_invoices_overdue') ? <Link to="/admin/finance?tab=accounts-receivable" className="ams-finance-overdue-link text-xs font-medium text-danger hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Review overdue invoices <ArrowUpRight size={11} aria-hidden="true" className="inline" /></Link> : null}
                       <div data-ams-feature-slug="dashboard-finance-control" className="ams-finance-control-links flex flex-wrap gap-2">
-                        {canOpenInvoiceRegister ? (
-                          <DashboardControl to="/admin/finance?tab=accounts-receivable" variant="action" size="compact" icon={<ReceiptText size={13}/>} className="ams-dashboard-card-action" showArrow={false}>Receivables</DashboardControl>
-                        ) : null}
-                        {canOpenExpenseRegister ? (
-                          <DashboardControl to="/admin/finance?tab=expenses" variant="action" size="compact" icon={<ReceiptText size={13}/>} className="ams-dashboard-card-action" showArrow={false}>Expenses</DashboardControl>
-                        ) : null}
+                        {canOpenInvoiceRegister ? <DashboardControl to="/admin/finance?tab=accounts-receivable" variant="action" size="compact" icon={<ReceiptText size={13}/>} className="ams-dashboard-card-action" showArrow={false}>Receivables</DashboardControl> : null}
+                        {canOpenExpenseRegister ? <DashboardControl to="/admin/finance?tab=expenses" variant="action" size="compact" icon={<ReceiptText size={13}/>} className="ams-dashboard-card-action" showArrow={false}>Expenses</DashboardControl> : null}
                       </div>
                     </div>
 
@@ -3724,8 +3714,8 @@ export const GlobalExecutiveDashboard: React.FC = () => {
             <section className="min-w-0 min-[1100px]:col-span-7" data-ams-feature-slug="dashboard-team-workload" aria-label="Team workload">
               <AdminPanel headerDivider={false}
                 title="Team workload"
-                className="h-full ams-overview-panel ams-dashboard-team-panel"
-                bodyClassName="p-4 sm:p-5 ams-dashboard-team-body"
+                className="h-full ams-overview-panel ams-dashboard-team-panel ams-dashboard-team-review-panel"
+                bodyClassName="p-4 sm:p-5 ams-dashboard-team-body ams-team-review-grid"
               >
                 <section className="ams-dashboard-team-tasks" data-ams-feature-slug="dashboard-task-load-by-owner" aria-label="Open tasks by owner">
                   <div className="ams-dashboard-team-tasks__header mb-3 flex items-start justify-between gap-3">

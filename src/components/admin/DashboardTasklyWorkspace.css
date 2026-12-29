@@ -328,9 +328,6 @@
    Existing reports remain in their own context; no synthetic records or targets. */
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-page-header h1{font-size:30px;line-height:1.18;letter-spacing:-.035em;font-weight:700}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar{border-bottom:1px solid var(--line);padding-bottom:0;min-height:36px}
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar[aria-label="Dashboard view and reporting controls"] .ams-dashboard-view-tabs{display:flex;align-items:center;gap:20px;padding:0;background:transparent;border:0;box-shadow:none;border-radius:0;margin-bottom:-1px}
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-view-tabs .ams-dashboard-view-tab.ams-dashboard-control{padding:0 2px 9px!important;border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;min-height:33px;height:33px;font-size:13px!important;color:var(--muted)!important}
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-view-tabs .ams-dashboard-view-tab[aria-current="page"]{border-bottom-color:var(--accent)!important;color:var(--text)!important;font-weight:700!important}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-card{min-height:133px;padding:15px 16px;border-radius:16px;box-shadow:0 1px 4px #1b314506}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-card__icon{width:32px;height:32px;flex-basis:32px;border-radius:9px}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-card__value{font-size:33px;font-weight:700;line-height:1.12;letter-spacing:-.035em}
@@ -431,7 +428,7 @@
 
 /* Mobile home is a focused companion, not desktop cards squeezed into a column. */
 @media(max-width:599px) {
-  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-grid:not(.ams-dashboard-glance-grid--analytics):has(.is-emphasized){grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-grid:not(.ams-dashboard-glance-grid--analytics):has(.is-emphasized){grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--ams-v2-grid-gap);}
   .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-grid .is-emphasized{grid-column:1/-1;padding:16px;min-height:122px;gap:9px;border-radius:16px;}
   .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-grid .is-emphasized .ams-dashboard-glance-card__value{font-size:34px;line-height:1;}
   .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-grid .is-emphasized .ams-dashboard-glance-card__heading{font-size:13px;}
@@ -460,8 +457,9 @@
 /* Approved 18:11 WIB dashboard hierarchy. The operational area has independent
    primary and companion lanes; financial reporting and detailed portfolio
    analysis own the full canvas below, not a narrow subsidiary rail. */
-.ams-shell.ams-v2 .ams-page-shell.ams-dashboard-v2:has(.ams-dashboard-work-layout){
-  gap:var(--ams-space-24);
+.ams-shell.ams-v2 .ams-page-shell.ams-dashboard-v2{
+  gap:var(--ams-v2-section-gap);
+  padding:var(--ams-v2-page-top) var(--ams-v2-gutter) var(--ams-v2-page-bottom);
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-grid{
   gap:var(--ams-space-16);
@@ -866,13 +864,6 @@
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar[aria-label="Dashboard view and reporting controls"]{
   padding-block-end:0;align-items:stretch;min-height:var(--ams-space-44,2.75rem);
 }
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar[aria-label="Dashboard view and reporting controls"]>.ams-dashboard-view-tabs{
-  align-items:stretch;align-self:stretch;margin-bottom:-1px;padding-bottom:0;
-}
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar[aria-label="Dashboard view and reporting controls"] .ams-dashboard-view-tab.ams-dashboard-control{
-  align-self:stretch;height:auto;min-height:var(--ams-space-40);max-height:none;
-  padding-block:0!important;
-}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar[aria-label="Dashboard view and reporting controls"]>.ams-dashboard-header-shortcuts{
   align-self:center;padding-block:var(--ams-space-4);
 }
@@ -891,38 +882,6 @@
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-context .ams-project-summary-grid{
   grid-template-columns:repeat(auto-fit,minmax(min(100%,88px),1fr));
 }
-/* Empty finance states need no full chart-height reserve. Existing populated
-   chart rows, amounts, sources and register shortcuts are retained. */
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-primary-metric{
-  display:grid;grid-template-columns:minmax(0,1fr);align-content:start;align-items:start;
-  gap:var(--ams-space-8);padding:0;min-height:0;
-}
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-primary-metric__value{
-  margin-top:var(--ams-space-4);font-size:var(--ams-type-value,1.5rem);line-height:1.25;
-}
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-primary-metric__context{
-  margin-top:var(--ams-space-4);
-}
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-control-links{
-  grid-column:1/-1;padding:0;margin:0;gap:var(--ams-space-8);
-}
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-trend-region{
-  min-height:0;padding-block:0;
-}
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-chart-empty-state{
-  min-height:0;
-}
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-dashboard-finance-details{
-  margin-top:var(--ams-space-12);
-}
-@media(min-width:1200px){
-  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-primary-metric:has(.ams-dashboard-finance-quick-context){
-    grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ams-space-12);
-  }
-  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-dashboard-finance-quick-context{
-    border-top:0;border-inline-start:1px solid var(--line);padding:0 0 0 var(--ams-space-12);min-height:0;
-  }
-}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-finance-panel .ams-finance-movement-card:has(.ams-finance-movement-card__empty){
   height:auto;min-height:0;align-items:center;padding:var(--ams-space-12);gap:var(--ams-space-12);
 }
@@ -940,19 +899,6 @@
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-overview-panel .ams-dashboard-control.ams-dashboard-card-action--icon:hover{
   border-color:var(--line);background:var(--panel-hover);color:var(--text);
-}
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-panel .ams-dashboard-team-body{
-  gap:var(--ams-space-16);padding:0 var(--ams-space-16) var(--ams-space-16);
-}
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-panel .ams-dashboard-team-body>:is(.ams-dashboard-team-tasks,.ams-dashboard-team-time){
-  padding-block:var(--ams-space-4);justify-content:flex-start;
-}
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-panel .ams-dashboard-team-time__header-actions{
-  display:flex;flex-wrap:nowrap;align-items:center;gap:var(--ams-space-8);
-  width:calc(22rem + var(--ams-space-48));max-width:100%;
-}
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-panel .ams-dashboard-team-time__header-actions>.ams-card-period-controls{
-  flex:1 1 22rem;min-width:0;max-width:100%;
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 [data-ams-feature-slug="dashboard-client-delivery-focus"] .ams-overview-panel>div:first-child{
   padding-block:var(--ams-space-16) var(--ams-space-8);
@@ -994,27 +940,199 @@
     min-height:var(--ams-space-48);
   }
 }
-/* Live micro-review: the two no-record summary values share their baseline.
-   Don't duplicate a decorative glyph beside the actual empty-state icon. */
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-primary-metric__icon{
-  display:none;
-}
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-primary-metric__label{
-  min-height:var(--ams-space-16);align-items:flex-start;
-}
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-dashboard-finance-quick-context>div>p:first-child{
-  min-height:var(--ams-space-16);font-size:var(--ams-type-label);line-height:var(--ams-space-16);
-}
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-dashboard-finance-quick-context>div>p:nth-child(2){
-  margin-top:var(--ams-space-4);font-size:var(--ams-type-value,1.5rem);line-height:1.25;font-weight:650;
-}
+
+/* Empty money movement already has an informative icon. */
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-finance-panel .ams-finance-movement-card:has(.ams-finance-movement-card__empty) .ams-finance-movement-card__icon{
   display:none;
 }
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-panel .ams-dashboard-team-time__header-actions{
-  margin-inline-start:auto;justify-content:flex-end;
+
+/* Finance and workload review: distinct visual groups, not loose columns
+   with long dividing rules. Values, source states and scopes are unchanged. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel .ams-dashboard-finance-body{
+  padding:0 var(--ams-space-16) var(--ams-space-16);
 }
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-primary-metric__label>p,
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-dashboard-finance-quick-context>div>p:first-child{
-  font-size:var(--ams-type-label);line-height:var(--ams-space-16);font-weight:500;
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-finance-review-grid{
+  grid-template-columns:minmax(0,1fr);gap:var(--ams-space-16);align-items:start;
+}
+@container finance-card (min-width:880px){
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-finance-review-grid{
+    grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:stretch;
+  }
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-finance-review-grid>.ams-finance-summary,
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-review-grid>.ams-finance-summary{
+  display:flex;flex-direction:column;justify-content:flex-start;gap:var(--ams-space-12);padding:0;border:0;min-height:0;height:auto;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-finance-summary__metrics{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));gap:var(--ams-space-12);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-finance-summary__metrics>.ams-finance-summary__metric,
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-finance-summary__metrics>.ams-finance-summary__metric.ams-dashboard-finance-quick-context{
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;min-width:0;min-height:0;
+  gap:var(--ams-space-8);padding:var(--ams-space-12);margin:0;
+  background:color-mix(in srgb,var(--bg) 66%,var(--panel));border:1px solid var(--line);border-radius:var(--radius-card);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-finance-summary__metric .ams-finance-primary-metric__label{
+  align-items:center;justify-content:flex-start;gap:var(--ams-space-8);min-height:var(--ams-space-40);width:100%;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-finance-summary__metric .ams-finance-primary-metric__label>p{
+  color:var(--text);font-size:var(--ams-type-body-compact);line-height:1.5;font-weight:600;overflow-wrap:anywhere;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-finance-summary__icon{
+  width:var(--ams-space-32);height:var(--ams-space-32);display:grid;place-items:center;flex:none;
+  background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--muted);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-finance-summary__metric .ams-finance-primary-metric__value{
+  font-size:var(--ams-type-headline);font-weight:650;line-height:1.25;color:var(--text);font-variant-numeric:tabular-nums;
+  margin:0;overflow-wrap:anywhere;max-width:100%;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-finance-summary__metric .ams-finance-primary-metric__context{
+  font-size:var(--ams-type-label);line-height:1.5;margin:0;color:var(--ams-v2-quiet);max-width:none;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-finance-summary .ams-finance-control-links,
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-summary .ams-finance-control-links{
+  margin:0;padding:0;border:0;gap:var(--ams-space-8);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-finance-summary .ams-finance-overdue-link{align-self:flex-start;line-height:1.5;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-finance-review-grid>.ams-finance-trend-region,
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-review-grid>.ams-finance-trend-region{
+  display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;
+  gap:var(--ams-space-8);border:1px solid var(--line);border-radius:var(--radius-card);background:var(--panel);
+  padding:var(--ams-space-12);min-height:0;height:auto;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-finance-review-grid .ams-finance-trend-heading{margin:0;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-finance-review-grid .ams-finance-trend-heading h3{
+  font-size:var(--ams-type-body);line-height:1.5;font-weight:650;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-finance-review-grid .ams-finance-trend-description{
+  color:var(--ams-v2-quiet);font-size:var(--ams-type-label);line-height:1.5;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-finance-review-grid .ams-finance-chart-stage.is-empty{
+  flex:1 1 auto;min-height:var(--ams-space-96);margin:0;padding:0;display:flex;align-items:stretch;justify-content:center;
+  background:color-mix(in srgb,var(--bg) 60%,var(--panel));border:0;border-radius:8px;height:auto;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-finance-review-grid .ams-finance-chart-empty-state{
+  width:100%;min-height:0;padding:0;align-items:stretch;justify-content:center;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-finance-review-grid .ams-finance-chart-empty-state>.ams-dashboard-empty{
+  justify-content:center;align-items:center;flex:1 1 auto;padding:var(--ams-space-16);min-height:0;text-align:left;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-finance-review-grid .ams-finance-chart-empty-state>.ams-dashboard-empty>.ams-dashboard-empty__content{
+  flex:0 1 auto;min-width:0;width:auto;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-finance-review-grid .ams-finance-chart-stage.is-unavailable>.ams-dashboard-state{
+  margin:0;min-width:0;padding:var(--ams-space-12);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel .ams-dashboard-finance-details{
+  margin-top:var(--ams-space-16);
+}
+/* The two independently actionable workload views have a matching frame.
+   The date picker belongs only to Recorded time, never task distribution. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel>.ams-team-review-grid{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ams-space-12);
+  padding:0 var(--ams-space-16) var(--ams-space-16);align-items:start;
+}
+@container ams-team-summary (min-width:880px){
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel>.ams-team-review-grid{
+    grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:stretch;
+  }
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel>.ams-team-review-grid>:is(.ams-dashboard-team-tasks,.ams-dashboard-team-time){
+  display:flex;flex-direction:column;min-width:0;min-height:0;height:auto;
+  padding:var(--ams-space-12);margin:0;gap:var(--ams-space-12);
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-card);box-shadow:none;justify-content:flex-start;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel>.ams-team-review-grid>.ams-dashboard-team-tasks::after{content:none;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel :is(.ams-dashboard-team-tasks__header,.ams-dashboard-team-time__header){
+  min-height:var(--ams-space-40);margin:0;gap:var(--ams-space-8);align-items:center;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel :is(.ams-dashboard-team-tasks__header,.ams-dashboard-team-time__header) h3{
+  font-size:var(--ams-type-body);line-height:1.5;font-weight:650;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-section-caption{
+  margin-top:var(--ams-space-2);font-size:var(--ams-type-label);line-height:1.5;color:var(--ams-v2-quiet);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header-actions{
+  display:flex;align-items:center;justify-content:flex-end;flex:0 1 auto;
+  gap:var(--ams-space-8);width:calc(22rem + var(--ams-space-48));max-width:100%;margin-inline-start:auto;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header-actions>.ams-card-period-controls{
+  flex:1 1 22rem;min-width:0;max-width:100%;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel>.ams-team-review-grid>:is(.ams-dashboard-team-tasks,.ams-dashboard-team-time)>:is(.ams-dashboard-empty,.ams-dashboard-state){
+  background:color-mix(in srgb,var(--bg) 60%,var(--panel));border-radius:8px;
+  min-height:var(--ams-space-96);padding:var(--ams-space-12);margin:0;align-items:center;flex:1 1 auto;
+}
+@media(max-width:599px){
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel .ams-dashboard-finance-body,
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel>.ams-team-review-grid{
+    padding-inline:var(--ams-space-12);padding-bottom:var(--ams-space-12);
+  }
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header-actions{
+    width:100%;
+  }
+}
+
+/* One system, every surface: Overview and Analytics consume the AMS V2
+   spacing tokens and actual AdminWorkspaceTabs, not dashboard-only styles. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar>.ams-dashboard-view-tabs-shared{
+  flex:1 1 12rem;width:auto;min-width:min(100%,12rem);align-self:stretch;display:flex;align-items:stretch;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar>.ams-dashboard-view-tabs-shared>.ams-workspace-tabs{
+  align-items:stretch;align-self:stretch;flex:1 1 auto;margin-block-end:-1px;border-block-end:0;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar>.ams-dashboard-view-tabs-shared .ams-workspace-tab{
+  display:flex;align-items:center;min-height:var(--ams-space-40);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 :is(.ams-dashboard-glance-grid,.ams-dashboard-work-layout,.ams-dashboard-work-lane,.ams-v2-analytics-layout,.ams-v2-analytics-loading,.ams-v2-analytics-skeleton,.ams-overview-card-row,.ams-v2-analytics-layout>.ams-overview-card-row){
+  gap:var(--ams-v2-grid-gap);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-analytics-workspace[data-ams-feature-slug="dashboard-analytics-workspace"]{
+  gap:var(--ams-v2-section-gap);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-glance-card{
+  padding:var(--ams-v2-panel-inset);gap:var(--ams-v2-control-gap);border-radius:var(--ams-v2-card-radius);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 :is(.ams-dashboard-work-lane,.ams-dashboard-overview-finance-wide,.ams-v2-analytics-layout,.ams-overview-card-row,.ams-dashboard-activity-panel) .ams-overview-panel>.ams-admin-panel-header,
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-overview-panel>.ams-admin-panel-header{
+  padding:var(--ams-v2-panel-inset) var(--ams-v2-panel-inset) var(--ams-v2-panel-heading-gap);
+  gap:var(--ams-v2-control-gap);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 :is(.ams-dashboard-work-lane,.ams-dashboard-overview-finance-wide,.ams-v2-analytics-layout,.ams-overview-card-row) .ams-overview-panel>.ams-admin-panel-header h2,
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-overview-panel>.ams-admin-panel-header h2{
+  font-size:var(--ams-type-title);line-height:1.5;font-weight:650;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-analytics-layout .ams-overview-panel>.ams-admin-panel-header+div,
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-analysis-disclosure .ams-overview-panel>.ams-admin-panel-header+div,
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-lane .ams-overview-panel:not(.ams-overview-panel--list):not(.ams-dashboard-inbox-panel):not(.ams-dashboard-attention-panel)>.ams-admin-panel-header+div,
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel .ams-dashboard-finance-body,
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel>.ams-team-review-grid{
+  padding:0 var(--ams-v2-panel-inset) var(--ams-v2-panel-inset);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 :is(.ams-v2-empty-task-row,.ams-v2-compact-upcoming,.ams-v2-action-queue,.ams-v2-task-label,.ams-v2-service-progress,.ams-dashboard-task-queue-list,.ams-v2-analysis-disclosure,.ams-dashboard-portfolio-disclosure){
+  padding-inline:var(--ams-v2-panel-inset);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 :is(.ams-finance-summary__metrics,.ams-team-review-grid,.ams-finance-review-grid,.ams-finance-movement__grid){
+  gap:var(--ams-v2-content-gap);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 :is(.ams-finance-summary__metric,.ams-finance-review-grid>.ams-finance-trend-region,.ams-team-review-grid>.ams-dashboard-team-tasks,.ams-team-review-grid>.ams-dashboard-team-time){
+  border-radius:var(--radius-card);
+}
+@media(min-width:1200px){
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-analytics-layout:has(.ams-v2-analytics-main:not(:empty)):has(.ams-v2-analytics-context:not(:empty)){
+    grid-template-columns:repeat(12,minmax(0,1fr));
+  }
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-analytics-layout:has(.ams-v2-analytics-main:not(:empty)):has(.ams-v2-analytics-context:not(:empty))>.ams-v2-analytics-main{grid-column:span 8;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-analytics-layout:has(.ams-v2-analytics-main:not(:empty)):has(.ams-v2-analytics-context:not(:empty))>.ams-v2-analytics-context{grid-column:span 4;}
+}
+@media(max-width:1199px){
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-analytics-layout:has(.ams-v2-analytics-main:not(:empty)):has(.ams-v2-analytics-context:not(:empty)){grid-template-columns:minmax(0,1fr);}
+}
+@media(max-width:899px),(pointer:coarse){
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar>.ams-dashboard-view-tabs-shared .ams-workspace-tab{
+    min-height:var(--ams-space-48);
+  }
+}
+@media(max-width:599px){
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar>.ams-dashboard-view-tabs-shared{width:100%;flex:1 1 100%;}
 }

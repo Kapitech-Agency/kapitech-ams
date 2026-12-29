@@ -642,8 +642,8 @@ test('Dashboard header stays consistent with the Overview shell across workspace
   assert.match(dashboard, /description=\{view === \'analytics\' \? "Financial activity, delivery status and sales demand\." : overviewContext\}/);
   assert.doesNotMatch(dashboard, /Compare delivery progress, bottlenecks, and recorded team effort over the selected period/);
   assert.doesNotMatch(dashboard, /Explore supported trends across financial movement, inquiry demand, and portfolio status/);
-  assert.match(dashboard, /aria-label="Dashboard views"/);
-  assert.match(dashboard, /ariaCurrent=\{view === tab\.key \? 'page' : undefined\}/);
+  assert.match(dashboard, /ariaLabel="Dashboard views"/);
+  assert.match(dashboard, /<AdminWorkspaceTabs[\s\S]*?activeKey=\{view\}/);
   assert.doesNotMatch(dashboard, /aria-label="Reporting date range"/);
   assert.ok(dashboard.includes('ariaLabel="Finance reporting period"'));
   assert.ok(dashboard.includes('ariaLabel="Recorded time reporting period"'));

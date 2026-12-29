@@ -50,3 +50,34 @@ test('Portfolio disclosure is adjacent to project delivery, with Finance and arr
   assert.match(source,/DashboardCardAction to="\/admin\/time-logs" label="Open Time Logs"/);
   assert.match(source,/DashboardCardAction to="\/admin\/clients\/all-clients" label="Open Clients"/);
 });
+
+test('Overview rework groups finance measures and workload sections without changing scopes', async () => {
+  const src = await fs.readFile('src/components/admin/GlobalExecutiveDashboard.tsx', 'utf8');
+  const css = await fs.readFile('src/components/admin/DashboardTasklyWorkspace.css', 'utf8');
+  const finance = src.slice(src.indexOf('data-ams-feature-slug="dashboard-finance-overview"'), src.indexOf('data-ams-feature-slug="dashboard-team-workload"'));
+  assert.match(finance, /ams-finance-summary__metrics[\s\S]*?outstandingValueAvailable[\s\S]*?cashValueAvailable[\s\S]*?ams-finance-control-links[\s\S]*?dashboard-finance-trend/);
+  assert.match(finance, /Cash received · period[\s\S]*?'No issued invoice records'/);
+  assert.match(finance, /operationalSnapshot\.invoices === null[\s\S]*?Invoice source unavailable/);
+  assert.match(finance, /overviewFinanceTrendHasRecords \? <TrendChart/);
+  const team = src.slice(src.indexOf('data-ams-feature-slug="dashboard-team-workload"'), src.indexOf('data-ams-feature-slug="dashboard-client-delivery-focus"'));
+  assert.match(team, /ams-team-review-grid[\s\S]*?Open tasks by owner[\s\S]*?taskLoadByAssignee[\s\S]*?Recorded time[\s\S]*?ariaLabel="Recorded time reporting period"[\s\S]*?periodTimeRows/);
+  assert.match(css, /@container finance-card \(min-width:880px\)/);
+  assert.match(css, /@container ams-team-summary \(min-width:880px\)/);
+  assert.match(css, /ams-dashboard-team-tasks::after\{content:none;\}/);
+});
+
+test('Overview and Analytics inherit the global V2 layout scale and canonical workspace tabs', async () => {
+  const src = await fs.readFile('src/components/admin/GlobalExecutiveDashboard.tsx', 'utf8');
+  const shared = await fs.readFile('src/pages/admin/AmsV2Shell.css', 'utf8');
+  const css = await fs.readFile('src/components/admin/DashboardTasklyWorkspace.css', 'utf8');
+  const controls = await fs.readFile('src/components/admin/AdminModulePrimitives.tsx', 'utf8');
+  assert.match(src, /<AdminWorkspaceTabs[\s\S]*?ariaLabel="Dashboard views"[\s\S]*?activeKey=\{view\}/);
+  assert.match(controls, /className="ams-workspace-tab" to=\{item.to\}[\s\S]*?aria-current=\{activeKey === item.key/);
+  assert.match(shared, /--ams-v2-section-gap:var\(--ams-space-24\)/);
+  assert.match(shared, /--ams-v2-panel-inset:var\(--ams-space-16\)/);
+  assert.match(shared, /ams-workspace-tab:hover\{[^}]*border-bottom-color:var\(--ams-v2-tab-hover\)/);
+  assert.match(css, /ams-dashboard-work-layout,\.ams-dashboard-work-lane,\.ams-v2-analytics-layout[\s\S]*?gap:var\(--ams-v2-grid-gap\)/);
+  assert.match(css, /ams-dashboard-v2\{\s*gap:var\(--ams-v2-section-gap\)/);
+  assert.match(css, /padding:var\(--ams-v2-panel-inset\) var\(--ams-v2-panel-inset\) var\(--ams-v2-panel-heading-gap\)/);
+  assert.doesNotMatch(css, /ams-dashboard-view-tabs \.ams-dashboard-view-tab\.ams-dashboard-control\{[^}]*!important/);
+});

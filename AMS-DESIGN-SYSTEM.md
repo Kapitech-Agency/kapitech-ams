@@ -630,3 +630,21 @@ Keep the module heading Inbox in all three workspaces. Reuse Overview's module-t
 
 
 Historical Inbox filter preference preceding `b64bfc4b` is superseded visually by the Taskly standard. Preserve saved-view treatment, Review/Table sizing, and original Refresh/More behavior while using the shared unboxed filter surface. Preserve neutral module tabs and neutral worksheet/saved-view active states and the other accepted Overview conformance corrections. Navigation styling must not silently restyle filters.
+
+### V2 unified geometry and component contract (29 December 2026, 20:38 WIB)
+
+**One system, every surface.** This user-approved rule is mandatory for every AMS module, tab, worksheet, dialog, light/dark theme and device size. Domain-specific composition may differ according to its job and permission scope; appearance and interaction of equivalent controls may not. The shared V2 shell and existing shared components are the executable sources of truth. Do not create a local imitation or parallel token for the same semantic role.
+
+| Geometry role | Desktop | Compact / phone |
+| --- | --- | --- |
+| Page gutter | 32px (24px at intermediate width) | 16px |
+| Main section separation | 24px | 16px |
+| Related card/grid spacing | 16px | 12px |
+| Card inset | 16px | 12px |
+| Header-to-content spacing | 12px | 8px |
+| Internal group spacing | 12px | 12px |
+| Adjacent controls | 8px | 8px |
+
+These values use the canonical rem-based spacing tokens in `src/index.css` through the semantic `--ams-v2-*` aliases in `src/pages/admin/AmsV2Shell.css`. Primary page navigation is `AdminWorkspaceTabs` (shared active underline, inactive hover underline, focus, responsive overflow); nested worksheet navigation is `AdminSectionTabs`. Use `AdminPanel` for cards and shared header anatomy, `DashboardControl`/canonical Button variants for action intent (primary, secondary, quiet/icon, destructive), `CustomSelect` for select/dropdown, shared field/input, badge, table, empty/loading/error, drawer and modal primitives. Never invent per-module button shapes, sizing, hover states, typography or empty illustrations. A button variant expresses meaning, not an individual designer's preference. Keyboard focus is visible, active and hover are distinct, touch targets use the agreed responsive sizing, and neither missing data nor unavailable data may be represented as fabricated zero. Component-specific spacing is permitted only when mapped to this common role scale, not arbitrary pixels.
+
+Dashboard Overview and Analytics use the same shell section gap, card grid gap, card header/inset and shared tab navigation; validate equal computed dimensions and visible hover before acceptance. Continue module by module applying the shared contract, inspecting actual rendered light/dark and mobile views, without overwriting accepted navigation or altering business logic. The existence of this specification does not assert that every legacy selector has already migrated; verify each consumer and eliminate conflicting local overrides during its scoped redesign.

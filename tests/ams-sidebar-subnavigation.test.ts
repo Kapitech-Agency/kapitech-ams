@@ -463,6 +463,6 @@ test('Dashboard owns its approved two-tab page navigation without a duplicate sh
   const layout = await read('src/pages/admin/AdminLayout.tsx');
   const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   assert.match(layout, /workspaceNavigationModule && workspaceNavigationModule !== 'dashboard'/);
-  assert.match(dashboard, /aria-label="Dashboard views"/);
+  assert.match(dashboard, /ariaLabel="Dashboard views"/);
   assert.deepEqual(getAmsModuleSubnavigation('dashboard', 'Admin').map(item => item.key), ['overview', 'analytics']);
 });

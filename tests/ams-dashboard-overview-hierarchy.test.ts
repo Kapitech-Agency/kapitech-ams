@@ -187,7 +187,7 @@ test('Recent Activity reuses AMS pagination while keeping date, severity, actor,
   const activityEnd = dashboard.indexOf('</AdminPanel>', activityStart);
   assert.ok(activityStart >= 0 && activityEnd > activityStart);
   const activity = dashboard.slice(activityStart, activityEnd);
-  assert.ok(dashboard.includes('AdminTablePagination } from \'./AdminModulePrimitives\''));
+  assert.match(dashboard, /AdminTablePagination[^}]*\} from '.\/AdminModulePrimitives'/);
   assert.ok(activity.includes('<AdminTablePagination'));
   assert.ok(activity.includes('total={filteredDashboardRecentActivity.length}'));
   assert.ok(activity.includes('page={currentActivityPage}'));
@@ -682,7 +682,8 @@ test('Dashboard active tabs, shared filter states, aligned card bodies, compact 
   const styles = await read('src/components/admin/GlobalExecutiveDashboard.css');
   const primitives = await read('src/components/admin/AdminModulePrimitives.tsx');
 
-  assert.ok(dashboard.includes("ariaCurrent={view === tab.key ? 'page' : undefined}"));
+  assert.match(dashboard, /<AdminWorkspaceTabs[\s\S]*?activeKey=\{view\}/);
+  assert.match(primitives, /aria-current=\{activeKey === item.key \? 'page' : undefined\}/);
   assert.ok(styles.includes('.ams-dashboard-toolbar[aria-label="Dashboard view and reporting controls"] > .ams-dashboard-view-tabs .ams-dashboard-view-tab[aria-current="page"]'));
   assert.ok(styles.includes('overflow-x: visible;'));
   assert.ok(styles.includes('.ams-dashboard-task-queue-filter .ams-dashboard-control--filter[aria-pressed="true"]'));
@@ -811,7 +812,7 @@ test('Dashboard header controls, Projects height, Team Workload and Recent Activ
   const styles = await read('src/components/admin/GlobalExecutiveDashboard.css');
 
   assert.ok(dashboard.includes('data-ams-feature-slug="dashboard-quick-actions"'));
-  assert.ok(dashboard.includes('aria-label="Dashboard views"'));
+  assert.ok(dashboard.includes('ariaLabel="Dashboard views"'));
   assert.ok(dashboard.includes('aria-label="Filter activity by severity"'));
   assert.ok(dashboard.includes('aria-label="Filter activity by actor"'));
   assert.ok(dashboard.includes('aria-label="Sort recent activity"'));
@@ -1770,8 +1771,9 @@ test('Dashboard Overview keeps reporting controls card-local and operational fil
   const overviewEnd = dashboard.indexOf(") : (\n        <AnalyticsView", overviewStart);
   const overview = dashboard.slice(overviewStart, overviewEnd);
 
-  assert.ok(dashboard.includes('aria-label="Dashboard views"'));
-  assert.ok(dashboard.includes("to={tab.key === 'overview' ? '/admin/dashboard' : '/admin/dashboard?view=' + tab.key}"));
+  assert.ok(dashboard.includes('ariaLabel="Dashboard views"'));
+  assert.ok(dashboard.includes("to:'/admin/dashboard'"));
+  assert.ok(dashboard.includes("to:'/admin/dashboard?view=analytics'"));
   assert.equal(dashboard.includes('aria-label="Reporting period type"'), false);
   assert.equal(dashboard.includes('aria-label="Reporting date range"'), false);
   assert.equal(dashboard.includes('setMode: setReportingPeriodMode'), false);
@@ -1859,15 +1861,14 @@ test('Dashboard header provides aligned quick actions and tabs without a duplica
   const toolbarStart = dashboard.indexOf('<section className="ams-dashboard-toolbar');
   const toolbarEnd = dashboard.indexOf('{isRefreshing &&', toolbarStart);
   const toolbar = dashboard.slice(toolbarStart, toolbarEnd);
-  assert.ok(toolbar.includes('aria-label="Dashboard views"'));
+  assert.ok(toolbar.includes('ariaLabel="Dashboard views"'));
   assert.equal(toolbar.includes('aria-label="Reporting period filters"'), false);
   assert.equal(toolbar.includes('aria-label="Reporting date range"'), false);
   assert.equal(toolbar.includes('<CalendarDays size={14}'), false);
   assert.equal(toolbar.includes('aria-label="Previous reporting period"'), false);
   assert.equal(toolbar.includes('aria-label="Next reporting period"'), false);
   assert.equal(toolbar.includes('clearReportingPeriodFilter'), false);
-  assert.ok(toolbar.includes('active={view === tab.key}'));
-  assert.ok(toolbar.includes("view === tab.key ? 'border-line bg-panel text-fg'"));
+  assert.match(toolbar, /<AdminWorkspaceTabs[\s\S]*?activeKey=\{view\}/);
 });
 
 
@@ -2200,7 +2201,7 @@ test('Dashboard Overview action and filter controls use the shared symmetric-pad
   assert.ok(shared.includes('export const DashboardFilterGroup'));
   assert.ok(shared.includes('<DashboardControl key={o.value}'), 'Every segmented filter option is rendered through DashboardControl.');
 
-  assert.ok(dashboard.includes('<DashboardControl\n              key={tab.key}'), 'Dashboard view tabs must use the shared control.');
+  assert.match(dashboard, /<AdminWorkspaceTabs[\s\S]*?activeKey=\{view\}/, 'Dashboard view tabs use the same workspace navigation as other modules.');
   assert.ok(overview.includes('<DashboardControl'));
   assert.ok(overview.includes('<DashboardFilterGroup'));
   assert.doesNotMatch(overview, /<button\b/, 'Overview action/filter buttons must not bypass the shared component.');
@@ -2273,8 +2274,8 @@ test('Dashboard Overview uses approved shared spacing tokens for sections and in
   }
   assert.ok(finalLayer.includes('.ams-overview-card-row > section'));
   const current = await read('src/components/admin/DashboardTasklyWorkspace.css');
-  assert.match(current,/ams-page-shell\.ams-dashboard-v2:has\(\.ams-dashboard-work-layout\)\{[^}]*gap:var\(--ams-space-24\)/);
-  assert.match(current,/ams-dashboard-v2 \.ams-dashboard-work-lane\{[^}]*gap:var\(--ams-space-16\)/);
+  assert.match(current,/ams-page-shell\.ams-dashboard-v2\{[^}]*gap:var\(--ams-v2-section-gap\)/);
+  assert.match(current,/ams-dashboard-work-lane,\.ams-v2-analytics-layout[^{}]*\{[^}]*gap:var\(--ams-v2-grid-gap\)/);
 });
 
 
