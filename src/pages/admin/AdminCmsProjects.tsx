@@ -1,3 +1,4 @@
+import { CmsPublicationIcon } from '../../components/admin/cms/CmsPublicationIcon';
 import { CmsRegisterScope, cmsPublicationOptions } from '../../components/admin/cms/CmsRegisterScope';
 import React, { useState, useEffect } from 'react';
 import { 
@@ -17,7 +18,6 @@ import {
   UploadCloud,
   FileText,
   Eye,
-  EyeOff,
   Sliders,
   Tag
 } from 'lucide-react';
@@ -515,7 +515,7 @@ export const AdminCmsProjects: React.FC = () => {
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button type="button" onClick={() => handleTogglePublished(project)} aria-pressed={project.isPublished !== false} className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] font-medium text-fg hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-                    {project.isPublished === false ? <Eye size={12} /> : <EyeOff size={12} />} {project.isPublished === false ? 'Publish' : 'Unpublish'}
+                    {<CmsPublicationIcon published={project.isPublished !== false} size={12}/>} {project.isPublished === false ? 'Publish' : 'Unpublish'}
                   </button>
                   <button type="button" onClick={() => handleToggleFeatured(project)} aria-pressed={Boolean(project.featured)} className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] font-medium text-fg hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
                     <Star size={12} fill={project.featured ? 'currentColor' : 'none'} /> {project.featured ? 'Featured' : 'Feature'}
@@ -533,13 +533,13 @@ export const AdminCmsProjects: React.FC = () => {
           <table className="ams-data-table w-full min-w-[960px] table-fixed text-left">
             <thead>
               <tr className="border-b border-line bg-bg text-[10px] font-medium text-muted">
-                <th className="w-[30%] px-3 py-3">Project</th>
+                <th className="px-3 py-3">Project</th>
                 <th className="w-[12%] px-3 py-3">Pillar</th>
                 <th className="w-[13%] px-3 py-3">Service</th>
                 <th className="w-[7%] px-3 py-3">Year</th>
                 <th className="w-[10%] px-3 py-3">Status</th>
                 <th className="w-[12%] px-3 py-3">Featured</th>
-                <th className="w-[16%] px-2 py-3 text-right ams-register-actions-cell">Actions</th>
+                <th className="px-2 py-3 text-right ams-register-actions-cell ams-cms-actions-3">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -568,10 +568,10 @@ export const AdminCmsProjects: React.FC = () => {
                       {project.featured ? 'Featured' : 'Standard'}
                     </button>
                   </td>
-                  <td className="ams-register-actions-cell px-3 py-2">
+                  <td className="ams-register-actions-cell ams-cms-actions-3 px-3 py-2">
                     <div className="ams-register-action-group">
                       <button type="button" onClick={() => handleOpenEdit(project)} data-ams-slug={'cms-project-edit-' + project.id} className="ams-register-action" aria-label={'Edit ' + project.title} title="Edit case study"><Edit3 size={13} /></button>
-                      <button type="button" onClick={() => handleTogglePublished(project)} className="ams-register-action" aria-pressed={project.isPublished !== false} aria-label={(project.isPublished === false ? 'Publish ' : 'Unpublish ') + project.title} title={project.isPublished === false ? 'Publish case study' : 'Unpublish case study'}>{project.isPublished === false ? <Eye size={15} /> : <EyeOff size={15} />}</button>
+                      <button type="button" onClick={() => handleTogglePublished(project)} className="ams-register-action" aria-pressed={project.isPublished !== false} aria-label={(project.isPublished === false ? 'Publish ' : 'Unpublish ') + project.title} title={project.isPublished === false ? 'Publish case study' : 'Unpublish case study'}>{<CmsPublicationIcon published={project.isPublished !== false} size={15}/>}</button>
                       <button type="button" onClick={() => handleDelete(project.id, project.title)} data-ams-slug={'cms-project-delete-' + project.id} className="ams-register-action" aria-label={'Delete ' + project.title} title="Delete case study" data-action-tone="danger"><Trash2 size={13} /></button>
                     </div>
                   </td>

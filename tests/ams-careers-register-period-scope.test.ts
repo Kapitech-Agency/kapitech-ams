@@ -23,6 +23,8 @@ test('Careers preserves role-aware tabs and unavailable recruitment-history boun
   assert.ok(source.includes("canAccessAmsRoute(role, '/admin/cms/careers')"));
   assert.ok(source.includes("requestedTab==='applicants' && searchParams.get('preview')==='recruitment-history'"));
   assert.ok(source.includes("<RecruitmentHistoryPreview"));
-  assert.ok(source.includes("if (activeTab === 'applicants') void loadApplicants();"));
+  assert.ok(source.includes("if (canViewApplicants) void loadApplicants();"));
+  assert.ok(source.includes("applicantLoadInFlight.current"));
+  assert.ok(source.includes("tab.count===null?'—':tab.count"));
   assert.ok(source.includes("(result.data.leads as Applicant[]).filter(item => (item as any).type === 'career')"));
 });

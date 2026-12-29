@@ -41,7 +41,11 @@ test('Final visual fixes retain scope semantics and source-bound form controls',
   assert.match(inbox, /metric\.count > 0 \? ' is-'\+metric\.tone : ''/);
   assert.match(cases, /No cover uploaded/);
   assert.match(cases, /src \? 'No preview' : 'No cover'/);
-  assert.equal((insights.slice(insights.indexOf('<Field label="Language">'), insights.indexOf('<Field label="Reviewed by">')).match(/triggerClassName="w-full"/g) || []).length, 4);
+  for(const label of ['Language','Category','Author','Status']){
+    const field=insights.slice(insights.indexOf('<Field label="'+label+'">'),insights.indexOf('</Field>',insights.indexOf('<Field label="'+label+'">')));
+    assert.match(field,/CustomSelect stable withinDrawer/);
+    assert.match(field,/triggerClassName="w-full h-10 min-h-10"/);
+  }
   assert.match(finance, /ams-v2-disclosure[\s\S]*?finance-executive-summary-definitions/);
   assert.match(settings, /mfaCoveragePercent === 100 \? 'All enrolled'/);
   assert.match(settings, /aria-label="Default language"\s+size="md"/);

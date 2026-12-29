@@ -4,6 +4,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   Check,
+  Copy,
+  ClipboardCheck,
   ArrowDown,
   ArrowUp,
   HelpCircle,
@@ -31,6 +33,8 @@ import Button from '../../components/ui/Button';
 import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { CustomSelect } from '../../components/ui/CustomSelect';
+import CustomDatePicker from '../../components/ui/CustomDatePicker';
+import { insightPublicationInstant,insightPublicationParts } from '../../lib/insightPublicationDate';
 import type {
   InsightBlock,
   InsightBlockType,
@@ -129,12 +133,13 @@ function statusTone(status: InsightStatus): 'success' | 'warning' | 'danger' {
   return 'warning';
 }
 
-const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <div>
-    <label className="mb-1.5 block text-[11px] font-semibold text-muted">{label}</label>
-    {children}
-  </div>
-);
+const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => {
+  const id=React.useId();
+  return <div className="ams-accounting-field">
+    <label htmlFor={id} className="text-xs font-medium text-muted">{label}</label>
+    {React.isValidElement(children)?React.cloneElement(children as React.ReactElement<{id?:string}>,{id}):children}
+  </div>;
+};
 
 const SectionTitle: React.FC<{ icon: React.ReactNode; title: string }> = ({ icon, title }) => (
   <div className="flex items-center gap-2 text-xs font-semibold text-fg">
@@ -142,6 +147,29 @@ const SectionTitle: React.FC<{ icon: React.ReactNode; title: string }> = ({ icon
     <span>{title}</span>
   </div>
 );
+
+/** Keep draft delimiters visible while storing the original canonical array contract. */
+const InsightDelimitedInput:React.FC<{values:string[];onChange:(items:string[])=>void;label:string;delimiter?:string;rows?:number;placeholder?:string}>=({values,onChange,label,delimiter='\n',rows=4,placeholder})=>{
+ const canonical=values.join(delimiter);
+ const [raw,setRaw]=useState(canonical);
+ const emitted=useRef(canonical);
+ useEffect(()=>{if(canonical!==emitted.current){emitted.current=canonical;setRaw(canonical);}},[canonical]);
+ return <textarea aria-label={label} value={raw} onChange={e=>{const next=e.target.value;setRaw(next);const items=next.split(delimiter).map(item=>item.trim()).filter(Boolean);emitted.current=items.join(delimiter);onChange(items);}} rows={rows} className="ams-control w-full" placeholder={placeholder}/>;
+};
+
+const InsightTableBlock:React.FC<{item:InsightBlock;onChange:(patch:Partial<InsightBlock>)=>void}>=({item,onChange})=>{
+ const headers=item.headers||[],rows=item.rows||[];
+ const columns=Math.max(1,headers.length,...rows.map(row=>row.length));
+ const fill=(row:string[])=>Array.from({length:columns},(_,i)=>row[i]||'');
+ return <div className="ams-insight-table-editor">
+  <div className="overflow-x-auto" role="region" aria-label="Editable article table" tabIndex={0}>
+   <table className="ams-insight-block-table"><thead><tr>{Array.from({length:columns},(_,column)=><th key={column}><div className="ams-insight-table-cell"><input aria-label={'Column '+(column+1)+' heading'} value={headers[column]||''} onChange={e=>onChange({headers:fill(headers).map((old,i)=>i===column?e.target.value:old)})} className="ams-control w-full" placeholder={'Column '+(column+1)}/><button type="button" className="ams-table-action" disabled={columns===1} aria-label={'Remove column '+(column+1)} onClick={()=>onChange({headers:fill(headers).filter((_,i)=>i!==column),rows:rows.map(row=>fill(row).filter((_,i)=>i!==column))})}><Trash2 size={13}/></button></div></th>)}<th scope="col"><span className="sr-only">Row actions</span></th></tr></thead>
+    <tbody>{rows.map((row,rowIndex)=><tr key={rowIndex}>{Array.from({length:columns},(_,column)=><td key={column}><input aria-label={'Row '+(rowIndex+1)+', column '+(column+1)} value={row[column]||''} onChange={e=>onChange({rows:rows.map((old,i)=>i===rowIndex?fill(old).map((cell,j)=>j===column?e.target.value:cell):old)})} className="ams-control w-full" placeholder="Cell value"/></td>)}<td><button type="button" className="ams-table-action" aria-label={'Remove row '+(rowIndex+1)} onClick={()=>onChange({rows:rows.filter((_,i)=>i!==rowIndex)})}><Trash2 size={13}/></button></td></tr>)}</tbody>
+   </table>
+  </div>
+  <div className="ams-insight-add-block"><Button type="button" variant="secondary" icon={<Plus size={14}/>} onClick={()=>onChange({headers:[...fill(headers),''],rows:rows.map(row=>[...fill(row),''])})}>Add column</Button><Button type="button" variant="secondary" icon={<Plus size={14}/>} onClick={()=>onChange({rows:[...rows,Array.from({length:columns},()=> '')]})}>Add row</Button></div>
+ </div>;
+};
 
 const BlockEditor: React.FC<{
   blocks: InsightBlock[];
@@ -201,7 +229,7 @@ const BlockEditor: React.FC<{
           {item.type === 'list' && (
             <div className="space-y-2">
               <CustomSelect stable withinDrawer size="xs" value={item.ordered ? 'ordered' : 'unordered'} onChange={(value) => update(index, { ordered: value === 'ordered' })} options={[{ value: 'unordered', label: 'Bulleted list' }, { value: 'ordered', label: 'Numbered list' }]} />
-              <textarea value={(item.items || []).join('\n')} onChange={(e) => update(index, { items: e.target.value.split('\n').filter(Boolean) })} rows={5} className="ams-control w-full text-xs" placeholder="One list item per line" />
+              <InsightDelimitedInput label="List items" values={item.items||[]} onChange={items=>update(index,{items})} rows={5} placeholder="One list item per line"/>
             </div>
           )}
 
@@ -224,23 +252,7 @@ const BlockEditor: React.FC<{
             </div>
           )}
 
-          {item.type === 'table' && (
-            <div className="space-y-2">
-              <input value={(item.headers || []).join(' | ')} onChange={(e) => update(index, { headers: e.target.value.split('|').map(value => value.trim()).filter(Boolean) })} className="ams-control w-full text-xs" placeholder="Header 1 | Header 2 | Header 3" />
-              <textarea
-                value={JSON.stringify(item.rows || [], null, 2)}
-                onChange={(e) => {
-                  try {
-                    const parsed = JSON.parse(e.target.value);
-                    if (Array.isArray(parsed)) update(index, { rows: parsed });
-                  } catch {}
-                }}
-                rows={7}
-                className="ams-control w-full font-mono text-[11px]"
-                placeholder='[["Row 1 value","Row 1 value"],["Row 2 value","Row 2 value"]]'
-              />
-            </div>
-          )}
+          {item.type === 'table' && <InsightTableBlock item={item} onChange={patch=>update(index,patch)}/>}
 
           {item.type === 'callout' && (
             <div className="space-y-2">
@@ -277,7 +289,7 @@ const BlockEditor: React.FC<{
           {item.type === 'checklist' && (
             <div className="space-y-2">
               <input value={item.title || ''} onChange={(e) => update(index, { title: e.target.value })} className="ams-control w-full text-xs" placeholder="Checklist title (optional)" />
-              <textarea value={(item.items || []).join('\n')} onChange={(e) => update(index, { items: e.target.value.split('\n').filter(Boolean) })} rows={6} className="ams-control w-full text-xs leading-5" placeholder="One checklist item per line" />
+              <InsightDelimitedInput label="Checklist items" values={item.items||[]} onChange={items=>update(index,{items})} rows={6} placeholder="One checklist item per line"/>
             </div>
           )}
 
@@ -298,37 +310,52 @@ const BlockEditor: React.FC<{
         </section>
       ))}
 
-      <div className="flex flex-wrap gap-2">
-        {BLOCK_TYPES.slice(0, 6).map((item) => (
-          <Button key={item.value} type="button" variant="secondary" icon={<Plus size={12} />} onClick={() => onChange([...blocks, makeEmptyBlock(item.value)])}>
-            {item.label}
-          </Button>
-        ))}
-        <CustomSelect stable withinDrawer
-          size="xs"
-          value=""
-          onChange={(value) => value && onChange([...blocks, makeEmptyBlock(value as InsightBlockType)])}
-          options={BLOCK_TYPES}
-          placeholder="More block types"
-        />
+      <div className="ams-insight-add-block">
+        <Button type="button" variant="secondary" icon={<Plus size={14}/>} onClick={()=>onChange([...blocks,makeEmptyBlock('paragraph')])}>Add paragraph</Button>
+        <CustomSelect stable withinDrawer value="" onChange={value=>value&&onChange([...blocks,makeEmptyBlock(value as InsightBlockType)])} options={BLOCK_TYPES.filter(item=>item.value!=='paragraph')} placeholder="Add other block" aria-label="Add content block"/>
       </div>
     </div>
   );
 };
 
-const InsightEditor: React.FC<{
+type InsightEditorStep = 'basics'|'content'|'editorial'|'media'|'publishing';
+const INSIGHT_EDITOR_STEPS: Array<{key:InsightEditorStep;label:string;description:string}>=[
+  {key:'basics',label:'Article',description:'Name the article, choose its language and write an excerpt.'},
+  {key:'content',label:'Content',description:'Write the article using structured blocks, takeaways and FAQs.'},
+  {key:'editorial',label:'Editorial',description:'Assign the author, classification, review details and related articles.'},
+  {key:'media',label:'Media & SEO',description:'Prepare cover images and metadata used by the public article.'},
+  {key:'publishing',label:'Publishing',description:'Review the saved content state before requesting publication.'},
+];
+
+export const InsightEditor: React.FC<{
   value: InsightItem;
   categories: InsightCategory[];
   authors: InsightAuthor[];
+  availableInsights: InsightItem[];
   onChange: (value: InsightItem) => void;
   language: InsightLanguage;
   variantMode: boolean;
-}> = ({ value, categories, authors, onChange, language, variantMode }) => {
-  const update = (patch: Partial<InsightItem>) => onChange({ ...value, ...patch });
-  const tagsInput = (value.tags || []).map(tag => tag.name).join(', ');
+  step:InsightEditorStep;
+  onStepChange:(step:InsightEditorStep)=>void;
+}> = ({ value, categories, authors, availableInsights, onChange, language, variantMode,step,onStepChange }) => {
+  const latest=useRef(value);latest.current=value;
+  const update = (patch: Partial<InsightItem>) => onChange({ ...latest.current, ...patch });
+  const [tagsInput,setTagsInput]=useState(()=> (value.tags || []).map(tag => tag.name).join(', '));
+  const [slugManuallyEdited,setSlugManuallyEdited]=useState(Boolean(value.slug));
   const faqs: InsightFaqItem[] = value.faq || [];
   const [mediaError, setMediaError] = useState('');
   const [draggingMedia,setDraggingMedia]=useState<'coverImage'|'ogImage'|null>(null);
+  const editorRef=useRef<HTMLDivElement>(null);
+  const publication=insightPublicationParts(value.publishedAt);
+  const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'Local time';
+  const activeStep=INSIGHT_EDITOR_STEPS.find(item=>item.key===step)!;
+  useEffect(()=>{editorRef.current?.closest('.ams-drawer-body')?.scrollTo({top:0,behavior:'auto'});},[step]);
+  const associatedIds=value.relatedInsightIds||[];
+  const candidateInsights=availableInsights.filter(item=>item.id&&item.id!==value.id&&!associatedIds.includes(item.id));
+  const showStep=(next:InsightEditorStep)=>{
+    onStepChange(next);
+    editorRef.current?.closest('.ams-drawer-body')?.scrollTo({top:0,behavior:'auto'});
+  };
 
   const handleImageUpload = (file: File, field: 'coverImage' | 'ogImage') => {
     const allowed = new Set(['image/png', 'image/jpeg', 'image/webp']);
@@ -340,7 +367,6 @@ const InsightEditor: React.FC<{
       setMediaError('Local image uploads are limited to 350KB. Use a hosted image URL for larger assets.');
       return;
     }
-
     const reader = new FileReader();
     reader.onerror = () => setMediaError('The image could not be processed.');
     reader.onload = (event) => {
@@ -353,228 +379,131 @@ const InsightEditor: React.FC<{
     reader.readAsDataURL(file);
   };
 
-  return (
-    <div className="ams-drawer-sections ams-cms-editor pb-4">
-      <section className="ams-drawer-form-section">
-        <SectionTitle icon={<FileText size={14}/>} title="Article identity" />
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Language">
-            <CustomSelect stable withinDrawer className="w-full" triggerClassName="w-full" size="md" value={value.language} onChange={(next) => update({ language: next as InsightLanguage })} options={[
-              { value: 'id', label: 'Bahasa Indonesia' },
-              { value: 'en', label: 'English' }
-            ]} />
-          </Field>
-          <Field label="Status">
-            <CustomSelect stable withinDrawer className="w-full" triggerClassName="w-full" size="md" value={value.status} onChange={(next) => update({ status: next as InsightStatus })} options={[
-              { value: 'draft', label: 'Draft', badge: 'DRAFT', badgeColor: 'border border-warning/20 bg-warning/10 text-warning' },
-              { value: 'published', label: 'Published', badge: 'PUBLISH', badgeColor: 'border border-success/20 bg-success/10 text-success' },
-              { value: 'archived', label: 'Archived', badge: 'ARCHIVED', badgeColor: 'border border-danger/20 bg-danger/10 text-danger' }
-            ]} />
-          </Field>
-        </div>
-
-        <div className="mt-4">
-          <Field label="Title *">
-            <input required value={value.title} onChange={(e) => update({ title: e.target.value, slug: value.slug || slugify(e.target.value) })} className="ams-control w-full text-sm" placeholder={language === 'id' ? 'Judul Insight' : 'Insight title'} />
-          </Field>
-        </div>
-
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Field label="Slug *">
-            <input required value={value.slug} onChange={(e) => update({ slug: slugify(e.target.value) })} className="ams-control w-full text-xs" placeholder="article-slug" />
-          </Field>
-          <Field label="Content group ID">
-            <input value={value.contentGroupId} onChange={(e) => update({ contentGroupId: e.target.value })} className="ams-control w-full font-mono text-[11px]" placeholder="Generated automatically when blank" />
-          </Field>
-        </div>
-
-        {variantMode && (
-          <div className="mt-3 rounded-control border border-info/20 bg-info/10 p-3 text-xs leading-5 text-info">
-            This creates a new language variant inside the same logical article group. Write the localized title and content independently.
+  return <div ref={editorRef} className="ams-drawer-sections ams-cms-editor ams-insight-editor">
+    <nav role="tablist" aria-label="Insight editor sections" className="ams-insight-editor-tabs ams-section-tabs ams-section-tabs--scroll ams-topnav-scroll">
+      {INSIGHT_EDITOR_STEPS.map((item,index)=><button type="button" key={item.key} role="tab" id={'insight-editor-tab-'+item.key} aria-selected={step===item.key} aria-controls={'insight-editor-panel-'+item.key} tabIndex={step===item.key?0:-1} className="ams-worksheet-tab"
+        onClick={()=>showStep(item.key)} onKeyDown={event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?INSIGHT_EDITOR_STEPS.length-1:(index+(event.key==='ArrowRight'?1:-1)+INSIGHT_EDITOR_STEPS.length)%INSIGHT_EDITOR_STEPS.length;showStep(INSIGHT_EDITOR_STEPS[next].key);document.getElementById('insight-editor-tab-'+INSIGHT_EDITOR_STEPS[next].key)?.focus();}}>{item.label}</button>)}
+    </nav>
+    <div role="tabpanel" id={'insight-editor-panel-'+step} aria-labelledby={'insight-editor-tab-'+step} className="ams-insight-step" tabIndex={0}>
+      <div className="ams-insight-step-heading">
+        <h3 className="text-sm font-semibold text-fg">{activeStep.label}</h3>
+        <p className="text-xs text-muted">{activeStep.description}</p>
+      </div>
+      {step==='basics'&&<>
+        <section className="ams-drawer-form-section" data-ams-drawer-layout="sections">
+          <Field label="Article title *"><input required value={value.title} onChange={e=>update({title:e.target.value,...(!slugManuallyEdited?{slug:slugify(e.target.value)}:{})})} className="ams-control w-full" placeholder={language==='id'?'Judul Insight':'Insight title'}/></Field>
+          <div className="ams-drawer-field-grid">
+            <Field label="Language"><CustomSelect stable withinDrawer className="w-full" triggerClassName="w-full h-10 min-h-10" value={value.language} onChange={next=>update({language:next as InsightLanguage})} options={[{value:'id',label:'Bahasa Indonesia'},{value:'en',label:'English'}]}/></Field>
+            <Field label="URL slug *"><input required value={value.slug} onChange={e=>{setSlugManuallyEdited(true);update({slug:slugify(e.target.value)});}} className="ams-control w-full" placeholder="article-slug"/></Field>
           </div>
-        )}
-
-        <div className="mt-4">
-          <Field label="Excerpt">
-            <textarea rows={3} value={value.excerpt || ''} onChange={(e) => update({ excerpt: e.target.value })} className="ams-control w-full text-xs leading-5" placeholder="Search-friendly editorial summary" />
-          </Field>
-        </div>
-      </section>
-
-      <section className="ams-drawer-form-section border-t border-line">
-        <SectionTitle icon={<FileText size={14} />} title="Editorial" />
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Field label="Category">
-            <CustomSelect stable withinDrawer
-              className="w-full" triggerClassName="w-full" size="md"
-              value={value.categoryId || ''}
-              onChange={(next) => update({ categoryId: next || null })}
-              placeholder="No category"
-              options={[
-                { value: '', label: 'No category' },
-                ...categories.map(category => ({ value: category.id, label: category.displayName || category.name.en || category.name.id || category.slug }))
-              ]}
-            />
-          </Field>
-          <Field label="Author">
-            <CustomSelect stable withinDrawer
-              className="w-full" triggerClassName="w-full" size="md"
-              value={value.authorId || ''}
-              onChange={(next) => update({ authorId: next || null })}
-              placeholder="No author"
-              options={[
-                { value: '', label: 'No author' },
-                ...authors.map(author => ({ value: author.id, label: author.name }))
-              ]}
-            />
-          </Field>
-        </div>
-
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
-          <Field label="Reviewed by">
-            <input value={value.editorialMeta?.reviewedBy || ''} onChange={(e) => update({ editorialMeta: { ...(value.editorialMeta || {}), reviewedBy: e.target.value } })} className="ams-control w-full text-xs" placeholder="Only use a real reviewer" />
-          </Field>
-          <Field label="Fact checked by">
-            <input value={value.editorialMeta?.factCheckedBy || ''} onChange={(e) => update({ editorialMeta: { ...(value.editorialMeta || {}), factCheckedBy: e.target.value } })} className="ams-control w-full text-xs" placeholder="Only use a real fact checker" />
-          </Field>
-          <Field label="Editorial type">
-            <input value={value.editorialMeta?.editorialType || ''} onChange={(e) => update({ editorialMeta: { ...(value.editorialMeta || {}), editorialType: e.target.value } })} className="ams-control w-full text-xs" placeholder="Guide, analysis, perspective..." />
-          </Field>
-        </div>
-
-        <div className="mt-4">
-          <Field label="Tags">
-            <input
-              value={tagsInput}
-              onChange={(e) => update({ tags: e.target.value.split(',').map(name => name.trim()).filter(Boolean).map(name => ({ slug: slugify(name), name })) })}
-              className="ams-control w-full text-xs"
-              placeholder="ui/ux, design system, product design"
-            />
-          </Field>
-        </div>
-
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
-          <Field label="Reading time (minutes)">
-            <input type="number" min={1} max={180} value={value.readingTime || 5} onChange={(e) => update({ readingTime: Number(e.target.value) || 1 })} className="ams-control w-full text-xs" />
-          </Field>
-          <Field label="Publish date">
-            <input
-              type="datetime-local"
-              value={value.publishedAt ? new Date(value.publishedAt).toISOString().slice(0, 16) : ''}
-              onChange={(e) => update({ publishedAt: e.target.value ? new Date(e.target.value).toISOString() : null })}
-              className="ams-control w-full text-xs"
-            />
-          </Field>
-          <label className="flex min-h-10 items-center gap-2 rounded-control border border-line bg-panel px-3 text-xs text-muted">
-            <input type="checkbox" checked={Boolean(value.isFeatured)} onChange={(e) => update({ isFeatured: e.target.checked })} className="accent-accent" />
-            Featured Insight
-          </label>
-        </div>
-      </section>
-
-      <section className="ams-drawer-form-section border-t border-line">
-        <SectionTitle icon={<Pencil size={14} />} title="Key Takeaways" />
-        <textarea
-          value={(value.keyTakeaways || []).join('\n')}
-          onChange={(e) => update({ keyTakeaways: e.target.value.split('\n').map(item => item.trim()).filter(Boolean) })}
-          rows={5}
-          className="ams-control mt-3 w-full text-xs leading-5"
-          placeholder="One takeaway per line"
-        />
-      </section>
-
-      <section className="ams-drawer-form-section border-t border-line">
-        <SectionTitle icon={<FileText size={14} />} title="Article Body" />
-        <div className="mt-3">
-          <BlockEditor blocks={value.content || []} onChange={(content) => update({ content })} />
-        </div>
-      </section>
-
-      <section className="ams-drawer-form-section border-t border-line">
-        <SectionTitle icon={<HelpCircle size={14} />} title="FAQ" />
-        <div className="mt-3 space-y-3">
-          {faqs.map((item, index) => (
-            <div key={index} className="rounded-control border border-line bg-panel p-3">
-              <input value={item.question} onChange={(e) => update({ faq: faqs.map((entry, itemIndex) => itemIndex === index ? { ...entry, question: e.target.value } : entry) })} className="ams-control w-full text-xs" placeholder="Question" />
-              <textarea value={item.answer} onChange={(e) => update({ faq: faqs.map((entry, itemIndex) => itemIndex === index ? { ...entry, answer: e.target.value } : entry) })} rows={3} className="ams-control mt-2 w-full text-xs" placeholder="Answer" />
-              <Button type="button" variant="ghost" className="mt-2 h-8 px-2 text-danger" onClick={() => update({ faq: faqs.filter((_, itemIndex) => itemIndex !== index) })}>Remove</Button>
-            </div>
-          ))}
-          <Button type="button" variant="secondary" icon={<Plus size={12} />} onClick={() => update({ faq: [...faqs, { question: '', answer: '' }] })}>Add FAQ</Button>
-        </div>
-      </section>
-
-      <section className="ams-drawer-form-section border-t border-line">
-        <SectionTitle icon={<Search size={14} />} title="SEO & Media" />
-        {mediaError && <p className="mt-3 rounded-control border border-danger/20 bg-danger/10 p-3 text-xs leading-5 text-danger">{mediaError}</p>}
-
-        <div className="mt-3 space-y-4">
-          {(['coverImage', 'ogImage'] as const).map((field) => {
-            const isCover = field === 'coverImage';
-            const label = isCover ? 'Cover image' : 'Open Graph image';
-            const currentValue = value[field] || '';
-            return (
-              <div key={field} className="rounded-control border border-line bg-panel p-3">
-                <div className="ams-file-dropzone" data-drag-active={draggingMedia===field}
-                  onDragOver={event=>{event.preventDefault();setDraggingMedia(field);}}
-                  onDragLeave={event=>{if(!(event.relatedTarget instanceof Node)||!event.currentTarget.contains(event.relatedTarget))setDraggingMedia(null);}}
-                  onDrop={event=>{event.preventDefault();setDraggingMedia(null);const file=event.dataTransfer.files?.[0];if(file)handleImageUpload(file,field);}}>
-                  <span className="ams-file-dropzone-icon"><UploadCloud size={22}/></span>
-                  <div className="ams-file-dropzone-copy"><strong>{draggingMedia===field?'Release to select image':label}</strong><p>Drag and drop PNG/JPG/WebP up to 350 KB, or use a hosted URL.</p></div>
-                  <input id={'cms-insight-file-'+field} type="file" accept="image/png,image/jpeg,image/webp" aria-label={'Choose '+label.toLowerCase()} tabIndex={-1} className="sr-only" onChange={event=>{const file=event.target.files?.[0];if(file)handleImageUpload(file,field);event.currentTarget.value='';}}/>
+          <Field label="Excerpt"><textarea rows={3} value={value.excerpt||''} onChange={e=>update({excerpt:e.target.value})} className="ams-control w-full" placeholder="A concise summary for the article listing."/></Field>
+        </section>
+        <details className="ams-insight-advanced">
+          <summary className="text-xs font-semibold text-fg">Language grouping</summary>
+          <div className="ams-drawer-form-section">
+            {variantMode&&<AdminModuleNotice tone="info">This is a new language variant of the selected article. Its content remains independent.</AdminModuleNotice>}
+            <Field label="Content group ID"><input value={value.contentGroupId} onChange={e=>update({contentGroupId:e.target.value})} className="ams-control w-full" placeholder="Generated automatically when blank"/></Field>
+            <p className="text-xs text-muted">Leave blank for a new article. Linked translations share the existing group.</p>
+          </div>
+        </details>
+      </>}
+      {step==='content'&&<>
+        <section className="ams-drawer-form-section" data-ams-drawer-layout="sections">
+          <SectionTitle icon={<FileText size={14}/>} title="Article body"/>
+          <BlockEditor blocks={value.content||[]} onChange={content=>update({content})}/>
+        </section>
+        <section className="ams-drawer-form-section border-t border-line">
+          <SectionTitle icon={<Pencil size={14}/>} title="Key takeaways"/>
+          <InsightDelimitedInput label="Key takeaways" values={value.keyTakeaways||[]} onChange={keyTakeaways=>update({keyTakeaways})} rows={4} placeholder="One takeaway per line"/>
+        </section>
+        <section className="ams-drawer-form-section border-t border-line">
+          <SectionTitle icon={<HelpCircle size={14}/>} title="Frequently asked questions"/>
+          {faqs.length===0&&<p className="text-xs text-muted">Add questions only when they help readers.</p>}
+          {faqs.map((item,index)=><div key={index} className="ams-insight-faq">
+            <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold">Question {index+1}</span><Button type="button" variant="ghost" icon={<Trash2 size={14}/>} onClick={()=>update({faq:faqs.filter((_,i)=>i!==index)})}>Remove</Button></div>
+            <Field label="Question"><input value={item.question} onChange={e=>update({faq:faqs.map((entry,i)=>i===index?{...entry,question:e.target.value}:entry)})} className="ams-control w-full" placeholder="Question"/></Field>
+            <Field label="Answer"><textarea value={item.answer} onChange={e=>update({faq:faqs.map((entry,i)=>i===index?{...entry,answer:e.target.value}:entry)})} rows={3} className="ams-control w-full" placeholder="Answer"/></Field>
+          </div>)}
+          <Button type="button" variant="secondary" icon={<Plus size={14}/>} className="self-start" onClick={()=>update({faq:[...faqs,{question:'',answer:''}]})}>Add FAQ</Button>
+        </section>
+      </>}
+      {step==='editorial'&&<>
+        <section className="ams-drawer-form-section" data-ams-drawer-layout="sections">
+          <SectionTitle icon={<FileText size={14}/>} title="Classification & author"/>
+          <div className="ams-drawer-field-grid">
+            <Field label="Category"><CustomSelect stable withinDrawer className="w-full" triggerClassName="w-full h-10 min-h-10" value={value.categoryId||''} onChange={next=>update({categoryId:next||null})} options={[{value:'',label:'No category'},...categories.map(category=>({value:category.id,label:category.displayName||category.name.en||category.name.id||category.slug}))]}/></Field>
+            <Field label="Author"><CustomSelect stable withinDrawer className="w-full" triggerClassName="w-full h-10 min-h-10" value={value.authorId||''} onChange={next=>update({authorId:next||null})} options={[{value:'',label:'No author'},...authors.map(author=>({value:author.id,label:author.name}))]}/></Field>
+            <Field label="Editorial type"><input value={value.editorialMeta?.editorialType||''} onChange={e=>update({editorialMeta:{...(value.editorialMeta||{}),editorialType:e.target.value}})} className="ams-control w-full" placeholder="Guide, analysis, perspective"/></Field>
+            <Field label="Reading time (minutes)"><input type="number" min={1} max={180} value={value.readingTime||5} onChange={e=>update({readingTime:Number(e.target.value)||1})} className="ams-control w-full"/></Field>
+          </div>
+          <Field label="Tags (comma separated)"><input value={tagsInput} onChange={e=>{const raw=e.target.value;setTagsInput(raw);update({tags:raw.split(',').map(name=>name.trim()).filter(Boolean).map(name=>(value.tags||[]).find(tag=>tag.name===name)||{slug:slugify(name),name})});}} className="ams-control w-full" placeholder="Add article tags"/></Field>
+        </section>
+        <section className="ams-drawer-form-section border-t border-line">
+          <SectionTitle icon={<Check size={14}/>} title="Editorial review"/>
+          <p className="text-xs text-muted">Record only actual reviewer and fact-checker details. Blank means not recorded.</p>
+          <div className="ams-drawer-field-grid">
+            <Field label="Reviewed by"><input value={value.editorialMeta?.reviewedBy||''} onChange={e=>update({editorialMeta:{...(value.editorialMeta||{}),reviewedBy:e.target.value}})} className="ams-control w-full" placeholder="Reviewer name"/></Field>
+            <Field label="Fact checked by"><input value={value.editorialMeta?.factCheckedBy||''} onChange={e=>update({editorialMeta:{...(value.editorialMeta||{}),factCheckedBy:e.target.value}})} className="ams-control w-full" placeholder="Fact-checker name"/></Field>
+          </div>
+        </section>
+        <section className="ams-drawer-form-section border-t border-line">
+          <SectionTitle icon={<Link size={14}/>} title="Related Insights"/>
+          <Field label="Link an existing article"><CustomSelect stable withinDrawer className="w-full" triggerClassName="w-full h-10 min-h-10" value="" placeholder={candidateInsights.length?'Select an article':'No additional articles available'} options={candidateInsights.map(item=>({value:item.id,label:item.title+' · '+item.language.toUpperCase()}))} disabled={!candidateInsights.length} onChange={id=>{if(id&&candidateInsights.some(item=>item.id===id))update({relatedInsightIds:[...associatedIds,id]});}}/></Field>
+          {associatedIds.map((id,index)=><div key={id+'-'+index} className="ams-insight-related-row"><div className="min-w-0"><p className="text-xs font-semibold text-fg break-words">{availableInsights.find(item=>item.id===id)?.title||'Linked record unavailable'}</p><p className="text-[11px] text-muted break-all">{id}</p></div><Button type="button" variant="ghost" icon={<Trash2 size={14}/>} onClick={()=>update({relatedInsightIds:associatedIds.filter((_,i)=>i!==index)})}>Remove</Button></div>)}
+          <details className="ams-insight-advanced"><summary className="text-xs font-semibold text-fg">Advanced: related record IDs</summary><p className="text-xs text-muted">Related record IDs (comma separated)</p><InsightDelimitedInput label="Related record IDs" values={associatedIds} onChange={relatedInsightIds=>update({relatedInsightIds})} delimiter="," rows={2}/></details>
+        </section>
+      </>}
+      {step==='media'&&<>
+        <section className="ams-drawer-form-section" data-ams-drawer-layout="sections">
+          <SectionTitle icon={<UploadCloud size={14}/>} title="Article images"/>
+          {mediaError&&<AdminModuleNotice tone="danger">{mediaError}</AdminModuleNotice>}
+          <div className="ams-insight-media-grid">
+            {(['coverImage','ogImage'] as const).map(field=>{
+              const label=field==='coverImage'?'Cover image':'Open Graph image',currentValue=value[field]||'';
+              return <div key={field} className="ams-insight-media-card">
+                <h4 className="text-xs font-semibold text-fg">{label}</h4>
+                <div className="ams-file-dropzone" data-drag-active={draggingMedia===field} onDragOver={e=>{e.preventDefault();setDraggingMedia(field);}} onDragLeave={e=>{if(!(e.relatedTarget instanceof Node)||!e.currentTarget.contains(e.relatedTarget))setDraggingMedia(null);}} onDrop={e=>{e.preventDefault();setDraggingMedia(null);const file=e.dataTransfer.files?.[0];if(file)handleImageUpload(file,field);}}>
+                  {currentValue?<img src={currentValue} alt={label+' preview'} className="ams-insight-media-preview"/>:<span className="ams-file-dropzone-icon"><UploadCloud size={22}/></span>}
+                  <div className="ams-file-dropzone-copy"><strong>{draggingMedia===field?'Release to select image':'Drag and drop image'}</strong><p>PNG, JPG, WebP · Up to 350 KB</p></div>
+                  <input id={'cms-insight-file-'+field} type="file" accept="image/png,image/jpeg,image/webp" aria-label={'Choose '+label.toLowerCase()} tabIndex={-1} className="sr-only" onChange={e=>{const file=e.target.files?.[0];if(file)handleImageUpload(file,field);e.currentTarget.value='';}}/>
                   <Button type="button" variant="secondary" onClick={()=>document.getElementById('cms-insight-file-'+field)?.click()}>{currentValue?'Replace image':'Browse files'}</Button>
                 </div>
-                {currentValue && (
-                  <div className="mt-3 overflow-hidden rounded-control border border-line bg-bg">
-                    <img src={currentValue} alt="" className="max-h-56 w-full object-cover" />
-                  </div>
-                )}
-                <input
-                  type="url"
-                  value={currentValue.startsWith('data:image/') ? '' : currentValue}
-                  onChange={(e) => update({ [field]: e.target.value })}
-                  className="ams-control mt-3 w-full text-xs"
-                  placeholder="https://..."
-                />
-              </div>
-            );
-          })}
-        </div>
-        <div className="mt-3">
-          <Field label="SEO title">
-            <input value={value.seoTitle || ''} onChange={(e) => update({ seoTitle: e.target.value })} className="ams-control w-full text-xs" placeholder="Localized search result title" />
-          </Field>
-        </div>
-        <div className="mt-3">
-          <Field label="SEO description">
-            <textarea rows={3} value={value.seoDescription || ''} onChange={(e) => update({ seoDescription: e.target.value })} className="ams-control w-full text-xs leading-5" placeholder="Localized meta description" />
-          </Field>
-        </div>
-        <div className="mt-3">
-          <Field label="Canonical URL">
-            <input type="url" value={value.canonicalUrl || ''} onChange={(e) => update({ canonicalUrl: e.target.value })} className="ams-control w-full text-xs" placeholder="Leave blank to use the localized public URL" />
-          </Field>
-        </div>
-      </section>
-
-      <section className="ams-drawer-form-section border-t border-line">
-        <SectionTitle icon={<Link size={14} />} title="Related Insights" />
-        <textarea
-          value={(value.relatedInsightIds || []).join(', ')}
-          onChange={(e) => update({ relatedInsightIds: e.target.value.split(',').map(item => item.trim()).filter(Boolean) })}
-          rows={3}
-          className="ams-control mt-3 w-full font-mono text-[11px]"
-          placeholder="ins_123, ins_456"
-        />
-      </section>
-
-      {value.status === 'published' && value.slug && (
-        <a href={'https://kapitech.id/insights/' + value.slug} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs font-medium text-info hover:text-fg">
-          Open public article <ArrowUpRight size={13} />
-        </a>
-      )}
+                <Field label="Hosted image URL"><input type="url" value={currentValue.startsWith('data:image/')?'':currentValue} onChange={e=>update({[field]:e.target.value})} className="ams-control w-full" placeholder="https://…"/></Field>
+                {currentValue&&<Button type="button" variant="ghost" icon={<Trash2 size={14}/>} onClick={()=>update({[field]:''})}>Remove image</Button>}
+              </div>;
+            })}
+          </div>
+        </section>
+        <section className="ams-drawer-form-section border-t border-line">
+          <SectionTitle icon={<Search size={14}/>} title="Search metadata"/>
+          <Field label="SEO title"><input value={value.seoTitle||''} onChange={e=>update({seoTitle:e.target.value})} className="ams-control w-full" placeholder="Localized search result title"/></Field>
+          <Field label="SEO description"><textarea rows={3} value={value.seoDescription||''} onChange={e=>update({seoDescription:e.target.value})} className="ams-control w-full" placeholder="Localized meta description"/></Field>
+          <Field label="Canonical URL"><input type="url" value={value.canonicalUrl||''} onChange={e=>update({canonicalUrl:e.target.value})} className="ams-control w-full" placeholder="Leave blank to use the localized public URL"/></Field>
+        </section>
+      </>}
+      {step==='publishing'&&<>
+        <section className="ams-drawer-form-section" data-ams-drawer-layout="sections">
+          <SectionTitle icon={<Globe size={14}/>} title="Publication settings"/>
+          <Field label="Status"><CustomSelect stable withinDrawer className="w-full" triggerClassName="w-full h-10 min-h-10" value={value.status} onChange={next=>update({status:next as InsightStatus})} options={[{value:'draft',label:'Draft'},{value:'published',label:'Published'},{value:'archived',label:'Archived'}]}/></Field>
+          <div className="ams-drawer-field-grid">
+            <Field label="Publish date"><CustomDatePicker stableDrawer type="date" aria-label="Publish date" className="w-full" triggerClassName="w-full h-10 min-h-10" value={publication.date} onChange={date=>update({publishedAt:insightPublicationInstant(date,publication.hour,publication.minute)})}/></Field>
+            <div className="ams-insight-time">
+              <Field label="Hour"><CustomSelect stable withinDrawer className="w-full" triggerClassName="w-full h-10 min-h-10" disabled={!publication.date} value={publication.hour} onChange={hour=>update({publishedAt:insightPublicationInstant(publication.date,hour,publication.minute)})} options={Array.from({length:24},(_,i)=>String(i).padStart(2,'0')).map(value=>({value,label:value}))}/></Field>
+              <Field label="Minute"><CustomSelect stable withinDrawer className="w-full" triggerClassName="w-full h-10 min-h-10" disabled={!publication.date} value={publication.minute} onChange={minute=>update({publishedAt:insightPublicationInstant(publication.date,publication.hour,minute)})} options={Array.from({length:60},(_,i)=>String(i).padStart(2,'0')).map(value=>({value,label:value}))}/></Field>
+            </div>
+          </div>
+          <p className="text-xs text-muted">Time zone: {tz} · date/time is stored as an ISO instant. Setting a date does not configure automatic publishing.</p>
+          <label className="ams-insight-toggle"><input type="checkbox" checked={Boolean(value.isFeatured)} onChange={e=>update({isFeatured:e.target.checked})} className="accent-accent"/><span className="min-w-0"><strong className="block text-xs text-fg">Featured Insight</strong><span className="text-xs text-muted">Mark this article for featured placement.</span></span></label>
+        </section>
+        <section className="ams-drawer-form-section border-t border-line">
+          <SectionTitle icon={<ClipboardCheck size={14}/>} title="Review article"/>
+          <div className="ams-insight-review"><span>Title</span><strong>{value.title||'Not entered'}</strong><span>URL slug</span><strong>{value.slug||'Not entered'}</strong><span>Language</span><strong>{value.language.toUpperCase()}</strong><span>Content blocks</span><strong>{(value.content||[]).length}</strong></div>
+          <AdminModuleNotice tone="info">{value.status==='published'?'Saving requests a Published CMS state. Verify the public article afterward.':'Saving retains the selected CMS state; no new public publishing workflow is implied.'}</AdminModuleNotice>
+          {value.status==='published'&&value.slug&&<a href={'https://kapitech.id/insights/'+value.slug} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs font-medium text-info hover:text-fg">Open public article <ArrowUpRight size={13}/></a>}
+        </section>
+      </>}
     </div>
-  );
+  </div>;
 };
 
 export const AdminCmsInsights: React.FC = () => {
@@ -594,6 +523,7 @@ export const AdminCmsInsights: React.FC = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
+  const [editorStep,setEditorStep]=useState<InsightEditorStep>('basics');
   const [variantMode, setVariantMode] = useState(false);
   const [editing, setEditing] = useState<InsightItem | null>(null);
   const [saving, setSaving] = useState(false);
@@ -673,13 +603,16 @@ export const AdminCmsInsights: React.FC = () => {
     setStatusMessage(null);
     setVariantMode(false);
     setEditing(emptyInsight(language === 'id' ? 'id' : 'en'));
+    setEditorStep('basics');
     setEditorOpen(true);
   };
 
   const handleOpenEdit = async (item: InsightItem) => {
+    setStatusMessage(null);
     setVariantMode(false);
     const res = await api.cms.getInsightBySlug(item.slug);
     setEditing(res.success && res.data?.insight ? res.data.insight as InsightItem : item);
+    setEditorStep('basics');
     setEditorOpen(true);
   };
 
@@ -693,12 +626,14 @@ export const AdminCmsInsights: React.FC = () => {
       relatedInsightIds: item.relatedInsightIds || [],
       status: 'draft'
     });
+    setEditorStep('basics');
     setEditorOpen(true);
   };
 
   const handleSave = async () => {
     if (!editing?.title.trim() || !editing.slug.trim()) {
       setStatusMessage('Title and slug are required.');
+      setEditorStep('basics');
       return;
     }
 
@@ -726,6 +661,7 @@ export const AdminCmsInsights: React.FC = () => {
       setEditing(null);
       setStatusMessage(editing.status === 'published'
         ? 'CMS status saved as Published. Verify the public Insights page to confirm visibility.'
+        : editing.status==='archived' ? 'CMS status saved as Archived. Verify the public Insights page to confirm visibility changes.'
         : wasPreviouslyPublished
           ? 'CMS status saved as Draft. Verify the public Insights page to confirm visibility changes.'
           : editing.id
@@ -864,7 +800,7 @@ export const AdminCmsInsights: React.FC = () => {
                   </div>
                   <div className="mt-3 flex flex-wrap justify-end gap-1.5">
                     <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-line bg-panel text-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" onClick={() => void handleOpenEdit(item)} aria-label={'Edit ' + item.title} title="Edit insight"><Pencil size={13} /></button>
-                    <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-line bg-panel text-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" onClick={() => handleOpenVariant(item)} aria-label={'Create language variant for ' + item.title} title="Create language variant"><Globe size={13} /></button>
+                    <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-line bg-panel text-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" onClick={() => handleOpenVariant(item)} aria-label={'Create language variant for ' + item.title} title="Create language variant"><Copy size={13} /></button>
                     {item.status === 'published' && <a href={'https://kapitech.id/insights/' + item.slug} target="_blank" rel="noreferrer" className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-line bg-panel text-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={'Open public insight ' + item.title} title="Open public insight"><ArrowUpRight size={13} /></a>}
                     <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-line bg-panel text-muted hover:border-danger/30 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" onClick={() => setDeleteTarget(item)} aria-label={'Delete ' + item.title} title="Delete insight"><Trash2 size={13} /></button>
                   </div>
@@ -875,14 +811,14 @@ export const AdminCmsInsights: React.FC = () => {
             <table className="ams-data-table w-full min-w-[960px] table-fixed text-left">
               <thead>
                 <tr className="border-b border-line bg-bg text-[10px] font-medium text-muted">
-                  <th className="w-[25%] px-3 py-3">Title</th>
+                  <th className="px-3 py-3">Title</th>
                   <th className="w-[7%] px-2 py-3">Language</th>
                   <th className="w-[10%] px-2 py-3">Category</th>
                   <th className="w-[10%] px-2 py-3">Status</th>
                   <th className="w-[10%] px-2 py-3">Author</th>
                   <th className="w-[10%] px-2 py-3">Published</th>
                   <th className="w-[10%] px-2 py-3">Updated</th>
-                  <th className="w-[18%] px-2 py-3 text-right ams-register-actions-cell">Actions</th>
+                  <th className="px-2 py-3 text-right ams-register-actions-cell ams-cms-actions-4">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -905,10 +841,10 @@ export const AdminCmsInsights: React.FC = () => {
                     <td className="px-3 py-2.5 text-muted">{item.author?.name || '—'}</td>
                     <td className="px-3 py-2.5 text-muted">{formatDate(item.publishedAt)}</td>
                     <td className="px-3 py-2.5 text-muted">{formatDate(item.updatedAt)}</td>
-                    <td className="ams-register-actions-cell px-3 py-2.5">
+                    <td className="ams-register-actions-cell ams-cms-actions-4 px-3 py-2.5">
                       <div className="ams-register-action-group">
                         <button type="button" className="ams-register-action" onClick={() => void handleOpenEdit(item)} aria-label="Edit Insight" title="Edit Insight"><Pencil size={13} /></button>
-                        <button type="button" className="ams-register-action" onClick={() => handleOpenVariant(item)} aria-label="Create language variant" title="Create language variant"><Globe size={13} /></button>
+                        <button type="button" className="ams-register-action" onClick={() => handleOpenVariant(item)} aria-label="Create language variant" title="Create language variant"><Copy size={13} /></button>
                         {item.status === 'published' && <a href={'https://kapitech.id/insights/' + item.slug} target="_blank" rel="noreferrer" className="ams-register-action" aria-label="Open public Insight" title="Open public Insight"><ArrowUpRight size={13} /></a>}
                         <button type="button" className="ams-register-action" onClick={() => setDeleteTarget(item)} aria-label="Delete Insight" title="Delete Insight" data-action-tone="danger"><Trash2 size={13} /></button>
                       </div>
@@ -941,16 +877,18 @@ export const AdminCmsInsights: React.FC = () => {
         closeOnEscape={!saving}
         size="2xl"
         title={editing?.id ? 'Edit Insight' : variantMode ? 'Create Language Variant' : 'Create Insight'}
-        description="Editorial content is stored as structured blocks and delivered through the public API."
+        description="Prepare article content, metadata and publication settings."
         footer={editing ? (
           <>
             <Button type="button" variant="secondary" onClick={() => setEditorOpen(false)} disabled={saving}>Cancel</Button>
-            <Button type="button" variant="primary" onClick={() => void handleSave()} loading={saving}>{editing.status === 'published' ? 'Save & Publish' : 'Save Draft'}</Button>
+            {editorStep!=='basics'&&<Button type="button" variant="secondary" disabled={saving} onClick={()=>setEditorStep(INSIGHT_EDITOR_STEPS[INSIGHT_EDITOR_STEPS.findIndex(item=>item.key===editorStep)-1].key)}>Previous</Button>}
+            {editorStep!=='publishing'&&<Button type="button" variant="secondary" disabled={saving} onClick={()=>setEditorStep(INSIGHT_EDITOR_STEPS[INSIGHT_EDITOR_STEPS.findIndex(item=>item.key===editorStep)+1].key)}>Next</Button>}
+            <Button type="button" variant="primary" onClick={() => void handleSave()} loading={saving}>{editing.status === 'published' ? 'Save & Publish' : editing.status==='archived'?'Save Archive':'Save Draft'}</Button>
           </>
         ) : null}
       >
         {statusMessage&&<AdminModuleNotice tone="danger" onDismiss={()=>setStatusMessage(null)}>{statusMessage}</AdminModuleNotice>}
-        {editing && <InsightEditor value={editing} categories={categories} authors={authors} onChange={setEditing} language={editing.language} variantMode={variantMode} />}
+        {editing && <InsightEditor value={editing} categories={categories} authors={authors} availableInsights={items} onChange={setEditing} language={editing.language} variantMode={variantMode} step={editorStep} onStepChange={setEditorStep} />}
       </Drawer>
     </AdminPageShell>
   );

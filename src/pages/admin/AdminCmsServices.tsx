@@ -1,3 +1,4 @@
+import { CmsPublicationIcon } from '../../components/admin/cms/CmsPublicationIcon';
 import { CmsRegisterScope, cmsPublicationOptions } from '../../components/admin/cms/CmsRegisterScope';
 import React, { useEffect, useState } from 'react';
 import { 
@@ -21,7 +22,6 @@ import {
   X,
   Clock,
   Eye,
-  EyeOff,
   Sliders,
   DollarSign,
   TrendingUp
@@ -482,7 +482,7 @@ export const AdminCmsServices: React.FC = () => {
                     aria-pressed={item.isPublished === true}
                     className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] font-semibold text-fg hover:bg-panel-hover disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {publishingServiceId === item.id ? 'Saving…' : item.isPublished === true ? <><EyeOff size={12} /> Unpublish</> : <><Eye size={12} /> Publish</>}
+                    {publishingServiceId === item.id ? 'Saving…' : item.isPublished === true ? <><CmsPublicationIcon published size={12}/> Unpublish</> : <><CmsPublicationIcon published={false} size={12}/> Publish</>}
                   </button>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <button type="button" onClick={() => setSelectedServiceForDetail(item)} className="inline-flex h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] font-medium text-fg hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"><Eye size={12} /> Inspect</button>
@@ -494,15 +494,15 @@ export const AdminCmsServices: React.FC = () => {
             ))}
           </div>
           <div data-ams-feature-slug="cms-services-table-scroll" data-ams-slug="cms-services-table-scroll" className="hidden min-[1280px]:block overflow-x-auto custom-scrollbar" tabIndex={0} role="region" aria-label="Scrollable service register">
-          <table className="ams-data-table w-full min-w-[980px] text-left">
+          <table className="ams-data-table w-full min-w-[980px] table-fixed text-left">
             <thead>
               <tr className="border-b border-line bg-bg text-[10px] font-medium text-muted">
                 <th className="px-4 py-3">Service</th>
-                <th className="px-4 py-3">Category</th>
-                <th className="px-4 py-3">Publication</th>
-                <th className="px-4 py-3">Capabilities</th>
-                <th className="px-4 py-3">Slug</th>
-                <th className="px-4 py-3 text-right ams-register-actions-cell">Actions</th>
+                <th className="w-[14%] px-4 py-3">Category</th>
+                <th className="w-[13%] px-4 py-3">Publication</th>
+                <th className="w-[12%] px-4 py-3">Capabilities</th>
+                <th className="w-[17%] px-4 py-3">Slug</th>
+                <th className="px-4 py-3 text-right ams-register-actions-cell ams-cms-actions-4">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -529,12 +529,12 @@ export const AdminCmsServices: React.FC = () => {
                     </div>
                   </td>
                   <td className="px-4 py-2.5"><span title={item.slug} className="ams-v2-cms-slug font-mono text-[11px] text-muted">/{item.slug}</span></td>
-                  <td className="ams-register-actions-cell px-4 py-2.5">
+                  <td className="ams-register-actions-cell ams-cms-actions-4 px-4 py-2.5">
                     <div className="ams-register-action-group">
                       <button type="button" onClick={() => setSelectedServiceForDetail(item)} className="ams-register-action" aria-label={'Inspect ' + item.title} title="Inspect service"><Eye size={15} /></button>
                       <button type="button" disabled={!item.id} onClick={() => openServiceEditor(item)} className="ams-register-action" aria-label={'Edit ' + item.title} title="Edit service"><Edit3 size={15} /></button>
                       <a href={`https://kapitech.id/services/${item.slug}`} target="_blank" rel="noopener noreferrer" className="ams-register-action" aria-label={'Open public service ' + item.title} title="Open public service"><ExternalLink size={15} /></a>
-                      <button type="button" onClick={() => void handleTogglePublished(item)} disabled={!item.id || publishingServiceId === item.id} aria-busy={publishingServiceId === item.id} aria-pressed={item.isPublished === true} className="ams-register-action" aria-label={(item.isPublished === true ? 'Unpublish ' : 'Publish ') + item.title} title={item.isPublished === true ? 'Unpublish service' : 'Publish service'}>{item.isPublished === true ? <EyeOff size={15} /> : <Eye size={15} />}</button>
+                      <button type="button" onClick={() => void handleTogglePublished(item)} disabled={!item.id || publishingServiceId === item.id} aria-busy={publishingServiceId === item.id} aria-pressed={item.isPublished === true} className="ams-register-action" aria-label={(item.isPublished === true ? 'Unpublish ' : 'Publish ') + item.title} title={item.isPublished === true ? 'Unpublish service' : 'Publish service'}>{<CmsPublicationIcon published={item.isPublished === true} size={15}/>}</button>
                     </div>
                   </td>
                 </tr>

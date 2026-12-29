@@ -1,6 +1,7 @@
+import { CmsPublicationIcon } from '../../components/admin/cms/CmsPublicationIcon';
 import { CmsRegisterScope, cmsPublicationOptions } from '../../components/admin/cms/CmsRegisterScope';
 import React, { useState, useEffect } from 'react';
-import { Users, Plus, Star, Edit3, Trash2, Check, MessageSquare, MapPin, X, Eye, EyeOff } from 'lucide-react';
+import { Users, Plus, Star, Edit3, Trash2, Check, MessageSquare, MapPin, X } from 'lucide-react';
 import type { TestimonialItem } from '../../lib/cmsStore';
 import { api } from '../../lib/apiClient';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -253,7 +254,7 @@ export const AdminCmsTestimonials: React.FC = () => {
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
                     <span className="inline-flex min-w-0 items-center gap-1.5 break-words text-[10px] text-muted"><MapPin size={11} className="shrink-0" />{item.location || 'Location not set'}</span>
                     <div className="flex flex-wrap justify-end gap-1.5">
-                      <button type="button" onClick={() => void handleTogglePublished(item)} className={["inline-flex min-h-9 items-center justify-center gap-1.5 rounded-control border px-3 text-[10px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent", "border-line bg-panel text-fg hover:bg-panel-hover"].join(" ")} aria-pressed={item.isPublished === true} aria-label={(item.isPublished === true ? "Unpublish " : "Publish ") + item.author} title={item.isPublished === true ? "Move to draft" : "Publish testimonial"}>{item.isPublished === true ? <EyeOff size={12} /> : <Eye size={12} />}{item.isPublished === true ? "Unpublish" : "Publish"}</button>
+                      <button type="button" onClick={() => void handleTogglePublished(item)} className={["inline-flex min-h-9 items-center justify-center gap-1.5 rounded-control border px-3 text-[10px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent", "border-line bg-panel text-fg hover:bg-panel-hover"].join(" ")} aria-pressed={item.isPublished === true} aria-label={(item.isPublished === true ? "Unpublish " : "Publish ") + item.author} title={item.isPublished === true ? "Move to draft" : "Publish testimonial"}>{<CmsPublicationIcon published={item.isPublished === true} size={12}/>}{item.isPublished === true ? "Unpublish" : "Publish"}</button>
                       <button type="button" onClick={() => handleOpenEdit(item)} className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-line bg-panel text-muted hover:bg-panel-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={'Edit ' + item.author} title="Edit testimonial"><Edit3 size={13} /></button>
                       <button type="button" onClick={() => setDeleteTarget({ id: item.id, author: item.author })} className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-line bg-panel text-muted hover:border-danger/30 hover:bg-danger/10 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={'Delete ' + item.author} title="Delete testimonial"><Trash2 size={13} /></button>
                     </div>
@@ -265,13 +266,13 @@ export const AdminCmsTestimonials: React.FC = () => {
             <table className="ams-data-table w-full min-w-[980px] table-fixed text-left">
               <thead>
                 <tr className="border-b border-line bg-bg text-[10px] font-medium text-muted">
-                  <th className="w-[17%] px-3 py-3">Client</th>
+                  <th className="px-3 py-3">Client</th>
                   <th className="w-[16%] px-3 py-3">Company / role</th>
                   <th className="w-[9%] px-3 py-3">Rating</th>
                   <th className="w-[22%] px-3 py-3">Quote</th>
                   <th className="w-[11%] px-3 py-3">Location</th>
                   <th className="w-[10%] px-3 py-3">Status</th>
-                  <th className="w-[15%] px-3 py-3 text-right ams-register-actions-cell">Actions</th>
+                  <th className="px-3 py-3 text-right ams-register-actions-cell ams-cms-actions-3">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -298,10 +299,10 @@ export const AdminCmsTestimonials: React.FC = () => {
                       <span className="inline-flex items-center gap-1 text-[10px] text-muted"><MapPin size={11} />{item.location || 'Not set'}</span>
                     </td>
                     <td className="px-3 py-2"><AdminStatusBadge tone={item.isPublished === true ? 'success' : 'neutral'}>{item.isPublished === true ? 'Published' : 'Draft'}</AdminStatusBadge></td>
-                    <td className="ams-register-actions-cell px-3 py-2">
+                    <td className="ams-register-actions-cell ams-cms-actions-3 px-3 py-2">
                       <div className="ams-register-action-group">
                         <button type="button" onClick={() => handleOpenEdit(item)} className="ams-register-action" aria-label={'Edit ' + item.author} title="Edit testimonial"><Edit3 size={13} /></button>
-                        <button type="button" onClick={() => void handleTogglePublished(item)} className="ams-register-action" aria-pressed={item.isPublished === true} aria-label={(item.isPublished === true ? "Unpublish " : "Publish ") + item.author} title={item.isPublished === true ? "Unpublish testimonial" : "Publish testimonial"}>{item.isPublished === true ? <EyeOff size={15} /> : <Eye size={15} />}</button>
+                        <button type="button" onClick={() => void handleTogglePublished(item)} className="ams-register-action" aria-pressed={item.isPublished === true} aria-label={(item.isPublished === true ? "Unpublish " : "Publish ") + item.author} title={item.isPublished === true ? "Unpublish testimonial" : "Publish testimonial"}>{<CmsPublicationIcon published={item.isPublished === true} size={15}/>}</button>
                         <button type="button" onClick={() => setDeleteTarget({ id: item.id, author: item.author })} className="ams-register-action" aria-label={'Delete ' + item.author} title="Delete testimonial" data-action-tone="danger"><Trash2 size={13} /></button>
                       </div>
                     </td>

@@ -1,3 +1,4 @@
+import { CmsPublicationIcon } from '../../components/admin/cms/CmsPublicationIcon';
 import { RecruitmentHistoryPreview } from '../../components/admin/cms/RecruitmentHistoryPreview';
 import { CmsRegisterScope, cmsPublicationOptions } from '../../components/admin/cms/CmsRegisterScope';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -5,7 +6,7 @@ import { useSearchParams } from 'react-router-dom';
 import {
   Briefcase, CheckCircle2, ExternalLink, FileText,
   Globe, Plus, Search, Send, ShieldAlert, Trash2, Users, X, Pencil,
-  RefreshCw, Eye, EyeOff
+  RefreshCw, Eye
 } from 'lucide-react';
 import { useLanguage } from '../../lib/LanguageContext';
 import { getAdminSession } from '../../lib/adminAuth';
@@ -170,6 +171,8 @@ export const AdminCmsCareers: React.FC = () => {
   const isId = language === 'id';
   const role = getAmsRole(getAdminSession()?.user);
   const canManageJobs = canAccessAmsRoute(role, '/admin/cms/careers');
+  const canViewApplicants=canAccessAmsRoute(role,'/admin/cms/careers','?tab=applicants');
+  const applicantLoadInFlight=React.useRef(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
   const historyPreview = requestedTab==='applicants' && searchParams.get('preview')==='recruitment-history';
@@ -224,7 +227,8 @@ export const AdminCmsCareers: React.FC = () => {
   };
 
   const loadApplicants = async (force = false) => {
-    if (applicantsLoaded && !force) return;
+    if (!canViewApplicants || applicantLoadInFlight.current || (applicantsLoaded && !force)) return;
+    applicantLoadInFlight.current=true;
     setApplicantsLoading(true);
     setApplicantsError(null);
     try {
@@ -237,6 +241,7 @@ export const AdminCmsCareers: React.FC = () => {
     } catch (error) {
       setApplicantsError(error instanceof Error ? error.message : 'Job applications could not be loaded.');
     } finally {
+      applicantLoadInFlight.current=false;
       setApplicantsLoading(false);
     }
   };
@@ -264,8 +269,11 @@ export const AdminCmsCareers: React.FC = () => {
   }, [canManageJobs, requestedTab, historyPreview, setSearchParams]);
 
   useEffect(() => {
-    if (activeTab === 'applicants') void loadApplicants();
-  }, [activeTab]);
+    if (canViewApplicants) void loadApplicants();
+  }, [canViewApplicants]);
+
+  // Retry an initial failed prefetch when the authorized applicant tab is opened.
+  useEffect(()=>{if(activeTab==='applicants'&&canViewApplicants&&!applicantsLoaded) void loadApplicants();},[activeTab,canViewApplicants]);
 
   const handleWorkspaceTabChange = (tab: WorkspaceTab) => {
     if (tab === 'jobs' && !canManageJobs) return;
@@ -544,7 +552,7 @@ export const AdminCmsCareers: React.FC = () => {
             className="ams-worksheet-tab"
           >
             {tab.label}
-            {tab.count !== null && <span className="rounded-badge border border-line bg-bg px-1.5 py-0.5 text-[11px] tabular-nums text-muted">{tab.count}</span>}
+            {tab.key!=='recruitment-history' && <span className="rounded-badge border border-line bg-bg px-1.5 py-0.5 text-[11px] tabular-nums text-muted" title={tab.count===null?'Count not confirmed yet':undefined} aria-label={tab.count===null?'Count not confirmed':String(tab.count)}>{tab.count===null?'—':tab.count}</span>}
           </button>
         ))}
       </div>
@@ -590,7 +598,7 @@ export const AdminCmsCareers: React.FC = () => {
             <AdminDataTableShell embedded slug="cms-careers-jobs-table">
               <div className="grid gap-3 p-3 min-[1280px]:hidden sm:p-4" data-ams-feature-slug="cms-careers-jobs-cards" role="list" aria-label={isId ? 'Kartu lowongan kerja' : 'Job opening cards'}>
                 {pagedPositions.map(position => {
-                  const applicantCount = applicantsLoaded
+                  const applicantCount = applicantsLoaded && !applicantsLoading && !applicantsError
                     ? applicants.filter(item => String(item.positionTitle || '').toLowerCase() === position.title.toLowerCase() || String(item.positionTitle || '').toLowerCase() === position.titleId.toLowerCase()).length
                     : null;
                   return (
@@ -615,7 +623,7 @@ export const AdminCmsCareers: React.FC = () => {
                       </div>
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                         <button type="button" onClick={() => void togglePublished(position)} className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] font-medium text-fg hover:bg-panel-hover" title={position.isPublished ? 'Unpublish' : 'Publish'}>
-                          {position.isPublished ? <EyeOff size={12} /> : <Eye size={12} />}{position.isPublished ? (isId ? 'Sembunyikan' : 'Unpublish') : 'Publish'}
+                          {<CmsPublicationIcon published={position.isPublished} size={12}/>}{position.isPublished ? (isId ? 'Sembunyikan' : 'Unpublish') : 'Publish'}
                         </button>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <button type="button" onClick={() => openEditEditor(position)} className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] font-medium text-fg hover:bg-panel-hover"><Pencil size={12} />{isId ? 'Edit' : 'Edit'}</button>
@@ -627,17 +635,17 @@ export const AdminCmsCareers: React.FC = () => {
                 })}
               </div>
               <div className="hidden min-[1280px]:block overflow-x-auto custom-scrollbar" tabIndex={0} role="region" aria-label="Scrollable job openings register">
-                <table className="ams-data-table w-full min-w-[900px] text-left">
+                <table className="ams-data-table w-full min-w-[900px] table-fixed text-left">
                   <thead><tr className="border-b border-line bg-bg text-[10px] font-medium text-muted">
                     <th className="px-4 py-3">{isId ? 'Lowongan' : 'Position'}</th>
-                    <th className="px-4 py-3">{isId ? 'Detail' : 'Details'}</th>
-                    <th className="px-4 py-3">{isId ? 'Kecocokan teks posisi' : 'Position text matches'}</th>
-                    <th className="px-4 py-3">{isId ? 'Status' : 'Status'}</th>
-                    <th className="px-4 py-3 text-right ams-register-actions-cell">{isId ? 'Aksi' : 'Actions'}</th>
+                    <th className="w-[25%] px-4 py-3">{isId ? 'Detail' : 'Details'}</th>
+                    <th className="w-[17%] px-4 py-3">{isId ? 'Kecocokan teks posisi' : 'Position text matches'}</th>
+                    <th className="w-[13%] px-4 py-3">{isId ? 'Status' : 'Status'}</th>
+                    <th className="px-4 py-3 text-right ams-register-actions-cell ams-cms-actions-3">{isId ? 'Aksi' : 'Actions'}</th>
                   </tr></thead>
                   <tbody className="divide-y divide-line">
                     {pagedPositions.map(position => {
-                      const applicantCount = applicantsLoaded
+                      const applicantCount = applicantsLoaded && !applicantsLoading && !applicantsError
                         ? applicants.filter(item => String(item.positionTitle || '').toLowerCase() === position.title.toLowerCase() || String(item.positionTitle || '').toLowerCase() === position.titleId.toLowerCase()).length
                         : null;
                       return (
@@ -664,11 +672,11 @@ export const AdminCmsCareers: React.FC = () => {
                               {position.isPublished ? (isId ? 'Live' : 'Published') : 'Draft'}
                             </span>
                           </td>
-                          <td className="ams-register-actions-cell px-4 py-3">
+                          <td className="ams-register-actions-cell ams-cms-actions-3 px-4 py-3">
                             <div className="ams-register-action-group">
                               <button type="button" onClick={() => openEditEditor(position)} className="ams-register-action" aria-label={'Edit ' + position.title} title="Edit opening"><Pencil size={15} /></button>
                               <button type="button" onClick={() => void togglePublished(position)} className="ams-register-action" title={position.isPublished ? 'Unpublish' : 'Publish'} aria-label={(position.isPublished ? 'Unpublish ' : 'Publish ') + position.title}>
-                                {position.isPublished ? <EyeOff size={15} /> : <Eye size={15} />}
+                                {<CmsPublicationIcon published={position.isPublished} size={15}/>}
                               </button>
                               <button type="button" onClick={() => setDeleteJobTarget(position)} className="ams-register-action" aria-label={(isId ? 'Hapus ' : 'Delete ') + position.title} title="Delete opening" data-action-tone="danger"><Trash2 size={13} /></button>
                             </div>
@@ -801,14 +809,14 @@ export const AdminCmsCareers: React.FC = () => {
                 })}
               </div>
               <div className="hidden min-[1280px]:block overflow-x-auto custom-scrollbar" tabIndex={0} role="region" aria-label="Scrollable applicants register">
-                <table className="ams-data-table w-full min-w-[980px] text-left">
+                <table className="ams-data-table w-full min-w-[980px] table-fixed text-left">
                   <thead><tr className="border-b border-line bg-bg text-[10px] font-medium text-muted">
                     <th className="px-4 py-3">{isId ? 'Pelamar' : 'Applicant'}</th>
-                    <th className="px-4 py-3">{isId ? 'Posisi' : 'Position'}</th>
-                    <th className="px-4 py-3">{isId ? 'Tanggal' : 'Received'}</th>
-                    <th className="px-4 py-3">{isId ? 'Status' : 'Status'}</th>
-                    <th className="px-4 py-3">{isId ? 'Dokumen' : 'Documents'}</th>
-                    <th className="px-4 py-3 text-right ams-register-actions-cell">{isId ? 'Aksi' : 'Actions'}</th>
+                    <th className="w-[18%] px-4 py-3">{isId ? 'Posisi' : 'Position'}</th>
+                    <th className="w-[12%] px-4 py-3">{isId ? 'Tanggal' : 'Received'}</th>
+                    <th className="w-[13%] px-4 py-3">{isId ? 'Status' : 'Status'}</th>
+                    <th className="w-[16%] px-4 py-3">{isId ? 'Dokumen' : 'Documents'}</th>
+                    <th className="px-4 py-3 text-right ams-register-actions-cell ams-cms-actions-3">{isId ? 'Aksi' : 'Actions'}</th>
                   </tr></thead>
                   <tbody className="divide-y divide-line">
                     {pagedApplicants.map(applicant => {
@@ -851,7 +859,7 @@ export const AdminCmsCareers: React.FC = () => {
                               {!resume && !portfolio && <span className="text-[10px] text-muted">—</span>}
                             </div>
                           </td>
-                          <td className="ams-register-actions-cell px-4 py-3">
+                          <td className="ams-register-actions-cell ams-cms-actions-3 px-4 py-3">
                             <div className="ams-register-action-group">
                               <button type="button" onClick={() => openApplicantDetails(applicant)} className="ams-register-action" aria-label={'View applicant ' + applicant.fullName} title="View applicant"><Eye size={15} /></button>
                               <a href={'mailto:' + applicant.email} className="ams-register-action" aria-label={'Email ' + applicant.fullName} title="Email applicant"><Send size={15} /></a>
