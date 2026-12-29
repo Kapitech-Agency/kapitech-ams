@@ -291,7 +291,7 @@
     flex-basis:12rem;min-width:min(12rem,100%);
   }
   .ams-shell.ams-v2 .ams-inbox-message-redesign [aria-label="Message controls"] .ams-filter-toolbar-controls{
-    max-width:100%;
+    flex:0 0 auto;width:max-content;max-width:100%;
   }
   .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split{
     gap:var(--ams-v2-grid-gap);
