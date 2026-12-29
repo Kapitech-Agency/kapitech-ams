@@ -10,7 +10,7 @@
     "reachableFiles": 126,
     "componentFiles": 47,
     "sharedComponentFiles": 18,
-    "cssBytes": 776224
+    "cssBytes": 779547
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -885,8 +885,8 @@
     {
       "file": "src/components/admin/DashboardTasklyWorkspace.css",
       "reachable": true,
-      "bytes": 78426,
-      "rules": 418,
+      "bytes": 81684,
+      "rules": 436,
       "exactDuplicateRules": 0
     },
     {
@@ -983,8 +983,8 @@
     {
       "file": "src/pages/admin/AmsV2Shell.css",
       "reachable": true,
-      "bytes": 52711,
-      "rules": 372,
+      "bytes": 52776,
+      "rules": 371,
       "exactDuplicateRules": 0
     }
   ],
@@ -1013,7 +1013,7 @@
         "CustomSelect": 5,
         "DashboardCalendarPeriodFilter": 4,
         "DashboardCardAction": 24,
-        "DashboardControl": 27,
+        "DashboardControl": 28,
         "DashboardEmptyState": 39,
         "DashboardFilterGroup": 6,
         "DashboardGlanceMetric": 9,

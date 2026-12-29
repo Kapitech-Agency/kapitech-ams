@@ -1319,7 +1319,7 @@ test('Dashboard Analytics reuses approved Overview rows, proportions, panels and
   assert.equal(analytics.includes('data-ams-feature-slug="dashboard-analytics-report-grid"'), false, 'Analytics must not retain an invented custom grid.');
   assert.equal(dashboard.includes('DASHBOARD_ANALYTICS_REPORT_OPTIONS'), false);
   assert.equal(analytics.includes('setReport('), false);
-  assert.equal((analytics.match(/className="h-full ams-overview-panel"/g) || []).length, 4,
+  assert.equal((analytics.match(/className="h-full ams-overview-panel(?: ams-v2-inquiry-report)?"/g) || []).length, 4,
     'All four source reports retain the shared panel contract; independent lanes own their natural heights.');
   assert.match(analytics, /title="Outstanding receivables"\s+className="h-full ams-overview-panel"/,
     'Outstanding Receivables retains shared panel styling.');
@@ -1422,7 +1422,7 @@ test('Dashboard Analytics exposes the canonical inquiry pipeline only when Inbox
   assert.ok(inquiry.includes('data-ams-feature-slug="dashboard-analytics-inquiry-status-visualization"'));
   assert.ok(inquiry.includes('<TrendChart'));
   assert.ok(inquiry.includes('<DonutChart'));
-  assert.ok(inquiry.includes('bg-accent transition-[width]'));
+  assert.ok(inquiry.includes('bg-info transition-[width]'));
   assert.ok(inquiry.includes('grouped by saved submission date'));
   assert.ok(inquiry.includes('without a valid submission date are excluded from this trend'));
   assert.ok(charts.includes('centerLabel?: string'));

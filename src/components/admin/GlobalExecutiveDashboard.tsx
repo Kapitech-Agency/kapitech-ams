@@ -610,8 +610,8 @@ const formatInquiryStatusLabel = (status: string) =>
 
 const getInquiryStatusTone = (status: string): DonutPoint['tone'] => {
   const normalized = status.trim().toLowerCase().replace(/[_\s]+/g, '-');
-  if (normalized === 'new') return 'accent';
-  if (['in-review', 'contacted', 'screening', 'shortlisted', 'interview'].includes(normalized)) return 'info';
+  if (normalized === 'new') return 'info';
+  if (['in-review', 'contacted', 'screening', 'shortlisted', 'interview'].includes(normalized)) return 'warning';
   if (normalized === 'hired') return 'success';
   if (normalized === 'rejected') return 'danger';
   return 'muted';
@@ -1505,12 +1505,16 @@ const AnalyticsView: React.FC<{
             <section className="min-w-0" data-ams-feature-slug="dashboard-v2-inquiry-summary">
               <AdminPanel headerDivider={false} title="Inquiry pipeline" description="Current sales inquiries" className="ams-overview-panel" bodyClassName="px-4 pb-4" actions={<DashboardCardAction to="/admin/inbox?view=client" label="Open Inbox" />}>
                 {snapshot.inboxLeads === null ? <DashboardUnavailable title="Inquiry source unavailable" description="No sales counts can be confirmed." compact/> : (
-                  <div className="ams-v2-pipeline-summary">
+                  <div className="ams-v2-pipeline-summary ams-v2-pipeline-compact">
                     <div className="ams-v2-progress-total"><strong>{inquiryRecords.length}</strong><span>sales inquiries</span></div>
                     {inquiryRecords.length > 0 ? <div className="ams-v2-progress-track" role="img" aria-label={openInquiryCount + ' open out of ' + inquiryRecords.length + ' sales inquiry records'}><span style={{width:openInquiryCount/inquiryRecords.length*100+'%'}}/></div> : <p className="ams-v2-progress-note">No inquiry records yet</p>}
-                    <div className="ams-v2-pipeline-line"><span>Open inquiries</span><b>{openInquiryCount}</b></div>
-                    <div className="ams-v2-pipeline-line"><span>Linked to client</span><b>{linkedInquiryCount}</b></div>
-                    <button type="button" className="ams-v2-panel-link" aria-expanded={inquiryDetailsOpen} aria-controls="dashboard-inquiry-details" onClick={() => { setInquiryDetailsOpen(true); requestAnimationFrame(() => document.getElementById('dashboard-inquiry-details')?.scrollIntoView({block:'start'})); }}>Review detailed breakdown <ChevronRight size={14}/></button>
+                    <div className="ams-v2-pipeline-indicators">
+                      <div className="ams-v2-pipeline-line"><span>Open inquiries</span><b>{openInquiryCount}</b></div>
+                      <div className="ams-v2-pipeline-line"><span>Linked to client</span><b>{linkedInquiryCount}</b></div>
+                    </div>
+                    <div className="ams-v2-pipeline-action">
+                      <DashboardControl variant="quiet" size="standard" trailingIcon={<ChevronRight size={14}/>} showArrow={false} className="ams-v2-panel-link ams-v2-inquiry-review-action" ariaExpanded={inquiryDetailsOpen} ariaControls="dashboard-inquiry-details" onClick={() => { setInquiryDetailsOpen(true); requestAnimationFrame(() => document.getElementById('dashboard-inquiry-details')?.scrollIntoView({block:'start'})); }}>Review detailed breakdown</DashboardControl>
+                    </div>
                   </div>
                 )}
               </AdminPanel>
@@ -1523,9 +1527,8 @@ const AnalyticsView: React.FC<{
           <summary>Detailed sales inquiry analysis <ChevronDown size={16}/></summary>
         <section className="min-w-0" data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report" aria-label="Inquiry pipeline report">
           <AdminPanel headerDivider={false}
-            title="Inquiry breakdown"
-            className="h-full ams-overview-panel"
-            description="Sales inquiries · volume by reporting period; status and service demand reflect the current records."
+            className="h-full ams-overview-panel ams-v2-inquiry-report"
+            description="Volume follows the selected period. Status and services reflect current records."
             actions={(
               <DashboardCardAction to="/admin/inbox" label="Open Inbox" />
             )}
@@ -1543,21 +1546,9 @@ const AnalyticsView: React.FC<{
                   : 'The Inbox source returned no inquiry submissions.'}
               />
             ) : (
-              <div className="ams-dashboard-inquiry-layout">
-                <div className="ams-dashboard-inquiry-metrics grid grid-cols-1 gap-2 min-[600px]:grid-cols-3">
-                  {[
-                    { label: 'Inquiry records', value: inquiryRecords.length },
-                    { label: 'Open inquiries', value: openInquiryCount },
-                    { label: 'Linked to a client', value: linkedInquiryCount }
-                  ].map((metric) => (
-                    <div key={metric.label} className="min-w-0 rounded-control border border-line bg-bg px-3 py-3">
-                      <p className="text-[10px] leading-4 text-muted">{metric.label}</p>
-                      <p className="mt-1 text-lg font-semibold tabular-nums text-fg">{metric.value}</p>
-                    </div>
-                  ))}
-                </div>
+              <div className="ams-dashboard-inquiry-layout ams-v2-inquiry-charts">
                 <section
-                  className="ams-dashboard-inquiry-volume space-y-3 rounded-card border border-line bg-bg p-3 sm:p-4"
+                  className={["ams-dashboard-inquiry-volume", "ams-v2-inquiry-section", datedInquiryCount > 0 && inquiryVolumeTrend.data.length > 0 && inquiryVolumeTrend.data.every(point => point.primary === 0) ? "is-zero-window" : ""].filter(Boolean).join(" ")}
                   data-ams-feature-slug="dashboard-analytics-inquiry-volume-trend"
                   aria-label="Inquiry volume trend"
                 >
@@ -1587,19 +1578,19 @@ const AnalyticsView: React.FC<{
                       eyebrow="INQUIRY VOLUME"
                       icon={<CalendarDays size={17} aria-hidden="true" />}
                       title="No dated inquiries to chart"
-                      description="No usable submission dates are available for the inquiry records. The current status totals remain available above."
+                      description="No usable submission dates are available for the inquiry records. Current status totals remain available."
                     />
                   )}
                   <p className="text-[11px] leading-5 text-muted">
                     {undatedInquiryCount > 0
-                      ? undatedInquiryCount + ' inquiry record(s) without a valid submission date are excluded from this trend. Counts above still include those records.'
+                      ? undatedInquiryCount + ' inquiry record(s) without a valid submission date are excluded from this trend. Current pipeline totals still include those records.'
                       : 'The selected period scopes this volume trend only. Status and service demand below are current snapshots.'}
                   </p>
                 </section>
 
                 <div className="ams-dashboard-inquiry-details">
                   <section
-                    className="ams-dashboard-inquiry-status min-w-0 space-y-3 rounded-card border border-line bg-bg p-3 sm:p-4"
+                    className="ams-dashboard-inquiry-status ams-v2-inquiry-section min-w-0"
                     data-ams-feature-slug="dashboard-analytics-inquiry-status-visualization"
                     aria-label="Inquiry status distribution"
                   >
@@ -1614,6 +1605,7 @@ const AnalyticsView: React.FC<{
                       <DonutChart
                         data={inquiryStatusChartData}
                         centerLabel="Inquiries"
+                        presentation="maven"
                         ariaLabel={'Current inquiry status distribution: ' + inquiryStatusChartData.map((item) => item.label + ' ' + item.value).join(', ')}
                       />
                     ) : (
@@ -1626,7 +1618,7 @@ const AnalyticsView: React.FC<{
                     )}
                   </section>
                   <section
-                    className="ams-dashboard-inquiry-services min-w-0 space-y-3 rounded-card border border-line bg-bg p-3 sm:p-4"
+                    className="ams-dashboard-inquiry-services ams-v2-inquiry-section min-w-0"
                     aria-label="Requested services"
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -1648,7 +1640,7 @@ const AnalyticsView: React.FC<{
                                 <span className="shrink-0 text-xs font-semibold tabular-nums text-fg">{group.count} / {inquiryRecords.length}</span>
                               </div>
                               <div className="h-2 overflow-hidden rounded-full bg-line" role="img" aria-label={group.service + ': ' + group.count + ' of ' + inquiryRecords.length + ' inquiries'}>
-                                <div className="h-full rounded-full bg-accent transition-[width] duration-200" style={{ width: width + '%' }} />
+                                <div className="h-full rounded-full bg-info transition-[width] duration-200" style={{ width: width + '%' }} />
                               </div>
                             </div>
                           );
@@ -3756,7 +3748,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                   <div className="ams-dashboard-team-time__header mb-3 flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h3 className="text-xs font-semibold text-fg">Recorded time</h3>
-                      <p className="ams-dashboard-team-section-caption">Saved hours only · not team capacity</p>
+                      <p className="ams-dashboard-team-section-caption">Saved hours · not capacity</p>
                     </div>
                     {canOpenTimeLogs ? (
                       <div className="ams-dashboard-team-time__header-actions">

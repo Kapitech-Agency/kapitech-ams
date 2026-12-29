@@ -57,8 +57,8 @@
   border-radius:var(--ams-v2-card-radius);
   box-shadow:var(--ams-v2-panel-shadow);
 }
-.ams-shell.ams-v2 .ams-operational-panel > .ams-admin-panel-header{padding:17px 20px 12px}
-.ams-shell.ams-v2 .ams-operational-panel > .ams-admin-panel-header h2{font-size:16px;line-height:22px;font-weight:650;}
+.ams-shell.ams-v2 :is(.ams-operational-panel,.ams-shared-panel) > .ams-admin-panel-header{padding:var(--ams-v2-panel-inset) var(--ams-v2-panel-inset) var(--ams-v2-panel-heading-gap);gap:var(--ams-v2-control-gap);}
+.ams-shell.ams-v2 .ams-operational-panel > .ams-admin-panel-header h2{font-size:var(--ams-type-title);line-height:1.5;font-weight:650;}
 .ams-shell.ams-v2 .ams-operational-panel > .ams-admin-panel-header p{font-size:12px;line-height:18px;}
 .ams-shell.ams-v2 .ams-workspace-navigation-group{gap:14px;}
 .ams-shell.ams-v2 .ams-workspace-tabs{padding:0;gap:var(--ams-v2-tab-gap);border-bottom:1px solid var(--line);border-radius:0;}
@@ -77,11 +77,11 @@
 .ams-shell.ams-v2 .ams-dashboard-empty__icon{border-radius:10px;}
 @media(max-width:1120px){.ams-shell.ams-v2{--ams-v2-gutter:var(--ams-space-24)}}
 @media(max-width:899px){.ams-shell.ams-v2{--ams-v2-gutter:var(--ams-space-16);--ams-v2-page-bottom:var(--ams-space-24);--ams-v2-section-gap:var(--ams-space-16);--ams-v2-tab-gap:var(--ams-space-12)}.ams-shell.ams-v2 .ams-page-shell .ams-module-header--workspace h1{font-size:26px}}
-@media(max-width:599px){.ams-shell.ams-v2{--ams-v2-gutter:var(--ams-space-16);--ams-v2-page-top:var(--ams-space-16);--ams-v2-grid-gap:var(--ams-space-12);--ams-v2-panel-inset:var(--ams-space-12);--ams-v2-panel-heading-gap:var(--ams-space-8)}.ams-shell.ams-v2 .ams-operational-panel > .ams-admin-panel-header{padding:14px 15px 10px}}
+@media(max-width:599px){.ams-shell.ams-v2{--ams-v2-gutter:var(--ams-space-16);--ams-v2-page-top:var(--ams-space-16);--ams-v2-grid-gap:var(--ams-space-12);--ams-v2-panel-inset:var(--ams-space-12);--ams-v2-panel-heading-gap:var(--ams-space-8)}}
 
 /* V2 common report cards and workspace panels: one owner across all modules. */
 .ams-shell.ams-v2 .ams-shared-panel{border-radius:var(--ams-v2-card-radius);box-shadow:var(--ams-v2-panel-shadow);}
-.ams-shell.ams-v2 .ams-shared-panel > .ams-admin-panel-header h2{font-size:16px;line-height:22px;font-weight:700;}
+.ams-shell.ams-v2 .ams-shared-panel > .ams-admin-panel-header h2{font-size:var(--ams-type-title);line-height:1.5;font-weight:650;}
 .ams-shell.ams-v2 .ams-taskly-metric-card{border-radius:16px;padding:15px 16px;min-height:133px;box-shadow:var(--ams-v2-panel-shadow);}
 .ams-shell.ams-v2 .ams-taskly-metric-card .ams-taskly-metric-heading{gap:8px;align-items:center;}
 .ams-shell.ams-v2 .ams-taskly-metric-card .ams-taskly-metric-icon{width:32px;height:32px;flex-basis:32px;border-radius:9px;}

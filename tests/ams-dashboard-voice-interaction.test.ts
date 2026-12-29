@@ -62,7 +62,7 @@ test('Overview rework groups finance measures and workload sections without chan
   const team = src.slice(src.indexOf('data-ams-feature-slug="dashboard-team-workload"'), src.indexOf('data-ams-feature-slug="dashboard-client-delivery-focus"'));
   assert.match(team, /ams-team-review-grid[\s\S]*?Open tasks by owner[\s\S]*?taskLoadByAssignee[\s\S]*?Recorded time[\s\S]*?ariaLabel="Recorded time reporting period"[\s\S]*?periodTimeRows/);
   assert.match(css, /@container finance-card \(min-width:880px\)/);
-  assert.match(css, /@container ams-team-summary \(min-width:880px\)/);
+  assert.match(css, /@container ams-team-summary \(min-width:1000px\)/);
   assert.match(css, /ams-dashboard-team-tasks::after\{content:none;\}/);
 });
 
@@ -80,4 +80,19 @@ test('Overview and Analytics inherit the global V2 layout scale and canonical wo
   assert.match(css, /ams-dashboard-v2\{\s*gap:var\(--ams-v2-section-gap\)/);
   assert.match(css, /padding:var\(--ams-v2-panel-inset\) var\(--ams-v2-panel-inset\) var\(--ams-v2-panel-heading-gap\)/);
   assert.doesNotMatch(css, /ams-dashboard-view-tabs \.ams-dashboard-view-tab\.ams-dashboard-control\{[^}]*!important/);
+});
+
+test('Analytics presents one actionable inquiry summary and one source-backed compact drill-down', async () => {
+  const source = await fs.readFile('src/components/admin/GlobalExecutiveDashboard.tsx', 'utf8');
+  const css = await fs.readFile('src/components/admin/DashboardTasklyWorkspace.css', 'utf8');
+  const inquiry = source.slice(source.indexOf('data-ams-feature-slug="dashboard-v2-inquiry-summary"'), source.indexOf('type DashboardCalendarPeriodFilterProps'));
+  assert.match(inquiry, /ams-v2-pipeline-indicators[\s\S]*?openInquiryCount[\s\S]*?linkedInquiryCount/);
+  assert.match(inquiry, /<DashboardControl variant="quiet"[\s\S]*?ariaControls="dashboard-inquiry-details"/);
+  assert.doesNotMatch(inquiry, /className="ams-dashboard-inquiry-metrics/);
+  assert.match(inquiry, /inquiryVolumeTrend.data.every\(point => point.primary === 0\)/);
+  assert.match(inquiry, /ariaLabel="Inquiry volume reporting period"/);
+  assert.match(inquiry, /<DonutChart[\s\S]*?presentation="maven"/);
+  assert.match(inquiry, /bg-info transition-\[width\]/);
+  assert.match(css, /ams-v2-inquiry-section.is-zero-window .ams-trend-chart__plot\{\s*height:var\(--ams-space-160\)/);
+  assert.match(css, /ams-v2-inquiry-charts[\s\S]*?gap:var\(--ams-v2-grid-gap\)/);
 });
