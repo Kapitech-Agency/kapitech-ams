@@ -32,12 +32,12 @@ test('Production audit keeps Inbox subject flexible and primary icon color inher
   assert.match(legacy,/ams-dashboard-control--primary \.ams-dashboard-control__icon svg \{\s*color:inherit; stroke:currentColor/);
 });
 
-test('Activity actor participates in table-cell geometry and dashboard filters fit their content', async () => {
+test('Activity actor participates in table-cell geometry and dashboard filters fill their compact aligned slots', async () => {
   const legacy = await fs.readFile('src/components/admin/GlobalExecutiveDashboard.css','utf8');
   const styles = await fs.readFile('src/components/admin/DashboardTasklyWorkspace.css','utf8');
   assert.match(legacy,/ams-dashboard-activity-table__actor \{\s*display: table-cell/);
-  assert.match(styles,/ams-dashboard-activity-filter-group>\.ams-dashboard-activity-filter\{\s*width:auto/);
-  assert.match(styles,/ams-dashboard-activity-filter-group>\.ams-dashboard-activity-filter \.ams-dashboard-fit-select\{\s*display:inline-grid;width:max-content/);
+  assert.match(styles,/ams-dashboard-activity-filter-group>\.ams-dashboard-activity-filter\{\s*width:100%/);
+  assert.match(styles,/ams-dashboard-activity-filter-group>\.ams-dashboard-activity-filter \.ams-dashboard-fit-select\{\s*display:inline-grid;width:100%/);
 });
 
 test('Portfolio disclosure is adjacent to project delivery, with Finance and arrow actions retained', async () => {

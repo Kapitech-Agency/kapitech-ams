@@ -3320,7 +3320,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
               </section>
             ) : null}
           {canOpenProjects ? (
-              <details className="ams-dashboard-portfolio-disclosure" data-ams-feature-slug="dashboard-portfolio-disclosure">
+              <details className="ams-dashboard-portfolio-disclosure" data-ams-feature-slug="dashboard-portfolio-disclosure" data-ams-empty={operationalSnapshot.projects !== null && rawProjectRows.length === 0 ? 'true' : 'false'}>
                 <summary><span>Project portfolio insights</span><span className="ams-dashboard-portfolio-disclosure__context">{operationalSnapshot.projects === null ? (operationalSnapshot.loading ? 'Loading' : 'Data unavailable') : rawProjectRows.length === 0 ? 'No project records yet' : rawProjectRows.length + ' records'} <ChevronDown size={15} aria-hidden="true"/></span></summary>
               <section
                 className="min-w-0"
@@ -3943,7 +3943,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                     </div>
                   ) : (
                     <>
-                      <div className="ams-dashboard-activity-tools" aria-label="Recent activity controls">
+                      <div className="ams-dashboard-activity-tools" aria-label="Recent activity controls" data-ams-reset-visible={hasActivityFilters ? 'true' : 'false'}>
                         <div className="ams-dashboard-activity-search-field" role="search" aria-label="Search recent activity">
                           <label className="sr-only" htmlFor="dashboard-recent-activity-search">Search recent activity</label>
                           <label className="ams-dashboard-activity-search" data-ams-focus-owner="compound">
@@ -3974,7 +3974,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                           </div>
                         </div>
 
-                        <div className="ams-dashboard-activity-tool-actions" role="group" aria-label="Recent activity actions">
+                        <div className="ams-dashboard-activity-tool-actions" role="group" aria-label="Recent activity actions" hidden={!hasActivityFilters}>
                           {hasActivityFilters ? (
                             <DashboardControl
                               type="button"

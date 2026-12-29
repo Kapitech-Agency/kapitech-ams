@@ -722,7 +722,8 @@
   color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-control);padding:var(--ams-space-8);min-height:40px;max-width:100%;
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-filter-group{
-  display:flex;flex-wrap:wrap;align-items:center;gap:var(--ams-space-8);
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr);
+  align-items:center;gap:var(--ams-space-8);width:100%;min-width:0;
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-filter-group .ams-dashboard-activity-filter{min-width:0;max-width:100%;flex:0 1 auto;}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-table{
@@ -793,10 +794,10 @@
   width:100%;max-width:100%;flex:0 0 auto;
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-tools .ams-dashboard-activity-filter-group>.ams-dashboard-activity-filter{
-  width:auto;min-width:0;max-width:100%;flex:0 1 auto;
+  width:100%;min-width:0;max-width:100%;flex:0 1 auto;
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-tools .ams-dashboard-activity-filter-group>.ams-dashboard-activity-filter .ams-dashboard-fit-select{
-  display:inline-grid;width:max-content;max-width:100%;min-width:0;
+  display:inline-grid;width:100%;max-width:100%;min-width:0;
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-tools .ams-dashboard-activity-filter-group>.ams-dashboard-activity-filter .ams-dashboard-fit-select .ams-dashboard-select-trigger{
   width:100%;
@@ -907,7 +908,7 @@
     min-height:var(--ams-space-48);min-width:var(--ams-space-48);height:var(--ams-space-48);width:var(--ams-space-48);
   }
   .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-tools :is(.ams-dashboard-activity-search,.ams-dashboard-select-trigger){
-    min-height:var(--ams-space-48);max-height:none;height:auto;
+    height:var(--ams-space-48);min-height:var(--ams-space-48);max-height:var(--ams-space-48);
   }
   .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar[aria-label="Dashboard view and reporting controls"] .ams-dashboard-view-tab.ams-dashboard-control{
     min-height:var(--ams-space-48);
@@ -1237,5 +1238,85 @@
 @media(max-width:599px){
   .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar:has(>.ams-dashboard-reference-currency)>.ams-dashboard-view-tabs-shared{
     flex:1 1 0;min-width:0;width:auto;
+  }
+}
+
+/* Recent activity: one intrinsic toolbar row on desktop and tablets. The
+   former coarse-pointer auto height plus a child height:100% formed a circular
+   block-size on Safari. Own height on the whole control, not on its input.
+   A hidden Reset must not reserve a third track. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-panel{
+  container:ams-activity-toolbar / inline-size;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-panel .ams-dashboard-activity-tools{
+  --ams-activity-control-height:var(--ams-space-36,2.25rem);
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,24rem) max-content;
+  grid-template-areas:"search filters actions";align-items:center;
+  gap:var(--ams-v2-control-gap);padding:var(--ams-v2-control-gap) var(--ams-v2-panel-inset);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-panel .ams-dashboard-activity-tools[data-ams-reset-visible="false"]{
+  grid-template-columns:minmax(0,1fr) minmax(0,24rem);
+  grid-template-areas:"search filters";
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-panel .ams-dashboard-activity-tool-actions[hidden]{display:none}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-panel .ams-dashboard-activity-search-field{
+  display:flex;flex-direction:row;align-items:center;min-height:0;height:auto;min-width:0;width:100%;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-panel .ams-dashboard-activity-filter-panel{
+  display:block;width:100%;min-width:0;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-panel .ams-dashboard-activity-filter-group{
+  display:grid;width:100%;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr);gap:var(--ams-v2-control-gap);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-panel .ams-dashboard-activity-tools :is(.ams-dashboard-activity-search,.ams-dashboard-select-trigger,.ams-dashboard-activity-reset){
+  box-sizing:border-box;height:var(--ams-activity-control-height);min-height:var(--ams-activity-control-height);max-height:var(--ams-activity-control-height);
+  align-self:center;flex-shrink:0;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-panel .ams-dashboard-activity-search input{
+  appearance:none;-webkit-appearance:none;flex:1 1 0;width:0;min-width:0;
+  height:auto;min-height:0;max-height:none;align-self:center;line-height:1.4;padding:0;margin:0;border:0;background:transparent;
+}
+@media(max-width:899px),(pointer:coarse){
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-panel .ams-dashboard-activity-tools{
+    --ams-activity-control-height:var(--ams-space-48);
+  }
+}
+@container ams-activity-toolbar (max-width:750px){
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-panel .ams-dashboard-activity-tools{
+    grid-template-columns:minmax(0,1fr) max-content;grid-template-areas:"search search" "filters actions";
+  }
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-panel .ams-dashboard-activity-tools[data-ams-reset-visible="false"]{
+    grid-template-columns:minmax(0,1fr);grid-template-areas:"search" "filters";
+  }
+}
+@container ams-activity-toolbar (max-width:500px){
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-panel .ams-dashboard-activity-tools{
+    grid-template-columns:minmax(0,1fr);grid-template-areas:"search" "filters" "actions";
+  }
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-panel .ams-dashboard-activity-filter-group{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-panel .ams-dashboard-activity-filter--order{
+    grid-column:1/-1;
+  }
+}
+
+/* When the project portfolio is genuinely empty and collapsed, align the
+   two desktop work lanes at their lower edge. The progress card (not the
+   disclosure) absorbs the height difference. Populated, expanded, and
+   stacked workspaces keep their natural content heights. */
+@media(min-width:1200px){
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout:has(>.ams-dashboard-work-main:not(:empty)):has(>.ams-dashboard-work-context>.ams-dashboard-portfolio-disclosure[data-ams-empty="true"]:not([open])){
+    align-items:stretch;
+  }
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout:has(>.ams-dashboard-work-main:not(:empty)):has(>.ams-dashboard-work-context>.ams-dashboard-portfolio-disclosure[data-ams-empty="true"]:not([open]))>.ams-dashboard-work-lane{
+    display:flex;flex-direction:column;align-items:stretch;
+  }
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout:has(>.ams-dashboard-work-main:not(:empty)):has(>.ams-dashboard-work-context>.ams-dashboard-portfolio-disclosure[data-ams-empty="true"]:not([open]))>.ams-dashboard-work-context>.ams-dashboard-project-progress-section,
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout:has(>.ams-dashboard-work-main:not(:empty)):has(>.ams-dashboard-work-context>.ams-dashboard-portfolio-disclosure[data-ams-empty="true"]:not([open]))>.ams-dashboard-work-main>section:last-child{
+    flex:1 1 auto;display:flex;min-height:0;
+  }
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout:has(>.ams-dashboard-work-main:not(:empty)):has(>.ams-dashboard-work-context>.ams-dashboard-portfolio-disclosure[data-ams-empty="true"]:not([open])) :is(.ams-dashboard-project-progress-section,.ams-dashboard-work-main>section:last-child)>.ams-overview-panel{
+    flex:1 1 auto;height:auto;min-height:0;
   }
 }
