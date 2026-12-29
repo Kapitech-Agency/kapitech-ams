@@ -435,7 +435,7 @@ export const AdminContracts: React.FC = () => {
     return null;
   };
 
-  const contractEmpty = <DashboardEmptyState inset eyebrow={error ? 'Source unavailable' : 'Agreements'} title={error ? 'Contract source unavailable' : contracts.length ? 'No matching agreements' : 'No contracts or SOWs recorded'} description={error ? 'Reload the source before reviewing the agreement register.' : contracts.length ? 'Clear the search or choose another status.' : 'Create a draft to record the scope, deliverables and commercial terms.'} icon={<ClipboardCheck size={17} />} action={error || contracts.length ? <DashboardControl variant="quiet" onClick={error ? () => void load() : () => {setQuery('');setStatusFilter('all');}}>{error ? 'Retry loading' : 'Reset filters'}</DashboardControl> : undefined} />;
+  const contractEmpty = <DashboardEmptyState inset eyebrow={error ? 'Source unavailable' : 'Agreements'} title={error ? 'Contract source unavailable' : contracts.length ? 'No matching agreements' : 'No contracts or SOWs recorded'} description={error ? 'Reload the source before reviewing the agreement register.' : contracts.length ? 'Clear the search or choose another status.' : 'Create a draft to record the scope, deliverables and commercial terms.'} icon={<ClipboardCheck size={17} />} action={error || contracts.length ? <DashboardControl variant="quiet" onClick={error ? () => void load() : () => {setQuery('');setStatusFilter('all');}}>{error ? 'Retry loading' : 'Reset filters'}</DashboardControl> : canManage ? <DashboardControl variant="action" icon={<Plus size={14}/>} onClick={openCreate}>New Contract</DashboardControl> : undefined} />;
 
   return (
     <AdminPageShell featureSlug="client-contracts-module">
@@ -533,7 +533,7 @@ export const AdminContracts: React.FC = () => {
 
 
       <AdminPanel title="Contracts & SOWs" description="Review scope and obligations, then inspect or advance the existing agreement workflow." className="ams-operational-panel ams-overview-panel" slug="client-agreements-register">
-        <AdminFilterToolbar slug="contracts-filters" searchLabel="Search contracts" searchPlaceholder="Search agreement, client, project or scope…" searchValue={query} onSearchChange={setQuery} activeFilterCount={Number(statusFilter !== 'all')} onReset={() => {setQuery('');setStatusFilter('all');}} actions={<DashboardControl variant="quiet" onClick={() => void load()} disabled={loading} icon={<RefreshCw size={13} />}>Refresh</DashboardControl>}>
+        {(loading || error || contracts.length > 0) && <AdminFilterToolbar slug="contracts-filters" searchLabel="Search contracts" searchPlaceholder="Search agreement, client, project or scope…" searchValue={query} onSearchChange={setQuery} activeFilterCount={Number(statusFilter !== 'all')} onReset={() => {setQuery('');setStatusFilter('all');}} actions={<DashboardControl variant="quiet" onClick={() => void load()} disabled={loading} icon={<RefreshCw size={13} />}>Refresh</DashboardControl>}>
         <AdminFilterField label="Agreement status">            <CustomSelect
               value={statusFilter}
               onChange={(value) => setStatusFilter(value as 'all' | ContractStatus)}
@@ -545,9 +545,9 @@ export const AdminContracts: React.FC = () => {
               triggerClassName="w-full"
               slug="contracts-status-filter"
             /></AdminFilterField>
-      </AdminFilterToolbar>
+      </AdminFilterToolbar>}
 
-        <AdminDataTableShell embedded>
+        <AdminDataTableShell embedded className="ams-v2-client-table">
         {!loading && visible.length === 0 ? contractEmpty : (
         <div className="mt-4 min-w-0">
           <div className="grid gap-3 min-[1280px]:hidden" data-ams-feature-slug="contracts-compact-cards" role="list" aria-label="Contract and statement of work cards">

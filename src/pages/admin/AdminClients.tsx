@@ -991,7 +991,7 @@ export const AdminClients: React.FC = () => {
             
 
       <ClientDirectoryRegister records={paginatedClients} loading={isLoading} unavailable={Boolean(errorMessage)} hasAccounts={statusScope === 'lead' ? clients.some(client => client.status === 'lead') : clients.length > 0}
-        contacts={contactsView} onboarding={statusScope === 'lead'} canManage={canManageClients} sortKey={sortKey} direction={sortDirection}
+        contacts={contactsView} onboarding={statusScope === 'lead'} canManage={canManageClients} canReviewInquiries={canViewClientInbox} canViewAgreements={canViewClientContracts} sortKey={sortKey} direction={sortDirection}
         total={filteredClients.length} loadedTotal={statusScope === 'lead' ? clients.filter(client => client.status === 'lead').length : clients.length}
         onCreate={canManageClients ? openCreate : undefined}
         controls={<>

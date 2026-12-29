@@ -320,7 +320,7 @@ export const AdminClientRetainers: React.FC = () => {
   };
 
 
-  const retainerEmpty = <DashboardEmptyState inset eyebrow={!sourceAvailable ? 'Source unavailable' : 'Service commitments'} title={!sourceAvailable ? 'Retainer source unavailable' : records.length ? 'No matching retainers' : 'No active retainer agreements'} description={!sourceAvailable ? 'Reload the client source before reviewing saved retainer terms or totals.' : records.length ? 'Adjust the search, cycle, tier or usage filter.' : 'Create a retainer against an existing canonical client account.'} icon={<CalendarDays size={17} />} action={!sourceAvailable || records.length ? <DashboardControl variant="quiet" onClick={!sourceAvailable ? () => setLoadRevision(value => value + 1) : reset}>{!sourceAvailable ? 'Retry loading' : 'Reset filters'}</DashboardControl> : undefined} />;
+  const retainerEmpty = <DashboardEmptyState inset eyebrow={!sourceAvailable ? 'Source unavailable' : 'Service commitments'} title={!sourceAvailable ? 'Retainer source unavailable' : records.length ? 'No matching retainers' : 'No active retainer agreements'} description={!sourceAvailable ? 'Reload the client source before reviewing saved retainer terms or totals.' : records.length ? 'Adjust the search, cycle, tier or usage filter.' : 'Create a retainer against an existing canonical client account.'} icon={<CalendarDays size={17} />} action={!sourceAvailable || records.length ? <DashboardControl variant="quiet" onClick={!sourceAvailable ? () => setLoadRevision(value => value + 1) : reset}>{!sourceAvailable ? 'Retry loading' : 'Reset filters'}</DashboardControl> : !clients.length ? <DashboardControl to="/admin/clients/all-clients" variant="quiet">Open client directory</DashboardControl> : canManageRetainers ? <DashboardControl variant="action" icon={<Plus size={14}/>} onClick={() => openRetainerForm()}>New Retainer</DashboardControl> : undefined} />;
 
   return (
     <AdminPageShell featureSlug="client-retainers-module" className="ams-clients-module">
@@ -332,17 +332,17 @@ export const AdminClientRetainers: React.FC = () => {
         actions={(
           <>
             <Button type="button" variant="secondary" onClick={exportReport} disabled={isLoading || !sourceAvailable} icon={<Download size={14} />}>Export Report</Button>
-            {canManageRetainers && <Button type="button" variant="primary" onClick={openRetainerForm} disabled={isLoading || !sourceAvailable} icon={<Plus size={14} />}>New Retainer</Button>}
+            {canManageRetainers && <Button type="button" variant="primary" onClick={openRetainerForm} disabled={isLoading || !sourceAvailable || !clients.length} icon={<Plus size={14} />}>New Retainer</Button>}
           </>
         )}
       />
 
 <ClientAgreementTabs activeKey="retainers" />
 
-      <div className="flex items-start gap-3 rounded-card border border-warning/25 bg-warning/5 px-3 py-3 text-xs text-muted" role="status" aria-live="polite" data-ams-slug="retainer-time-log-reconciliation-state">
+      {records.length > 0 && <div className="flex items-start gap-3 rounded-card border border-warning/25 bg-warning/5 px-3 py-3 text-xs text-muted" role="status" aria-live="polite" data-ams-slug="retainer-time-log-reconciliation-state">
         <TriangleAlert size={15} className="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
         <p className="leading-5">Hours used currently reflect the saved Client Directory field. AMS does not yet reconcile Time Logs with retainer billing cycles and eligible-entry rules. Verify usage before applying overage or billing.</p>
-      </div>
+      </div>}
 
       {message && <div className="flex items-center justify-between rounded-card border border-line bg-panel px-3 py-2.5 text-xs text-fg" role="status" aria-live="polite"><span>{message}</span><button type="button" onClick={() => setMessage(null)} className="inline-flex h-9 w-9 items-center justify-center rounded-control text-muted hover:bg-bg hover:text-fg" aria-label="Dismiss"><X size={14} /></button></div>}
 
@@ -353,13 +353,13 @@ export const AdminClientRetainers: React.FC = () => {
 
 
       <AdminPanel slug="retainers-directory" className="ams-operational-panel ams-overview-panel" title="Retainers & Service Commitments" description="Review saved commercial terms, recorded usage and the next renewal." >
-        <AdminFilterToolbar slug="client-retainers-filters" searchValue={query} onSearchChange={setQuery} searchLabel="Search retainers" searchPlaceholder="Search client, retainer or billing cycle…" activeFilterCount={[cycle,tier,health].filter(value => value !== 'all').length} onReset={reset}>
+        {(isLoading || !sourceAvailable || records.length > 0) && <AdminFilterToolbar slug="client-retainers-filters" searchValue={query} onSearchChange={setQuery} searchLabel="Search retainers" searchPlaceholder="Search client, retainer or billing cycle…" activeFilterCount={[cycle,tier,health].filter(value => value !== 'all').length} onReset={reset}>
         <AdminFilterField label="Billing cycle"><CustomSelect value={cycle} onChange={(value) => setCycle(value as 'all' | Cycle)} options={[{ value: 'all', label: 'All cycles' }, { value: 'monthly', label: 'Monthly' }, { value: 'quarterly', label: 'Quarterly' }, { value: 'annual', label: 'Annual' }]} aria-label="Billing cycle" className="w-full" triggerClassName="w-full" /></AdminFilterField>
         <AdminFilterField label="Retainer tier"><CustomSelect value={tier} onChange={(value) => setTier(value as 'all' | Tier)} options={[{ value: 'all', label: 'All tiers' }, { value: 'tier-1', label: 'Tier 1 Strategic' }, { value: 'tier-2', label: 'Tier 2 Enterprise' }, { value: 'tier-3', label: 'Tier 3 Growth' }]} aria-label="Retainer tier" className="w-full" triggerClassName="w-full" /></AdminFilterField>
         <AdminFilterField label="Usage signal"><CustomSelect value={health} onChange={(value) => setHealth(value as 'all' | Health)} options={[{ value: 'all', label: 'All usage signals' }, { value: 'healthy', label: 'Within recorded hours' }, { value: 'near-cap', label: 'Near cap' }, { value: 'overage-risk', label: 'Overage risk' }, { value: 'not-configured', label: 'Usage unavailable' }]} aria-label="Retainer usage signal" className="w-full" triggerClassName="w-full" /></AdminFilterField>
-      </AdminFilterToolbar>
+      </AdminFilterToolbar>}
 
-        <AdminDataTableShell embedded>
+        <AdminDataTableShell embedded className="ams-v2-client-table">
         {!isLoading && visible.length === 0 ? retainerEmpty : (
         <div className="min-w-0">
           <div className="grid gap-3 p-3 min-[1280px]:hidden sm:p-4" data-ams-feature-slug="retainers-compact-cards" role="list" aria-label="Retainer agreement cards">
@@ -452,7 +452,7 @@ export const AdminClientRetainers: React.FC = () => {
 
 
 
-{!isLoading && sourceAvailable && <section data-ams-feature-slug="retainers-kpis" data-ams-slug="retainers-kpis" aria-label="Retainer metrics">
+{!isLoading && sourceAvailable && records.length > 0 && <section data-ams-feature-slug="retainers-kpis" data-ams-slug="retainers-kpis" aria-label="Retainer metrics">
         <AdminMetricStrip
           slug="retainers-kpis"
           metrics={[

@@ -35,3 +35,7 @@
 ## Acceptance
 
 Compare rendered output against the **actual reference composition**, not merely a style description. Capture the same device width and theme where supported. Verify DOM reading and keyboard order, text wrapping, control alignment, current data states and routes; confirm source/permission boundaries; run build, tests and deployment checks. Do not mark a module accepted based on an isolated CSS patch or passing CI. Prior dated screenshots and implementation evidence remain historical.
+
+### Clients V2 first-use workflow
+
+Verified zero-account scopes use a two-lane start surface, not a filter/pagination toolbar or fabricated CRM metrics. Primary contacts are the saved company contact; lead onboarding, agreements and inbox are independent canonical sources. Action links follow existing permissions. Onboarding guidance is an optional disclosure, never an approval status. Empty contracts and retainer registers show the existing next action or required account prerequisite; actual usage limitations remain visible when retainer records exist.

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowUpDown, CalendarDays, Eye, FileText, Pencil, Users } from 'lucide-react';
+import { ArrowUpDown, CalendarDays, Eye, FileText, Pencil, Users, Mail, Plus, ArrowUpRight } from 'lucide-react';
 import { AgencyClient } from '../../../lib/clientStore';
 import { AdminDataTableShell, AdminPanel, AdminStatusBadge } from '../AdminModulePrimitives';
 import { DashboardControl } from '../DashboardControls';
@@ -10,6 +10,7 @@ import { clientOnboardingHref } from './ClientOnboardingWorkspace';
 type Props = {
   records: AgencyClient[]; loading: boolean; unavailable: boolean; hasAccounts: boolean;
   contacts: boolean; onboarding: boolean; canManage: boolean; profileContext?: (client: AgencyClient) => string;
+  canReviewInquiries?: boolean; canViewAgreements?: boolean;
   sortKey: string; direction: 'asc' | 'desc'; onSort: (key: 'company' | 'name' | 'updatedAt') => void;
   onInspect: (client: AgencyClient) => void; onEdit: (client: AgencyClient) => void;
   onReset: () => void; onRetry: () => void; onCreate?: () => void; formatDate: (value: string) => string;
@@ -18,6 +19,22 @@ type Props = {
 
 export const ClientDirectoryRegister: React.FC<Props> = p => {
   const title = p.onboarding ? 'Lead accounts' : p.contacts ? 'Primary contacts' : 'Company directory';
+  const confirmedEmpty = !p.loading && !p.unavailable && !p.hasAccounts;
+  if (confirmedEmpty) return <div className="ams-v2-client-start" aria-label="Start client relationships">
+    <AdminPanel title={title} description={p.onboarding ? 'Record an interested company before its brief and agreement are reviewed.' : p.contacts ? 'One primary contact per canonical client account.' : 'Connect account identity, contacts, delivery and commercial context.'} className="ams-operational-panel ams-overview-panel" headerDivider={false}>
+      <DashboardEmptyState inset icon={<Users size={19}/>} eyebrow="Client relationships" title={p.onboarding ? 'No lead accounts recorded' : 'No client accounts recorded'} description={p.contacts ? 'Create the canonical client account with its primary contact. Additional contacts cannot be managed separately.' : p.onboarding ? 'Create the canonical client account as a lead, then review its recorded brief and qualification context.' : 'Create the canonical client account to connect its contact, agreements and delivery work.'} action={p.onCreate && <DashboardControl variant="action" icon={<Plus size={15}/>} onClick={p.onCreate}>{p.onboarding ? 'Create lead account' : 'Create client account'}</DashboardControl>}/>
+      <div className="ams-v2-client-start-note"><span>0 {p.onboarding ? 'lead accounts' : p.contacts ? 'primary-contact accounts' : 'client accounts'}</span><span>Verified current directory</span></div>
+    </AdminPanel>
+    <AdminPanel title={p.onboarding ? 'Next in onboarding' : 'Find and manage client work'} description="Follow the relevant record rather than creating duplicates." className="ams-operational-panel ams-overview-panel" headerDivider={false} bodyClassName="ams-v2-client-next">
+      {p.canReviewInquiries && <DashboardControl to="/admin/inbox?view=client" variant="quiet" className="ams-v2-client-next-row" icon={<Mail size={18}/>} trailingIcon={<ArrowUpRight size={14}/>}>Review sales inquiries</DashboardControl>}
+      {!p.onboarding && <DashboardControl to={clientOnboardingHref('onboarding-checklist')} variant="quiet" className="ams-v2-client-next-row" icon={<Users size={18}/>} trailingIcon={<ArrowUpRight size={14}/>}>Open onboarding</DashboardControl>}
+      {p.onboarding && <DashboardControl to={clientOnboardingHref('required-documents')} variant="quiet" className="ams-v2-client-next-row" icon={<FileText size={18}/>} trailingIcon={<ArrowUpRight size={14}/>}>Required documents</DashboardControl>}
+      {p.onboarding && <DashboardControl to={clientOnboardingHref('kickoff-readiness')} variant="quiet" className="ams-v2-client-next-row" icon={<CalendarDays size={18}/>} trailingIcon={<ArrowUpRight size={14}/>}>Kickoff readiness</DashboardControl>}
+      {p.canViewAgreements && <DashboardControl to="/admin/contracts" variant="quiet" className="ams-v2-client-next-row" icon={<FileText size={18}/>} trailingIcon={<ArrowUpRight size={14}/>}>Review agreements</DashboardControl>}
+      <p className="ams-v2-client-help">Client 360 becomes available when a saved account can be selected. Inbox submissions are not automatically treated as clients.</p>
+    </AdminPanel>
+  </div>;
+
   const identity = (client: AgencyClient) => <button type="button" className="ams-client-register-identity block min-w-0 text-left" onClick={() => p.onInspect(client)} aria-label={'View profile for ' + client.company}><span className="block break-words text-sm font-semibold text-fg">{p.contacts ? client.name || 'Contact not recorded' : client.company || client.name || 'Client account'}</span><span className="mt-1 block break-words text-[11px] text-muted">{p.contacts ? client.company || 'Company not recorded' : [client.industry, client.location].filter(Boolean).join(' · ') || 'Business context not recorded'}</span></button>;
   const contact = (client: AgencyClient) => p.contacts ? <span className="text-xs text-muted">{[client.contactPersonRole, client.industry, client.location].filter(Boolean).join(' · ') || 'Contact context not recorded'}</span> : client.name ? <ProfileIdentity profile={{name: client.name, role: client.contactPersonRole || undefined, contextLabel: client.company}} /> : <span className="text-xs text-muted">Contact not recorded</span>;
   const channels = (client: AgencyClient) => <div className="space-y-1 break-all text-xs"><p className="text-fg">{client.email ? <a className="hover:text-accent-text" href={'mailto:' + client.email}>{client.email}</a> : 'Email not recorded'}</p><p className="text-muted">{client.phone ? <a className="hover:text-fg" href={'tel:' + client.phone}>{client.phone}</a> : 'Phone not recorded'}</p></div>;
@@ -30,7 +47,7 @@ export const ClientDirectoryRegister: React.FC<Props> = p => {
       {p.controls}
       {!p.loading && !p.unavailable && <p className="px-4 pb-3 text-xs text-muted" aria-live="polite">{p.total} of {p.loadedTotal} {p.contacts ? 'primary-contact accounts' : 'accounts'}{p.contacts ? ' · Additional contact management is not available' : ''}</p>}
     </div>
-    <AdminDataTableShell embedded>
+    <AdminDataTableShell embedded className="ams-v2-client-table">
       {p.loading ? <div className="space-y-3 p-4" role="status" aria-label="Loading client directory">{[1,2,3].map(x => <div key={x} className="h-12 animate-pulse rounded-control bg-line/60" />)}</div> : p.unavailable || !p.records.length ? <DashboardEmptyState inset icon={<Users size={17} />} eyebrow={p.unavailable ? 'Source unavailable' : p.hasAccounts ? 'No matching records' : 'Client relationships'} title={p.unavailable ? 'Client directory unavailable' : p.hasAccounts ? 'No accounts match this view' : p.onboarding ? 'No lead accounts recorded' : 'No client accounts recorded'} description={p.unavailable ? 'Reload the source before relying on account coverage.' : p.hasAccounts ? 'Adjust the search or filters to find the account you need.' : 'Create the canonical client account to connect contacts, agreements and delivery context.'} action={p.unavailable || p.hasAccounts || p.onCreate ? <DashboardControl variant="quiet" onClick={p.unavailable ? p.onRetry : p.hasAccounts ? p.onReset : p.onCreate}>{p.unavailable ? 'Retry loading' : p.hasAccounts ? 'Reset filters' : p.onboarding ? 'Create lead account' : 'Create client account'}</DashboardControl> : undefined} /> : <>
         <div className="grid gap-3 p-4 min-[1100px]:hidden" role="list" aria-label={title}>
           {p.records.map(client => <article key={client.id} role="listitem" className="min-w-0 border-b border-line pb-4 last:border-0 last:pb-0">

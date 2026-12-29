@@ -98,7 +98,7 @@ test('Retainer workspace uses neutral counts and sentence-case table hierarchy',
   const retainers = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminClientRetainers.tsx'), 'utf8');
 
   assert.ok(retainers.includes('eyebrow="Retainers & service commitments"'));
-  assert.ok(retainers.includes('!isLoading && sourceAvailable && <section'));
+  assert.ok(retainers.includes('!isLoading && sourceAvailable && records.length > 0 && <section'));
   assert.ok(retainers.includes('Monthly retainer value'));
   assert.ok(retainers.includes('Committed retainer hours'));
   assert.ok(retainers.includes('Renewals due in 30 days'));

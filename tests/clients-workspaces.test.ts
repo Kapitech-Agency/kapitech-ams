@@ -208,3 +208,22 @@ test('Onboarding guidance does not present completion status without evidence',(
  assert.match(html,/review guidance, not a completion status/);
  assert.doesNotMatch(html,/100%|aria-valuenow/);
 });
+
+test('V2 first-use clients keeps search and pagination out of a verified empty register, with permitted next actions',()=>{
+  const empty=render(ClientDirectoryRegister,{...props,records:[],hasAccounts:false,total:0,loadedTotal:0,onCreate:noop,canReviewInquiries:true,canViewAgreements:true});
+  assert.match(empty,/ams-v2-client-start/);
+  assert.match(empty,/Create client account/);
+  assert.match(empty,/href="\/admin\/inbox\?view=client"/);
+  assert.match(empty,/href="\/admin\/contracts"/);
+  assert.doesNotMatch(empty,/Register filters|Canonical pagination|Reset filters|<table/);
+  const readonly=render(ClientDirectoryRegister,{...props,records:[],hasAccounts:false,total:0,loadedTotal:0});
+  assert.doesNotMatch(readonly,/Create client account|Review sales inquiries|Review agreements/);
+  const leads=render(ClientDirectoryRegister,{...props,records:[],hasAccounts:false,total:0,loadedTotal:0,onboarding:true,onCreate:noop});
+  assert.match(leads,/No lead accounts recorded/);
+  assert.match(leads,/worksheet=required-documents/);
+  assert.match(leads,/worksheet=kickoff-readiness/);
+  assert.doesNotMatch(leads,/No client accounts recorded/);
+  const filtered=render(ClientDirectoryRegister,{...props,records:[],total:0});
+  assert.match(filtered,/Register filters/);
+  assert.doesNotMatch(filtered,/ams-v2-client-start/);
+});

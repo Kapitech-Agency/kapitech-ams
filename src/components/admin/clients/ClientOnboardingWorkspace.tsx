@@ -18,7 +18,7 @@ export function clientOnboardingHref(worksheet: ClientOnboardingWorksheet, clien
 }
 
 export const ClientOnboardingChecklistBoundary: React.FC = () =>
-  <AdminPanel title="Onboarding requirements" className="ams-operational-panel ams-overview-panel" slug="onboarding-requirements-boundary">
+  <details className="ams-v2-onboarding-guidance rounded-card border border-line bg-panel" data-ams-slug="onboarding-requirements-boundary"><summary><span><strong>Onboarding requirements</strong><small>Review the four recommended stages and evidence limits.</small></span><span aria-hidden="true">›</span></summary>
     <div className="ams-onboarding-sequence grid gap-4 px-4 pb-4 pt-2 md:grid-cols-2 xl:grid-cols-4" aria-label="Onboarding evidence sequence">
       {[
         ['01','Lead account','Saved client identity and primary contact. Review the canonical profile in the register.'],
@@ -28,7 +28,7 @@ export const ClientOnboardingChecklistBoundary: React.FC = () =>
       ].map(([number,title,description])=><article key={number} className="min-w-0 flex items-start gap-3"><span className="ams-onboarding-step" aria-hidden="true">{number}</span><div className="min-w-0"><h3 className="text-sm font-semibold text-fg">{title}</h3><p className="mt-1.5 text-xs leading-5 text-muted">{description}</p></div></article>)}
     </div>
     <p className="flex gap-2 border-t border-line px-4 py-3 text-xs leading-5 text-muted" role="status"><ClipboardCheck size={15} className="mt-0.5 shrink-0" />The sequence is review guidance, not a completion status. Assigned requirements, owners, due dates and approved completion evidence are not configured. Profile review does not approve onboarding.</p>
-  </AdminPanel>;
+  </details>;
 
 type Props = {
   worksheet: Exclude<ClientOnboardingWorksheet, 'onboarding-checklist'>;
