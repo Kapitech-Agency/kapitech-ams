@@ -116,7 +116,7 @@ Keep content-type workspaces for Case Studies, Services, Insights, Testimonials 
 
 ### 3.9 Settings
 
-Settings owns authorized access, configuration, audit and integration screens. Keep integrations grouped within one Integrations workspace. Bank Mandiri Kopra H2H may use internal sections/tabs for Overview & Status, Connection & Environment, Accounts & Mapping, Synchronization & Diagnostics, and Audit Trail; do not make every detail a persistent menu level. Preferences remain within the relevant settings surface unless there is a distinct route, permission boundary and workflow. Direct route access remains guarded. The release-readiness placeholder is not a navigable feature until verified.
+Settings owns the ten role-scoped configuration groups listed in the master guide §14 (30 December 2026), using horizontal category and worksheet tabs and settings-only search. Existing URL and authorization boundaries remain intact. Keep integrations grouped within one Integrations workspace. Bank Mandiri Kopra H2H may use internal sections/tabs for Overview & Status, Connection & Environment, Accounts & Mapping, Synchronization & Diagnostics, and Audit Trail; do not make every detail a persistent menu level. Preferences remain within the relevant settings surface unless there is a distinct route, permission boundary and workflow. Direct route access remains guarded. The release-readiness placeholder is not a navigable feature until verified.
 
 ## 4. Legacy route compatibility
 

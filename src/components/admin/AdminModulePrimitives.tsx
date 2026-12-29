@@ -79,10 +79,12 @@ function canRenderNavigationTab(item: AdminSectionTabItem): boolean {
 /** One shared page-level workspace navigation: visible destinations retain
  * their actual links. A measured More selector holds only overflow links. */
 export const AdminWorkspaceTabs: React.FC<Omit<AdminSectionTabsProps, 'variant'>> = ({
-  items, activeKey, ariaLabel, className
+  items, activeKey, ariaLabel, className, overflow: overflowMode = 'wrap'
 }) => {
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const measurementRef = React.useRef<HTMLDivElement | null>(null);
+  const scrollRef = React.useRef<HTMLElement | null>(null);
+  const scrollable = overflowMode === 'scroll';
   const [visibleIndexes, setVisibleIndexes] = React.useState<number[] | null>(null);
   const navigate = useNavigate();
   const allowed = items.filter(canRenderNavigationTab);
@@ -90,7 +92,7 @@ export const AdminWorkspaceTabs: React.FC<Omit<AdminSectionTabsProps, 'variant'>
   React.useLayoutEffect(() => {
     const container = containerRef.current;
     const measurement = measurementRef.current;
-    if (!container || !measurement) return;
+    if (scrollable || !container || !measurement) return;
     const update = () => {
       const widths = Array.from(measurement.children as HTMLCollectionOf<HTMLElement>, child => Math.ceil(child.getBoundingClientRect().width));
       const measuredGap = Number.parseFloat(window.getComputedStyle(measurement).columnGap);
@@ -104,18 +106,27 @@ export const AdminWorkspaceTabs: React.FC<Omit<AdminSectionTabsProps, 'variant'>
     for (const child of Array.from(measurement.children as HTMLCollectionOf<HTMLElement>)) observer?.observe(child);
     window.addEventListener('resize', update);
     return () => { observer?.disconnect(); window.removeEventListener('resize', update); };
-  }, [signature, activeKey]);
+  }, [signature, activeKey, scrollable]);
+  React.useLayoutEffect(() => {
+    const nav = scrollRef.current;
+    if (!scrollable || !nav) return;
+    const active = nav.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!active) return;
+    const outer = nav.getBoundingClientRect(), inner = active.getBoundingClientRect();
+    if(inner.left < outer.left + 2) nav.scrollLeft += inner.left - outer.left - 4;
+    else if(inner.right > outer.right - 2) nav.scrollLeft += inner.right - outer.right + 4;
+  }, [scrollable, activeKey, signature]);
 
   if (allowed.length <= 1) return null; // no redundant single-destination tab
-  const visible = visibleIndexes === null ? allowed : allowed.filter((_, index) => visibleIndexes.includes(index));
+  const visible = scrollable || visibleIndexes === null ? allowed : allowed.filter((_, index) => visibleIndexes.includes(index));
   const overflow = allowed.filter(item => !visible.some(candidate => candidate.key === item.key));
   const activeInOverflow = overflow.some(item => item.key === activeKey);
   return (
     <div ref={containerRef} className={cn('ams-workspace-navigation min-w-0', className)} data-ams-slug="workspace-navigation">
-      <div ref={measurementRef} className="ams-workspace-tab-measure" aria-hidden="true" inert>
+      {!scrollable && <div ref={measurementRef} className="ams-workspace-tab-measure" aria-hidden="true" inert>
         {allowed.map(item => <span key={item.key} className="ams-workspace-tab">{item.label}</span>)}
-      </div>
-      <nav className="ams-workspace-tabs" aria-label={ariaLabel}>
+      </div>}
+      <nav ref={scrollRef} className={cn("ams-workspace-tabs",scrollable&&"ams-workspace-tabs--scroll ams-topnav-scroll")} aria-label={ariaLabel}>
         {visible.map(item => item.available === false ? (
           <span key={item.key} className="ams-workspace-tab" aria-disabled="true"
             aria-label={item.label + ' (not available yet)'} title="This workspace is not available yet."

@@ -6,11 +6,11 @@
     "Import reachability is conservative and does not prove each export/selector is used. Never auto-delete based on this report."
   ],
   "summary": {
-    "sourceFiles": 143,
-    "reachableFiles": 139,
-    "componentFiles": 52,
+    "sourceFiles": 145,
+    "reachableFiles": 141,
+    "componentFiles": 53,
     "sharedComponentFiles": 19,
-    "cssBytes": 835150
+    "cssBytes": 833529
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -43,6 +43,7 @@
         "AdminFilterToolbar"
       ],
       "consumers": [
+        "src/components/admin/SettingsConfigurationWorkspace.tsx",
         "src/components/admin/TasksWorkspace.tsx",
         "src/components/admin/cms/RecruitmentHistoryPreview.tsx",
         "src/components/admin/inbox/InboxMessageToolbar.tsx",
@@ -93,6 +94,7 @@
       "consumers": [
         "src/components/admin/AmsNavigationPlaceholder.tsx",
         "src/components/admin/GlobalExecutiveDashboard.tsx",
+        "src/components/admin/SettingsConfigurationWorkspace.tsx",
         "src/components/admin/TasksWorkspace.tsx",
         "src/components/admin/clients/ClientDirectoryRegister.tsx",
         "src/components/admin/clients/ClientOnboardingWorkspace.tsx",
@@ -302,6 +304,7 @@
       "consumers": [
         "src/components/admin/AdminFilterToolbar.tsx",
         "src/components/admin/GlobalExecutiveDashboard.tsx",
+        "src/components/admin/SettingsConfigurationWorkspace.tsx",
         "src/components/admin/TasksWorkspace.tsx",
         "src/components/admin/clients/ClientDirectoryRegister.tsx",
         "src/components/admin/clients/ClientOnboardingWorkspace.tsx",
@@ -341,6 +344,7 @@
       ],
       "consumers": [
         "src/components/admin/GlobalExecutiveDashboard.tsx",
+        "src/components/admin/SettingsConfigurationWorkspace.tsx",
         "src/components/admin/TasksWorkspace.tsx",
         "src/components/admin/clients/ClientDirectoryRegister.tsx",
         "src/components/admin/clients/ClientOnboardingWorkspace.tsx",
@@ -585,6 +589,19 @@
       ]
     },
     {
+      "file": "src/components/admin/SettingsConfigurationWorkspace.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "NotificationChannelsWorkspace",
+        "SettingsConfigurationWorkspace",
+        "SettingsSearch"
+      ],
+      "consumers": [
+        "src/pages/admin/AdminSettings.tsx"
+      ]
+    },
+    {
       "file": "src/components/admin/tasks/TaskExecutionViews.tsx",
       "kind": "domain",
       "reachable": true,
@@ -687,6 +704,7 @@
         "src/components/admin/CommandPalette.tsx",
         "src/components/admin/DocumentFileDropzone.tsx",
         "src/components/admin/ProfileIdentity.tsx",
+        "src/components/admin/SettingsConfigurationWorkspace.tsx",
         "src/components/admin/TasksWorkspace.tsx",
         "src/components/admin/UserProfileSettingsModal.tsx",
         "src/components/admin/team/TeamPreviewWorkspace.tsx",
@@ -753,6 +771,7 @@
         "default"
       ],
       "consumers": [
+        "src/components/admin/SettingsConfigurationWorkspace.tsx",
         "src/components/admin/cms/RecruitmentHistoryPreview.tsx",
         "src/components/admin/team/TeamPreviewWorkspace.tsx",
         "src/pages/admin/AdminClientRetainers.tsx",
@@ -789,6 +808,7 @@
       "consumers": [
         "src/components/admin/AdminModulePrimitives.tsx",
         "src/components/admin/GlobalExecutiveDashboard.tsx",
+        "src/components/admin/SettingsConfigurationWorkspace.tsx",
         "src/components/admin/TasksWorkspace.tsx",
         "src/components/admin/clients/ClientOnboardingWorkspace.tsx",
         "src/components/admin/cms/RecruitmentHistoryPreview.tsx",
@@ -828,6 +848,7 @@
       ],
       "consumers": [
         "src/components/admin/ProfileIdentity.tsx",
+        "src/components/admin/SettingsConfigurationWorkspace.tsx",
         "src/components/admin/TasksWorkspace.tsx",
         "src/components/admin/UserProfileSettingsModal.tsx",
         "src/components/admin/inbox/InboxRoutingTemplates.tsx",
@@ -1018,8 +1039,8 @@
     {
       "file": "src/components/admin/OperationalWorkspace.css",
       "reachable": true,
-      "bytes": 15581,
-      "rules": 100,
+      "bytes": 16137,
+      "rules": 103,
       "exactDuplicateRules": 0
     },
     {
@@ -1074,8 +1095,8 @@
     {
       "file": "src/pages/admin/AdminSettingsWorkspace.css",
       "reachable": true,
-      "bytes": 7068,
-      "rules": 46,
+      "bytes": 4891,
+      "rules": 31,
       "exactDuplicateRules": 0
     },
     {
@@ -1775,34 +1796,36 @@
         "AdminModuleNotice": 6,
         "AdminPageShell": 1,
         "AdminPanel": 11,
-        "AdminSectionTabs": 4,
+        "AdminSectionTabs": 2,
         "AdminStatusBadge": 7,
         "AdminTablePagination": 2,
         "AdminWorkspaceNavigationContext.Provider": 1,
+        "AdminWorkspaceTabs": 1,
         "AlertCircle": 6,
         "Button": 31,
         "Check": 4,
         "Clock3": 4,
         "Copy": 3,
-        "CustomSelect": 8,
+        "CustomSelect": 7,
         "DashboardControl": 3,
         "DashboardEmptyState": 5,
         "Database": 8,
         "Download": 2,
         "Drawer": 2,
         "FileCheck2": 5,
-        "Icon": 2,
         "KeyRound": 1,
         "KopraSettingsPreview": 1,
         "Landmark": 2,
         "Layers": 4,
-        "Link": 1,
         "Lock": 1,
         "MigrationWorkspace": 1,
         "Modal": 1,
+        "NotificationChannelsWorkspace": 1,
         "Palette": 1,
         "RoleIcon": 1,
         "Save": 2,
+        "SettingsConfigurationWorkspace": 1,
+        "SettingsSearch": 1,
         "ShieldAlert": 1,
         "ShieldCheck": 9,
         "Smartphone": 2,

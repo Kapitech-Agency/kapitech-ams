@@ -191,3 +191,15 @@
 .ams-shell nav.ams-section-tabs.ams-section-tabs--scroll > :is(a,span):focus-visible {
   outline-offset:-2px;
 }
+
+/* Opt-in scroll navigation for high-density module categories; the existing
+   measured More selector remains unchanged for every other module. */
+.ams-shell nav.ams-workspace-tabs.ams-workspace-tabs--scroll {
+  flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; max-width: 100%;
+}
+.ams-shell nav.ams-workspace-tabs.ams-workspace-tabs--scroll > .ams-workspace-tab {
+  flex: 0 0 auto; max-width: none; white-space: nowrap;
+}
+.ams-shell nav.ams-workspace-tabs.ams-workspace-tabs--scroll > .ams-workspace-tab:focus-visible {
+  outline-offset: -2px;
+}

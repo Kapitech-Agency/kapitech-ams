@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file: string) => fs.readFile(path.join(root, file), 'utf8');
 
-test('System Center remains a single Admin-only direct link and Settings owns its vertical local navigation', async () => {
+test('System Center remains a single Admin-only link and Settings owns its approved scope', async () => {
   const layout = await read('src/pages/admin/AdminLayout.tsx');
   const sidebar = await read('src/components/admin/DynamicAdminSidebar.tsx');
   const navigation = await read('src/lib/amsNavigationAccess.ts');
@@ -24,14 +24,9 @@ test('System Center remains a single Admin-only direct link and Settings owns it
   assert.ok(workspace.includes("{ key: 'access', label: 'Users & Access', to: '/admin/settings?tab=security', slug: 'settings-workspace-access' }"));
   assert.ok(workspace.includes("{ key: 'audit', label: 'Audit Log', to: '/admin/settings?tab=audit', slug: 'settings-workspace-audit' }"));
   assert.ok(workspace.includes("{ key: 'integrations', label: 'Integrations', to: '/admin/settings?tab=integrations', slug: 'settings-workspace-integrations' }"));
-  assert.ok(settings.includes("title={activeTab === 'overview'"));
-  assert.ok(settings.includes("? 'System overview'"));
-  assert.ok(settings.includes("? 'Access & security'"));
-  assert.ok(settings.includes("? 'Audit log'"));
-  assert.ok(settings.includes(": 'Integrations'}"));
-  assert.ok(settings.includes("description={activeTab === 'overview'"));
-  assert.ok(settings.includes('Review system health, backup history, and production readiness.'));
-  assert.ok(settings.includes('Search and review server-recorded security and administrative events.'));
+  assert.ok(settings.includes("title={activeWorksheet?.label ?? 'Settings'}"));
+  assert.ok(settings.includes('description={activeWorksheet?.description'));
+  assert.ok(navigation.includes('settingsGroup=organization&worksheet=company-profile'));
   assert.equal(workspace.includes("key: 'readiness'"), false);
   assert.ok(sidebar.includes('data-ams-navigation-layout="flat"'));
   assert.equal(sidebar.includes('aria-expanded='), false);
@@ -41,45 +36,29 @@ test('System Center remains a single Admin-only direct link and Settings owns it
   assert.ok(navigation.includes("allowedRoles: ['Admin']"));
   assert.equal(navigation.includes("key: 'release-readiness'"), false);
 });
-test('Settings reuses canonical destinations without a second page header or shared horizontal navigation', async () => {
+test('Settings uses one shared page header and searchable, horizontally scrollable categories and worksheets', async () => {
   const source = await read('src/pages/admin/AdminSettings.tsx');
   const start = source.indexOf('<AdminWorkspaceNavigationContext.Provider value={null}>');
   const close = source.indexOf('</AdminWorkspaceNavigationContext.Provider>', start);
   assert.ok(start >= 0 && close > start);
   assert.equal((source.match(/<AdminModuleHeader /g) || []).length, 1);
   assert.ok(source.slice(start, close).includes('<AdminModuleHeader slug="settings-header"'));
-  assert.ok(source.indexOf('ams-settings-navigation-rail', close) > close);
-  assert.ok(source.includes("workspaceNavigation?.items ?? getAmsModuleSubnavigation('settings', getAmsRole(session?.user), mfaSetupRequired)"));
-  assert.ok(source.includes("item.key === 'overview' || item.key === 'integrations' ? canAccessServer"));
-  assert.ok(source.includes("item.key === 'audit' ? canViewAuditLogs"));
-  assert.ok(source.includes("item.key === 'access' && (mfaSetupRequired || canManageAdminAccounts || canAccessServer)"));
-  assert.ok(source.includes("const hasSettingsNavigation = settingsNavigation.length > 1;"));
-  assert.ok(source.includes("const activeSettingsKey = activeTab === 'security' ? 'access' : activeTab;"));
-  assert.ok(source.includes('to={item.to} className="ams-settings-navigation-link"'));
-  assert.ok(source.includes("aria-current={activeSettingsKey === item.key ? 'page' : undefined}"));
-  assert.ok(source.includes('aria-label="Settings category" slug="settings-compact-navigation"'));
-  assert.ok(source.includes('options={settingsNavigation.map(item =>'));
-  assert.ok(source.includes("!settingsNavigation.some(item => item.key === key)"));
-  assert.ok(source.includes("if (key === 'access') selectTab('security');"));
-  assert.ok(source.includes('ariaLabel="Integration worksheets"'));
-  assert.ok(source.includes("/admin/settings?tab=integrations&integration=website-cms"));
-  assert.ok(source.includes("label: 'Bank Mandiri Kopra H2H', to: kopraUrl"));
+  assert.ok(source.includes('visibleSettingsGroups({canAccessServer,canManageAdminAccounts,canViewAuditLogs,mfaSetupRequired})'));
+  assert.ok(source.includes('resolveSettingsWorksheet(settingsGroups,searchParams,activeTab)'));
+  assert.match(source, /<AdminWorkspaceTabs ariaLabel="Settings categories"[\s\S]*?overflow="scroll"/);
+  assert.match(source, /<AdminSectionTabs ariaLabel=\{\(activeGroup\?\.label[\s\S]*?overflow="scroll"/);
+  assert.ok(source.includes('<SettingsSearch groups={settingsGroups}'));
+  assert.doesNotMatch(source, /ams-settings-navigation-rail|settings-compact-navigation/);
 });
-
-test('Settings rail and compact selector are mutually exclusive and content reflows from actual available width', async () => {
+test('Settings uses full workspace width and the shared opt-in horizontal tab layout', async () => {
   const css = await read('src/pages/admin/AdminSettingsWorkspace.css');
-  assert.match(css, /\.ams-settings-navigation-rail\s*\{\s*display: none;/);
-  assert.match(css, /\.ams-settings-navigation-compact\s*\{\s*display: block;/);
-  const desktop = css.slice(css.indexOf('@media (min-width: 900px)'), css.indexOf('@media (min-width: 1180px)'));
-  assert.match(desktop, /grid-template-columns: 150px minmax\(0, 1fr\)/);
-  assert.match(desktop, /\.ams-settings-navigation-rail\s*\{\s*display: flex;\s*flex-direction: column;/);
-  assert.match(desktop, /\.ams-settings-navigation-compact\s*\{\s*display: none;/);
+  const primitive = await read('src/components/admin/OperationalWorkspace.css');
+  assert.doesNotMatch(css, /ams-settings-navigation-rail|ams-settings-navigation-compact/);
+  assert.match(primitive, /ams-workspace-tabs--scroll[\s\S]*?flex-wrap: nowrap; overflow-x: auto/);
   assert.ok(css.includes('container: ams-settings-content / inline-size;'));
   assert.ok(css.includes('@container ams-settings-content (min-width: 820px)'));
   assert.ok(css.includes('@container ams-settings-content (min-width: 1000px)'));
   assert.ok(css.includes('container: ams-settings-mfa / inline-size;'));
-  assert.ok(css.includes('min-height: 44px;'));
-  assert.ok(css.includes(':focus-visible'));
 });
 
 test('MFA setup stays reachable without admin rights while routine security access remains permission-gated', async () => {
@@ -87,7 +66,7 @@ test('MFA setup stays reachable without admin rights while routine security acce
 
   assert.ok(source.includes("const mfaSetupRequired = searchParams.get('mfaRequired') === '1' || session?.user?.mfaEnabled !== true;"));
   assert.ok(source.includes("(requestedTab === 'security' && !mfaSetupRequired && !canManageAdminAccounts && !canAccessServer)"));
-  assert.ok(source.includes("if (tab === 'security' && !mfaSetupRequired && !canManageAdminAccounts && !canAccessServer) return;"));
+  assert.ok(source.includes("const activeTab: SettingsTab = mfaSetupRequired ? 'security'"));
   const layout = await read('src/pages/admin/AdminLayout.tsx');
   const navigation = await read('src/lib/amsModuleSubnavigation.ts');
   assert.ok(layout.includes('mfaSetupRequired'));
@@ -100,7 +79,7 @@ test('MFA setup stays reachable without admin rights while routine security acce
 test('System integrity and snapshot controls are hidden without server permissions', async () => {
   const source = await read('src/pages/admin/AdminSettings.tsx');
 
-  assert.ok(source.includes("actions={canAccessServer && activeTab === 'overview' && systemView !== 'migrations' ? ("));
+  assert.ok(source.includes("actions={canAccessServer && isExisting && activeTab === 'overview' && systemView !== 'migrations' ? ("));
   assert.ok(source.includes('if (!canAccessServer || integrityLoading) return;'));
   assert.ok(source.includes('if (!canAccessServer || snapshotLoading) return;'));
 });
@@ -355,10 +334,10 @@ test('Settings Integrations exposes its documented nested navigation without ena
   const settings = await read('src/pages/admin/AdminSettings.tsx');
   assert.ok(settings.includes("type IntegrationView = 'overview' | 'website-cms' | 'kopra-h2h';"));
   assert.ok(settings.includes("const integrationView: IntegrationView = requestedIntegration === 'website-cms' || requestedIntegration === 'kopra-h2h' ? requestedIntegration : 'overview'"));
-  assert.ok(settings.includes('ariaLabel="Integration worksheets"'));
-  assert.ok(settings.includes("{ key: 'overview', label: 'Integration Overview', to: '/admin/settings?tab=integrations' }"));
-  assert.ok(settings.includes("{ key: 'website-cms', label: 'Website & CMS Integrations', to: '/admin/settings?tab=integrations&integration=website-cms' }"));
-  assert.ok(settings.includes("{ key: 'kopra-h2h', label: 'Bank Mandiri Kopra H2H', to: kopraUrl }"));
+  const catalog = await read('src/lib/settingsCatalog.ts');
+  assert.ok(catalog.includes("existing('integration-overview','Integration Overview'"));
+  assert.ok(catalog.includes("existing('website-cms','Website CMS Connection'"));
+  assert.ok(catalog.includes("existing('kopra-h2h','Kopra Mandiri H2H'"));
   assert.ok(settings.includes("next.delete('integration')"));
   assert.ok(settings.includes("setSearchParams((current) => {"));
   assert.ok(settings.includes("}, { replace: true });"));
@@ -533,7 +512,8 @@ test('Taskly Settings uses concise source-bound summary and form sections', asyn
 
 test('Settings exposes separate source-bound system and access worksheets without expanding authorization', async () => {
   const source = await read('src/pages/admin/AdminSettings.tsx');
-  assert.match(source, /ariaLabel="System worksheets"[\s\S]*?Database Migrations[\s\S]*?Backup Management/);
+  const catalog = await read('src/lib/settingsCatalog.ts');
+  assert.match(catalog, /existing\('status','System Status'[\s\S]*?existing\('migrations','Database Migrations'[\s\S]*?existing\('backups','Backup & Recovery'/);
   assert.match(source, /readinessRes\?\.status === 409/);
   assert.match(source, /migration\.required[\s\S]*?migration\.applied/);
   assert.match(source, /mfaSetupRequired \|\| !canManageAdminAccounts[\s\S]*?\? 'security'/);

@@ -302,6 +302,8 @@ A successful CMS mutation confirms stored CMS state, not independent public depl
 - **Audit Log:** read-only event register with identity, timestamp, result and supported filters.
 - **Integrations:** distinguish configured, available, connected and delivery-ready states; a successful settings request alone is not proof of provider connectivity.
 
+The 30 December 2026 user-approved ten-group configuration catalog in the master guide §14 supersedes the earlier four-category presentation. Existing actual screens above remain canonical, and all unconnected settings worksheets are explicitly non-persistent previews. Keep one header, shared horizontal navigation and settings-only search.
+
 Never expose secrets or bypass server-owned security controls.
 
 ## 8. Design-system and interaction requirements

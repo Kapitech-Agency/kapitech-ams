@@ -81,7 +81,7 @@ export const AMS_SYSTEM_SETTINGS_ITEMS: AmsNavigationItem[] = [
 export const AMS_PRIMARY_SETTINGS_ITEM: AmsNavigationItem = {
   key: 'settings',
   label: 'Settings',
-  to: '/admin/settings?tab=overview',
+  to: '/admin/settings?tab=overview&settingsGroup=organization&worksheet=company-profile',
   icon: 'settings',
   allowedRoles: ['Admin'],
 };

@@ -1,5 +1,5 @@
 import { AdminComponentPeriodControl } from '../../components/admin/AdminReportingPeriodBar';
-import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import './AdminSettingsWorkspace.css';
 import { useReportingPeriod } from '../../lib/ReportingPeriodContext';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -32,7 +32,7 @@ import {
 import { Drawer } from '../../components/ui/Drawer';
 import { Modal } from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
-import { AdminMetricCard, AdminMetricStrip, AdminPanel, AdminStatusBadge, AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminSectionTabs, AdminTablePagination, AdminWorkspaceNavigationContext } from '../../components/admin/AdminModulePrimitives';
+import { AdminMetricCard, AdminMetricStrip, AdminPanel, AdminStatusBadge, AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminSectionTabs, AdminWorkspaceTabs, AdminTablePagination, AdminWorkspaceNavigationContext } from '../../components/admin/AdminModulePrimitives';
 import {
   AdminAccount,
   AdminTier,
@@ -53,8 +53,8 @@ import { DashboardEmptyState } from '../../components/admin/DashboardEmptyState'
 import { DashboardControl } from '../../components/admin/DashboardControls';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import { createQrCode, qrCodeToPath } from '../../lib/qrcodegen';
-import { getAmsModuleSubnavigation } from '../../lib/amsModuleSubnavigation';
-import { getAmsRole } from '../../lib/amsNavigationAccess';
+import { visibleSettingsGroups, resolveSettingsWorksheet, worksheetHref } from '../../lib/settingsCatalog';
+import { SettingsSearch, SettingsConfigurationWorkspace, NotificationChannelsWorkspace } from '../../components/admin/SettingsConfigurationWorkspace';
 
 type SettingsTab = 'overview' | 'audit' | 'security' | 'integrations';
 type IntegrationView = 'overview' | 'website-cms' | 'kopra-h2h';
@@ -258,7 +258,6 @@ const KopraSettingsPreview: React.FC<{activeSection: KopraSection}> = ({activeSe
 export const AdminSettings: React.FC = () => {
   const { matchesDate, value: reportPeriodValue, enabled: reportPeriodEnabled, clearFilter: clearAuditPeriod } = useReportingPeriod();
   const [searchParams, setSearchParams] = useSearchParams();
-  const workspaceNavigation = useContext(AdminWorkspaceNavigationContext);
   const session = getAdminSession();
   const storedCreds = getStoredAdminCredentials() ?? {
     username: '',
@@ -302,19 +301,29 @@ export const AdminSettings: React.FC = () => {
   const kopraSection = kopraSections.find(section => section.key === searchParams.get('kopra'))?.key ?? 'status';
   const fallbackTab: SettingsTab = canAccessServer ? 'overview' : canViewAuditLogs ? 'audit' : (mfaSetupRequired || canManageAdminAccounts) ? 'security' : 'overview';
 
-  const activeTab: SettingsTab =
+  const activeTab: SettingsTab = mfaSetupRequired ? 'security' :
       ((requestedTab === 'overview' || requestedTab === 'integrations') && !canAccessServer) ||
       (requestedTab === 'audit' && !canViewAuditLogs) ||
       (requestedTab === 'security' && !mfaSetupRequired && !canManageAdminAccounts && !canAccessServer)
         ? fallbackTab
         : requestedTab;
 
+  const settingsGroups = visibleSettingsGroups({canAccessServer,canManageAdminAccounts,canViewAuditLogs,mfaSetupRequired});
+  const selection = resolveSettingsWorksheet(settingsGroups,searchParams,activeTab);
+  const activeGroup = selection?.group;
+  const activeWorksheet = selection?.worksheet;
+  const isPreview = Boolean(activeWorksheet && activeWorksheet.layout !== 'existing');
+  const isNotifications = activeGroup?.key === 'notifications' && activeWorksheet?.key === 'channels';
+  const isExisting = !isPreview && !isNotifications;
+
   useEffect(() => {
     const invalidIntegration = hasIntegrationParameter && (activeTab !== 'integrations' || (requestedIntegration !== 'website-cms' && requestedIntegration !== 'kopra-h2h'));
     const invalidSystem = systemParam !== null && (activeTab !== 'overview' || !['status', 'migrations', 'backups'].includes(systemParam));
     const invalidAccess = accessParam !== null && (activeTab !== 'security' || !['accounts', 'roles', 'security'].includes(accessParam));
     const invalidKopra = searchParams.has('kopra') && (activeTab !== 'integrations' || integrationView !== 'kopra-h2h' || !kopraSections.some(section => section.key === searchParams.get('kopra')));
-    if (activeTab !== requestedTab || (requestedTabParam !== null && requestedTabParam !== activeTab) || invalidIntegration || invalidSystem || invalidAccess || invalidKopra) {
+    const scopedGroup = searchParams.get('settingsGroup'), scopedSheet = searchParams.get('worksheet');
+    const invalidScope = Boolean((scopedGroup && activeGroup?.key !== scopedGroup) || (scopedSheet && (!scopedGroup || activeWorksheet?.key !== scopedSheet)));
+    if (activeTab !== requestedTab || (requestedTabParam !== null && requestedTabParam !== activeTab) || invalidIntegration || invalidSystem || invalidAccess || invalidKopra || invalidScope) {
       setSearchParams((current) => {
         const next = new URLSearchParams(current);
         next.set('tab', activeTab);
@@ -322,32 +331,18 @@ export const AdminSettings: React.FC = () => {
         if (invalidSystem) next.delete('system');
         if (invalidAccess) next.delete('access');
         if (invalidKopra) next.delete('kopra');
+        if (invalidScope) { next.delete('settingsGroup'); next.delete('worksheet'); }
         if (activeTab === 'security' && requestedTabParam === 'profile') next.set('access', 'security');
         if (activeTab === 'security' && requestedTabParam === 'rbac') next.set('access', 'roles');
         return next;
       }, { replace: true });
     }
-  }, [activeTab, requestedTab, requestedTabParam, hasIntegrationParameter, requestedIntegration, integrationView, systemParam, accessParam, searchParams, setSearchParams]);
+  }, [activeTab, requestedTab, requestedTabParam, hasIntegrationParameter, requestedIntegration, integrationView, systemParam, accessParam, activeGroup?.key, activeWorksheet?.key, searchParams, setSearchParams]);
 
-  const selectTab = (tab: SettingsTab) => {
-    if ((tab === 'overview' || tab === 'integrations') && !canAccessServer) return;
-    if (tab === 'audit' && !canViewAuditLogs) return;
-    if (tab === 'security' && !mfaSetupRequired && !canManageAdminAccounts && !canAccessServer) return;
-    setSearchParams({ tab });
-  };
-
-  // Use the same role-scoped destinations as the shared workspace header. The
-  // Settings page only changes their placement; access guards stay authoritative.
-  const settingsNavigation = (workspaceNavigation?.items ?? getAmsModuleSubnavigation('settings', getAmsRole(session?.user), mfaSetupRequired))
-    .filter(item => item.available !== false && (
-      item.key === 'overview' || item.key === 'integrations' ? canAccessServer
-        : item.key === 'audit' ? canViewAuditLogs
-        : item.key === 'access' && (mfaSetupRequired || canManageAdminAccounts || canAccessServer)
-    ));
-  const activeSettingsKey = activeTab === 'security' ? 'access' : activeTab;
-  const activeSettingsLabel = settingsNavigation.find(item => item.key === activeSettingsKey)?.label;
-  const settingsNavigationIcons = { overview: Activity, access: ShieldCheck, audit: FileCheck2, integrations: Layers };
-  const hasSettingsNavigation = settingsNavigation.length > 1;
+  const [settingsQuery,setSettingsQuery] = useState('');
+  const categoryItems = settingsGroups.map(group=>({key:group.key,label:group.label,to:worksheetHref(group,group.worksheets[0]),slug:'settings-group-'+group.key}));
+  const worksheetItems = activeGroup?.worksheets.map(sheet=>({key:sheet.key,label:sheet.label,to:worksheetHref(activeGroup,sheet),slug:'settings-worksheet-'+sheet.key})) ?? [];
+  useEffect(()=>{setSettingsQuery('')},[activeGroup?.key,activeWorksheet?.key]);
 
   const [backups, setBackups] = useState<BackupRecord[]>([]);
   const [backupLoadError, setBackupLoadError] = useState<string | null>(null);
@@ -709,16 +704,16 @@ export const AdminSettings: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (activeTab === 'overview') void loadOverview();
-    if (activeTab === 'audit') void loadAuditLogs();
-    if (activeTab === 'security') {
+    if (isExisting && activeTab === 'overview') void loadOverview();
+    if (isExisting && activeTab === 'audit') void loadAuditLogs();
+    if (isExisting && activeTab === 'security') {
       if (canManageAdminAccounts) void loadAccounts();
       if (canAccessServer) void loadOverview();
     }
-    if (activeTab === 'integrations') {
-      if (canAccessServer) { void loadOverview(); void loadMeta(); }
+    if (isExisting && activeTab === 'integrations') {
+      if (canAccessServer) { void loadOverview(); if(integrationView === 'website-cms') void loadMeta(); }
     }
-  }, [activeTab, canAccessServer, canManageAdminAccounts, loadAccounts, loadAuditLogs, loadMeta, loadOverview]);
+  }, [isExisting, activeTab, integrationView, canAccessServer, canManageAdminAccounts, loadAccounts, loadAuditLogs, loadMeta, loadOverview]);
 
   const triggerIntegrityCheck = async () => {
     if (!canAccessServer || integrityLoading) return;
@@ -1080,78 +1075,26 @@ export const AdminSettings: React.FC = () => {
       <AdminWorkspaceNavigationContext.Provider value={null}>
       <AdminModuleHeader slug="settings-header"
         className="mb-0"
-        eyebrow={<span>Settings{activeSettingsLabel && <> <span aria-hidden="true">›</span> {activeSettingsLabel}</>}</span>}
-        title={activeTab === 'overview'
-          ? 'System overview'
-          : activeTab === 'security'
-            ? 'Access & security'
-            : activeTab === 'audit'
-              ? 'Audit log'
-              : 'Integrations'}
-        description={activeTab === 'overview'
-          ? 'Review system health, backup history, and production readiness.'
-          : activeTab === 'security'
-            ? 'Review account identity, access, and multi-factor authentication.'
-            : activeTab === 'audit'
-              ? 'Search and review server-recorded security and administrative events.'
-              : 'Review server-managed connections, public metadata, and integration health.'}
-        actions={canAccessServer && activeTab === 'overview' && systemView !== 'migrations' ? (
+        eyebrow={<span>Settings{activeGroup && <> <span aria-hidden="true">›</span> {activeGroup.label}</>}</span>}
+        title={activeWorksheet?.label ?? 'Settings'}
+        description={activeWorksheet?.description ?? 'Manage authorized agency configuration.'}
+        actions={canAccessServer && isExisting && activeTab === 'overview' && systemView !== 'migrations' ? (
           <>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => void triggerIntegrityCheck()}
-              loading={integrityLoading}
-              icon={<FileCheck2 size={15} />}
-            >
-              Verify integrity
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              onClick={() => void createSnapshot()}
-              loading={snapshotLoading}
-              icon={<Database size={15} />}
-            >
-              Create snapshot
-            </Button>
+            <Button type="button" variant="secondary" onClick={() => void triggerIntegrityCheck()} loading={integrityLoading} icon={<FileCheck2 size={15}/>}>Verify integrity</Button>
+            <Button type="button" variant="primary" onClick={() => void createSnapshot()} loading={snapshotLoading} icon={<Database size={15}/>}>Create snapshot</Button>
           </>
         ) : undefined}
       />
       </AdminWorkspaceNavigationContext.Provider>
-
-      <div className={'ams-settings-workspace-layout' + (hasSettingsNavigation ? ' has-settings-navigation' : '')}>
-        {hasSettingsNavigation && (
-          <div className="ams-settings-local-navigation" data-ams-feature-slug="settings-local-navigation">
-            <nav aria-label="Module navigation" className="ams-settings-navigation-rail">
-              {settingsNavigation.map(item => {
-                const Icon = settingsNavigationIcons[item.key as keyof typeof settingsNavigationIcons];
-                return (
-                  <Link key={item.key} to={item.to} className="ams-settings-navigation-link"
-                    data-ams-slug={item.slug ?? 'settings-workspace-' + item.key}
-                    aria-current={activeSettingsKey === item.key ? 'page' : undefined}>
-                    {Icon && <Icon size={17} aria-hidden="true" />}
-                    <span>{item.label}</span>
-                  </Link>
-                );
-              })}
-            </nav>
-            <div className="ams-settings-navigation-compact">
-              <CustomSelect aria-label="Settings category" slug="settings-compact-navigation" size="md"
-                value={activeSettingsKey} className="w-full" triggerClassName="w-full min-h-11"
-                options={settingsNavigation.map(item => {
-                  const Icon = settingsNavigationIcons[item.key as keyof typeof settingsNavigationIcons];
-                  return { value: item.key, label: item.label, icon: Icon && <Icon size={16} aria-hidden="true" /> };
-                })}
-                onChange={key => {
-                  if (key === activeSettingsKey || !settingsNavigation.some(item => item.key === key)) return;
-                  if (key === 'access') selectTab('security');
-                  else if (key === 'overview' || key === 'audit' || key === 'integrations') selectTab(key);
-                }} />
-            </div>
-          </div>
-        )}
+      <AdminWorkspaceTabs ariaLabel="Settings categories" activeKey={activeGroup?.key ?? ''} items={categoryItems} overflow="scroll" />
+      <div className="ams-settings-workspace-layout">
         <div className="ams-settings-workspace-content" data-ams-slug="settings-workspace-content">
+          {worksheetItems.length > 1 && <AdminSectionTabs ariaLabel={(activeGroup?.label ?? 'Settings')+' worksheets'} activeKey={activeWorksheet?.key ?? ''} items={worksheetItems} overflow="scroll"/>}
+          {settingsGroups.length > 1 && <SettingsSearch groups={settingsGroups} query={settingsQuery} onQueryChange={setSettingsQuery}/>}
+          <div className={settingsQuery.trim()?'hidden':'ams-settings-selected-workspace'}>
+          {isPreview && activeGroup && activeWorksheet && <SettingsConfigurationWorkspace key={activeGroup.key+activeWorksheet.key} group={activeGroup} worksheet={activeWorksheet}/>}
+          {isNotifications && <NotificationChannelsWorkspace authorized={canAccessServer&&!mfaSetupRequired}/>}
+      {isExisting && <>
       {overviewLoadError && canAccessServer && (activeTab === 'overview' || (activeTab === 'integrations' && integrationView === 'overview')) && (
         <AdminModuleNotice tone="warning" slug="settings-overview-unavailable">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1183,11 +1126,6 @@ export const AdminSettings: React.FC = () => {
 
       {activeTab === 'overview' && canAccessServer && (
         <section data-ams-feature-slug="settings-overview" data-ams-slug="settings-overview" aria-label="System Status Summary" className="ams-v2-settings-overview space-y-4">
-          <AdminSectionTabs ariaLabel="System worksheets" activeKey={systemView} overflow="scroll" items={[
-            { key: 'status', label: 'System Status', to: '/admin/settings?tab=overview' },
-            { key: 'migrations', label: 'Database Migrations', to: '/admin/settings?tab=overview&system=migrations' },
-            { key: 'backups', label: 'Backup Management', to: '/admin/settings?tab=overview&system=backups' },
-          ]} />
           {systemView === 'migrations' ? (
             <MigrationWorkspace readiness={productionReadiness} loading={overviewLoading} stale={Boolean(overviewLoadError)} onRefresh={() => void loadOverview()} />
           ) : <>
@@ -1570,11 +1508,6 @@ export const AdminSettings: React.FC = () => {
 
       {activeTab === 'security' && (
         <section className="ams-v2-settings-security space-y-4">
-          {canManageAdminAccounts && !mfaSetupRequired && <AdminSectionTabs ariaLabel="Access worksheets" activeKey={accessView} overflow="scroll" items={[
-            { key: 'accounts', label: 'User Accounts', to: '/admin/settings?tab=security' },
-            { key: 'roles', label: 'Roles & Permissions', to: '/admin/settings?tab=security&access=roles' },
-            { key: 'security', label: 'Security & MFA', to: '/admin/settings?tab=security&access=security' },
-          ]} />}
           {accessView === 'security' && (
           <div className="ams-settings-account-summary-grid grid grid-cols-1 gap-4 lg:grid-cols-2">
             <section className="rounded-card border border-line bg-panel p-4">
@@ -2146,16 +2079,6 @@ export const AdminSettings: React.FC = () => {
 
       {activeTab === 'integrations' && canAccessServer && (
         <section className="ams-v2-settings-integrations space-y-4">
-          <AdminSectionTabs
-            ariaLabel="Integration worksheets"
-            activeKey={integrationView}
-            overflow="scroll"
-            items={[
-              { key: 'overview', label: 'Integration Overview', to: '/admin/settings?tab=integrations' },
-              { key: 'website-cms', label: 'Website & CMS Integrations', to: '/admin/settings?tab=integrations&integration=website-cms' },
-              { key: 'kopra-h2h', label: 'Bank Mandiri Kopra H2H', to: kopraUrl },
-            ]}
-          />
           {integrationView === 'overview' ? (
             <>
               {overviewLoading && productionReadiness && (
@@ -2331,6 +2254,8 @@ export const AdminSettings: React.FC = () => {
         </section>
       )}
 
+      </>}
+          </div>
         </div>
       </div>
 

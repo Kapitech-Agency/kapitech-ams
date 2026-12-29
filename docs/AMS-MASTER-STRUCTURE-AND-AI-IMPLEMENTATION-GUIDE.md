@@ -977,31 +977,24 @@ Draft → review/preview → publish → verified sync/status → update or unpu
 
 ## 14. Module 09 — Settings
 
-### 14.1 Structure
+### 14.1 Structure (user-approved 30 December 2026)
 
-**A. System Overview**
-- System Status
-- Database Migrations
-- Backup Management
+Settings is the agency configuration center, not a second operational module. Use ten role-scoped categories with searchable, one-row horizontally scrollable category and worksheet navigation:
 
-**B. Users & Access**
-- User Accounts
-- Roles & Permissions
-- Security & MFA
+1. **Organization & Workspace** — Company Profile & Legal Identity; Company Branding; Offices & Locations; Business Hours & Holiday Calendar; Language, Timezone & Date Format.
+2. **Master Data** — Service Categories & Service Catalog; Departments & Job Titles; Project Types & Priorities; Client & Vendor Classifications; Tags, Labels & Categories.
+3. **Module Configuration** — Inbox Defaults; Projects Defaults; Clients Defaults; Team & Resources Defaults; Website CMS Defaults.
+4. **Workflow & Automation** — Approval Rules; Assignment & Routing Rules; Escalation Rules; Recurring Tasks; Automation History.
+5. **Finance Settings** — Currencies & Exchange Rates; Payment Terms & Methods; Fiscal Year & Reporting Defaults; Tax Configuration; Quotation & Invoice Numbering.
+6. **Documents & Templates** — Document Categories; Proposal, Quotation & Invoice Templates; Contract & Agreement Templates; Document Naming & Versioning; Retention & Access Policy.
+7. **Users & Security** — User Accounts; Roles & Permissions; Security & MFA; Session & Device Management; Account Lifecycle.
+8. **Notifications & Communication** — Notification Channels; Event Notifications; Recipient Preferences; Email & Message Templates; Delivery History.
+9. **Integrations** — Integration Overview; Website CMS Connection; Kopra Mandiri H2H (Overview & Status, Connection & Environment, Accounts & Mapping, Synchronization & Diagnostics, Audit Trail); API & Webhooks; Integration Diagnostics.
+10. **System & Audit** — System Status; Database Migrations; Backup & Recovery; Data Import & Export; Storage & Retention; Audit Log.
 
-**C. Audit Log**
+The approved frontend worksheet catalog defines configuration field and register layouts; it is not evidence of implemented policy or a new canonical store. Preserve existing source-backed user, security/MFA, audit, system, backup, CMS and notification-channel settings and their existing permission boundaries. Missing contracts must remain explicitly frontend preview-only, with no saved data, pretend availability, actual automation, or new external provider actions. Operational records stay in their owning modules; personal profile and appearance stay in the account menu. Display FX must preserve native transaction and ledger currency and disclose unavailable rates. Never infer configured tax, document sequence, permission or lifecycle values from proposed options.
 
-**D. Integrations**
-- Integration Overview
-- Website & CMS Integrations
-- Bank Mandiri Kopra H2H
-  - Internal sections/tabs: Overview & Status; Connection & Environment; Accounts & Mapping; Synchronization & Diagnostics; Audit Trail
-  - Credential and certificate management remains permission-restricted and secret-safe.
-
-Keep integration details inside the selected integration workspace. Do not expose every diagnostic/configuration subsection as another persistent navigation layer.
-
-**E. Preferences**
-- Keep personal display/preferences within the relevant settings surface unless there is a genuinely distinct workflow, permission boundary, and route that justify a separate workspace.
+Keep actual integration details inside the selected integration workspace. Existing legacy URLs continue using the same route ownership and permissions. No credential or certificate secrets belong in browser storage or source control.
 
 ### 14.2 Settings policy
 
