@@ -3341,7 +3341,7 @@ export const AdminProjects: React.FC = () => {
             </div>
           </section>
           <section className="ams-drawer-form-section border-t border-line pt-5" data-ams-drawer-layout="sections">
-            <div><h3>Client context</h3><p className="mt-1 text-muted">Link a saved account or enter the company and contact details.</p></div>
+            <div><h3>Client context</h3><p className="mt-1 text-muted">Select a saved client, or leave it unlinked and fill in the company and contact fields manually.</p></div>
             <div className="ams-drawer-field-grid">
             {canReadClients && (
               <div className="ams-project-form-field">
@@ -3355,7 +3355,7 @@ export const AdminProjects: React.FC = () => {
                       : { ...current, clientId: '', clientName: current.clientId ? '' : current.clientName, clientCompany: current.clientId ? '' : current.clientCompany, clientEmail: current.clientId ? '' : current.clientEmail });
                   }}
                   options={[
-                    { value: '', label: language === 'id' ? 'Tidak ditautkan / isi manual' : 'No linked client / enter manually' },
+                    { value: '', label: language === 'id' ? 'Tidak ada klien tertaut' : 'No client linked' },
                     ...clientOptions.map((client) => ({
                       value: client.id,
                       label: client.company ? client.company + ' · ' + client.name : client.name

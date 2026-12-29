@@ -10,7 +10,7 @@
     "reachableFiles": 129,
     "componentFiles": 48,
     "sharedComponentFiles": 19,
-    "cssBytes": 809460
+    "cssBytes": 809371
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -957,7 +957,7 @@
     {
       "file": "src/components/admin/projects/ProjectRegistry.css",
       "reachable": true,
-      "bytes": 16865,
+      "bytes": 16800,
       "rules": 129,
       "exactDuplicateRules": 0
     },
@@ -985,7 +985,7 @@
     {
       "file": "src/components/ui/CustomCombobox.css",
       "reachable": true,
-      "bytes": 1731,
+      "bytes": 1707,
       "rules": 11,
       "exactDuplicateRules": 0
     },

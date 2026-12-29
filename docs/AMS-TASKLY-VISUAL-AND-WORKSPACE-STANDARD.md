@@ -154,6 +154,8 @@ Projects sibling-route navigation also keeps the previously server-verified shel
 
 Project editor fields use the shared drawer field grid, consistent single label-to-control gap and 40px controls, with longer instructions kept as associated helper text. The editable shared combobox uses stable, theme-aware dropdown surfaces matched to the anchor; it preserves the existing free-text service/owner/assignee values and canonical suggestions without a browser-native datalist or new data requirements.
 
-Projects drawer text fields show one contained, high-contrast focus border (including editable dropdowns), not an exterior ring or nested double outline. The inner editable input defers its focus indication to the compound control. Error states retain their semantic border color.
+Projects drawer text fields keep a single 1px high-contrast border on focus (including editable dropdowns), changing color only without an exterior outline, inset shadow or nested duplicate border. The inner editable input defers its focus indication to the compound control. Error states retain their semantic border color.
 
 New/Edit Project start and deadline controls use the shared custom date picker with drawer-contained focus, stable matched width and the same field height. Dates remain optional as before; the existing ISO values and schedule validation are unchanged. The stable drawer variant is opt-in so already approved calendars in other modules retain their appearance.
+
+Client linking is a selection of an existing canonical client, not an editable dropdown. When no client is linked the option reads “No client linked”; the section explains that manual details belong in the company and contact fields.

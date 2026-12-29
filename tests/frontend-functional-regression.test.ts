@@ -120,7 +120,8 @@ test('Project editor can link an existing canonical client without guessing by d
   assert.ok(projects.includes("clientId: project.clientId || ''"));
   assert.ok(projects.includes('clientId: projectForm.clientId || undefined'));
   assert.ok(projects.includes('slug="projects-client-link"'));
-  assert.ok(projects.includes("No linked client / enter manually"));
+  assert.ok(projects.includes("No client linked"));
+  assert.ok(projects.includes("fill in the company and contact fields manually."));
   assert.ok(projects.includes('...clientOptions.map((client) => ({'));
   assert.ok(projects.includes('clientId: projectForm.clientId && event.target.value !=='));
 });
