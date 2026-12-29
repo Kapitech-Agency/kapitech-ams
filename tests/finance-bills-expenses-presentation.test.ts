@@ -46,7 +46,7 @@ test('spending worksheet search and register share the same full-width edge and 
     assert.ok(source.indexOf('slug="' + register + '-filters"') < source.indexOf('slug="' + register + '" featureSlug='));
   }
   const css = await read('src/pages/admin/AmsV2Shell.css');
-  assert.match(css, /ams-finance-spend-workspace \.ams-filter-toolbar\{padding:0;margin:0;gap:var\(--ams-v2-content-gap\)/);
+  assert.match(css, /ams-finance-spend-workspace \.ams-filter-toolbar\{padding:0;margin:0 0 var\(--ams-v2-grid-gap\);gap:var\(--ams-v2-content-gap\)/);
   assert.match(css, /ams-finance-spend-workspace \.ams-filter-toolbar-search\{height:var\(--dashboard-control-height,36px\)/);
   assert.match(css, /ams-finance-spend-editor\{gap:var\(--ams-space-16,16px\)/);
 });
