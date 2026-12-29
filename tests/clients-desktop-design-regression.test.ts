@@ -42,3 +42,13 @@ test('Client account status shares the form grid; agreement CTAs use sentence ca
     assert.doesNotMatch(source,/>New (Contract|Retainer)</);
   }
 });
+
+test('Directory first-use cards stretch equally and anchor the CTA independently of copy length',async()=>{
+  const register=await read('src/components/admin/clients/ClientDirectoryRegister.tsx');
+  const css=await read('src/components/admin/clients/ClientsWorkspace.css');
+  assert.match(register,/!p.onboarding \? ' ams-v2-client-start--directory'/);
+  assert.match(register,/bodyClassName="ams-v2-client-start-body"/);
+  assert.match(css,/\.ams-v2-client-start--directory\{align-items:stretch;/);
+  assert.match(css,/\.ams-v2-client-start-body\{display:flex;flex:1 1 auto;flex-direction:column/);
+  assert.match(css,/\.ams-v2-client-start--directory \.ams-dashboard-empty__action\{grid-area:action;align-self:start;margin:0;/);
+});

@@ -10,7 +10,7 @@
     "reachableFiles": 131,
     "componentFiles": 48,
     "sharedComponentFiles": 19,
-    "cssBytes": 812799
+    "cssBytes": 814436
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -890,8 +890,8 @@
     {
       "file": "src/components/admin/clients/ClientsWorkspace.css",
       "reachable": true,
-      "bytes": 3428,
-      "rules": 23,
+      "bytes": 5065,
+      "rules": 32,
       "exactDuplicateRules": 0
     },
     {
