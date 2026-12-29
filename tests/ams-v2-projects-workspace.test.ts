@@ -92,3 +92,23 @@ test('Projects final polish keeps required labels inline and Resources header co
  assert.match(s,/<span>Client company <span aria-hidden="true" className="text-fg">\*<\/span><\/span><input required/);
  assert.match(s,/Review team allocations, task ownership, and project resources\./);
 });
+
+test('Project drawer aligns all fields and uses themed suggestions without removing manual values',async()=>{
+ const s=await readFile('src/pages/admin/AdminProjects.tsx','utf8');
+ const css=await readFile('src/components/admin/projects/ProjectRegistry.css','utf8');
+ const editable=await readFile('src/components/ui/CustomCombobox.tsx','utf8');
+ assert.doesNotMatch(s,/<datalist/);
+ assert.match(s,/<CustomCombobox id="project-service-category" label="Service category" value=\{projectForm.serviceCategory\}/);
+ assert.match(s,/onChange=\{value=>setProjectForm\(current=>\(\{\.\.\.current,serviceCategory:value\}\)\)\}/);
+ assert.match(s,/<CustomCombobox id="project-owner" label="Owner" value=\{projectForm.teamLead\}/);
+ assert.match(s,/onChange=\{value=>setProjectForm\(current=>\(\{\.\.\.current,teamLead:value\}\)\)\}/);
+ assert.match(s,/project-team-hint/);
+ assert.match(css,/\.ams-project-editor \.ams-drawer-field-grid\{align-items:start;\}/);
+ assert.match(css,/\.ams-project-form-field>:is\(input,textarea,select,\.ams-stable-select,\.ams-editable-select\)\{margin:0/);
+ assert.match(editable,/role="combobox"/);
+ assert.match(editable,/role="listbox"/);
+ assert.match(editable,/onChange\(event.target.value\)/);
+ assert.match(editable,/matchAnchorWidth stableGeometry/);
+ assert.match(editable,/event.key==='ArrowDown'\|\|event.key==='ArrowUp'/);
+ assert.match(editable,/event.key==='Escape'&&open/);
+});

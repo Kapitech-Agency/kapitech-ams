@@ -40,6 +40,7 @@ import { useLanguage } from '../../lib/LanguageContext';
 import { matchesProjectDeadlineFilter, type ProjectDeadlineFilter } from '../../lib/projectDeadlineFilters';
 import { AgencyClient } from '../../lib/clientStore';
 import { CustomSelect } from '../../components/ui/CustomSelect';
+import { CustomCombobox } from '../../components/ui/CustomCombobox';
 import { Drawer } from '../../components/ui/Drawer';
 import { Modal } from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
@@ -3330,21 +3331,21 @@ export const AdminProjects: React.FC = () => {
           </>
         )}
       >
-        <form id="projects-form" data-ams-feature-slug="projects-editor-form" data-ams-slug="projects-editor-form" onSubmit={saveProject} className="ams-project-editor space-y-4">
+        <form id="projects-form" data-ams-feature-slug="projects-editor-form" data-ams-slug="projects-editor-form" onSubmit={saveProject} className="ams-project-editor">
           <section className="ams-drawer-form-section" data-ams-drawer-layout="sections">
             <div><h3>Project identity</h3><p className="mt-1 text-muted">Name the project and identify its delivery service. Fields marked * are required.</p></div>
             <div className="ams-drawer-field-grid">
-            <label className="text-xs text-muted"><span>Project name <span aria-hidden="true" className="text-fg">*</span></span><input required value={projectForm.name} onChange={event => setProjectForm({ ...projectForm, name: event.target.value })} className={fieldClass} /></label>
-            <label className="text-xs text-muted">Service category<input value={projectForm.serviceCategory} onChange={event => setProjectForm({ ...projectForm, serviceCategory: event.target.value })} className={fieldClass} list="project-service-categories" placeholder="Creative / IT Development" /><datalist id="project-service-categories">{Array.from(new Set(['Creative','IT Development',...projectFilterOptions.services])).map(service=><option key={service} value={service}/>)}</datalist></label>
+            <label className="ams-project-form-field"><span>Project name <span aria-hidden="true" className="text-fg">*</span></span><input required value={projectForm.name} onChange={event => setProjectForm({ ...projectForm, name: event.target.value })} className={fieldClass} /></label>
+            <div className="ams-project-form-field"><label htmlFor="project-service-category">Service category</label><CustomCombobox id="project-service-category" label="Service category" value={projectForm.serviceCategory} onChange={value=>setProjectForm(current=>({...current,serviceCategory:value}))} options={Array.from(new Set(['Creative','IT Development',...projectFilterOptions.services])).map(service=>({value:service,label:service}))} placeholder="Creative / IT Development"/></div>
             </div>
           </section>
           <section className="ams-drawer-form-section border-t border-line pt-5" data-ams-drawer-layout="sections">
             <div><h3>Client context</h3><p className="mt-1 text-muted">Link a saved account or enter the company and contact details.</p></div>
             <div className="ams-drawer-field-grid">
             {canReadClients && (
-              <div className="min-w-0">
-                <label className="text-xs text-muted">{language === 'id' ? 'Klien terdaftar' : 'Link existing client'}</label>
-                <CustomSelect stable
+              <div className="ams-project-form-field">
+                <label htmlFor="projects-client-link-control">{language === 'id' ? 'Klien terdaftar' : 'Link existing client'}</label>
+                <CustomSelect stable id="projects-client-link-control"
                   value={projectForm.clientId}
                   onChange={(clientId) => {
                     const client = clientOptions.find((item) => item.id === clientId);
@@ -3361,7 +3362,7 @@ export const AdminProjects: React.FC = () => {
                   ]}
                   placeholder={clientOptionsLoading ? (language === 'id' ? 'Memuat klien...' : 'Loading clients...') : (language === 'id' ? 'Pilih klien' : 'Select a client')}
                   disabled={clientOptionsLoading || Boolean(clientOptionsError)}
-                  className="mt-1 w-full"
+                  className="w-full"
                   triggerClassName="w-full"
                   slug="projects-client-link"
                   aria-label={language === 'id' ? 'Tautkan klien ke proyek' : 'Link client to project'}
@@ -3369,42 +3370,42 @@ export const AdminProjects: React.FC = () => {
                 {clientOptionsError && <p className="mt-1 text-[11px] text-danger" role="status">{clientOptionsError} {language === 'id' ? 'Data kontak tetap bisa diisi manual; tautan klien tidak diubah.' : 'Contact details can still be entered manually; the client link is not changed.'}</p>}
               </div>
             )}
-            <label className="text-xs text-muted"><span>Client company <span aria-hidden="true" className="text-fg">*</span></span><input required value={projectForm.clientCompany} onChange={event => setProjectForm({ ...projectForm, clientId: projectForm.clientId && event.target.value !== (clientOptions.find((client) => client.id === projectForm.clientId)?.company || '') ? '' : projectForm.clientId, clientCompany: event.target.value })} className={fieldClass} /></label>
-            <label className="text-xs text-muted">Client contact<input value={projectForm.clientName} onChange={event => setProjectForm({ ...projectForm, clientId: projectForm.clientId && event.target.value !== (clientOptions.find((client) => client.id === projectForm.clientId)?.name || '') ? '' : projectForm.clientId, clientName: event.target.value })} className={fieldClass} /></label>
-            <label className="text-xs text-muted">Client email<input type="email" value={projectForm.clientEmail} onChange={event => setProjectForm({ ...projectForm, clientId: projectForm.clientId && event.target.value !== (clientOptions.find((client) => client.id === projectForm.clientId)?.email || '') ? '' : projectForm.clientId, clientEmail: event.target.value })} className={fieldClass} /></label>
+            <label className="ams-project-form-field"><span>Client company <span aria-hidden="true" className="text-fg">*</span></span><input required value={projectForm.clientCompany} onChange={event => setProjectForm({ ...projectForm, clientId: projectForm.clientId && event.target.value !== (clientOptions.find((client) => client.id === projectForm.clientId)?.company || '') ? '' : projectForm.clientId, clientCompany: event.target.value })} className={fieldClass} /></label>
+            <label className="ams-project-form-field"><span>Client contact</span><input value={projectForm.clientName} onChange={event => setProjectForm({ ...projectForm, clientId: projectForm.clientId && event.target.value !== (clientOptions.find((client) => client.id === projectForm.clientId)?.name || '') ? '' : projectForm.clientId, clientName: event.target.value })} className={fieldClass} /></label>
+            <label className="ams-project-form-field"><span>Client email</span><input type="email" value={projectForm.clientEmail} onChange={event => setProjectForm({ ...projectForm, clientId: projectForm.clientId && event.target.value !== (clientOptions.find((client) => client.id === projectForm.clientId)?.email || '') ? '' : projectForm.clientId, clientEmail: event.target.value })} className={fieldClass} /></label>
             </div>
           </section>
           <section className="ams-drawer-form-section border-t border-line pt-5" data-ams-drawer-layout="sections">
             <div><h3>Delivery brief</h3><p className="mt-1 text-muted">Record scope, expected outcomes, creative or technical constraints and delivery notes.</p></div>
             <div className="grid min-w-0 gap-3">
-            <label className="text-xs text-muted">Notes<textarea value={projectForm.notes} onChange={event => setProjectForm({ ...projectForm, notes: event.target.value })} className={fieldClass + ' min-h-24 py-2'} /></label>
+            <label className="ams-project-form-field"><span>Notes</span><textarea value={projectForm.notes} onChange={event => setProjectForm({ ...projectForm, notes: event.target.value })} className={fieldClass + ' min-h-24 py-2'} /></label>
             </div>
           </section>
           <section className="ams-drawer-form-section border-t border-line pt-5" data-ams-drawer-layout="sections">
             <div><h3>Ownership and schedule</h3><p className="mt-1 text-muted">Record project owner, contributors and known delivery dates.</p></div>
             <div className="ams-drawer-field-grid">
-            <label className="text-xs text-muted">Owner<input value={projectForm.teamLead} onChange={event => setProjectForm({ ...projectForm, teamLead: event.target.value })} className={fieldClass} list="project-owner-candidates" placeholder="Select or enter owner" /><datalist id="project-owner-candidates">{Array.from(new Set([...projectFilterOptions.owners,...taskAssignees.map(item=>item.name)])).map(owner=><option key={owner} value={owner}/>)}</datalist></label>
-            <label className="text-xs text-muted ">Team members (separate names with commas)<input value={projectForm.teamMembers} onChange={event => setProjectForm({ ...projectForm, teamMembers: event.target.value })} className={fieldClass} /></label>
-            <label className="text-xs text-muted">Start date<input type="date" value={projectForm.startDate} onChange={event => setProjectForm({ ...projectForm, startDate: event.target.value })} className={fieldClass} /></label>
-            <label className="text-xs text-muted">Deadline<input type="date" value={projectForm.targetEndDate} onChange={event => setProjectForm({ ...projectForm, targetEndDate: event.target.value })} className={fieldClass} /></label>
+            <div className="ams-project-form-field"><label htmlFor="project-owner">Owner</label><CustomCombobox id="project-owner" label="Owner" value={projectForm.teamLead} onChange={value=>setProjectForm(current=>({...current,teamLead:value}))} options={Array.from(new Set([...projectFilterOptions.owners,...taskAssignees.map(item=>item.name)])).map(owner=>({value:owner,label:owner}))} placeholder="Select or enter owner"/></div>
+            <label className="ams-project-form-field"><span>Team members</span><input aria-describedby="project-team-hint" value={projectForm.teamMembers} onChange={event => setProjectForm({ ...projectForm, teamMembers: event.target.value })} className={fieldClass} /><small id="project-team-hint" className="ams-project-field-hint">Separate names with commas.</small></label>
+            <label className="ams-project-form-field"><span>Start date</span><input type="date" value={projectForm.startDate} onChange={event => setProjectForm({ ...projectForm, startDate: event.target.value })} className={fieldClass} /></label>
+            <label className="ams-project-form-field"><span>Deadline</span><input type="date" value={projectForm.targetEndDate} onChange={event => setProjectForm({ ...projectForm, targetEndDate: event.target.value })} className={fieldClass} /></label>
             </div>
           </section>
           <section className="ams-drawer-form-section border-t border-line pt-5" data-ams-drawer-layout="sections">
             <div><h3>Operational baseline</h3><p className="mt-1 text-muted">Existing project status, health, budget and progress values.</p></div>
             <div className="ams-drawer-field-grid">
-            <div><label className="text-xs text-muted">Status</label><CustomSelect stable value={projectForm.status} onChange={value => setProjectForm({ ...projectForm, status: value as ProjectStatus })} options={PROJECT_STATUSES} className="mt-1 w-full" /></div>
-            <div><label className="text-xs text-muted">Health</label><CustomSelect stable value={projectForm.health} onChange={value => setProjectForm({ ...projectForm, health: value as ProjectHealth })} options={['Good', 'At Risk', 'Delayed', 'Blocked'].map(value => ({ value, label: value }))} className="mt-1 w-full" /></div>
-            <label className="text-xs text-muted">Budget<input type="number" min="0" value={projectForm.budget} onChange={event => setProjectForm({ ...projectForm, budget: event.target.value })} className={fieldClass} /></label>
-            <label className="text-xs text-muted">Progress %<input type="number" min="0" max="100" value={projectForm.progressPercent} onChange={event => setProjectForm({ ...projectForm, progressPercent: event.target.value })} className={fieldClass} /></label>
+            <div className="ams-project-form-field"><label htmlFor="project-status-control">Status</label><CustomSelect stable id="project-status-control" value={projectForm.status} onChange={value => setProjectForm({ ...projectForm, status: value as ProjectStatus })} options={PROJECT_STATUSES} className="w-full" /></div>
+            <div className="ams-project-form-field"><label htmlFor="project-health-control">Health</label><CustomSelect stable id="project-health-control" value={projectForm.health} onChange={value => setProjectForm({ ...projectForm, health: value as ProjectHealth })} options={['Good', 'At Risk', 'Delayed', 'Blocked'].map(value => ({ value, label: value }))} className="w-full" /></div>
+            <label className="ams-project-form-field"><span>Budget</span><input type="number" min="0" value={projectForm.budget} onChange={event => setProjectForm({ ...projectForm, budget: event.target.value })} className={fieldClass} /></label>
+            <label className="ams-project-form-field"><span>Progress %</span><input type="number" min="0" max="100" value={projectForm.progressPercent} onChange={event => setProjectForm({ ...projectForm, progressPercent: event.target.value })} className={fieldClass} /></label>
             </div>
           </section>
           <section className="ams-drawer-form-section border-t border-line pt-5" data-ams-drawer-layout="sections">
             <div><h3>Design & technical references</h3><p className="mt-1 text-muted">Optional recorded Figma, repository, technology and staging links. Store references, not credentials.</p></div>
             <div className="ams-drawer-field-grid">
-            <label className="text-xs text-muted">Technology stack, comma separated<input value={projectForm.techStack} onChange={event => setProjectForm({ ...projectForm, techStack: event.target.value })} className={fieldClass} /></label>
-            <label className="text-xs text-muted">Repository URL<input type="url" value={projectForm.repositoryUrl} onChange={event => setProjectForm({ ...projectForm, repositoryUrl: event.target.value })} className={fieldClass} /></label>
-            <label className="text-xs text-muted">Figma URL<input type="url" value={projectForm.figmaUrl} onChange={event => setProjectForm({ ...projectForm, figmaUrl: event.target.value })} className={fieldClass} /></label>
-            <label className="text-xs text-muted">Staging URL<input type="url" value={projectForm.liveStagingUrl} onChange={event => setProjectForm({ ...projectForm, liveStagingUrl: event.target.value })} className={fieldClass} /></label>
+            <label className="ams-project-form-field"><span>Technology stack</span><input aria-describedby="project-stack-hint" value={projectForm.techStack} onChange={event => setProjectForm({ ...projectForm, techStack: event.target.value })} className={fieldClass} /><small id="project-stack-hint" className="ams-project-field-hint">Separate technologies with commas.</small></label>
+            <label className="ams-project-form-field"><span>Repository URL</span><input type="url" value={projectForm.repositoryUrl} onChange={event => setProjectForm({ ...projectForm, repositoryUrl: event.target.value })} className={fieldClass} /></label>
+            <label className="ams-project-form-field"><span>Figma URL</span><input type="url" value={projectForm.figmaUrl} onChange={event => setProjectForm({ ...projectForm, figmaUrl: event.target.value })} className={fieldClass} /></label>
+            <label className="ams-project-form-field"><span>Staging URL</span><input type="url" value={projectForm.liveStagingUrl} onChange={event => setProjectForm({ ...projectForm, liveStagingUrl: event.target.value })} className={fieldClass} /></label>
             </div>
           </section>
         </form>
@@ -3427,25 +3428,15 @@ export const AdminProjects: React.FC = () => {
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="text-xs text-muted sm:col-span-2">Task title<input required value={taskForm.title} onChange={event => setTaskForm({ ...taskForm, title: event.target.value })} className={fieldClass} /></label>
             <div><label className="text-xs text-muted">Project</label><CustomSelect stable value={taskForm.projectId} onChange={value => setTaskForm({ ...taskForm, projectId: value })} options={projects.filter(project => project.status !== 'completed' || project.id === taskForm.projectId).map(project => ({ value: project.id, label: project.name + (project.status === 'completed' ? ' (Completed)' : '') }))} className="mt-1 w-full" /></div>
-            <label className="text-xs text-muted">Assignee
-              <input
-                value={taskForm.assignee}
-                onChange={event => setTaskForm({ ...taskForm, assignee: event.target.value })}
-                className={fieldClass}
-                list="project-task-assignees"
-                placeholder="Select or enter an active user"
-              />
-              <datalist id="project-task-assignees">
-                {taskAssignees.map(assignee => (
-                  <option key={assignee.id} value={assignee.name}>
-                    {assignee.username}
-                  </option>
-                ))}
-              </datalist>
-              <span className="mt-1 block text-[10px] leading-4 text-muted">
+            <div><label htmlFor="project-task-assignee">Assignee</label>
+              <CustomCombobox id="project-task-assignee" label="Assignee" describedBy="project-task-assignee-hint" value={taskForm.assignee}
+                onChange={value=>setTaskForm(current=>({...current,assignee:value}))}
+                options={taskAssignees.map(assignee=>({value:assignee.name,label:assignee.name,description:assignee.username}))}
+                className="mt-1" placeholder="Select or enter an active user"/>
+              <span id="project-task-assignee-hint" className="mt-1 block text-[10px] leading-4 text-muted">
                 Active AMS users are loaded from the server directory.
               </span>
-            </label>
+            </div>
             <div><label className="text-xs text-muted">Status</label><CustomSelect stable value={taskForm.status} onChange={value => setTaskForm({ ...taskForm, status: value as TaskStatus })} options={TASK_COLUMNS.map(item => ({ value: item.id, label: item.label }))} className="mt-1 w-full" /></div>
             <div><label className="text-xs text-muted">Priority</label><CustomSelect stable value={taskForm.priority} onChange={value => setTaskForm({ ...taskForm, priority: value as TaskPriority })} options={TASK_PRIORITIES} className="mt-1 w-full" /></div>
             <label className="text-xs text-muted">Due date<input required type="date" value={taskForm.dueDate} onChange={event => setTaskForm({ ...taskForm, dueDate: event.target.value })} className={fieldClass} /></label>

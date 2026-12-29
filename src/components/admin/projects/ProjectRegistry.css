@@ -161,3 +161,14 @@
   }
   .ams-shell.ams-v2 :is(.ams-projects-workspace,.ams-projects-task-desktop) header.ams-module-header--workspace > .ams-page-header-utilities:empty{display:flex;}
 }
+
+/* Every control in the project drawer uses the same label/control rhythm;
+   avoid compounded utility margins and align each row from its first label. */
+.ams-drawer-body form.ams-project-editor{gap:var(--ams-space-16,16px);}
+.ams-drawer-body .ams-project-editor .ams-drawer-field-grid{align-items:start;}
+.ams-drawer-body .ams-project-editor .ams-project-form-field{display:flex;flex-direction:column;align-items:stretch;gap:var(--ams-space-8,8px);min-width:0;margin:0;}
+.ams-drawer-body .ams-project-editor .ams-project-form-field>label,
+.ams-drawer-body .ams-project-editor .ams-project-form-field>span:first-child{display:block;margin:0;font-size:12px;line-height:16px;font-weight:500;color:var(--muted);}
+.ams-drawer-body .ams-project-editor .ams-project-form-field>:is(input,textarea,select,.ams-stable-select,.ams-editable-select){margin:0;width:100%;min-width:0;}
+.ams-drawer-body .ams-project-editor .ams-project-form-field>input:not([type="checkbox"]){min-height:40px;height:40px;}
+.ams-drawer-body .ams-project-editor .ams-project-field-hint{font-size:11px;line-height:16px;color:var(--muted);}

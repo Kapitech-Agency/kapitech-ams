@@ -6,11 +6,11 @@
     "Import reachability is conservative and does not prove each export/selector is used. Never auto-delete based on this report."
   ],
   "summary": {
-    "sourceFiles": 131,
-    "reachableFiles": 127,
-    "componentFiles": 47,
-    "sharedComponentFiles": 18,
-    "cssBytes": 805338
+    "sourceFiles": 133,
+    "reachableFiles": 129,
+    "componentFiles": 48,
+    "sharedComponentFiles": 19,
+    "cssBytes": 807883
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -677,6 +677,17 @@
       ]
     },
     {
+      "file": "src/components/ui/CustomCombobox.tsx",
+      "kind": "shared",
+      "reachable": true,
+      "exports": [
+        "CustomCombobox"
+      ],
+      "consumers": [
+        "src/pages/admin/AdminProjects.tsx"
+      ]
+    },
+    {
       "file": "src/components/ui/CustomDatePicker.tsx",
       "kind": "shared",
       "reachable": true,
@@ -719,6 +730,7 @@
         "src/components/admin/inbox/InboxRoutingTemplates.tsx",
         "src/components/admin/projects/ProjectDeliveryWorkspaces.tsx",
         "src/components/admin/tasks/TaskExecutionViews.tsx",
+        "src/components/ui/CustomCombobox.tsx",
         "src/components/ui/CustomReportPeriodPicker.tsx",
         "src/pages/admin/AdminClientRetainers.tsx",
         "src/pages/admin/AdminClients.tsx",
@@ -785,6 +797,7 @@
         "src/components/admin/AdminReportingPeriodBar.tsx",
         "src/components/admin/GlobalExecutiveDashboard.tsx",
         "src/components/admin/inbox/InboxMessageToolbar.tsx",
+        "src/components/ui/CustomCombobox.tsx",
         "src/components/ui/CustomDatePicker.tsx",
         "src/components/ui/CustomSelect.tsx",
         "src/components/ui/InvoiceStatusDropdown.tsx"
@@ -943,8 +956,8 @@
     {
       "file": "src/components/admin/projects/ProjectRegistry.css",
       "reachable": true,
-      "bytes": 14474,
-      "rules": 117,
+      "bytes": 15582,
+      "rules": 124,
       "exactDuplicateRules": 0
     },
     {
@@ -966,6 +979,13 @@
       "reachable": true,
       "bytes": 14508,
       "rules": 121,
+      "exactDuplicateRules": 0
+    },
+    {
+      "file": "src/components/ui/CustomCombobox.css",
+      "reachable": true,
+      "bytes": 1437,
+      "rules": 10,
       "exactDuplicateRules": 0
     },
     {
@@ -1608,6 +1628,7 @@
         "CircleDollarSign": 2,
         "Clock": 2,
         "Code2": 1,
+        "CustomCombobox": 3,
         "CustomSelect": 18,
         "DashboardControl": 10,
         "DashboardEmptyState": 9,
