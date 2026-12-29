@@ -63,7 +63,7 @@ test('Dashboard deadline distribution counts all source commitments rather than 
 
 test('Dashboard Finance card uses canonical invoice payments for selected-period cash received, never revenue aliases', () => {
   const financeStart = dashboard.indexOf('data-ams-feature-slug="dashboard-finance-overview"');
-  const financeEnd = dashboard.indexOf('data-ams-feature-slug="dashboard-project-portfolio"', financeStart);
+  const financeEnd = dashboard.indexOf('data-ams-feature-slug="dashboard-team-workload"', financeStart);
   assert.ok(financeStart >= 0 && financeEnd > financeStart);
   const finance = dashboard.slice(financeStart, financeEnd);
   const movementStart = finance.indexOf('data-ams-feature-slug="dashboard-finance-movement"');

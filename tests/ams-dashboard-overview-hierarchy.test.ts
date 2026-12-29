@@ -26,9 +26,9 @@ test('Dashboard Overview prioritizes real KPI cards and daily work, then support
   const shortcuts = dashboard.indexOf('data-ams-feature-slug="dashboard-workspace-shortcuts"');
 
   assert.ok(overview.indexOf('dashboard-operational-glance') >= 0 && overview.indexOf('dashboard-operational-glance') < taskQueue);
-  assert.ok(attention > deadlines && projectProgress > attention && finance > projectProgress && portfolio > finance, 'Delivery and exceptions read before supporting context.');
+  assert.ok(attention > deadlines && projectProgress > attention && portfolio > projectProgress && finance > portfolio, 'Delivery and exceptions read before supporting context.');
   assert.ok(taskQueue >= 0 && deadlines > taskQueue && attention > deadlines, 'Taskly primary work lane orders task queue, upcoming deadlines, and exceptions.');
-  assert.ok(projectProgress >= 0 && finance > projectProgress && portfolio > finance, 'Project progress precedes Finance and the portfolio within the supporting lane.');
+  assert.ok(projectProgress >= 0 && portfolio > projectProgress && finance > portfolio, 'Project progress and portfolio disclosure belong together before Finance.');
   assert.equal(overview.includes('dashboard-overview-reporting-scope'), false, 'Do not repeat the reporting period as a second content card.');
   assert.ok(shortcuts >= 0 && shortcuts < overviewStart, 'Workspace shortcuts belong in the page header, not in the lower content rows.');
   assert.equal(overview.includes('dashboard-workspace-shortcuts'), false, 'Do not repeat workspace shortcuts as a lower card.');
@@ -494,7 +494,7 @@ test('Dashboard card-local calendars sit in card headers, dropdown widths are st
   const overviewEnd = dashboard.indexOf(") : (\n        <AnalyticsView", overviewStart);
   const overview = dashboard.slice(overviewStart, overviewEnd);
   const financeStart = overview.indexOf('data-ams-feature-slug="dashboard-finance-overview"');
-  const portfolioStart = overview.indexOf('data-ams-feature-slug="dashboard-project-portfolio"', financeStart);
+  const portfolioStart = overview.indexOf('data-ams-feature-slug="dashboard-team-workload"', financeStart);
   const finance = overview.slice(financeStart, portfolioStart);
   const teamStart = overview.indexOf('data-ams-feature-slug="dashboard-team-workload"');
   const clientStart = overview.indexOf('data-ams-feature-slug="dashboard-client-delivery-focus"', teamStart);
@@ -513,8 +513,8 @@ test('Dashboard card-local calendars sit in card headers, dropdown widths are st
   const recordedTimeHeader = team.slice(recordedTimeStart, recordedTimeEnd);
   assert.ok(recordedTimeStart >= 0 && team.indexOf('dashboard-time-period-controls') > recordedTimeStart);
   assert.ok(recordedTimeHeader.includes('ams-dashboard-team-time__header-actions'));
-  assert.equal(recordedTimeHeader.includes('Open Time Logs'), false, 'Open Time Logs belongs inside the recorded-time empty state, not in the heading.');
-  assert.ok(team.includes('action={canOpenTimeLogs ? <DashboardControl to="/admin/time-logs"'), 'Empty recorded-time state owns the Open Time Logs action.');
+  assert.ok(recordedTimeHeader.includes('<DashboardCardAction to="/admin/time-logs" label="Open Time Logs"'), 'Time-log navigation belongs in the authorized header beside its period.');
+  assert.equal((team.match(/label="Open Time Logs"/g)||[]).length,1, 'Keep one permanent time-log navigation action.');
   assert.ok(team.includes('title="No recorded time in this period"'));
   assert.ok(recordedTimeHeader.includes('ariaLabel="Recorded time reporting period"'));
   assert.equal(team.includes('ams-dashboard-team-header-actions'), false, 'Recorded-time controls belong beside their own heading.');
@@ -759,7 +759,7 @@ test('Dashboard uses a consistent typography scale, neutral project filters and 
   const overviewEnd = dashboard.indexOf(") : (\n        <AnalyticsView", overviewStart);
   const overview = dashboard.slice(overviewStart, overviewEnd);
   const quotationStart = overview.indexOf('data-ams-feature-slug="dashboard-commercial-quotation-pipeline"');
-  const projectsStart = overview.indexOf('data-ams-feature-slug="dashboard-project-portfolio"', quotationStart);
+  const projectsStart = overview.indexOf('data-ams-feature-slug="dashboard-team-workload"', quotationStart);
   const quotations = overview.slice(quotationStart, projectsStart);
   const quotationHeaderStart = quotations.indexOf('ams-quotation-follow-up__header');
   const quotationBodyStart = quotations.indexOf('operationalSnapshot.quotations === null', quotationHeaderStart);
@@ -793,14 +793,14 @@ test('Dashboard uses a consistent typography scale, neutral project filters and 
   assert.ok(dashboardStyles.includes('overflow-x: visible;'));
 
   assert.equal(quotationHeader.includes('Open quotation ledger'), false, 'Quotation ledger action must not crowd the Quotation Follow-up heading.');
-  assert.ok(quotations.includes('action={<DashboardControl to="/admin/finance?tab=quotations"'), 'Quotation ledger action must be available inside an empty state.');
+  assert.ok(quotations.includes('action={<DashboardCardAction to="/admin/finance?tab=quotations"'), 'Quotation ledger action must be available inside an empty state.');
   assert.ok(quotations.includes('title="No quotations match this stage"'));
   const timeHeaderStart = recordedTime.indexOf('ams-dashboard-team-time__header-actions');
   const timeEmptyStart = recordedTime.indexOf('title="No recorded time in this period"');
   const timeHeader = recordedTime.slice(timeHeaderStart, timeEmptyStart);
   assert.ok(timeHeaderStart >= 0 && timeEmptyStart > timeHeaderStart);
-  assert.equal(timeHeader.includes('Open Time Logs'), false, 'Open Time Logs must not appear as a permanent heading action.');
-  assert.ok(recordedTime.includes('action={canOpenTimeLogs ? <DashboardControl to="/admin/time-logs"'), 'Open Time Logs is shown in the empty state only.');
+  assert.ok(timeHeader.includes('<DashboardCardAction to="/admin/time-logs" label="Open Time Logs"'), 'Authorized time-log header navigation uses the shared arrow.');
+  assert.equal((recordedTime.match(/label="Open Time Logs"/g)||[]).length,1, 'Time-log route is not duplicated in the empty state.');
   assert.ok(controlStyles.includes('--dashboard-control-height: 36px;'));
   assert.ok(controlStyles.includes('--dashboard-control-compact-height: 32px;'));
   assert.ok(dashboardStyles.includes('.ams-overview-card-row[aria-label="Finance and project overview"] .ams-overview-panel--projects'));
@@ -848,14 +848,15 @@ test('Taskly Overview establishes an independent primary work lane and supportin
   const primary = dashboard.indexOf('aria-label="Daily delivery and actions"', start);
   const context = dashboard.indexOf('aria-label="Delivery and operational context"', primary);
   const finance = dashboard.indexOf('data-ams-feature-slug="dashboard-finance-overview"',context);
-  const portfolio = dashboard.indexOf('data-ams-feature-slug="dashboard-portfolio-disclosure"',finance);
+  const portfolio = dashboard.indexOf('data-ams-feature-slug="dashboard-portfolio-disclosure"',context);
   const end = dashboard.indexOf('aria-label="Team and client delivery"', portfolio);
-  assert.ok(start>=0 && primary>start && context>primary && finance>context && portfolio>finance && end>portfolio);
+  assert.ok(start>=0 && primary>start && context>primary && portfolio>context && finance>portfolio && end>finance);
   const main=dashboard.slice(primary,context), rail=dashboard.slice(context,finance), reports=dashboard.slice(finance,end);
   for (const slug of ['dashboard-delivery-desk','dashboard-inbox-triage','dashboard-delivery-commitments']) assert.ok(main.includes(slug));
   for (const slug of ['dashboard-attention-center','dashboard-v2-work-progress','dashboard-project-progress']) assert.ok(rail.includes(slug));
   assert.ok(rail.includes('</aside>'));
-  assert.ok(reports.includes('dashboard-project-portfolio'));
+  assert.ok(rail.includes('dashboard-project-portfolio'));
+  assert.ok(reports.includes('dashboard-finance-overview'));
   assert.match(styles,/grid-template-columns:repeat\(12,minmax\(0,1fr\)\)/);
   assert.ok(rail.includes('title="No active exceptions"'));
   assert.ok(rail.includes('ams-dashboard-project-progress-panel'));
@@ -1014,7 +1015,7 @@ test('Dashboard client delivery focus resolves canonical client IDs and never in
 test('Dashboard Overview Finance controls link to canonical ledgers only when route access allows them', async () => {
   const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   const start = dashboard.indexOf('data-ams-feature-slug="dashboard-finance-overview"');
-  const end = dashboard.indexOf('data-ams-feature-slug="dashboard-project-portfolio"', start);
+  const end = dashboard.indexOf('data-ams-feature-slug="dashboard-team-workload"', start);
   assert.ok(start >= 0 && end > start);
   const finance = dashboard.slice(start, end);
   assert.ok(dashboard.includes("const canOpenInvoiceRegister = canOpenDashboardRoute('/admin/finance?tab=accounts-receivable')"));
@@ -1456,7 +1457,7 @@ test('Dashboard Overview adds a permission-gated Inbox triage card from the cano
   const triage = overview.indexOf('data-ams-feature-slug="dashboard-inbox-triage"');
   const queue = overview.indexOf('data-ams-feature-slug="dashboard-delivery-desk"');
   const deadlines = overview.indexOf('data-ams-feature-slug="dashboard-delivery-commitments"');
-  assert.ok(queue >= 0 && triage > queue && deadlines > triage && exceptions > deadlines && progress > exceptions && finance > progress && projects > finance);
+  assert.ok(queue >= 0 && triage > queue && deadlines > triage && exceptions > deadlines && progress > exceptions && projects > progress && finance > projects);
   assert.equal((overview.match(/data-ams-feature-slug="dashboard-inbox-triage"/g)||[]).length,1);
   assert.ok(dashboard.includes("const canOpenInbox = canOpenDashboardRoute('/admin/inbox')"));
   assert.ok(dashboard.includes("canOpenInbox ? api.leads.getAll() : Promise.resolve"));
@@ -1539,9 +1540,9 @@ test('Dashboard Overview orders operational glance, delivery queues, and context
     'dashboard-attention-center',
     'dashboard-v2-work-progress',
     'dashboard-project-progress',
-    'dashboard-finance-overview',
     'dashboard-portfolio-disclosure',
     'dashboard-project-portfolio',
+    'dashboard-finance-overview',
     'dashboard-team-workload',
     'dashboard-client-delivery-focus',
     'dashboard-recent-activity'
@@ -1560,8 +1561,8 @@ test('Dashboard Overview orders operational glance, delivery queues, and context
   const financeCard = overview.indexOf('data-ams-feature-slug="dashboard-finance-overview"');
   const financeMovement = overview.indexOf('data-ams-feature-slug="dashboard-finance-movement"');
   const projectPortfolio = overview.indexOf('data-ams-feature-slug="dashboard-project-portfolio"');
-  assert.ok(financeCard >= 0 && financeMovement > financeCard && projectPortfolio > financeMovement,
-    'Cash received and expenses must stay within the primary Finance card before the Projects card.');
+  assert.ok(projectPortfolio >= 0 && financeCard > projectPortfolio && financeMovement > financeCard,
+    'Cash received and expenses stay nested within Finance, after delivery context.');
   assert.ok(overview.includes('data-ams-feature-slug="dashboard-cash-received"'));
   assert.ok(overview.includes('data-ams-feature-slug="dashboard-expenses-recorded"'));
   assert.equal(overview.includes('data-ams-feature-slug="dashboard-money-movement"'), false,
@@ -1877,7 +1878,7 @@ test('Dashboard Overview presents Finance and Projects as compact visual work su
   const overviewEnd = dashboard.indexOf(") : (\n        <AnalyticsView", overviewStart);
   const overview = dashboard.slice(overviewStart, overviewEnd);
   const financeStart = overview.indexOf('data-ams-feature-slug="dashboard-finance-overview"');
-  const projectStart = overview.indexOf('data-ams-feature-slug="dashboard-project-portfolio"', financeStart);
+  const projectStart = overview.indexOf('data-ams-feature-slug="dashboard-team-workload"', financeStart);
   const finance = overview.slice(financeStart, projectStart);
   assert.equal(overview.includes('ams-overview-scope__meta'), false);
   assert.equal(overview.includes('dashboard-overview-reporting-scope'), false);
@@ -1922,7 +1923,7 @@ test('Dashboard Finance layout follows the card width and keeps its financial se
   const overviewEnd = dashboard.indexOf(") : (\n        <AnalyticsView", overviewStart);
   const overview = dashboard.slice(overviewStart, overviewEnd);
   const financeStart = overview.indexOf('data-ams-feature-slug="dashboard-finance-overview"');
-  const projectStart = overview.indexOf('data-ams-feature-slug="dashboard-project-portfolio"', financeStart);
+  const projectStart = overview.indexOf('data-ams-feature-slug="dashboard-team-workload"', financeStart);
   const finance = overview.slice(financeStart, projectStart);
 
   assert.ok(finance.includes('ams-dashboard-finance-body'));
@@ -1953,7 +1954,7 @@ test('Dashboard Overview exposes canonical quotation follow-up and functional co
   const overviewEnd = dashboard.indexOf(") : (\n        <AnalyticsView", overviewStart);
   const overview = dashboard.slice(overviewStart, overviewEnd);
   const financeStart = overview.indexOf('data-ams-feature-slug="dashboard-finance-overview"');
-  const projectsStart = overview.indexOf('data-ams-feature-slug="dashboard-project-portfolio"', financeStart);
+  const projectsStart = overview.indexOf('data-ams-feature-slug="dashboard-team-workload"', financeStart);
   const financeCard = overview.slice(financeStart, projectsStart);
 
   assert.ok(dashboard.includes("const canOpenQuotationRegister = canOpenDashboardRoute('/admin/finance?tab=quotations')"));

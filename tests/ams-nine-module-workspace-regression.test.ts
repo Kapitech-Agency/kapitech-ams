@@ -19,7 +19,7 @@ test('Dashboard Overview keeps finance and portfolio as distinct decision cards 
   const finance = overview.indexOf('data-ams-feature-slug="dashboard-finance-overview"');
   const projects = overview.indexOf('data-ams-feature-slug="dashboard-project-portfolio"');
   const progress = overview.indexOf('data-ams-feature-slug="dashboard-project-progress"');
-  assert.ok(progress >= 0 && finance > progress && projects > finance);
+  assert.ok(progress >= 0 && projects > progress && finance > projects);
   const glance = overview.indexOf('dashboard-operational-glance');
   const primary = overview.indexOf('aria-label="Daily delivery and actions"');
   const context = overview.indexOf('aria-label="Delivery and operational context"');
@@ -28,7 +28,7 @@ test('Dashboard Overview keeps finance and portfolio as distinct decision cards 
   assert.ok(overview.slice(context,finance).includes('dashboard-attention-center'));
   assert.ok(overview.slice(context,finance).includes('dashboard-project-progress'));
   assert.ok(overview.slice(context,finance).includes('</aside>'));
-  assert.ok(overview.slice(finance,projects).includes('dashboard-portfolio-disclosure'));
+  assert.ok(overview.slice(context,projects).includes('dashboard-portfolio-disclosure'));
   assert.match(overview, /min-\[1100px\]:col-span-7/);
   assert.match(overview, /min-\[1100px\]:col-span-5/);
   assert.ok(overview.includes('Financial movement'));
@@ -137,10 +137,10 @@ test('Dashboard Overview prioritizes Finance and Projects as distinct cards', as
   const activity = overview.indexOf('data-ams-feature-slug="dashboard-recent-activity"');
   const shortcuts = dashboard.indexOf('data-ams-feature-slug="dashboard-workspace-shortcuts"');
   const financeMovement = overview.indexOf('data-ams-feature-slug="dashboard-finance-movement"');
-  assert.ok(finance >= 0 && financeMovement > finance && projects > financeMovement);
+  assert.ok(projects >= 0 && finance > projects && financeMovement > finance);
   assert.equal(overview.includes('dashboard-overview-reporting-scope'), false);
   assert.equal(overview.includes('data-ams-feature-slug="dashboard-money-movement"'), false);
-  assert.ok(progress > attention && finance > progress && projects > finance);
+  assert.ok(progress > attention && projects > progress && finance > projects);
   assert.ok(taskQueue >= 0 && commitments > taskQueue && attention > commitments);
   assert.ok(team > commitments && clientFocus > team && activity > clientFocus);
   assert.ok(shortcuts >= 0 && shortcuts < start, 'Shortcuts belong in the header, not in the lower content rows.');

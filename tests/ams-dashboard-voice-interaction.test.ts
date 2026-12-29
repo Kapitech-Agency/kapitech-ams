@@ -39,3 +39,14 @@ test('Activity actor participates in table-cell geometry and dashboard filters f
   assert.match(styles,/ams-dashboard-activity-filter-group>\.ams-dashboard-activity-filter\{\s*width:auto/);
   assert.match(styles,/ams-dashboard-activity-filter-group>\.ams-dashboard-activity-filter \.ams-dashboard-fit-select\{\s*display:inline-grid;width:max-content/);
 });
+
+test('Portfolio disclosure is adjacent to project delivery, with Finance and arrow actions retained', async () => {
+  const source = await fs.readFile('src/components/admin/GlobalExecutiveDashboard.tsx','utf8');
+  const start = source.indexOf('aria-label="Delivery and operational context"');
+  const portfolio = source.indexOf('data-ams-feature-slug="dashboard-portfolio-disclosure"',start);
+  const finance = source.indexOf('data-ams-feature-slug="dashboard-finance-overview"',start);
+  assert.ok(start >= 0 && portfolio > start && finance > portfolio);
+  assert.equal((source.match(/data-ams-feature-slug="dashboard-portfolio-disclosure"/g)||[]).length,1);
+  assert.match(source,/DashboardCardAction to="\/admin\/time-logs" label="Open Time Logs"/);
+  assert.match(source,/DashboardCardAction to="\/admin\/clients\/all-clients" label="Open Clients"/);
+});

@@ -860,3 +860,137 @@
 @media(max-width:599px){
   .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-inquiry-volume-header>.ams-dashboard-inquiry-period-actions{width:100%;justify-content:flex-start;}
 }
+
+/* 19:03 user screenshot refinements: active tabs align to the shared rule,
+   while shortcut hover remains inset. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar[aria-label="Dashboard view and reporting controls"]{
+  padding-block-end:0;align-items:stretch;min-height:var(--ams-space-44,2.75rem);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar[aria-label="Dashboard view and reporting controls"]>.ams-dashboard-view-tabs{
+  align-items:stretch;align-self:stretch;margin-bottom:-1px;padding-bottom:0;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar[aria-label="Dashboard view and reporting controls"] .ams-dashboard-view-tab.ams-dashboard-control{
+  align-self:stretch;height:auto;min-height:var(--ams-space-40);max-height:none;
+  padding-block:0!important;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar[aria-label="Dashboard view and reporting controls"]>.ams-dashboard-header-shortcuts{
+  align-self:center;padding-block:var(--ams-space-4);
+}
+/* A single real disclosure fills the context lane naturally, directly beside Projects. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-context .ams-dashboard-portfolio-disclosure{
+  border-radius:12px;padding-inline:var(--ams-space-12);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-context .ams-dashboard-portfolio-disclosure>summary{
+  min-height:var(--ams-space-48);gap:var(--ams-space-8);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-context .ams-dashboard-portfolio-disclosure__context{
+  max-width:48%;font-size:var(--ams-type-label);overflow-wrap:anywhere;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-context .ams-dashboard-portfolio-disclosure__context>svg{flex-shrink:0;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-context .ams-project-risk-layout{grid-template-columns:minmax(0,1fr);}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-context .ams-project-summary-grid{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,88px),1fr));
+}
+/* Empty finance states need no full chart-height reserve. Existing populated
+   chart rows, amounts, sources and register shortcuts are retained. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-primary-metric{
+  display:grid;grid-template-columns:minmax(0,1fr);align-content:start;align-items:start;
+  gap:var(--ams-space-8);padding:0;min-height:0;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-primary-metric__value{
+  margin-top:var(--ams-space-4);font-size:var(--ams-type-value,1.5rem);line-height:1.25;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-primary-metric__context{
+  margin-top:var(--ams-space-4);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-control-links{
+  grid-column:1/-1;padding:0;margin:0;gap:var(--ams-space-8);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-trend-region{
+  min-height:0;padding-block:0;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-chart-empty-state{
+  min-height:0;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-dashboard-finance-details{
+  margin-top:var(--ams-space-12);
+}
+@media(min-width:1200px){
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-finance-primary-metric:has(.ams-dashboard-finance-quick-context){
+    grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ams-space-12);
+  }
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel:has(.ams-finance-chart-stage.is-empty) .ams-dashboard-finance-quick-context{
+    border-top:0;border-inline-start:1px solid var(--line);padding:0 0 0 var(--ams-space-12);min-height:0;
+  }
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-finance-panel .ams-finance-movement-card:has(.ams-finance-movement-card__empty){
+  height:auto;min-height:0;align-items:center;padding:var(--ams-space-12);gap:var(--ams-space-12);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-finance-panel .ams-finance-movement-card:has(.ams-finance-movement-card__empty) :is(.ams-finance-movement-card__copy,.ams-finance-movement-card__chart,.ams-finance-movement-card__empty){
+  min-height:0;height:auto;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-finance-panel .ams-finance-movement-card__icon{
+  color:var(--muted);background:var(--panel);border-color:var(--line);
+}
+/* Neutral navigation arrows have one footprint, including body empty states. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-overview-panel .ams-dashboard-control.ams-dashboard-card-action--icon{
+  width:var(--ams-space-36,2.25rem);min-width:var(--ams-space-36,2.25rem);
+  height:var(--ams-space-36,2.25rem);min-height:var(--ams-space-36,2.25rem);
+  border:1px solid transparent;background:transparent;box-shadow:none;color:var(--muted);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-overview-panel .ams-dashboard-control.ams-dashboard-card-action--icon:hover{
+  border-color:var(--line);background:var(--panel-hover);color:var(--text);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-panel .ams-dashboard-team-body{
+  gap:var(--ams-space-16);padding:0 var(--ams-space-16) var(--ams-space-16);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-panel .ams-dashboard-team-body>:is(.ams-dashboard-team-tasks,.ams-dashboard-team-time){
+  padding-block:var(--ams-space-4);justify-content:flex-start;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-panel .ams-dashboard-team-time__header-actions{
+  display:flex;flex-wrap:nowrap;align-items:center;gap:var(--ams-space-8);
+  width:calc(22rem + var(--ams-space-48));max-width:100%;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-panel .ams-dashboard-team-time__header-actions>.ams-card-period-controls{
+  flex:1 1 22rem;min-width:0;max-width:100%;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 [data-ams-feature-slug="dashboard-client-delivery-focus"] .ams-overview-panel>div:first-child{
+  padding-block:var(--ams-space-16) var(--ams-space-8);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 [data-ams-feature-slug="dashboard-client-delivery-focus"] .ams-overview-panel:has(.ams-dashboard-empty) .ams-dashboard-empty{
+  min-height:0;margin:0;
+}
+/* Last-30-days arrow belongs on the right edge, and the search and select
+   controls stay on a single visual baseline. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-panel .ams-dashboard-activity-calendar-trigger{
+  justify-content:flex-start;gap:var(--ams-space-8);width:100%;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-panel .ams-dashboard-activity-calendar-trigger>.ams-dashboard-control__label{
+  flex:1 1 auto;text-align:start;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-panel .ams-dashboard-activity-calendar-trigger>.ams-dashboard-control__trailing-icon{
+  flex:0 0 auto;margin-inline-start:auto;margin-inline-end:0;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-tools :is(.ams-dashboard-activity-search-field,.ams-dashboard-activity-filter-panel,.ams-dashboard-activity-filter-group>.ams-dashboard-activity-filter){
+  display:flex;align-items:center;min-height:0;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-tools .ams-dashboard-activity-filter-group>.ams-dashboard-activity-filter .ams-dashboard-fit-select{
+  display:inline-grid;align-items:center;height:auto;min-height:0;max-height:none;vertical-align:middle;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-tools :is(.ams-dashboard-activity-search,.ams-dashboard-select-trigger){
+  height:var(--ams-space-36,2.25rem);min-height:var(--ams-space-36,2.25rem);max-height:var(--ams-space-36,2.25rem);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-analytics-context .ams-v2-pipeline-summary{
+  gap:var(--ams-space-8);
+}
+@media(max-width:899px),(pointer:coarse){
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-overview-panel .ams-dashboard-control.ams-dashboard-card-action--icon{
+    min-height:var(--ams-space-48);min-width:var(--ams-space-48);height:var(--ams-space-48);width:var(--ams-space-48);
+  }
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-activity-tools :is(.ams-dashboard-activity-search,.ams-dashboard-select-trigger){
+    min-height:var(--ams-space-48);max-height:none;height:auto;
+  }
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-toolbar[aria-label="Dashboard view and reporting controls"] .ams-dashboard-view-tab.ams-dashboard-control{
+    min-height:var(--ams-space-48);
+  }
+}
