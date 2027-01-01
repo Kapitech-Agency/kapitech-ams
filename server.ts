@@ -409,17 +409,34 @@ function applyPublicApiCors(req: express.Request, res: express.Response, next: e
       ? path.dirname(distIndex)
       : path.join(process.cwd(), 'dist');
 
-    // Never expose backend bundles or source maps as public static assets.
+    // The build directory contains server.cjs and SQL migrations needed by the
+    // runtime, not by the browser. Never expose that directory as a static root.
+    // Decode before checking reserved paths so percent-encoded filenames cannot
+    // bypass the explicit 404. The scoped static mounts also prevent traversal
+    // from reaching any backend artifact, regardless of URL spelling.
     app.use((req, res, next) => {
-      if (req.path === '/server.cjs' || req.path.endsWith('.map')) {
+      let requested: string;
+      try {
+        requested = path.posix.normalize(decodeURIComponent(req.path).replaceAll('\\', '/')).toLowerCase();
+      } catch {
+        res.status(400).end();
+        return;
+      }
+      if (requested === '/db' || requested.startsWith('/db/') ||
+          /(?:^|\/)server\.cjs(?:$|\/)/.test(requested) ||
+          /\.(?:map|sql|cjs)$/.test(requested)) {
         res.status(404).end();
         return;
       }
       next();
     });
 
-    app.use(express.static(distPath));
-    app.get('*', (req, res) => {
+    const clientStaticOptions = { index: false as const, dotfiles: 'deny' as const, fallthrough: false };
+    app.use('/assets', express.static(path.join(distPath, 'assets'), clientStaticOptions));
+    app.use('/fonts', express.static(path.join(distPath, 'fonts'), clientStaticOptions));
+    // Keep Vite's existing top-level public image and the SPA navigation shell.
+    app.get('/white.png', (_req, res) => res.sendFile(path.join(distPath, 'white.png')));
+    app.get('*', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
