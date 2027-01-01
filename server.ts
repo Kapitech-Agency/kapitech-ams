@@ -100,7 +100,13 @@ const PUBLIC_API_PATHS = new Set([
   '/leads/brief-upload'
 ]);
 
-function isPublicApiPath(pathname: string): boolean {
+function isPublicApiPath(pathname: string, method: string, preflightMethod?: string): boolean {
+  // Careers has a published read endpoint plus authenticated write routes.
+  // Permit only the exact public GET and its GET preflight across origins.
+  if (pathname === '/cms/careers') {
+    return method === 'GET'
+      || (method === 'OPTIONS' && (!preflightMethod || preflightMethod === 'GET'));
+  }
   return PUBLIC_API_PATHS.has(pathname) || pathname.startsWith('/cms/insights/');
 }
 
@@ -124,7 +130,7 @@ function getPublicSiteOrigins(): Set<string> {
 }
 
 function applyPublicApiCors(req: express.Request, res: express.Response, next: express.NextFunction): void {
-  if (!isPublicApiPath(req.path)) {
+  if (!isPublicApiPath(req.path, req.method, req.get('Access-Control-Request-Method'))) {
     next();
     return;
   }
@@ -134,7 +140,7 @@ function applyPublicApiCors(req: express.Request, res: express.Response, next: e
 
   if (origin && allowedOrigins.has(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Methods', req.path === '/cms/careers' ? 'GET, OPTIONS' : 'GET, POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-CSRF-Token, X-Resume-Filename, X-Project-Brief-Filename');
     res.setHeader('Access-Control-Max-Age', '600');
     res.setHeader('Vary', 'Origin');
@@ -177,7 +183,7 @@ function applyPublicApiCors(req: express.Request, res: express.Response, next: e
     res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
     const publicApiResource = req.path.startsWith('/api/')
-      && isPublicApiPath(req.path.slice('/api'.length));
+      && isPublicApiPath(req.path.slice('/api'.length), req.method, req.get('Access-Control-Request-Method'));
     res.setHeader('Cross-Origin-Resource-Policy', publicApiResource ? 'cross-origin' : 'same-origin');
 
     if (isProductionRuntime()) {
