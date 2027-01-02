@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {X509Certificate} from 'node:crypto';
 import {verifiedPostgresTransport} from '../server/postgres-transport.ts';
 import {safeErrorDiagnostic} from '../server/safe-error.ts';
 test('TLS downgrade and URI overrides fail closed; only non-production loopback permits plaintext',()=>{
@@ -26,4 +27,17 @@ test('provider encryption review cannot be inferred merely from using PostgreSQL
  assert.equal(providerEncryptionEvidence(evidence,now).reviewedEvidence,true);
  assert.equal(providerEncryptionEvidence({...evidence,KAPITECH_POSTGRES_ENCRYPTION_REVIEWED_AT:'2027-01-01'},now).reviewedEvidence,false);
  assert.equal(providerEncryptionEvidence({...evidence,KAPITECH_POSTGRES_ENCRYPTION_EVIDENCE_SHA256:'missing'},now).reviewedEvidence,false);
+});
+
+test('direct Supabase transport uses the official CA and cannot be downgraded by a legacy flag',()=>{
+ const direct='postgresql://user:secret@db.exampleproject.supabase.co/postgres';
+ for(const verify of ['true','false','0','no']){
+  const config=verifiedPostgresTransport(direct,{KAPITECH_POSTGRES_SSL_REJECT_UNAUTHORIZED:verify},true);
+  assert.ok(config.ssl && config.ssl.rejectUnauthorized===true && 'ca' in config.ssl);
+  const cert=new X509Certificate(config.ssl.ca);
+  assert.equal(cert.fingerprint256.replaceAll(':','').toLowerCase(),'807025ad50d4ed219d2c9c7d299c004f824eb00cf7f65afef607d07b72e6cafa');
+ }
+ assert.throws(()=>verifiedPostgresTransport(direct+'?sslmode=no-verify',{},true));
+ assert.throws(()=>verifiedPostgresTransport(direct,{KAPITECH_POSTGRES_SSL:'disable'},true));
+ assert.throws(()=>verifiedPostgresTransport(direct.replace('supabase.co','supabase.co.evil.test'),{KAPITECH_POSTGRES_SSL_REJECT_UNAUTHORIZED:'false'},true));
 });
