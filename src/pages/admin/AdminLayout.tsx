@@ -211,7 +211,7 @@ export const AdminLayout: React.FC = () => {
   const toggleTheme = () => setTheme(current => current === 'dark' ? 'light' : 'dark');
   const workspaceProfile = {
                   id: session?.user?.id,
-                  name: profileName,
+                  name: session?.user.username||'My account',
                   role: profileTitle,
                   division: session?.user?.division,
                   username: session?.user?.username,

@@ -1,5 +1,6 @@
 import type {PoolClient} from 'pg';
 import type {StoredUser} from './db.ts';
+import {resolveActorUsernames} from './actor-usernames.ts';
 import {getPostgresPool,withPostgresTransaction} from './postgres.ts';
 import {postgresAuditLogRepository,type AuditEntry} from './postgres-audit-log-repository.ts';
 
@@ -55,7 +56,15 @@ export function mayCeoSelfApproveCms(user?:Pick<StoredUser,'status'|'stakeholder
 }
 const isOwnReview=(s:any,actor:string)=>actor===s.author_id||actor===s.editor_id||actor===s.submitter_id;
 const actions=(s:any,actor:string,ceoSelfApproval=false)=>s.stage==='draft'?['submit']:s.stage==='review'?(!isOwnReview(s,actor)?['approve','return']:ceoSelfApproval?['approve']:[]):s.stage==='approved'?['publish','reopen']:['reopen'];
-const view=(s:any,actor:string,ceoSelfApproval=false)=>({stage:s.stage,version:s.version,actions:actions(s,actor,ceoSelfApproval),history:s.history,ceoSelfApprovalAvailable:s.stage==='review'&&isOwnReview(s,actor)&&ceoSelfApproval});
+const view=async(db:PoolClient,s:any,actor:string,ceoSelfApproval=false)=>{
+ const history=Array.isArray(s.history)?s.history:[];
+ const names=await resolveActorUsernames([s.author_id,s.editor_id,s.submitter_id,s.reviewer_id,...history.map((event:any)=>event.actorId)],db);
+ return {stage:s.stage,version:s.version,actions:actions(s,actor,ceoSelfApproval),
+  history:history.map((event:any)=>({...event,actorUsername:names.get(event.actorId)??null})),
+  authorUsername:names.get(s.author_id)??null,editorUsername:names.get(s.editor_id)??null,
+  submitterUsername:names.get(s.submitter_id)??null,reviewerUsername:names.get(s.reviewer_id)??null,
+  ceoSelfApprovalAvailable:s.stage==='review'&&isOwnReview(s,actor)&&ceoSelfApproval};
+};
 async function linkedCaseRequirements(db:PoolClient,kind:EditorialKind,id:string,record:any){
  if(kind!=='project'||!(await db.query('SELECT 1 FROM case_study_project_sources WHERE case_study_id=$1',[id])).rowCount)return {requiresPublicationEvidence:false,missingPublicFields:[] as string[]};
  const fields=[['title','title'],['service','service category'],['pillar','service pillar'],['desc','English description'],['descId','Indonesian description'],['image','cover media']];
@@ -68,7 +77,7 @@ export const postgresCmsEditorial={
   const content=await lockContent(db,kind,id,false);if(!content)return null;
   const state=await readEditorial(db,kind,id,legacyEditorialStage(kind,content.record));
   if(authorOnly&&(kind!=='project'||state.author_id!==actor))return null;
-  const result={...view(state,actor,!authorOnly&&ceoSelfApproval),...await linkedCaseRequirements(db,kind,id,content.record)};return authorOnly?{...result,actions:result.actions.filter(a=>a==='submit')}:result;
+  const result={...await view(db,state,actor,!authorOnly&&ceoSelfApproval),...await linkedCaseRequirements(db,kind,id,content.record)};return authorOnly?{...result,actions:result.actions.filter(a=>a==='submit')}:result;
  });},
  async transition(kind:EditorialKind,id:string,action:string,version:number,reason:string,audit:AuditEntry,authorOnly=false,ceoSelfApproval=false){return withPostgresTransaction(async db=>{
   const actor=audit.actorUserId;if(!actor)conflict('An authenticated editor is required.');
@@ -98,6 +107,6 @@ export const postgresCmsEditorial={
   else if(kind==='insight')await db.query("UPDATE cms_insights SET status=$2,published_at=CASE WHEN $2='published' THEN NOW() ELSE NULL END,updated_at=NOW() WHERE id=$1",[id,published?'published':'draft']);
   else await db.query(`UPDATE ${tables[kind]} SET data=jsonb_set(data,'{isPublished}',to_jsonb($2::boolean)),updated_at=NOW() WHERE id=$1`,[id,published]);
   await postgresAuditLogRepository.appendWithinTransaction(db,{...audit,action:selfApproved?'CMS_EDITORIAL_APPROVE_CEO_SELF':'CMS_EDITORIAL_'+action.toUpperCase(),details:`Editorial ${kind} ${id}: ${state.stage} to ${stage}.${selfApproved?' CEO self-approval under Website CMS policy.':''}`});
-  return {...view(rows[0],actor!,!authorOnly&&ceoSelfApproval),...linked};
+  return {...await view(db,rows[0],actor!,!authorOnly&&ceoSelfApproval),...linked};
  });}
 };

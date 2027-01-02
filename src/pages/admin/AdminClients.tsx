@@ -62,6 +62,7 @@ type ClientInteraction = {
   occurredAt: string;
   createdByUserId?: string;
   createdByName?: string;
+  createdByUsername?: string|null;
   createdAt: string;
   sourceType?: 'manual' | 'system';
   systemAction?: string;
@@ -1133,7 +1134,7 @@ export const AdminClients: React.FC = () => {
                           )}
                           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-muted">
                             <span>{formatInteractionTimestamp(interaction.occurredAt, language)}</span>
-                            <span>Logged by {interaction.createdByName || 'AMS user'}</span>
+                            <span>Logged by {interaction.createdByUsername || (interaction.sourceType==='system'?'System':'Unknown user')}</span>
                           </div>
                         </div>
                       </article>

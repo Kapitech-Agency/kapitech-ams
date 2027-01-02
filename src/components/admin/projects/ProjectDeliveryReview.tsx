@@ -15,7 +15,7 @@ import {Drawer} from '../../ui/Drawer';
 import {Button} from '../../ui/Button';
 
 type RecordStatus='submitted'|'qa_approved'|'revision_requested'|'sent'|'accepted';
-type ReviewRecord={id:string;title:string;submittedBy:string;submittedAt:string;status:RecordStatus;version:number;reviewerId?:string;revisionTaskId?:string;supersedesId?:string;milestoneId?:string;reviewNote?:string;history?:Array<{action:string;at:string;note?:string}>;evidence:Array<{kind:string;document_id?:string;name?:string;storage_version?:number;restricted?:boolean}>};
+type ReviewRecord={id:string;title:string;submittedBy:string;submittedAt:string;status:RecordStatus;version:number;reviewerId?:string;revisionTaskId?:string;supersedesId?:string;milestoneId?:string;reviewNote?:string;history?:Array<{action:string;at:string;note?:string;actorUsername?:string|null}>;evidence:Array<{kind:string;document_id?:string;name?:string;storage_version?:number;restricted?:boolean}>};
 type Source={records:ReviewRecord[];closure:any;canSubmit:boolean;canReview:boolean;managed:boolean};
 type Action='submit'|'approve_qa'|'request_revision'|'record_sent'|'record_acceptance'|'close';
 const labels:Record<RecordStatus,string>={submitted:'Awaiting QA',qa_approved:'QA approved',revision_requested:'Revision required',sent:'Sent to client',accepted:'Client accepted'};
@@ -65,7 +65,7 @@ export const ProjectDeliveryReview:React.FC<{project:AgencyProject;onRefresh:()=
  <div className="grid gap-2 text-xs sm:grid-cols-3">{r.evidence.map(e=><div className="min-w-0" key={e.kind}><p className="capitalize text-muted">{e.kind}</p><p className="break-words font-medium">{e.restricted?'Restricted evidence':(e.name||'Private evidence')+' · v'+e.storage_version}</p></div>)}</div>
  {r.reviewNote&&<p className="break-words text-xs text-muted">{r.reviewNote}</p>}
  {r.revisionTaskId&&<p className="text-xs text-muted">Revision task created · {project.tasks.find(t=>t.id===r.revisionTaskId)?.status==='done'?'Done':'See project tasks'}</p>}
- {r.history?.length>0&&<details className="text-xs"><InfoDisclosureSummary compact>Review history</InfoDisclosureSummary><AdminActivityFeed label="Review history" entries={r.history.map((event,index)=>({key:index,title:event.action.replaceAll('_',' '),time:String(event.at).slice(0,10),description:event.note}))}/></details>}
+ {r.history?.length>0&&<details className="text-xs"><InfoDisclosureSummary compact>Review history</InfoDisclosureSummary><AdminActivityFeed label="Review history" entries={r.history.map((event,index)=>({key:index,title:event.action.replaceAll('_',' '),time:new Date(event.at).toLocaleString()+' · '+(event.actorUsername||'Unknown user'),description:event.note}))}/></details>}
  {reviewReady&&leaves.includes(r)&&<div className="flex flex-wrap justify-end gap-2">
  {source.canReview&&r.status==='submitted'&&r.submittedBy!==userId&&<><DashboardControl variant="quiet" onClick={()=>void open('request_revision',r)}>Request revision</DashboardControl><DashboardControl variant="action" onClick={()=>void open('approve_qa',r)}>Approve QA</DashboardControl></>}
  {source.canReview&&r.status==='qa_approved'&&<DashboardControl variant="action" onClick={()=>void open('record_sent',r)}>Record delivery</DashboardControl>}

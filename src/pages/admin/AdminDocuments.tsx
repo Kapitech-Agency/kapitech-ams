@@ -64,6 +64,8 @@ interface DocumentItem {
   sourceType?: 'private_file' | 'external_link';
   owner?: string;
   uploadedBy?: string;
+  ownerUsername?:string|null;
+  hasInternalOwner?:boolean;
   uploadedDate?: string;
   uploadedAt?: string;
   updatedAt?: string;
@@ -105,7 +107,7 @@ const MAX_FILE_SIZE = 25 * 1024 * 1024;
 const ACCEPTED_TYPES = '.pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip';
 
 const titleOf = (doc: DocumentItem) => String(doc.name || doc.title || 'Untitled document');
-const ownerOf = (doc: DocumentItem) => String(doc.owner || doc.uploadedBy || 'Not recorded');
+const ownerOf = (doc: DocumentItem) => String(doc.ownerUsername || (doc.hasInternalOwner?'Unknown user':doc.owner||doc.uploadedBy||'Not recorded'));
 const categoryOf = (doc: DocumentItem) => String(doc.category || 'General');
 const readyOf = (doc: DocumentItem) => doc.status === 'ready' || doc.sourceType === 'external_link';
 const searchTextOf = (doc: DocumentItem) => [

@@ -119,6 +119,7 @@ export interface AgencyExpense {
   paymentAccountCode?: '1000' | '1100' | '1200';
   metadata?: Record<string, unknown>;
   recordedBy: string;
+  recordedByUsername?:string|null;
   createdAt?: string;
 }
 

@@ -1389,7 +1389,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
         expense.description,
         expense.category,
         expense.type || 'OpEx',
-        expense.recordedBy,
+        expense.recordedByUsername,
         expense.date,
         linkedVendor?.companyName,
         linkedVendor?.name
@@ -3153,7 +3153,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
                   <td>
                     <button type="button" onClick={() => {setExpenseApprovalEvidence(expense.evidenceReference||expense.receiptUrl||'');setExpenseDetail(expense);}} className="text-left">
                       <p className="max-w-[330px] truncate text-xs font-medium text-fg hover:text-accent-text">{expense.description}</p>
-                      <p className="mt-1 text-[10px] text-muted">{expense.recordedBy || "Finance"} · {expense.type || "OpEx"}</p>
+                      <p className="mt-1 text-[10px] text-muted">{expense.recordedByUsername || "Unknown user"} · {expense.type || "OpEx"}</p>
                     </button>
                   </td>
                   <td className="text-right"><span className="text-xs font-semibold tabular-nums text-fg">{formatNativeAmount(expense.amount, expense.currency || currency, true)}</span></td>
@@ -4326,7 +4326,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div><p className="text-[10px] text-muted">Date</p><p className="mt-1 text-xs tabular-nums text-fg">{expenseDetail.date}</p></div>
-              <div><p className="text-[10px] text-muted">Recorded by</p><p className="mt-1 text-xs text-fg">{expenseDetail.recordedBy || 'Finance'}</p></div>
+              <div><p className="text-[10px] text-muted">Recorded by</p><p className="mt-1 text-xs text-fg">{expenseDetail.recordedByUsername || 'Unknown user'}</p></div>
               <div><p className="text-[10px] text-muted">Recurring</p><p className="mt-1 text-xs text-fg">{expenseDetail.recurringInterval && expenseDetail.recurringInterval !== 'none' ? expenseDetail.recurringInterval : 'One-time'}</p></div>
               <div><p className="text-[10px] text-muted">Receipt</p>{expenseDetail.receiptUrl ? <a href={expenseDetail.receiptUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex text-xs text-accent-text hover:underline">Open document</a> : <p className="mt-1 text-xs text-muted">Not attached</p>}</div>
               <div><p className="text-[10px] text-muted">Payment status</p><p className="mt-1 text-xs text-fg capitalize">{String(expenseDetail.paymentStatus || 'unpaid').replace('_',' ')}</p></div>

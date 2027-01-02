@@ -35,6 +35,8 @@ Source of authority is the runtime server access profile and scoped route checks
 7. **CMS and Documents:** keep public portfolio and editorial content separate from private project lifecycle. Obtain independent publication review, except the active CEO may self-approve across all five Website CMS content types (owner decision 2 January 2027; explicit approval and publication still required, self-approval separately audited). Client consent and publication evidence requirements stay in place. Use vault access/integrity/version checks. No automatic disclosure or legal record disposal.
 8. **Closure:** link accepted deliverables, closure decisions, actual billing and reconciliation. Preserve historical records and access history.
 
+**Internal action attribution:** display canonical account usernames for recorded actors, authors, editors, submitters, reviewers and other verified internal owners; never expose raw internal IDs as labels or invent an identity. Resolve only users referenced by an already authorized record; preserve underlying IDs, stored audit history, and the separation of public editorial bylines and legal/contact names. Missing attribution is shown as not recorded or unknown.
+
 ## Operational policy register
 
 | Decision area | Safe effective position | Do not fabricate / pending real source |

@@ -64,7 +64,7 @@ type Applicant = {
   source?: string;
   message?: string;
   internalNotes?: string;
-  decisionHistory?: {from:string;to:string;reviewerId:string;at:string;reason:string}[];
+  decisionHistory?: {from:string;to:string;reviewerId:string;reviewerUsername?:string|null;at:string;reason:string}[];
 };
 
 type WorkspaceTab = 'jobs' | 'applicants' | 'recruitment-history';
@@ -944,7 +944,7 @@ export const AdminCmsCareers: React.FC = () => {
                 </div>
               </div>
 
-              {!!selectedApplicant.decisionHistory?.length&&<section className="rounded-card border border-line bg-bg p-3.5"><h3 className="mb-2 text-xs font-semibold text-fg">{isId?'Riwayat keputusan':'Decision history'}</h3><ul className="space-y-2">{selectedApplicant.decisionHistory.map((item,index)=><li key={index} className="text-xs text-muted"><p className="font-medium text-fg">{statusLabel(item.from)} → {statusLabel(item.to)}</p><p>{new Date(item.at).toLocaleString(isId?'id-ID':'en-US')} · {item.reviewerId}</p>{item.reason&&<p className="whitespace-pre-wrap break-words">{item.reason}</p>}</li>)}</ul></section>}
+              {!!selectedApplicant.decisionHistory?.length&&<section className="rounded-card border border-line bg-bg p-3.5"><h3 className="mb-2 text-xs font-semibold text-fg">{isId?'Riwayat keputusan':'Decision history'}</h3><ul className="space-y-2">{selectedApplicant.decisionHistory.map((item,index)=><li key={index} className="text-xs text-muted"><p className="font-medium text-fg">{statusLabel(item.from)} → {statusLabel(item.to)}</p><p>{new Date(item.at).toLocaleString(isId?'id-ID':'en-US')} · {item.reviewerUsername||(isId?'Pengguna tidak diketahui':'Unknown user')}</p>{item.reason&&<p className="whitespace-pre-wrap break-words">{item.reason}</p>}</li>)}</ul></section>}
               <section className="rounded-card border border-line bg-bg p-3.5">
                 <div className="mb-2 flex items-center justify-between gap-3">
                   <h3 className="text-xs font-semibold text-fg">{isId ? 'Cover letter / pesan kandidat' : 'Cover letter / applicant message'}</h3>
