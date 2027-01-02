@@ -126,6 +126,15 @@ export function validateProductionEnvironment(
   required(env, 'KAPITECH_DOCUMENT_STORAGE_SECRET_ACCESS_KEY', errors);
 
   required(env, 'KAPITECH_POSTGRES_BACKUP_PROVIDER', errors);
+  const restorePolicy=env.KAPITECH_POSTGRES_BACKUP_POLICY?.trim()||'exact-latest';
+  if(!['exact-latest','weekly-restore'].includes(restorePolicy))errors.push('KAPITECH_POSTGRES_BACKUP_POLICY is invalid.');
+  if(restorePolicy==='weekly-restore'){
+    const dir=required(env,'KAPITECH_POSTGRES_BACKUP_RUNTIME_DIR',errors);
+    const source=required(env,'KAPITECH_POSTGRES_BACKUP_SOURCE_ID',errors);
+    const proof=required(env,'KAPITECH_POSTGRES_BACKUP_RESTORE_EVIDENCE_FILE',errors);
+    if(!path.isAbsolute(dir)||path.resolve(proof)!==path.join(path.resolve(dir),'reviewed-restore.json'))errors.push('Weekly backup requires an absolute private runtime directory and bound reviewed-restore.json.');
+    if(!/^[a-z0-9]{20}$/.test(source))errors.push('KAPITECH_POSTGRES_BACKUP_SOURCE_ID must identify the PostgreSQL source.');
+  }else{
   const latestBackupAt = required(env, 'KAPITECH_POSTGRES_BACKUP_LATEST_AT', errors);
   const latestBackupSha256 = required(env, 'KAPITECH_POSTGRES_BACKUP_LATEST_SHA256', errors);
   checkIsoPastOrNow(latestBackupAt, 'KAPITECH_POSTGRES_BACKUP_LATEST_AT', errors);
@@ -143,6 +152,7 @@ export function validateProductionEnvironment(
   const restoreCompletedMs = Date.parse(restoreVerifiedAt);
   if (Number.isFinite(backupCreatedMs) && Number.isFinite(restoreCompletedMs) && restoreCompletedMs < backupCreatedMs) {
     errors.push('KAPITECH_POSTGRES_BACKUP_RESTORE_VERIFIED_AT must not predate the latest backup.');
+  }
   }
   required(env, 'KAPITECH_POSTGRES_BACKUP_RESTORE_EVIDENCE_FILE', errors);
   const restoreEvidenceSha = required(env, 'KAPITECH_POSTGRES_BACKUP_RESTORE_EVIDENCE_SHA256', errors);

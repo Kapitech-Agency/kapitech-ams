@@ -9,7 +9,7 @@ In PostgreSQL mode, the runtime gate checks all of the following:
 - Complete migration version coverage and checksum equality for every migration discovered by the current release's migration loader, with only a known historical variant accepted when independent reviewed evidence matches the exact target database binding and release fingerprint. Do not rewrite existing migration history. The hardening migrations `012_document_vault_integrity`, `013_security_controls`, and `014_notification_secret_removal` are required checkpoints, but they do not replace verification of the rest of the discovered chain. Do not use a manually maintained highest migration number as proof of completeness; filenames may share numeric prefixes.
 - Reviewed relational reconciliation with a successful `migration_runs` record, all checks true, the same source hash in the database and environment sign-off, and completion before sign-off. For an existing PostgreSQL source, use explicit [native PostgreSQL reconciliation](AMS-NATIVE-POSTGRES-RECONCILIATION.md); do not invent an encrypted JSON import.
 - TOTP MFA enabled for every active AMS user.
-- Fresh PostgreSQL backup inside the configured RPO, integrity valid, and restore rehearsal verified against the same latest backup artifact.
+- Fresh PostgreSQL backup inside the configured RPO, integrity valid, and restore rehearsal verified against the exact retained artifact under the configured backup policy (exact-latest by default, or owner-approved rolling-weekly mode).
 - Durable Document Vault object storage configured and healthy, integrity metadata present for every private file, and object integrity verification successful.
 - Credentials/destinations configured for notification channels that are enabled.
 

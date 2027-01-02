@@ -68,7 +68,7 @@ Local filesystem storage is not considered durable production object storage.
 
 ### Backup and restore evidence
 
-Publish the exact artifact identity used by the backup and restore rehearsal:
+For the default exact-latest mode, publish the exact artifact identity used by the backup and restore rehearsal:
 
 ```text
 KAPITECH_POSTGRES_BACKUP_PROVIDER=<provider>
@@ -83,7 +83,7 @@ KAPITECH_POSTGRES_BACKUP_RTO_MINUTES=60
 KAPITECH_POSTGRES_BACKUP_RETENTION_DAYS=35
 ```
 
-The restore verification hash must match the latest backup hash. The private evidence file and its independent hash are mandatory; timestamp publication alone is insufficient. Provider durability, actual freshness, restore chronology, measured RTO, retention and restored document/audit/session evidence are independently checked at runtime.
+In the default exact-latest mode, the restore verification hash must match the latest backup hash. For the separately owner-approved rolling-weekly mode, follow [the rolling-weekly backup contract](postgres-backup-dr-runbook.md#owner-approved-rolling-weekly-production-mode). The runtime verifies the fresh archive and the distinct retained rehearsal archive independently, with the restore at most seven days old. The private evidence file and its independent hash are mandatory; timestamp publication alone is insufficient. Provider durability, actual freshness, restore chronology, measured RTO, retention and restored document/audit/session evidence are independently checked at runtime.
 
 ### Reconciliation signoff
 
@@ -145,4 +145,3 @@ For Hostinger Node.js Web Apps, configure:
 The production build runner now limits Rayon worker creation to one thread by default, with an explicit `RAYON_NUM_THREADS` override available. This addresses the previously observed Hostinger `ThreadPoolBuildError: Resource temporarily unavailable` failure mode on constrained shared hosting.
 
 Hostinger's current Node.js GitHub deployment flow follows the branch configured for the application. Configure Hostinger to track `main`, so every production deployment uses the same source of truth as GitHub. Do not point Hostinger at an older hardening branch or an arbitrary commit SHA.
-

@@ -318,7 +318,7 @@ Checklist:
 Checklist:
 - [ ] Inventory currently loaded migrations; verify applied version/checksum parity.
 - [ ] Verify backup provider, current backup freshness against RPO, artifact integrity and restricted access.
-- [ ] Perform authorized restore rehearsal in an isolated target, using the same identified latest backup artifact.
+- [ ] Perform authorized restore rehearsal in an isolated target, using the exact identified retained backup artifact under the configured backup policy (exact-latest by default, or owner-approved rolling-weekly mode).
 - [ ] Verify data reconciliation and private document/object integrity after restore.
 - [ ] Confirm RTO/RPO owner, runbook steps, dependencies, escalation and recovery evidence.
 - [ ] Never perform destructive rehearsal against production.

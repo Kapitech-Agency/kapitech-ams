@@ -14,7 +14,7 @@ Use this checklist for an initial PostgreSQL cutover and for release readiness c
 - The latest matching `migration_runs` record has status `succeeded`, all reconciliation checks are true, its source hash matches the signed-off hash, and the reconciliation completed before sign-off. For native PostgreSQL cutover, follow [the explicit native contract](AMS-NATIVE-POSTGRES-RECONCILIATION.md) with independent evidence SHA, target/release/history binding and actual review.
 - Every migration discovered by the current release's runtime loader exists in `schema_migrations` with the exact expected checksum. Compare the complete discovered migration set with applied migration records; do not infer completeness from a manually maintained highest numeric prefix. Distinct migration filenames may share a numeric prefix, and hardening migrations 012–014 do not replace verification of the complete chain.
 - Every active AMS user has TOTP MFA enabled.
-- The PostgreSQL backup provider reports a recent backup inside the configured RPO, valid integrity metadata, and a successful restore rehearsal for the same latest backup artifact.
+- The PostgreSQL backup provider reports a recent backup inside the configured RPO, valid integrity metadata, and a successful exact-artifact restore rehearsal under the configured backup policy (exact-latest by default, or owner-approved rolling-weekly mode).
 - Durable document storage is configured and healthy. All private documents have integrity metadata and their stored objects pass integrity verification.
 - Enabled notification channels have their required runtime credentials and destinations configured.
 - Telegram bot credentials are runtime-managed through environment variables and are not stored in PostgreSQL.

@@ -1,5 +1,6 @@
 import {readRestoreEvidence} from './backup-restore-evidence.ts';
 import { getDataSourceMode } from './data-source.ts';
+import {getRollingPostgresBackupHealth} from './postgres-rolling-backup-health.ts';
 
 export type PostgresBackupHealth = {
   configured: boolean;
@@ -21,6 +22,11 @@ export type PostgresBackupHealth = {
     restoreElapsedSeconds?:number|null;
     retentionEvidenceDays?:number|null;
     policyCompliant?:boolean;
+    restorePolicy?:'weekly-restore';
+    latestArchiveVerified?:boolean;
+    retentionPolicyVerified?:boolean;
+    retentionObservedDays?:number|null;
+    retentionWindowObserved?:boolean;
   };
   rpoMinutes: number;
   rtoMinutes: number;
@@ -64,6 +70,7 @@ export function getPostgresBackupHealth(): PostgresBackupHealth {
     };
   }
 
+  if(process.env.KAPITECH_POSTGRES_BACKUP_POLICY==='weekly-restore')return getRollingPostgresBackupHealth();
   const provider = process.env.KAPITECH_POSTGRES_BACKUP_PROVIDER?.trim() || '';
   const latestBackupAt = readIsoEnv('KAPITECH_POSTGRES_BACKUP_LATEST_AT');
   const latestBackupSha256Raw = process.env.KAPITECH_POSTGRES_BACKUP_LATEST_SHA256?.trim().toLowerCase() || '';

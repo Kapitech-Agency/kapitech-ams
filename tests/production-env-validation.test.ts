@@ -163,3 +163,17 @@ test('permits stricter DR policy without claiming actual provider evidence', () 
   env.KAPITECH_POSTGRES_BACKUP_RETENTION_DAYS = '60';
   assert.equal(validateProductionEnvironment(env).valid, true);
 });
+test('weekly backup production contract requires bound private evidence without static latest fields',()=>{
+ const env=validEnv();
+ env.KAPITECH_POSTGRES_BACKUP_POLICY='weekly-restore';
+ env.KAPITECH_POSTGRES_BACKUP_RUNTIME_DIR='/private/backup-runtime';
+ env.KAPITECH_POSTGRES_BACKUP_SOURCE_ID='abcdefghijklmnopqrst';
+ env.KAPITECH_POSTGRES_BACKUP_RESTORE_EVIDENCE_FILE='/private/backup-runtime/reviewed-restore.json';
+ for(const k of ['KAPITECH_POSTGRES_BACKUP_LATEST_AT','KAPITECH_POSTGRES_BACKUP_LATEST_SHA256','KAPITECH_POSTGRES_BACKUP_RESTORE_VERIFIED_AT','KAPITECH_POSTGRES_BACKUP_RESTORE_BACKUP_SHA256'])delete env[k];
+ assert.equal(validateProductionEnvironment(env).valid,true);
+ env.KAPITECH_POSTGRES_BACKUP_RESTORE_EVIDENCE_FILE='/public/reviewed-restore.json';
+ assert.equal(validateProductionEnvironment(env).valid,false);
+ env.KAPITECH_POSTGRES_BACKUP_RESTORE_EVIDENCE_FILE='/private/backup-runtime/reviewed-restore.json';
+ env.KAPITECH_POSTGRES_BACKUP_SOURCE_ID='wrong';
+ assert.equal(validateProductionEnvironment(env).valid,false);
+});

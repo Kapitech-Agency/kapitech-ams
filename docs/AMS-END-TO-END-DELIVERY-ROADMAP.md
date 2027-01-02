@@ -254,7 +254,7 @@ The [31 December 2026 Stage 12B meeting execution contract](AMS-STAGE12B-MEETING
 
 **Objective:** Prove operational recovery against current production contracts without risking production data.
 
-Verify all migrations discovered by the current loader, applied version/checksum parity, reviewed reconciliation evidence, backup freshness within RPO, artifact integrity, isolated restore rehearsal against the same latest backup artifact, private document object integrity, RTO/RPO ownership and runbook accuracy. Use dedicated isolated rehearsal targets; never run destructive rehearsals against production.
+Verify all migrations discovered by the current loader, applied version/checksum parity, reviewed reconciliation evidence, backup freshness within RPO, artifact integrity, isolated restore rehearsal of the exact retained artifact under the configured backup policy (exact-latest by default, or owner-approved rolling-weekly mode), private document object integrity, RTO/RPO ownership and runbook accuracy. Use dedicated isolated rehearsal targets; never run destructive rehearsals against production.
 
 **Deliverables:** Authorized readiness-gate details, backup-provider evidence, restore rehearsal results, reconciliation references, document-vault integrity evidence and operational recovery sign-off.
 
