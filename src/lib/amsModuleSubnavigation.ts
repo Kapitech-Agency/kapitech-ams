@@ -24,7 +24,7 @@ export function getAmsWorkspaceNavigationModule(pathname: string, search = '', r
   if (path === '/admin/projects') return 'projects';
   if (path === '/admin/tasks') {
     const params = new URLSearchParams(search);
-    if (params.get('taskscope') === 'my' && params.get('workspace') !== 'project' && role !== 'PM') return null;
+    if (params.get('taskscope') === 'my' && params.get('workspace') !== 'project' && role !== 'PM' && role !== 'AssignedStaff') return null;
     return 'projects';
   }
   if (path === '/admin/clients' || path.startsWith('/admin/clients/') || path === '/admin/contracts') return 'clients';
@@ -108,7 +108,9 @@ export function getAmsModuleSubnavigation(
   if (mfaAccessOnly) {
     items = [{ key: 'access', label: 'Users & Access', to: '/admin/settings?tab=security' }];
   } else if (moduleKey === 'projects') {
-    if (role === 'Freelancer') {
+    if (role === 'AssignedStaff') {
+      items = [{key:'tasks',label:'My Tasks',to:'/admin/tasks?taskscope=my&workspace=project'},{key:'sprint',label:'Sprint & Delivery',to:'/admin/projects?projects=sprint'}];
+    } else if (role === 'Freelancer') {
       items = [{ key: 'tasks', label: 'Tasks & Execution', to: '/admin/tasks?taskscope=my&workspace=project' }];
     } else if (role === 'Finance' || role === 'Creative') {
       items = items.filter((item) => item.key === 'tasks').map((item) => ({ ...item, to: '/admin/projects?projects=sprint' }));
@@ -169,10 +171,10 @@ export function isAmsModuleSubnavigationItemActive(
     if (selected === 'controls') return itemKey === 'controls';
     if (['all', 'planning', 'active', 'on-hold', 'completed', 'archived'].includes(selected)) return itemKey === 'registry';
     if (selected === 'budget') return itemKey === 'controls';
-    if (selected === 'sprint') return itemKey === 'tasks';
+    if (selected === 'sprint') return itemKey === (role==='AssignedStaff'?'sprint':'tasks');
     return itemKey === 'registry';
   }
-  if (itemKey === 'tasks' && path === '/admin/tasks') return params.get('taskscope') !== 'my' || params.get('workspace') === 'project' || role === 'PM';
+  if (itemKey === 'tasks' && path === '/admin/tasks') return params.get('taskscope') !== 'my' || params.get('workspace') === 'project' || role === 'PM' || role==='AssignedStaff';
   if (path === '/admin/clients/all-clients') {
     if (itemKey === 'directory') return params.get('scope') !== 'onboarding' && hash !== '#client-onboarding-readiness';
     if (itemKey === 'onboarding') return params.get('scope') === 'onboarding' || hash === '#client-onboarding-readiness';

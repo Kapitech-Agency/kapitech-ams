@@ -1627,3 +1627,29 @@ details[open]>.ams-supplementary-disclosure-trigger .ams-supplementary-disclosur
 .ams-shell.ams-v2 .ams-dashboard-v2 :is(.ams-dashboard-finance-header-actions,.ams-dashboard-analytics-financial-actions)>.ams-card-period-controls{flex:1 1 var(--ams-v2-calendar-width);width:var(--ams-v2-calendar-width);}
 .ams-shell.ams-v2 .ams-dashboard-v2 :is(.ams-dashboard-finance-header-actions,.ams-dashboard-analytics-financial-actions) .ams-card-period-controls .ams-calendar-period-filter{width:100%;flex:1 1 auto;}
 @media(max-width:599px){.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel>div:first-child .ams-dashboard-finance-header-actions{justify-content:flex-start;}}
+
+/* Mobile operational card headers follow content; no inherited desktop flex basis. */
+@media(max-width:599px) {
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-lane :is(.ams-dashboard-task-queue-panel,.ams-dashboard-inbox-panel,.ams-dashboard-project-progress-panel) {height:auto;min-height:0}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-lane :is(.ams-dashboard-task-queue-panel,.ams-dashboard-inbox-panel,.ams-dashboard-project-progress-panel)>.ams-admin-panel-header {display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;min-height:0;height:auto}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-lane :is(.ams-dashboard-task-queue-panel,.ams-dashboard-inbox-panel,.ams-dashboard-project-progress-panel)>.ams-admin-panel-header>div {flex:0 0 auto;min-height:0;width:100%;justify-content:flex-start;align-items:center}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-lane :is(.ams-dashboard-task-queue-panel,.ams-dashboard-inbox-panel,.ams-dashboard-project-progress-panel)>.ams-admin-panel-header>div:first-child {align-items:flex-start}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-lane .ams-dashboard-task-queue-list {padding:4px 12px 12px}
+}
+
+/* Compact dashboard cards become readable, fully actionable records on phones. */
+@media(max-width:599px) {
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-panel>.ams-admin-panel-header {flex-flow:column nowrap!important;align-items:stretch!important;justify-content:flex-start!important;min-height:0!important;height:auto!important;gap:8px!important}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-panel>.ams-admin-panel-header>div,
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-panel>.ams-admin-panel-header .ams-dashboard-today-controls {flex:0 0 auto!important;min-height:0!important;height:auto!important;width:100%;justify-content:flex-start!important}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list {min-width:0;max-width:100%;padding:4px 12px 12px}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list .overflow-x-auto {overflow:visible!important;min-width:0!important}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-responsive-register {display:block!important;width:100%!important;min-width:0!important;table-layout:auto!important;border-collapse:separate!important;border-spacing:0!important}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-responsive-register thead {position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-responsive-register tbody {display:grid!important;min-width:0;width:100%}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-responsive-register tbody tr {display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px;padding:12px;min-width:0;width:100%}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-responsive-register tbody td {display:flex!important;flex-direction:column;align-items:flex-start;gap:3px;width:auto!important;max-width:none!important;min-width:0!important;padding:0!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;text-align:left!important;border:0!important}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-responsive-register td :is(span,a,p) {white-space:normal!important;overflow-wrap:anywhere}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-responsive-register td[data-label="Action"] {align-items:stretch!important}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-responsive-register td[data-label="Action"] a {min-height:40px!important;width:100%!important;justify-content:center!important}
+}

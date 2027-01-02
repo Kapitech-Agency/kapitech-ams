@@ -89,7 +89,7 @@ test('Project and task mutation entry points retain explicit permission guards',
   assert.ok(source.includes('if (!canManageProjects || saving) return;'));
   assert.ok(source.includes('if (!canManageKanbanTasks || saving || movingTaskId || updatingSubtaskId) return;'));
   assert.ok(source.includes('if (!canManageProjects || !deleteProject || deletingProjectRecord) return;'));
-  assert.ok(source.includes('if (!canManageKanbanTasks || !deleteTask || !selectedSprintProject || deletingTaskRecord) return;'));
+  assert.ok(source.includes('if (!canDeleteSprintTask || !deleteTask || !selectedSprintProject || deletingTaskRecord) return;'));
 });
 
 test('Toast timers are replaced and cleared on unmount', async () => {

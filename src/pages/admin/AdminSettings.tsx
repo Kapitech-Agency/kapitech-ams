@@ -1125,7 +1125,7 @@ export const AdminSettings: React.FC = () => {
         ) : undefined}
       />
       </AdminWorkspaceNavigationContext.Provider>
-      <AdminWorkspaceTabs ariaLabel="Settings categories" activeKey={activeGroup?.key ?? ''} items={categoryItems} overflow="scroll" />
+      <AdminWorkspaceTabs ariaLabel="Settings categories" activeKey={activeGroup?.key ?? ''} items={categoryItems} />
       <div className="ams-settings-workspace-layout">
         <div className="ams-settings-workspace-content" data-ams-slug="settings-workspace-content">
           {worksheetItems.length > 1 && <AdminSectionTabs ariaLabel={(activeGroup?.label ?? 'Settings')+' worksheets'} activeKey={activeWorksheet?.key ?? ''} items={worksheetItems} overflow="scroll"/>}

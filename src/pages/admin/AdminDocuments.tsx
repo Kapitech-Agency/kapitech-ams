@@ -234,6 +234,8 @@ export const AdminDocuments: React.FC = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [notice, setNotice] = useState<string | null>(null);
+  const [noticeTone,setNoticeTone]=useState<'success'|'warning'|'info'>('info');
+  const noticeTimer=React.useRef<number|undefined>(undefined);
 
   const [uploadOpen, setUploadOpen] = useState(false);
   const documentGuide=useFinanceGuide(uploadOpen);
@@ -257,10 +259,11 @@ export const AdminDocuments: React.FC = () => {
   const [deleteTarget, setDeleteTarget] = useState<DocumentItem | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
-  const notify = (message: string) => {
-    setNotice(message);
-    window.setTimeout(() => setNotice(null), 3500);
+  const notify = (message: string,tone:'success'|'warning'|'info'='warning') => {
+    setNoticeTone(tone);setNotice(message);
+    window.clearTimeout(noticeTimer.current);noticeTimer.current=window.setTimeout(() => setNotice(null), 4500);
   };
+  useEffect(()=>()=>window.clearTimeout(noticeTimer.current),[]);
 
   const loadDocuments = async (quiet=false) => {
     if(!quiet)setIsLoading(true);
@@ -584,7 +587,7 @@ export const AdminDocuments: React.FC = () => {
       setUploadRelatedType('General');
       setUploadRelatedId('');
       setUploadFile(null);
-      notify('Document stored in the private vault.');
+      notify('Document stored in the private vault.','success');
     } catch {
       if (uploadAttempted && createdId) {
         // The request may have reached storage even when its response was lost.
@@ -624,7 +627,7 @@ export const AdminDocuments: React.FC = () => {
       setDocuments((current) => current.filter((doc) => doc.id !== deleteTarget.id));
       setDeleteTarget(null);
       setSelectedDocument(null);
-      notify('Document deleted.');
+      notify('Document deleted.','success');
     } catch {
       notify('Document could not be deleted. Check your session and try again.');
     } finally {
@@ -675,7 +678,7 @@ export const AdminDocuments: React.FC = () => {
           aria-live="polite"
           data-ams-slug="documents-notice"
         >
-          <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
+          <AdminStatusBadge tone={noticeTone}>{noticeTone==='success'?'Success':noticeTone==='warning'?'Check':'Notice'}</AdminStatusBadge>
           <span>{notice}</span>
         </div>
       )}

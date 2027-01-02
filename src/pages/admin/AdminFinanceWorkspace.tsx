@@ -3918,17 +3918,17 @@ const FinanceWorkbookWorkspace: React.FC = () => {
               {registerActionError && !editor && <p><strong>Finance action needs attention:</strong> {registerActionError}</p>}
               {registerErrors.length > 0 && (
                 <p>
-                  <strong>Supporting records unavailable:</strong> {registerErrors.length} of {SUPPLEMENTARY_FINANCE_RECORD_TYPES.length} requests failed. Values from unavailable records are not inferred. {registerErrors.slice(0, 2).join(' · ')}
+                  <strong>Supporting records unavailable:</strong> {registerErrors.length} of {SUPPLEMENTARY_FINANCE_RECORD_TYPES.length} requests failed. Values from unavailable records are not inferred.
                 </p>
               )}
               {sourceErrors.length > 0 && (
                 <p>
-                  <strong>Core source errors:</strong> {sourceErrors.slice(0, 3).join(' · ')}
-                  {sourceErrors.length > 3 ? ' · and ' + (sourceErrors.length - 3) + ' more' : ''}. Check the connected AMS source before interpreting the affected views.
+                  <strong>Core source errors:</strong> {sourceErrors.length}. Check the sources before interpreting affected views.
                 </p>
               )}
+              {(registerErrors.length > 0 || sourceErrors.length > 0) && <details><summary className="cursor-pointer font-medium">Source details</summary><ul className="mt-1 space-y-1 break-words">{[...new Set([...registerErrors,...sourceErrors])].map(message=><li key={message}>{message}</li>)}</ul></details>}
               {(registerErrors.length > 0 || sourceErrors.length > 0) && (
-                <div className="flex flex-wrap items-center justify-between gap-2"><p>Previously loaded records remain visible where available. Treat affected data as stale until the source refreshes successfully.</p>{(activeGroup.key==='accounting'||activeGroup.key==='reports') && <Button type="button" variant="secondary" loading={refreshing} disabled={refreshing||registerSaving} onClick={()=>void loadData(true)}>Retry Finance sources</Button>}</div>
+                <div className="flex flex-wrap items-center justify-between gap-2"><p>Previously loaded records remain visible where available. Treat affected data as stale until the source refreshes successfully.</p><Button type="button" variant="secondary" loading={refreshing} disabled={refreshing||registerSaving} onClick={()=>void loadData(true)}>Retry sources</Button></div>
               )}
             </div>
           </AdminModuleNotice>

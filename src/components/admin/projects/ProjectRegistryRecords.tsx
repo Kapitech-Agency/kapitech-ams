@@ -36,7 +36,7 @@ const Identity = ({ project, onOpen, archived }: Pick<RecordProps, 'project' | '
 const State = ({ project }: Pick<RecordProps, 'project'>) => (
   <div className="ams-registry-state">
     <AdminStatusBadge tone={statusTones[project.status]}>{statusLabels[project.status]}</AdminStatusBadge>
-    {project.health ? <AdminStatusBadge tone={project.health === 'Good' ? 'success' : project.health === 'Blocked' || project.health === 'Delayed' ? 'danger' : 'warning'}><span className="sr-only">Health: </span>{project.health}</AdminStatusBadge> : <span className="ams-registry-health">Health unavailable</span>}
+    {project.health ? <AdminStatusBadge tone={project.health === 'Good' ? 'success' : project.health === 'Blocked' || project.health === 'Delayed' ? 'danger' : 'warning'}><span className="sr-only">Health: </span>{project.health}</AdminStatusBadge> : <AdminStatusBadge tone="info">Not assessed</AdminStatusBadge>}
   </div>
 );
 

@@ -6,11 +6,11 @@
     "Import reachability is conservative and does not prove each export/selector is used. Never auto-delete based on this report."
   ],
   "summary": {
-    "sourceFiles": 186,
-    "reachableFiles": 182,
+    "sourceFiles": 188,
+    "reachableFiles": 184,
     "componentFiles": 77,
     "sharedComponentFiles": 20,
-    "cssBytes": 1006563
+    "cssBytes": 1013488
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -1436,8 +1436,8 @@
     {
       "file": "src/components/admin/DashboardTasklyWorkspace.css",
       "reachable": true,
-      "bytes": 131658,
-      "rules": 680,
+      "bytes": 135663,
+      "rules": 697,
       "exactDuplicateRules": 0
     },
     {
@@ -1506,8 +1506,8 @@
     {
       "file": "src/components/admin/ProjectsOverview.css",
       "reachable": true,
-      "bytes": 14639,
-      "rules": 101,
+      "bytes": 15080,
+      "rules": 103,
       "exactDuplicateRules": 0
     },
     {
@@ -1527,8 +1527,8 @@
     {
       "file": "src/index.css",
       "reachable": true,
-      "bytes": 123535,
-      "rules": 857,
+      "bytes": 126014,
+      "rules": 870,
       "exactDuplicateRules": 0
     },
     {
@@ -1626,7 +1626,7 @@
         "AdminWorkspaceBreadcrumb": 1,
         "AlertTriangle": 2,
         "ArrowUpRight": 1,
-        "Button": 9,
+        "Button": 10,
         "CheckCircle2": 4,
         "Clock3": 2,
         "CustomDatePicker": 2,
@@ -1975,7 +1975,7 @@
         "AdminModuleNotice": 3,
         "AdminPageShell": 1,
         "AdminPanel": 2,
-        "AdminStatusBadge": 1,
+        "AdminStatusBadge": 2,
         "AdminTablePagination": 1,
         "AdminWorkspaceBreadcrumb": 1,
         "Button": 10,
@@ -2254,7 +2254,7 @@
         "FolderKanban": 2,
         "GripVertical": 2,
         "GuidedProjectCreation": 1,
-        "InfoDisclosureSummary": 2,
+        "InfoDisclosureSummary": 3,
         "InlineTaskTime": 1,
         "Link": 2,
         "Modal": 2,

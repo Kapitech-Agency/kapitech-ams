@@ -1,3 +1,4 @@
+import {canRemoveProjectTask} from '../../lib/projectAuthority';
 import {InfoDisclosureSummary} from '../ui/InfoDisclosureSummary';
 import {calendarDaysUntil} from '../../lib/projectDeadlineFilters';
 import {useLiveRefresh} from '../../lib/liveWorkspace';
@@ -175,6 +176,7 @@ export const TasksWorkspace: React.FC = () => {
   const currentRole = getAmsRole(currentUser);
   const projectsTaskWorkspace = getAmsWorkspaceNavigationModule('/admin/tasks', searchParams.toString(), currentRole) === 'projects';
   const canManageTasks = hasAdminPermission('canManageKanbanTasks');
+  const canDeleteTask = canRemoveProjectTask(currentUser);
 
   useEffect(() => {
     if (!hasLayoutParameter || isSupportedTaskLayout) return;
@@ -1125,7 +1127,7 @@ export const TasksWorkspace: React.FC = () => {
   };
 
   const deleteTask = async () => {
-    if (!canManageTasks || !deleteTaskTarget || deletingTaskId !== null) return;
+    if (!canDeleteTask || !deleteTaskTarget || deletingTaskId !== null) return;
     const target = deleteTaskTarget;
     setDeletingTaskId(target.id);
     setDeleteTaskError(null);
@@ -1241,16 +1243,6 @@ export const TasksWorkspace: React.FC = () => {
                 Edit
               </Button>
             )}
-            {selectedTask && canManageTasks && (
-              <button
-                type="button"
-                onClick={() => { setDeleteTaskError(null); setDeleteTaskTarget(selectedTask); setSelectedTask(null); }}
-                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-control border border-danger/25 bg-danger/5 px-3 text-xs font-semibold text-danger hover:bg-danger/10"
-                data-ams-slug="task-detail-delete"
-              >
-                Delete task
-              </button>
-            )}
             {selectedTask && canManageTasks && selectedTask.status !== 'done' && taskStageAllowed(selectedTask,'done') && (
               <Button type="button" variant="primary" icon={<CheckCircle2 size={14} />} onClick={() => void updateTaskStatus(selectedTask, 'done')} data-ams-slug="task-detail-done">
                 Mark done
@@ -1268,10 +1260,6 @@ export const TasksWorkspace: React.FC = () => {
             )}
 
             <div className="grid gap-3 sm:grid-cols-2 ams-task-detail-properties">
-              <div className="rounded-control border border-line bg-bg p-3" data-ams-slug={selectedTask.slug + '-id'}>
-                <div className="text-[10px] font-medium text-muted">Task ID</div>
-                <div className="mt-1 break-all font-mono text-xs font-semibold text-fg">{selectedTask.id}</div>
-              </div>
               <div className="rounded-control border border-line bg-bg p-3" data-ams-slug={selectedTask.slug + '-status-detail'}>
                 <div className="text-[10px] font-medium text-muted">Status</div>
                 <span className={'mt-1 inline-flex rounded-badge border px-2 py-1 text-[10px] font-semibold ' + taskStatusClass[selectedTask.status]}>{taskStatusLabel[selectedTask.status]}</span>
@@ -1358,9 +1346,17 @@ export const TasksWorkspace: React.FC = () => {
 
             {getProjectDeliveryHref(selectedTask) && <DashboardControl variant="action" size="standard" icon={<FolderKanban size={14} />} to={getProjectDeliveryHref(selectedTask)!} onClick={() => setSelectedTask(null)}>Open project delivery</DashboardControl>}
 
+            <details className="rounded-control border border-line px-3 py-2">
+              <summary className="cursor-pointer min-h-8 flex items-center text-xs font-medium text-muted">Record details &amp; administrative actions</summary>
+              <div data-ams-slug={selectedTask.slug + '-id'} className="py-2">
+                <div className="text-xs font-medium text-muted">Task ID</div>
+                <div className="break-all font-mono text-xs text-fg">{selectedTask.id}</div>
+              </div>
+              {canDeleteTask&&<div className="border-t border-line pt-3"><Button type="button" variant="destructive" data-ams-slug="task-detail-delete" onClick={()=>{setDeleteTaskError(null);setDeleteTaskTarget(selectedTask);setSelectedTask(null);}}>Delete task</Button><p className="mt-1 text-xs text-muted">Removal is restricted to project management and requires confirmation.</p></div>}
+            </details>
             {selectedTask.blocked && (
               <div className="rounded-card border border-danger/20 bg-danger/5 p-3 text-xs text-danger" data-ams-slug={selectedTask.slug + '-blocked-warning'}>
-                This task carries a blocked/waiting flag. Review its brief and tags before changing stage. No prerequisite link or clearance event is recorded here.
+                This task is blocked or waiting. Review its dependencies and resolve the blocker before changing stage.
               </div>
             )}
           </div>

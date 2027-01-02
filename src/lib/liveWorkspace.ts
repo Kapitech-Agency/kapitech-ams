@@ -26,11 +26,13 @@ function scheduleRecovery(){
  },Math.max(500,Math.min(...[...retries.values()].map(r=>r.next-Date.now()))));
 }
 /** Coalesced transient GET recovery even when the stream itself stays healthy. */
-export function recoverLiveRead(path:string,status?:number,success=false){
+export function recoverLiveRead(path:string,status?:number,success=false,retrySeconds=0){
  if(typeof window==='undefined')return;
  if(success){retries.delete(path);return;}
  const topic=topicForEndpoint(path);if(!topic||status!==undefined&&status!==429&&status<500)return;
- if(!retries.has(path)){if(retries.size>=80)retries.delete(retries.keys().next().value!);retries.set(path,{topic,attempt:0,next:Date.now()+(status===429?30000:3000)});}
+ const next=Date.now()+(status===429?Math.max(3000,retrySeconds*1000||30000):3000);
+ if(!retries.has(path)){if(retries.size>=80)retries.delete(retries.keys().next().value!);retries.set(path,{topic,attempt:0,next});}
+ else if(status===429){const pending=retries.get(path)!;pending.next=Math.max(pending.next,next);}
  scheduleRecovery();
 }
 export function useWorkspaceLiveConnection(userId:string|undefined){

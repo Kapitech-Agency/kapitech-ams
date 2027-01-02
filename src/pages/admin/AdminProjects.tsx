@@ -1,3 +1,5 @@
+import {canRemoveProjectTask} from '../../lib/projectAuthority';
+import {recordedProjectHealth,hasRecordedProjectRisk,projectHealthLabel} from '../../lib/projectHealth';
 import {InfoDisclosureSummary} from '../../components/ui/InfoDisclosureSummary';
 import {useLiveRefresh} from '../../lib/liveWorkspace';
 import {InlineTaskTime,needsInlineTaskTime,type InlineTaskPrompt} from '../../components/admin/tasks/InlineTaskTime';
@@ -144,13 +146,7 @@ const isOverdue = (value: string) => {
   return days !== null && days < 0;
 };
 
-const inferHealth = (project: Partial<AgencyProject>): ProjectHealth => {
-  if (project.status === 'completed') return 'Good';
-  if (project.status === 'on_hold') return 'Blocked';
-  if (isOverdue(project.targetEndDate || '') && Number(project.progressPercent || 0) < 90) return 'Delayed';
-  if (Number(project.progressPercent || 0) < 35) return 'At Risk';
-  return 'Good';
-};
+// Health is entered by authorized management; overdue dates are separate factual signals.
 
 const isUnknownMutationOutcome = (response: { success: boolean; status?: number }) =>
   !response.success && (response.status === undefined || response.status >= 500);
@@ -192,9 +188,7 @@ const normalizeProject = (project: any): ProjectRecord => {
     tasks: Array.isArray(project?.tasks) ? project.tasks.map(normalizeTask) : [],
     createdAt: String(project?.createdAt || ''),
     updatedAt: String(project?.updatedAt || ''),
-    health: (['Good', 'At Risk', 'Delayed', 'Blocked'].includes(String(project?.health))
-      ? project.health
-      : inferHealth({ ...project, status })) as ProjectHealth,
+    health: recordedProjectHealth(project?.health),
     slug: String(project?.slug || slugify(name)),
   };
   return normalized;
@@ -383,6 +377,7 @@ export const AdminProjects: React.FC = () => {
   const { matchesDate, matchesInterval, value: reportPeriodValue, enabled: reportPeriodEnabled, clearFilter: clearProjectPeriod } = useReportingPeriod();
   const { language } = useLanguage();
   const canManageProjects = hasAdminPermission('canManageProjects');
+  const canDeleteSprintTask=canRemoveProjectTask(getAdminSession()?.user);
   const canReadClients = hasAdminPermission('canManageClients') || hasAdminPermission('canManageCrm');
   const currentAmsRole = getAmsRole(getAdminSession()?.user);
   const canCreatePortfolioProject=canManageProjects&&['Admin','OperationsAdmin','PM'].includes(currentAmsRole);
@@ -563,7 +558,7 @@ export const AdminProjects: React.FC = () => {
     liveStagingUrl: '',
     notes: '',
     status: 'planning' as ProjectStatus,
-    health: 'Good' as ProjectHealth,
+    health: '' as ProjectHealth|'',
   });
 
   const [planMilestones,setPlanMilestones]=useState<AgencyProject['milestones']>([]);
@@ -719,7 +714,7 @@ export const AdminProjects: React.FC = () => {
           .join(' ')
           .toLowerCase()
           .includes(query);
-      const matchesHealth = !archiveHealthFilter || project.health === archiveHealthFilter;
+      const matchesHealth = !archiveHealthFilter || project.health === archiveHealthFilter || (archiveHealthFilter==='unassessed'&&!project.health);
       return matchesQuery && matchesHealth;
     });
   }, [archivedProjects, archiveSearch, archiveHealthFilter]);
@@ -774,7 +769,7 @@ export const AdminProjects: React.FC = () => {
             : registryStatusView === 'on-hold' ? project.status === 'on_hold'
               : project.status === 'completed'
       );
-      const matchesHealth = !projectHealthFilter || project.health === projectHealthFilter;
+      const matchesHealth = !projectHealthFilter || project.health === projectHealthFilter || (projectHealthFilter==='unassessed'&&!project.health);
       const matchesClient = !projectClientFilter || project.clientCompany === projectClientFilter;
       const matchesOwner = !projectOwnerFilter || project.teamLead === projectOwnerFilter;
       const matchesService = !projectServiceFilter || String(project.serviceCategory || '').trim() === projectServiceFilter;
@@ -927,7 +922,8 @@ export const AdminProjects: React.FC = () => {
     const value = activeProjects.reduce((sum, project) => sum + project.budget, 0);
     const totalProgress = activeProjects.reduce((sum, project) => sum + project.progressPercent, 0);
     const averageProgress = activeProjects.length ? Math.round(totalProgress / activeProjects.length) : 0;
-    const risks = activeProjects.filter(project => project.health !== 'Good').length;
+    const risks = activeProjects.filter(project => hasRecordedProjectRisk(project.health)).length;
+    const unassessed = activeProjects.filter(project => !recordedProjectHealth(project.health)).length;
     const openTasks = activeProjects.reduce(
       (sum, project) => sum + project.tasks.filter(task => task.status !== 'done').length,
       0
@@ -949,6 +945,7 @@ export const AdminProjects: React.FC = () => {
       value,
       averageProgress,
       risks,
+      unassessed,
       openTasks,
       assignedPeople: assignedPeople.size,
       milestonesAtRisk,
@@ -958,7 +955,10 @@ export const AdminProjects: React.FC = () => {
   const overviewAttentionProjects = useMemo(() => activeProjects
     .map((project) => {
       const issues: string[] = [];
-      if (project.health !== 'Good') issues.push(project.health || 'Delivery health not verified');
+      if (hasRecordedProjectRisk(project.health)) issues.push(projectHealthLabel(project.health)+' (recorded)');
+      if (!recordedProjectHealth(project.health)) issues.push('Health not assessed');
+      if (isOverdue(project.targetEndDate || '')) issues.push('Past target date');
+      if (project.tasks.some(task=>task.status!=='done'&&task.dependencyBlocked)) issues.push('Blocked task');
       if (project.tasks.some((task) => task.status !== 'done' && isOverdue(task.dueDate))) issues.push('Overdue task');
       if (project.milestones.some((milestone) => !milestone.completed && isOverdue(milestone.dueDate))) issues.push('Overdue milestone');
       return { project, issues };
@@ -1101,7 +1101,7 @@ export const AdminProjects: React.FC = () => {
       liveStagingUrl: project.liveStagingUrl || '',
       notes: project.notes || '',
       status: project.status,
-      health: project.health || 'Good',
+      health: project.health || '',
     });
     setProjectDrawerOpen(true);
     void loadProjectClients();
@@ -1150,7 +1150,7 @@ export const AdminProjects: React.FC = () => {
       liveStagingUrl: projectForm.liveStagingUrl.trim() || undefined,
       notes: projectForm.notes.trim() || undefined,
       status: projectForm.status,
-      health: projectForm.health,
+      health: projectForm.health || undefined,
       createdAt: editingProject?.createdAt || now,
       // Preserve the server timestamp as the optimistic-concurrency token on edits.
       // The server will issue the new updatedAt value after a successful write.
@@ -1594,7 +1594,7 @@ export const AdminProjects: React.FC = () => {
   };
 
   const confirmDeleteTask = async () => {
-    if (!canManageKanbanTasks || !deleteTask || !selectedSprintProject || deletingTaskRecord) return;
+    if (!canDeleteSprintTask || !deleteTask || !selectedSprintProject || deletingTaskRecord) return;
     if (!serverModeRef.current) {
       showToast('Project service is unavailable. Refresh before deleting tasks.');
       return;
@@ -1768,11 +1768,36 @@ export const AdminProjects: React.FC = () => {
                 {statusLabel(selectedProjectDetail.status)}
               </span>
               <span className={'rounded-badge border px-2 py-1 text-[10px] font-semibold ' + healthClass(selectedProjectDetail.health)}>
-                {selectedProjectDetail.health || 'Good'}
+                {projectHealthLabel(selectedProjectDetail.health)}
               </span>
-              <span className="rounded-badge border border-line bg-bg px-2 py-1 text-[10px] text-muted">
-                {selectedProjectDetail.slug}
-              </span>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[
+                ['Progress', selectedProjectDetail.progressPercent + '%'],
+                ['Budget', formatNativeAmount(selectedProjectDetail.budget, currency)],
+                ['Start date', formatDate(selectedProjectDetail.startDate)],
+                ['Deadline', formatDate(selectedProjectDetail.targetEndDate)],
+                ['Client contact', selectedProjectDetail.clientName || 'Not provided'],
+                ['Client email', selectedProjectDetail.clientEmail || 'Not provided'],
+                ['Tasks', selectedProjectDetail.tasks.filter(task => task.status === 'done').length + '/' + selectedProjectDetail.tasks.length + ' done'],
+                ['Service', selectedProjectDetail.serviceCategory || 'Delivery'],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-control border border-line bg-bg p-3">
+                  <div className="text-xs font-medium text-muted">{label}</div>
+                  <div className="mt-1.5 break-words text-xs font-semibold text-fg">{value}</div>
+                </div>
+              ))}
+              <div className="rounded-control border border-line bg-bg p-3">
+                <div className="text-xs font-medium text-muted">Owner</div>
+                <div className="mt-1.5">
+                  {selectedProjectDetail.teamLead ? (
+                    <ProfileIdentity profile={{ name: selectedProjectDetail.teamLead, contextLabel: 'Project owner' }} showRole={false} />
+                  ) : (
+                    <span className="text-xs font-semibold text-muted">Unassigned</span>
+                  )}
+                </div>
+              </div>
             </div>
 
             {canAccessDocuments && selectedProjectDetail.id && (
@@ -1783,7 +1808,7 @@ export const AdminProjects: React.FC = () => {
               >
                 <div className="min-w-0">
                   <div className="text-[11px] font-semibold text-fg">Project documents</div>
-                  <p className="mt-1 text-[10px] leading-4 text-muted">Open the existing Document Library filtered by this project's canonical ID. This shortcut does not grant Documents access to other roles.</p>
+                  <p className="mt-1 text-[10px] leading-4 text-muted">Briefs, assets and delivery files linked to this project.</p>
                 </div>
                 <Link
                   to={'/admin/documents?documents=project-client&relatedEntity=Project&relatedId=' + encodeURIComponent(selectedProjectDetail.id)}
@@ -1803,7 +1828,7 @@ export const AdminProjects: React.FC = () => {
               >
                 <div className="min-w-0">
                   <div className="text-[11px] font-semibold text-fg">Linked client record</div>
-                  <p className="mt-1 text-[10px] leading-4 text-muted">Resolved by the project's canonical client ID. No company-name matching is used for this link.</p>
+                  <p className="mt-1 text-[10px] leading-4 text-muted">View the linked client account and its recorded commitments.</p>
                 </div>
                 {selectedProjectClientRecord ? (
                   <Link
@@ -1827,40 +1852,14 @@ export const AdminProjects: React.FC = () => {
                 )}
               </section>
             )}
-            <div className="grid gap-3 sm:grid-cols-2">
-              {[
-                ['Progress', selectedProjectDetail.progressPercent + '%'],
-                ['Budget', formatNativeAmount(selectedProjectDetail.budget, currency)],
-                ['Start date', formatDate(selectedProjectDetail.startDate)],
-                ['Deadline', formatDate(selectedProjectDetail.targetEndDate)],
-                ['Client contact', selectedProjectDetail.clientName || 'Not provided'],
-                ['Client email', selectedProjectDetail.clientEmail || 'Not provided'],
-                ['Tasks', selectedProjectDetail.tasks.filter(task => task.status === 'done').length + '/' + selectedProjectDetail.tasks.length + ' done'],
-                ['Service', selectedProjectDetail.serviceCategory || 'Delivery'],
-              ].map(([label, value]) => (
-                <div key={label} className="rounded-control border border-line bg-bg p-3">
-                  <div className="text-xs font-medium text-muted">{label}</div>
-                  <div className="mt-1.5 truncate text-xs font-semibold text-fg">{value}</div>
-                </div>
-              ))}
-              <div className="rounded-control border border-line bg-bg p-3">
-                <div className="text-xs font-medium text-muted">Owner</div>
-                <div className="mt-1.5">
-                  {selectedProjectDetail.teamLead ? (
-                    <ProfileIdentity profile={{ name: selectedProjectDetail.teamLead, contextLabel: 'Project owner' }} showRole={false} />
-                  ) : (
-                    <span className="text-xs font-semibold text-muted">Unassigned</span>
-                  )}
-                </div>
-              </div>
-            </div>
+            <details className="rounded-control border border-line p-3"><InfoDisclosureSummary compact>Record details</InfoDisclosureSummary><div className="mt-2 break-all font-mono text-xs text-muted">{selectedProjectDetail.id}</div></details>
 
             {canManageProjects && (
               <div className="rounded-card border border-line bg-bg p-4">
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <div className="text-[11px] font-semibold text-fg">Move project</div>
-                    <p className="mt-1 text-[10px] leading-4 text-muted">Drag is the primary workflow. These controls are the keyboard and touch fallback.</p>
+                    <p className="mt-1 text-[10px] leading-4 text-muted">Choose the next project stage.</p>
                   </div>
                   {movingProjectId === selectedProjectDetail.id && (
                     <span className="rounded-badge border border-accent/20 bg-accent/10 px-2 py-1 text-[10px] font-semibold text-accent-text">Updating…</span>
@@ -2070,9 +2069,7 @@ export const AdminProjects: React.FC = () => {
                 )}
               </div>
             </div>
-            {canManageKanbanTasks && (
-              <Button variant="destructive" icon={<Trash2 size={13} />} onClick={() => { setDeleteTask(selectedTask); setSelectedTask(null); }}>Delete task</Button>
-            )}
+            {canDeleteSprintTask&&<details className="rounded-control border border-line p-2"><summary className="cursor-pointer text-xs text-muted">Administrative actions</summary><Button variant="destructive" icon={<Trash2 size={13} />} onClick={() => { setDeleteTask(selectedTask); setSelectedTask(null); }}>Delete task</Button></details>}
           </div>
         )}
       </Drawer>
@@ -2198,7 +2195,7 @@ export const AdminProjects: React.FC = () => {
                           <span className="ams-projects-overview-record-title">{project.name}</span>
                           <span className="ams-projects-overview-record-meta">{project.clientCompany || project.clientName || (project.clientId?'Linked client · name unavailable':'Client not linked')} &middot; {taskAssignees.find(person=>person.id===project.teamLeadUserId)?.name || project.teamLead || (project.teamLeadUserId?'Owner identity unavailable':'Owner not assigned')}</span>
                           <span className="ams-projects-overview-record-meta">{project.serviceCategory || 'Service not specified'} &middot; {PROJECT_STATUSES.find(status => status.value === project.status)?.label || project.status}</span>
-                          <span className="ams-projects-overview-signals">{issues.map(issue => <span key={issue}>{issue}</span>)}</span>
+                          <span className="ams-projects-overview-signals">{issues.map(issue => <span key={issue} data-tone={issue==='Health not assessed'?'info':/overdue|blocked|delayed|past target/i.test(issue)?'danger':'warning'}>{issue}</span>)}</span>
                         </span>
                         <span className="ams-projects-overview-record-end"><span>{project.targetEndDate ? formatDate(project.targetEndDate) : 'No deadline'}</span><ArrowUpRight size={13} aria-hidden="true" /></span>
                       </button>
@@ -2327,7 +2324,7 @@ export const AdminProjects: React.FC = () => {
                 <AdminFilterField label="Health"><CustomSelect stable fitMenuWidth
                   value={projectHealthFilter}
                   onChange={setProjectHealthFilter}
-                  options={[{ value: '', label: 'All health' }, ...(['Good', 'At Risk', 'Delayed', 'Blocked'] as ProjectHealth[]).map(value => ({ value, label: value }))]}
+                  options={[{ value: '', label: 'All health' }, {value:'unassessed',label:'Not assessed'}, ...(['Good', 'At Risk', 'Delayed', 'Blocked'] as ProjectHealth[]).map(value => ({ value, label: value }))]}
                   className="w-full min-w-0"
                   aria-label="Filter projects by health"
                 /></AdminFilterField>
@@ -2569,7 +2566,7 @@ export const AdminProjects: React.FC = () => {
                   value: serverMode ? String(metrics.milestonesAtRisk) : '—',
                   change: serverMode ? !activeProjects.length ? 'No open projects' : metrics.risks ? 'Review health' : 'No recorded risk flags' : loading ? 'Loading records' : 'Unavailable',
                   changeToneClassName: serverMode && metrics.risks ? 'text-danger' : 'text-muted',
-                  context: serverMode ? metrics.risks + ' projects need attention' : loading ? 'Loading live project records' : 'Live project data unavailable',
+                  context: serverMode ? metrics.risks + ' recorded risk flags · ' + metrics.unassessed + ' not assessed' : loading ? 'Loading live project records' : 'Live project data unavailable',
                   icon: <ShieldAlert size={15} />,
                   toneClassName: serverMode && metrics.milestonesAtRisk ? 'text-danger' : 'text-muted',
                 },
@@ -2641,7 +2638,7 @@ export const AdminProjects: React.FC = () => {
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="rounded-badge border border-accent/20 bg-accent/10 px-2 py-1 text-[10px] font-semibold text-accent-text">{selectedSprintProject.status === 'completed' ? 'Completed project' : 'Active delivery'}</span>
                           <span className={'rounded-badge border px-2 py-1 text-[10px] font-semibold ' + healthClass(selectedSprintProject.health)}>
-                            {selectedSprintProject.health || 'Good'}
+                            {projectHealthLabel(selectedSprintProject.health)}
                           </span>
                         </div>
                         <h2 className="mt-2 truncate text-sm font-semibold text-fg">{selectedSprintProject.name}</h2>
@@ -3037,7 +3034,7 @@ export const AdminProjects: React.FC = () => {
               ['Committed', formatNativeAmount(activeProjects.reduce((sum, project) => sum + project.budget, 0), currency), 'Active portfolio'],
               ['Recorded cost', budgetRows.some(row => row.actual === null) ? '—' : formatNativeAmount(budgetRows.filter(row => row.project.status !== 'completed').reduce((sum, row) => sum + (row.actual || 0), 0), currency), expenseLoading ? 'Loading Finance records' : projectExpenses === null ? (expenseError || 'Finance source unavailable') : 'Linked project expenses'],
               ['Remaining', budgetRows.some(row => row.remaining === null) ? '—' : formatNativeAmount(budgetRows.filter(row => row.project.status !== 'completed').reduce((sum, row) => sum + (row.remaining || 0), 0), currency), 'Budget less recorded cost'],
-              ['At risk', String(budgetRows.filter(row => row.project.health !== 'Good').length), 'Projects to review'],
+              ['Recorded risk', String(budgetRows.filter(row => hasRecordedProjectRisk(row.project.health)).length), 'Explicit project health flags'],
             ].map(([label, value, context]) => (
               <article key={label} className="rounded-card border border-line bg-panel p-4">
                 <div className="text-xs font-medium text-muted">{label}</div>
@@ -3062,7 +3059,7 @@ export const AdminProjects: React.FC = () => {
                         <h3 className="break-words text-sm font-semibold text-fg">{row.project.name}</h3>
                         <p className="mt-1 break-words text-[11px] text-muted">{row.project.clientCompany || '—'}</p>
                       </button>
-                      <span className={'inline-flex shrink-0 rounded-badge border px-2 py-1 text-[10px] font-semibold ' + healthClass(row.project.health)}>{row.project.health || 'Good'}</span>
+                      <span className={'inline-flex shrink-0 rounded-badge border px-2 py-1 text-[10px] font-semibold ' + healthClass(row.project.health)}>{projectHealthLabel(row.project.health)}</span>
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-3 border-y border-line py-3">
                       <div className="min-w-0"><p className="text-[10px] text-muted">Budget</p><p className="mt-1 break-words text-xs font-medium tabular-nums text-fg">{formatNativeAmount(row.project.budget, currency)}</p></div>
@@ -3107,7 +3104,7 @@ export const AdminProjects: React.FC = () => {
                         </td>
                         <td>
                           <span className={'inline-flex rounded-badge border px-2 py-1 text-[10px] font-semibold ' + healthClass(row.project.health)}>
-                            {row.project.health || 'Good'}
+                            {projectHealthLabel(row.project.health)}
                           </span>
                         </td>
                         <td className="text-xs tabular-nums font-medium text-fg">{formatNativeAmount(row.project.budget, currency)}</td>
@@ -3166,7 +3163,7 @@ export const AdminProjects: React.FC = () => {
           >
             <AdminFilterToolbar slug="projects-archive-filters" ariaLabel="Archived project controls" compactFields searchValue={archiveSearch} onSearchChange={setArchiveSearch} searchLabel="Search archived projects" searchPlaceholder="Search completed projects, clients, owners..."
               activeFilterCount={Number(Boolean(archiveHealthFilter)) + Number(reportPeriodEnabled)} onReset={() => { clearProjectPeriod(); setArchiveSearch(''); setArchiveHealthFilter(''); }} actions={<AdminComponentPeriodControl scopeLabel="Project dates" matchDesktopWidth />}>
-              <AdminFilterField label="Health"><CustomSelect stable fitMenuWidth value={archiveHealthFilter} onChange={setArchiveHealthFilter} options={[{ value: '', label: 'All health' }, ...(['Good', 'At Risk', 'Delayed', 'Blocked'] as ProjectHealth[]).map(value => ({ value, label: value }))]} aria-label="Filter archived projects by health" /></AdminFilterField>
+              <AdminFilterField label="Health"><CustomSelect stable fitMenuWidth value={archiveHealthFilter} onChange={setArchiveHealthFilter} options={[{ value: '', label: 'All health' }, {value:'unassessed',label:'Not assessed'}, ...(['Good', 'At Risk', 'Delayed', 'Blocked'] as ProjectHealth[]).map(value => ({ value, label: value }))]} aria-label="Filter archived projects by health" /></AdminFilterField>
             </AdminFilterToolbar>
             <div className="ams-registry-result-context" role="status"><span>{serverMode ? filteredArchivedProjects.length + ' of ' + archivedProjects.length + ' completed records' : loading ? 'Loading project history' : 'Project history unavailable'}</span><span>Target deadlines are planned dates, not completion timestamps.</span></div>
             <ProjectRegistryRecords directory={taskAssignees} archived rows={pagedArchiveTableRows} layout={projectLayout === 'table' ? 'table' : 'grid'} available={serverMode} loading={loading} hasRecords={projects.some(project => project.status === 'completed')}
@@ -3315,7 +3312,7 @@ export const AdminProjects: React.FC = () => {
             <div><h3>Operational baseline</h3><p className="mt-1 text-muted">Existing project status, health, budget and progress values.</p></div>
             <div className="ams-drawer-field-grid">
             <div className="ams-project-form-field"><label htmlFor="project-status-control">Status</label><CustomSelect stable id="project-status-control" value={projectForm.status} onChange={value => setProjectForm({ ...projectForm, status: value as ProjectStatus })} options={PROJECT_STATUSES.map(option=>({...option,disabled:!editingProject&&option.value!=='planning'||Boolean(editingProject&&(editingProject.sourceContractId||editingProject.executionPlanVersion)&&option.value==='completed'&&editingProject.status!=='completed')}))} className="w-full" /></div>
-            <div className="ams-project-form-field"><label htmlFor="project-health-control">Health</label><CustomSelect stable id="project-health-control" value={projectForm.health} onChange={value => setProjectForm({ ...projectForm, health: value as ProjectHealth })} options={['Good', 'At Risk', 'Delayed', 'Blocked'].map(value => ({ value, label: value }))} className="w-full" /></div>
+            <div className="ams-project-form-field"><label htmlFor="project-health-control">Health</label><CustomSelect stable id="project-health-control" value={projectForm.health} onChange={value => setProjectForm({ ...projectForm, health: value as ProjectHealth|'' })} options={[...(!editingProject?.health?[{value:'',label:'Not assessed'}]:[]),...['Good', 'At Risk', 'Delayed', 'Blocked'].map(value => ({ value, label: value }))]} className="w-full" /></div>
             <label className="ams-project-form-field"><span>Budget</span><input type="number" min="0" value={projectForm.budget} onChange={event => setProjectForm({ ...projectForm, budget: event.target.value })} className={fieldClass} /></label>
             <label className="ams-project-form-field"><span>Progress %</span><input disabled={!editingProject||Boolean(editingProject.sourceContractId||editingProject.executionPlanVersion)} type="number" min="0" max="100" value={projectForm.progressPercent} onChange={event => setProjectForm({ ...projectForm, progressPercent: event.target.value })} className={fieldClass} /></label>
             </div>

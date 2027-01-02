@@ -153,7 +153,8 @@ export function getAmsHomePath(role: AmsRole): string {
 export function getNavigationGroupsForRole(role: AmsRole): AmsNavigationGroup[] {
   if(['OperationsAdmin','FinanceMaker','People','ScopedSales','AssignedStaff','Technical'].includes(role)){
     return AMS_NAVIGATION_GROUPS.map(group=>({...group,items:group.items.map(item=>{
-      if(item.key==='project-hub'&&['FinanceMaker','AssignedStaff'].includes(role))return {...item,to:'/admin/projects?projects=sprint'};
+      if(item.key==='project-hub'&&role==='AssignedStaff')return {...item,to:'/admin/tasks?taskscope=my&workspace=project'};
+      if(item.key==='project-hub'&&role==='FinanceMaker')return {...item,to:'/admin/projects?projects=sprint'};
       
       return item;
     }).filter(item=>{const u=new URL(item.to,'https://ams.kapitech.local');return canAccessAmsRoute(role,u.pathname,u.search);})})).filter(group=>group.items.length>0);
@@ -364,7 +365,7 @@ export function isNavigationItemActive(
       // Tasks & Execution is owned by Projects. Personal My Hub remains separate.
       return path === '/admin/projects' || (path === '/admin/tasks' &&
         (params.get('taskscope') !== 'my' || params.get('workspace') === 'project' ||
-          role === 'Admin' || role === 'Finance' || role === 'PM'));
+          role === 'Admin' || role === 'Finance' || role === 'PM' || role==='AssignedStaff'));
     case 'assigned-tasks':
       return path === '/admin/tasks' && params.get('taskscope') === 'my' && params.get('workspace') === 'project';
     case 'clients':

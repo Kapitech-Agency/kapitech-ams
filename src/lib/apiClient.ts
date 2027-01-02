@@ -64,7 +64,8 @@ export async function apiRequest<T = any>(
 
     const json = await res.json().catch(() => ({}));
 
-    if(method==='GET')recoverLiveRead(url,res.status,res.ok);
+    const retrySeconds=res.status===429?Math.max(0,Math.min(900,Number(json.remainingSeconds||res.headers.get('Retry-After'))||0)):0;
+    if(method==='GET')recoverLiveRead(url,res.status,res.ok,retrySeconds);
     if (!res.ok) {
       if (res.status === 401 && typeof window !== 'undefined') {
         clearSessionToken();
@@ -86,7 +87,7 @@ export async function apiRequest<T = any>(
                 : (typeof json.error === 'string' && json.error.trim()
                     ? json.error
                     : `The AMS server returned an error (HTTP ${res.status}). Check service and database health.`)
-              : json.error || 'The request could not be completed. Check your input and try again.';
+              : res.status===429 ? (retrySeconds>0?'Too many requests. Try again in about '+Math.ceil(retrySeconds)+' seconds.':'Too many requests. Wait briefly before retrying.') : json.error || 'The request could not be completed. Check your input and try again.';
 
       return {
         success: false,

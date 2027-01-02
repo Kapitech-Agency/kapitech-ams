@@ -853,6 +853,7 @@ export function rateLimitAuthenticated(maxRequests = 60, windowMs = 60 * 1000) {
       void postgresSecurityControlsRepository.consumeRateLimit(bucketKey, maxRequests, windowMs)
         .then(state => {
           if (!state.allowed) {
+            res.set('Retry-After',String(Math.max(1,Math.ceil(state.remainingSeconds))));
             res.status(429).json({ success: false, error: 'Too many requests. Please try again shortly.', remainingSeconds: state.remainingSeconds });
             return;
           }
@@ -890,6 +891,7 @@ export function rateLimitPublic(maxRequests = 30, windowMs = 60 * 1000) {
       void postgresSecurityControlsRepository.consumeRateLimit(bucketKey, maxRequests, windowMs)
         .then(state => {
           if (!state.allowed) {
+            res.set('Retry-After',String(Math.max(1,Math.ceil(state.remainingSeconds))));
             res.status(429).json({ success: false, error: 'Too many requests. Please slow down and try again shortly.', remainingSeconds: state.remainingSeconds });
             return;
           }

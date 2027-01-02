@@ -2928,7 +2928,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                 ) : visibleOverviewTasks.length === 0 ? (
                   <div className="px-4 py-4"><DashboardEmptyState eyebrow="QUEUE FILTER" icon={<CheckCircle2 size={17} aria-hidden="true" />} title={selectedTaskDueDate ? "No matching tasks due on this date" : "No tasks in this queue"} description="Choose another date or queue to inspect different work." /></div>
                 ) : (
-                  <AdminDataTableShell embedded className="ams-dashboard-task-queue-list ams-compact-dashboard-register"><div className="overflow-x-auto" role="region" aria-label="Today and priorities register" tabIndex={0}><table className="ams-data-table w-full text-left"><thead><tr><th scope="col">Task</th><th scope="col">Project</th><th scope="col">Status</th><th scope="col">Due</th><th scope="col">Priority</th><th scope="col">Assigned</th><th scope="col" className="text-right">Action</th></tr></thead><tbody className="divide-y divide-line">
+                  <AdminDataTableShell embedded className="ams-dashboard-task-queue-list ams-compact-dashboard-register"><div className="overflow-x-auto" role="region" aria-label="Today and priorities register" tabIndex={0}><table role="table" className="ams-data-table ams-responsive-register w-full text-left"><thead><tr><th scope="col">Task</th><th scope="col">Project</th><th scope="col">Status</th><th scope="col">Due</th><th scope="col">Priority</th><th scope="col">Assigned</th><th scope="col" className="text-right">Action</th></tr></thead><tbody className="divide-y divide-line">
                     {visibleOverviewTasks.slice(0, 5).map((task) => {
                       const overdue = dashboardTaskIsOverdue(task, currentDayKey);
                       const dueSoon = dashboardTaskIsDueSoon(task, currentDayKey, nextSevenDaysKey);
@@ -2950,13 +2950,13 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                               : formatDashboardDate(task.dueDate);
                       return (
                         <tr key={task.id} className="ams-dashboard-task-summary-row">
-                          <td><p className="truncate font-medium text-fg" title={task.title}>{task.title}</p></td>
-                          <td><p className="truncate" title={[task.projectName,task.clientName].filter(Boolean).join(' · ')}>{task.projectName}</p></td>
-                          <td><AdminStatusBadge tone={task.blocked?'danger':!task.assigned?'warning':'neutral'}>{task.blocked?'Blocked':!task.assigned?'Unassigned':dashboardTaskStatusLabel(task.status)}</AdminStatusBadge></td>
-                          <td className={['whitespace-nowrap tabular-nums',overdue?'text-danger':dueSoon?'text-warning':'text-muted'].join(' ')} title={dueLabel}>{dueLabel}</td>
-                          <td className="whitespace-nowrap"><AdminStatusBadge tone={dashboardTaskPriorityTone(task.priority)==='danger'?'danger':dashboardTaskPriorityTone(task.priority)==='warning'?'warning':dashboardTaskPriorityTone(task.priority)==='info'?'info':'neutral'}>{task.priority.replace(/^./, char => char.toUpperCase())}</AdminStatusBadge></td>
-                          <td><p className="truncate" title={task.assigneeLabel}>{task.assigneeLabel}</p></td>
-                          <td className="text-right whitespace-nowrap">{canOpenDashboardRoute(taskDestination) ? <DashboardControl to={taskDestination} variant="icon" size="compact" icon={<ArrowUpRight size={14}/>} showArrow={false} className="ams-dashboard-table-action" ariaLabel={'Open queue for '+task.title} title="Open task queue"/> : '—'}</td>
+                          <td data-label="Task"><p className="truncate font-medium text-fg" title={task.title}>{task.title}</p></td>
+                          <td data-label="Project"><p className="truncate" title={[task.projectName,task.clientName].filter(Boolean).join(' · ')}>{task.projectName}</p></td>
+                          <td data-label="Status"><AdminStatusBadge tone={task.blocked?'danger':!task.assigned?'warning':'neutral'}>{task.blocked?'Blocked':!task.assigned?'Unassigned':dashboardTaskStatusLabel(task.status)}</AdminStatusBadge></td>
+                          <td data-label="Due" className={['whitespace-nowrap tabular-nums',overdue?'text-danger':dueSoon?'text-warning':'text-muted'].join(' ')} title={dueLabel}>{dueLabel}</td>
+                          <td data-label="Priority" className="whitespace-nowrap"><AdminStatusBadge tone={dashboardTaskPriorityTone(task.priority)==='danger'?'danger':dashboardTaskPriorityTone(task.priority)==='warning'?'warning':dashboardTaskPriorityTone(task.priority)==='info'?'info':'neutral'}>{task.priority.replace(/^./, char => char.toUpperCase())}</AdminStatusBadge></td>
+                          <td data-label="Assigned"><p className="truncate" title={task.assigneeLabel}>{task.assigneeLabel}</p></td>
+                          <td data-label="Action" className="text-right whitespace-nowrap">{canOpenDashboardRoute(taskDestination) ? <DashboardControl to={taskDestination+ (taskDestination.includes('?')?'&':'?')+'focusTask='+encodeURIComponent(task.id)} variant="icon" size="compact" icon={<ArrowUpRight size={14}/>} showArrow={false} className="ams-dashboard-table-action" ariaLabel={'Open queue for '+task.title} title="Open task queue"/> : '—'}</td>
                         </tr>
                       );
                     })}
@@ -3195,6 +3195,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                         const knownDestinationCandidates: Record<string, string[]> = {
                           att_invoices_overdue: ['/admin/finance?tab=accounts-receivable'],
                           att_projects_risk: ['/admin/projects?projects=all', '/admin/projects?projects=planning-delivery', '/admin/projects?projects=sprint'],
+                          att_projects_health_unassessed: ['/admin/projects?projects=all', '/admin/projects?projects=planning-delivery'],
                           att_tasks_overdue: ['/admin/tasks?taskscope=due', '/admin/projects?projects=planning-delivery', '/admin/projects?projects=sprint'],
                           att_leads_new: ['/admin/inbox?view=messages']
                         };

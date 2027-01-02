@@ -466,7 +466,7 @@ export const AdminTeams: React.FC = () => {
         .filter((item) => !item.available)
         .map((item) => item.error || item.label + ' could not be loaded.');
       if (failures.length > 0) {
-        setNotice({ tone: 'danger', message: failures.join(' ') });
+        setNotice({tone:'danger',message:[...new Set(failures)].join(' ')});
       }
 
       setMembers(nextMembers);

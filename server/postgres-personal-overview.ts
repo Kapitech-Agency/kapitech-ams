@@ -6,7 +6,7 @@ import {financeReviewLinks,workbookPendingSQL,type ReviewKind} from './postgres-
 import {financeToday} from './finance-minor-units.ts';
 
 type Priority='urgent'|'high'|'medium'|'low';
-type Action={id:string;title:string;detail:string;source:string;status:string;priority:Priority;due?:string;link:string};
+type Action={id:string;title:string;detail:string;source:string;status:string;priority:Priority;recordedPriority?:Priority;due?:string;link:string};
 type Metric={label:string;value:number|string;detail?:string;link:string};
 const ranks:Record<Priority,number>={urgent:0,high:1,medium:2,low:3};
 // PostgreSQL DATE is a calendar value, not an instant. SQL explicitly returns text so a local midnight cannot shift to the previous UTC day.
@@ -34,7 +34,7 @@ export async function personalOverview(user:StoredUser){
    query("SELECT count(*) FILTER(WHERE status<>'done')::int AS open,count(*) FILTER(WHERE status='done')::int AS completed,count(*) FILTER(WHERE status<>'done' AND due_date<$2::date)::int AS overdue FROM tasks WHERE assignee_user_id=$1",[id,today]),
    bounded("SELECT h.id,h.work_date::text AS work_date,t.title,p.name AS project_name FROM task_time_handoffs h JOIN tasks t ON t.id=h.task_id JOIN projects p ON p.id=h.project_id WHERE h.actor_user_id=$1 AND h.state='deferred' ORDER BY h.work_date LIMIT 101",[id])
   ]);
-  rows.forEach(r=>add({id:'task:'+r.id,title:r.title,detail:r.project_name||'Assigned task',source:'Projects',status:r.status,priority:r.priority,due:day(r.due_date)||undefined,link:tasksLink}));
+  rows.forEach(r=>add({id:'task:'+r.id,title:r.title,detail:r.project_name||'Assigned task',source:'Projects',status:r.status,priority:r.priority,recordedPriority:overviewPriority(r.priority,undefined,today),due:day(r.due_date)||undefined,link:tasksLink+'&focusTask='+encodeURIComponent(r.id)}));
   deferred.forEach(r=>add({id:'time:'+r.id,title:'Record time · '+r.title,detail:r.project_name,source:'Time entry',status:'deferred',priority:'high',due:day(r.work_date),link:tasksLink}));
   metrics.push({label:'My open tasks',value:counts[0].open,link:tasksLink},{label:'My overdue tasks',value:counts[0].overdue,link:tasksLink},{label:'My completed tasks',value:counts[0].completed,detail:'Recorded assignments, not a KPI score',link:tasksLink});
  }

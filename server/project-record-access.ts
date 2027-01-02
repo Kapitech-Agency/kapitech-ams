@@ -1,3 +1,4 @@
+import {hasProjectPortfolioAuthority} from '../src/lib/projectAuthority.ts';
 import type {StoredUser} from './db.ts';
 import {getPostgresPool} from './postgres.ts';
 import {getDataSourceMode} from './data-source.ts';
@@ -8,9 +9,7 @@ type Identity={id:string;username?:string;name?:string;email?:string};
 const key=(value:unknown)=>typeof value==='string'?value.trim().toLowerCase():'';
 const identityKeys=(user:Identity)=>[user.id,user.username,user.email,user.name].map(key).filter(Boolean);
 export function canManageProjectPortfolio(user:StoredUser|undefined):boolean{
- if(!user)return false;
- if(user.stakeholderType==='Master'||user.id==='usr_root_admin')return true;
- return Boolean(user.permissions?.canManageProjects)&&['Executive','Project_Manager'].includes(user.stakeholderType);
+ return hasProjectPortfolioAuthority(user);
 }
 export function buildProjectRecordScope(user:StoredUser,directory:readonly Identity[]):ProjectRecordScope{
  const candidates=new Set(identityKeys(user));
