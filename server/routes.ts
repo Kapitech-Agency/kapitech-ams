@@ -1,3 +1,4 @@
+import {normalizeOutboundImport,importOutboundProspects,outboundImportStatus} from './outbound-prospect-import.ts';
 import {canRemoveProjectTask} from '../src/lib/projectAuthority.ts';
 import {recordedProjectHealth,hasRecordedProjectRisk} from '../src/lib/projectHealth.ts';
 import {explicitTaxPercent} from '../src/lib/commercialTax.ts';
@@ -2216,6 +2217,19 @@ apiRouter.post('/sales/prospect-drafts/:id/submit',requireAuth,requireSalesManag
  }catch(error){if(!commercialDraftError(error,res))throw error;}
 });
 
+// Management-only outbound import, separate from manual/public inquiry validation.
+apiRouter.post('/sales/prospects/import',requireAuth,requirePermission('canManageCrm'),async(req:AuthenticatedRequest,res)=>{
+ if(!canManageProjectPortfolio(req.user)){res.status(403).json({success:false,error:'Sales import requires management access.'});return;}
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Canonical sales source unavailable.'});return;}
+ try{const batch=normalizeOutboundImport(req.body);const result=await importOutboundProspects(batch,req.user!.id,makeAuditEntry(req,'SALES_OUTBOUND_PROSPECTS_IMPORTED','Imported outbound prospects.'));res.json({success:true,...result});}
+ catch(error){const code=error instanceof Error?error.message:'';if(code==='OUTBOUND_IMPORT_INVALID'){res.status(400).json({success:false,error:'Check the import file, source fields, contact, and batch size.'});return;}if(['OUTBOUND_IMPORT_OWNER_INVALID','OUTBOUND_IMPORT_CONFLICT'].includes(code)){res.status(409).json({success:false,error:'Owner is unavailable or records changed; retry with the same source after reviewing.'});return;}throw error;}
+});
+apiRouter.get('/sales/prospects/import-status',requireAuth,requirePermission('canManageCrm'),async(req:AuthenticatedRequest,res)=>{
+ if(!canManageProjectPortfolio(req.user)){res.status(403).json({success:false,error:'Sales import requires management access.'});return;}
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Canonical sales source unavailable.'});return;}
+ try{const status=await outboundImportStatus(cleanText(req.query.sourceId,150));res.json({success:true,...status});}
+ catch(error){if(error instanceof Error&&error.message==='OUTBOUND_IMPORT_INVALID'){res.status(400).json({success:false,error:'Invalid source ID.'});return;}throw error;}
+});
 apiRouter.post('/sales/prospects',requireAuth,requireSalesManagementOrOfficer,async(req:AuthenticatedRequest,res)=>{
  if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Canonical sales source unavailable.'});return;}
  const b=req.body||{},officer=req.user!.accessLevel==='Staff'&&req.user!.businessRole==='Sales Officer';

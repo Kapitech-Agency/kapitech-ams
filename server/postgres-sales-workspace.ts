@@ -13,7 +13,7 @@ export async function salesWorkspace(scope:SalesScope,options:{view?:string;sear
  const {rows}=await getPostgresPool().query(`
  WITH inquiries AS (
  SELECT l.id,l.full_name AS "fullName",COALESCE(l.company,'') AS company,
- COALESCE(l.email,'') AS email,l.status,l.source,l.created_at AS "createdAt",
+ COALESCE(l.email,'') AS email,CASE WHEN $1<>'finance' THEN COALESCE(l.phone,'') END AS phone,CASE WHEN $1<>'finance' THEN l.message END AS message,l.status,l.source,l.created_at AS "createdAt",
  l.sales_owner_user_id AS "ownerId",u.name AS "ownerName",
  l.metadata->>'priority' AS priority,l.metadata->>'convertedClientId' AS "clientId",
  l.metadata->>'convertedDealId' AS "dealId",q.decision,q.need,q.scope,q.next_step AS "nextStep",
