@@ -216,6 +216,7 @@ export interface StoredUser {
     canManageInvoices: boolean;
     canApproveBudgets: boolean;
     canManageCrm: boolean;
+    canAccessAssignedSales?: boolean;
     canManageProjects: boolean;
     canManageKanbanTasks: boolean;
     canManageClients: boolean;

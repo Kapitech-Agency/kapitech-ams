@@ -22,6 +22,7 @@ export interface StakeholderPermissions {
   canManageInvoices: boolean;
   canApproveBudgets: boolean;
   canManageCrm: boolean;
+  canAccessAssignedSales?: boolean;
   canManageProjects: boolean;
   canManageKanbanTasks: boolean;
   canManageClients: boolean;

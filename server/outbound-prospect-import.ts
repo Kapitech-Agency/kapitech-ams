@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import {assignedSalesOwnerSQL} from './scoped-sales-access.ts';
 import {withPostgresTransaction,getPostgresPool} from './postgres.ts';
 import {postgresAuditLogRepository,type AuditEntry} from './postgres-audit-log-repository.ts';
 
@@ -48,7 +49,7 @@ export async function importOutboundProspects(batch:ImportBatch,actorId:string,a
   await db.query("SELECT pg_advisory_xact_lock(hashtextextended('kapitech:ams:outbound-prospect-import',0))");
   for(const email of [...new Set(rows.map(r=>r.email).filter(Boolean))].sort())await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",['sales-contact:'+email]);
   const ownerIds=[...new Set(rows.map(r=>r.ownerId).filter((v):v is string=>Boolean(v)))];
-  if(ownerIds.length){const allowed=await db.query("SELECT id FROM users WHERE id=ANY($1::text[]) AND status='active' AND access_level='Staff' AND business_role='Sales Officer' FOR SHARE",[ownerIds]);if(allowed.rowCount!==ownerIds.length)throw Error('OUTBOUND_IMPORT_OWNER_INVALID');}
+  if(ownerIds.length){const allowed=await db.query(`SELECT id FROM users WHERE id=ANY($1::text[]) AND status='active' AND ${assignedSalesOwnerSQL} FOR SHARE`,[ownerIds]);if(allowed.rowCount!==ownerIds.length)throw Error('OUTBOUND_IMPORT_OWNER_INVALID');}
   const existing=(await db.query("SELECT id,company,email,phone,metadata->>'type' AS type,metadata->'outboundImport'->>'sourceId' AS source_id FROM leads WHERE lower(trim(COALESCE(metadata->>'type','')))='inquiry' OR id=ANY($1::text[])",[rows.map(r=>leadId(sourceId,r.company))])).rows;
   const ids=new Map(existing.map(r=>[String(r.id),r])),companies=new Set(existing.map(r=>outboundCompanyKey(r.company)).filter(Boolean)),emails=new Set(existing.map(r=>emailKey(r.email)).filter(Boolean)),phones=new Set(existing.map(r=>phoneKey(r.phone)).filter(Boolean));
   const inserts:any[]=[];let alreadyImported=0,existingProspects=0;

@@ -1,3 +1,4 @@
+import {assignedSalesOwnerSQL} from './scoped-sales-access.ts';
 import crypto from 'node:crypto';
 import {getPostgresPool,withPostgresTransaction} from './postgres.ts';
 import {postgresAuditLogRepository,type AuditEntry} from './postgres-audit-log-repository.ts';
@@ -17,7 +18,7 @@ function schedule(value:unknown,now=Date.now()){
  return date.toISOString();
 }
 async function assignee(client:Q,id:string,leadId?:string){
- const {rows}=await client.query("SELECT id,name FROM users WHERE id=$1 AND status='active' AND (stakeholder_type='Master' OR permissions->>'canManageCrm'='true' OR (access_level='Staff' AND business_role='Sales Officer' AND EXISTS(SELECT 1 FROM leads WHERE id=$2 AND sales_owner_user_id=$1 AND metadata->>'type'='inquiry'))) FOR SHARE",[id,leadId||null]);
+ const {rows}=await client.query(`SELECT id,name FROM users WHERE id=$1 AND status='active' AND (stakeholder_type='Master' OR permissions->>'canManageCrm'='true' OR (${assignedSalesOwnerSQL} AND EXISTS(SELECT 1 FROM leads WHERE id=$2 AND sales_owner_user_id=$1 AND metadata->>'type'='inquiry'))) FOR SHARE`,[id,leadId||null]);
  if(!rows[0])throw Error('FOLLOW_UP_ASSIGNEE_INVALID');
  return rows[0];
 }

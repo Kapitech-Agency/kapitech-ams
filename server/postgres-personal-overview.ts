@@ -1,4 +1,5 @@
 import type {StoredUser} from './db.ts';
+import {hasAssignedSales} from './scoped-sales-access.ts';
 import {getPostgresPool} from './postgres.ts';
 import {accessProfile} from '../src/lib/amsAccessPolicy.ts';
 import {listSalesTargets} from './postgres-sales-target-repository.ts';
@@ -38,8 +39,8 @@ export async function personalOverview(user:StoredUser){
   deferred.forEach(r=>add({id:'time:'+r.id,title:'Record time · '+r.title,detail:r.project_name,source:'Time entry',status:'deferred',priority:'high',due:day(r.work_date),link:tasksLink}));
   metrics.push({label:'My open tasks',value:counts[0].open,link:tasksLink},{label:'My overdue tasks',value:counts[0].overdue,link:tasksLink},{label:'My completed tasks',value:counts[0].completed,detail:'Recorded assignments, not a KPI score',link:tasksLink});
  }
- if(role==='Sales Officer'||role==='Executive Project'||role==='Project Manager'){
-  const own=role==='Sales Officer',salesLink='/admin/sales?view=leads',filters="lower(trim(COALESCE(l.metadata->>'type','')))='inquiry' AND ($2=false OR l.sales_owner_user_id=$1)";
+ if(hasAssignedSales(user)||role==='Executive Project'||role==='Project Manager'){
+  const own=hasAssignedSales(user),salesLink='/admin/sales?view=leads',filters="lower(trim(COALESCE(l.metadata->>'type','')))='inquiry' AND ($2=false OR l.sales_owner_user_id=$1)";
   const [leads,followups,counts,targets]=await Promise.all([
    bounded(`SELECT l.id,l.full_name,l.company,l.status,l.metadata->>'priority' AS priority FROM leads l WHERE ${filters} AND l.status<>'closed' AND (l.status='new' OR l.sales_owner_user_id IS NULL) ORDER BY l.created_at LIMIT 101`,[id,own]),
    bounded(`SELECT f.id,f.scheduled_at,l.full_name,l.company FROM inbox_follow_ups f JOIN leads l ON l.id=f.lead_id WHERE ${filters} AND f.status='scheduled' AND ($2=false OR f.assignee_user_id=$1) ORDER BY f.scheduled_at LIMIT 101`,[id,own]),

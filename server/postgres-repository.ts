@@ -366,9 +366,9 @@ export class PostgresAuthRepository {
     });
   }
 
-  async updateUserPolicy(userId: string, name: string, role: string, stakeholderType: string, permissions: StoredUser['permissions'], division: string, status: StoredUser['status'], audit?: AuditEntry, profile?: Pick<StoredUser,'accessLevel'|'businessRole'>, expected?: Pick<StoredUser,'name'|'role'|'status'|'accessLevel'|'businessRole'>): Promise<StoredUser | null> {
+  async updateUserPolicy(userId: string, name: string, role: string, stakeholderType: string, permissions: StoredUser['permissions'], division: string, status: StoredUser['status'], audit?: AuditEntry, profile?: Pick<StoredUser,'accessLevel'|'businessRole'>, expected?: Pick<StoredUser,'name'|'role'|'status'|'accessLevel'|'businessRole'> & Partial<Pick<StoredUser,'permissions'>>): Promise<StoredUser | null> {
     return withPostgresTransaction(async client => {
-      if(expected){const locked=(await client.query<UserRow>('SELECT * FROM users WHERE id=$1 FOR UPDATE',[userId])).rows[0];if(!locked||locked.name!==expected.name||locked.role!==expected.role||locked.status!==expected.status||(locked.access_level||undefined)!==expected.accessLevel||(locked.business_role||undefined)!==expected.businessRole)return null;}
+      if(expected){const locked=(await client.query<UserRow>('SELECT * FROM users WHERE id=$1 FOR UPDATE',[userId])).rows[0];if(!locked||locked.name!==expected.name||locked.role!==expected.role||locked.status!==expected.status||(locked.access_level||undefined)!==expected.accessLevel||(locked.business_role||undefined)!==expected.businessRole||(expected.permissions!==undefined&&(locked.permissions?.canAccessAssignedSales===true)!==(expected.permissions?.canAccessAssignedSales===true)))return null;}
       const result = await client.query<UserRow>(
         `UPDATE users SET name=$2, role=$3, stakeholder_type=$4, permissions=$5, division=$6, status=$7, access_level=$8, business_role=$9 WHERE id=$1 AND stakeholder_type <> 'Master' RETURNING *`,
         [userId, name, role, stakeholderType, JSON.stringify(permissions), division, status, profile?.accessLevel || null, profile?.businessRole || null]

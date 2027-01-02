@@ -1,3 +1,4 @@
+import {assignedSalesOwnerSQL} from './scoped-sales-access.ts';
 import {recordedAcceptanceLateralSql} from './postgres-sales-acceptance-sql.ts';
 import {getPostgresPool,withPostgresTransaction} from './postgres.ts';
 import {postgresAuditLogRepository,type AuditEntry} from './postgres-audit-log-repository.ts';
@@ -41,7 +42,7 @@ export async function listSalesTargets(month:string,ownerId:string|null){
 export async function saveSalesTarget(input:{ownerId:string;month:string;metric:Metric;currency:string;target:string;version:number},actorId:string,audit:AuditEntry){
  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(input.month)||!metrics.includes(input.metric)||!/^\d{1,12}(?:\.\d{1,2})?$/.test(input.target)||Number(input.target)<=0||Number(input.target)>100000000000||!Number.isInteger(input.version)||input.version<0|| (input.metric==='accepted_quotation_value'?!['IDR','USD'].includes(input.currency):input.currency!==''||!Number.isInteger(Number(input.target))))throw Error('SALES_TARGET_INVALID');
  return withPostgresTransaction(async db=>{
-   const valid=await db.query("SELECT 1 FROM users WHERE id=$1 AND status='active' AND access_level='Staff' AND business_role='Sales Officer' FOR SHARE",[input.ownerId]);if(!valid.rowCount)throw Error('SALES_TARGET_OWNER_INVALID');
+   const valid=await db.query(`SELECT 1 FROM users WHERE id=$1 AND status='active' AND ${assignedSalesOwnerSQL} FOR SHARE`,[input.ownerId]);if(!valid.rowCount)throw Error('SALES_TARGET_OWNER_INVALID');
    await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",['sales-target:'+JSON.stringify([input.ownerId,input.month,input.metric,input.currency])]);
    const prior=(await db.query("SELECT * FROM sales_targets WHERE owner_user_id=$1 AND month=$2::date AND metric=$3 AND currency=$4 FOR UPDATE",[input.ownerId,input.month+'-01',input.metric,input.currency])).rows[0];
    if(Number(prior?.version||0)!==input.version)throw Error('SALES_TARGET_VERSION_CONFLICT');

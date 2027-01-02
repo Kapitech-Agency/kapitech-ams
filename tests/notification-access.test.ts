@@ -6,6 +6,7 @@ function user(overrides: Record<string, unknown> = {}): any {
   return {
     id: 'user-a',
     stakeholderType: 'Operations',
+    status: 'active',
     permissions: {
       canViewFinancials: false,
       canManageInvoices: false,
@@ -53,3 +54,14 @@ test('Hidden notification type list drives the bulk-read exclusion set', () => {
 });
 
 test('Assigned Sales and staff only receive recipient-bound activity notifications',()=>{const sales=user({accessLevel:'Staff',businessRole:'Sales Officer'});assert.equal(canViewNotification(sales,{type:'lead'}),false);assert.equal(canViewNotification(sales,{type:'lead',recipientUserId:'user-a'}),true);assert.ok(getRecipientOnlyNotificationTypes(sales).includes('lead'));assert.equal(canViewNotification(user({stakeholderType:'Master'}),{type:'approval',title:'Finance review required',recipientUserId:'user-a'}),false);});
+
+test('Head of Finance secondary Sales notifications are assigned and active-only',()=>{
+ const grant=user({accessLevel:'Executive',businessRole:'Head of Finance',permissions:{...user().permissions,canAccessAssignedSales:true,canViewFinancials:true}});
+ assert.equal(canViewNotification(grant,{type:'lead',recipientUserId:'user-a'}),true);
+ assert.equal(canViewNotification(grant,{type:'lead',recipientUserId:'user-b'}),false);
+ assert.equal(canViewNotification(grant,{type:'lead'}),false);
+ assert.ok(getRecipientOnlyNotificationTypes(grant).includes('lead'));
+ assert.equal(canViewNotification({...grant,status:'suspended'},{type:'lead',recipientUserId:'user-a'}),false);
+ assert.equal(canViewNotification({...grant,businessRole:'Chief People Officer'},{type:'lead',recipientUserId:'user-a'}),false);
+ assert.equal(canViewNotification({...grant,permissions:{...grant.permissions,canAccessAssignedSales:false}},{type:'lead',recipientUserId:'user-a'}),false);
+});

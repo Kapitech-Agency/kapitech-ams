@@ -1,3 +1,4 @@
+import {assignedSalesOwnerSQL} from './scoped-sales-access.ts';
 import {validateLeadPatch,lockCanonicalClientIdentity,sourceHistory} from './inquiry-controls.ts';
 import {enqueueInternalNotification} from './postgres-notification-outbox.ts';
 import {isClientInquiry,leadMatchesScope,type LeadScope} from './applicant-access.ts';
@@ -55,7 +56,7 @@ export class PostgresLeadRepository {
        return {lead:mapLead(prior),replayed:true};
       }
       if(scoped&&input.ownerId!==actorId)throw Error('SALES_OWNER_INVALID');
-      if(input.ownerId&&!(await db.query("SELECT 1 FROM users WHERE id=$1 AND status='active' AND access_level='Staff' AND business_role='Sales Officer' FOR SHARE",[input.ownerId])).rows[0])throw Error('SALES_OWNER_INVALID');
+      if(input.ownerId&&!(await db.query(`SELECT 1 FROM users WHERE id=$1 AND status='active' AND ${assignedSalesOwnerSQL} FOR SHARE`,[input.ownerId])).rows[0])throw Error('SALES_OWNER_INVALID');
       // Serialize duplicate checks for identical contact + inquiry content while
       // allowing genuinely distinct projects sharing one email address.
       await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",['sales-contact:'+input.email]);
@@ -69,7 +70,7 @@ export class PostgresLeadRepository {
 
   async assignSalesOwner(id:string,ownerId:string,audit:AuditEntry):Promise<any|null>{
     return withPostgresTransaction(async db=>{
-      const owner=(await db.query("SELECT id FROM users WHERE id=$1 AND status='active' AND access_level='Staff' AND business_role='Sales Officer' FOR SHARE",[ownerId])).rows[0];
+      const owner=(await db.query(`SELECT id FROM users WHERE id=$1 AND status='active' AND ${assignedSalesOwnerSQL} FOR SHARE`,[ownerId])).rows[0];
       if(!owner)throw Error('SALES_OWNER_INVALID');
       const {rows}=await db.query(`UPDATE leads SET sales_owner_user_id=$2,updated_at=NOW() WHERE id=$1 AND lower(trim(COALESCE(metadata->>'type','')))='inquiry' RETURNING *`,[id,ownerId]);
       if(!rows[0])return null;

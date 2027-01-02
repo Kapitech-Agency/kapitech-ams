@@ -75,7 +75,7 @@ const kopraSections = [
 const kopraUrl = '/admin/settings?tab=integrations&integration=kopra-h2h';
 const permissionGroups: { title: string; items: [keyof StakeholderPermissions, string][] }[] = [
   { title: 'Finance', items: [['canViewFinancials', 'View financial records'], ['canManageInvoices', 'Manage invoices'], ['canApproveBudgets', 'Approve budgets']] },
-  { title: 'Clients & delivery', items: [['canManageCrm', 'Manage inquiries & client relationships'], ['canManageClients', 'Manage clients'], ['canManageProjects', 'Manage projects'], ['canManageKanbanTasks', 'Manage tasks'], ['canManageVendors', 'Manage vendors']] },
+  { title: 'Clients & delivery', items: [['canManageCrm', 'Manage inquiries & client relationships'], ['canAccessAssignedSales', 'Additional assigned Sales access'], ['canManageClients', 'Manage clients'], ['canManageProjects', 'Manage projects'], ['canManageKanbanTasks', 'Manage tasks'], ['canManageVendors', 'Manage vendors']] },
   { title: 'Website & administration', items: [['canManageCmsContent', 'Manage website content'], ['canAccessServerAndApi', 'Access server & API settings'], ['canRunDataMigration', 'Run data migrations'], ['canViewSecurityAuditLogs', 'View security audit logs'], ['canManageAdminAccounts', 'Manage admin accounts']] },
 ];
 type AuditOutcome = 'all' | 'success' | 'attention';
@@ -445,10 +445,11 @@ export const AdminSettings: React.FC = () => {
   const [newAccEmail, setNewAccEmail] = useState('');
   const [newAccPassword, setNewAccPassword] = useState('');
   const [newAccLevel,setNewAccLevel] = useState<AccessLevel>('Staff');
+  const [assignedSales,setAssignedSales]=useState(false);
   const [newAccStatus,setNewAccStatus]=useState<'active'|'suspended'>('active');
   const [newAccRole,setNewAccRole] = useState<BusinessRole>('Creative Staff');
   const newAccDivision=ACCESS_PROFILES[newAccRole].division;
-  useEffect(()=>{setProfileReviewed(false)},[newAccName,newAccLevel,newAccRole,newAccStatus]);
+  useEffect(()=>{setProfileReviewed(false)},[newAccName,newAccLevel,newAccRole,newAccStatus,assignedSales]);
 
   const [username] = useState(storedCreds.username);
   const [email] = useState(storedCreds.email);
@@ -893,7 +894,7 @@ export const AdminSettings: React.FC = () => {
     setNewAccUsername('');
     setNewAccEmail('');
     setNewAccPassword('Kapi_' + crypto.randomUUID().replace(/-/g, ''));
-    setNewAccStatus('active');setNewAccLevel('Staff');
+    setAssignedSales(false);setNewAccStatus('active');setNewAccLevel('Staff');
     setNewAccRole('Creative Staff');
     setAccountMessage(null);
     setIsAddAccountModalOpen(true);
@@ -901,7 +902,7 @@ export const AdminSettings: React.FC = () => {
 
   const handleEditAccount=(account:AdminAccount)=>{
     if(!canManageAdminAccounts||account.stakeholderType==='Master'||account.username==='admin')return;
-    setEditingAccount(account);setAccountFormMessage(null);setProfileReviewed(false);setNewAccStatus(account.status);
+    setEditingAccount(account);setAccountFormMessage(null);setProfileReviewed(false);setNewAccStatus(account.status);setAssignedSales(account.permissions?.canAccessAssignedSales===true);
     setNewAccName(account.name);setNewAccUsername(account.username);setNewAccEmail(account.email);setNewAccPassword('');
     setNewAccLevel(account.accessLevel&&account.accessLevel!=='Super Admin'?account.accessLevel:'Staff');
     setNewAccRole(account.businessRole&&account.accessLevel&&account.accessLevel!=='Super Admin'?account.businessRole:'Creative Staff');
@@ -925,7 +926,7 @@ export const AdminSettings: React.FC = () => {
     setIsCreatingAccount(true);
     try {
       if(editingAccount){
-        const response=await api.auth.updateUser(editingAccount.id,{name:newAccName,accessLevel:newAccLevel,businessRole:newAccRole,status:newAccStatus,expected:{name:editingAccount.name,role:editingAccount.role,status:editingAccount.status,accessLevel:editingAccount.accessLevel??null,businessRole:editingAccount.businessRole??null}});
+        const response=await api.auth.updateUser(editingAccount.id,{name:newAccName,accessLevel:newAccLevel,businessRole:newAccRole,status:newAccStatus,...(session?.user?.financeApprovalOwner===true&&editingAccount.businessRole==='Head of Finance'&&newAccRole==='Head of Finance'?{canAccessAssignedSales:assignedSales}:{}),expected:{canAccessAssignedSales:editingAccount.permissions?.canAccessAssignedSales===true,name:editingAccount.name,role:editingAccount.role,status:editingAccount.status,accessLevel:editingAccount.accessLevel??null,businessRole:editingAccount.businessRole??null}});
         if(!response.success||!response.data?.success){setAccountFormMessage({success:false,text:response.error||'Account update failed.'});return;}
         setIsAddAccountModalOpen(false);setAccountMessage({success:true,text:'Access profile updated. Existing sessions were revoked.'});await loadAccounts();return;
       }
@@ -2364,6 +2365,7 @@ export const AdminSettings: React.FC = () => {
               <AdminStatusBadge tone="neutral">{newAccDivision}</AdminStatusBadge>
             </div>
           </SettingsEditorSection>
+          {editingAccount?.businessRole==='Head of Finance'&&newAccRole==='Head of Finance'&&<SettingsEditorSection title="Additional access" description="Assigned Sales does not change Finance, Projects, Clients or approval rights." divider><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={assignedSales} disabled={session?.user?.financeApprovalOwner!==true} onChange={event=>setAssignedSales(event.target.checked)}/>Assigned Sales access</label><p className="text-xs text-muted mt-2">Manage only own assigned prospects, follow-ups and quotations; CEO authorization required.</p></SettingsEditorSection>}
           {editingAccount&&<SettingsEditorSection title="Account status" description="Suspending prevents sign-in and revokes sessions. Reactivating permits sign-in under the saved access profile." divider><SettingsField label="Account status"><CustomSelect stable withinDrawer aria-label="Account status" value={newAccStatus} onChange={value=>setNewAccStatus(value as 'active'|'suspended')} options={[{value:'active',label:'Active'},{value:'suspended',label:'Suspended'}]} className="w-full" triggerClassName="w-full h-10 min-h-10"/></SettingsField></SettingsEditorSection>}
           {editingAccount?<SettingsEditorSection title="Confirm access profile" description="This will revoke the existing account sessions." divider><label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={profileReviewed} onChange={event=>setProfileReviewed(event.target.checked)}/>I reviewed the selected access level, business role and account status.</label></SettingsEditorSection>:<SettingsEditorSection title="Account security" description="Set a temporary password for the new account." divider>
             <div className="ams-drawer-field-grid">

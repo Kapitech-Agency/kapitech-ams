@@ -2,6 +2,7 @@ import {isFinanceApprovalOwner} from './finance-owner-authority.ts';
 import {canManageProjectPortfolio} from './project-record-access.ts';
 import {canManageApplicants,isRecruitmentNotification} from './applicant-access.ts';
 import type { StoredUser } from './db.ts';
+import {hasAssignedSales} from './scoped-sales-access.ts';
 
 export type NotificationAccessRecord = {
   type?: unknown;
@@ -25,7 +26,7 @@ export function canViewNotification(user: StoredUser, notification: Notification
     case 'finance':
       return hasPermission(user, 'canViewFinancials') || hasPermission(user, 'canManageInvoices');
     case 'lead':
-      return hasPermission(user, 'canManageCrm')||Boolean(recipientUserId&&user.accessLevel==='Staff'&&user.businessRole==='Sales Officer');
+      return hasPermission(user, 'canManageCrm')||Boolean(recipientUserId&&hasAssignedSales(user));
     case 'project':
       return canManageProjectPortfolio(user)||Boolean(recipientUserId&&(user.permissions?.canManageProjects||user.permissions?.canManageKanbanTasks||user.businessRole==='Chief People Officer'));
     case 'approval':
@@ -38,7 +39,7 @@ export function canViewNotification(user: StoredUser, notification: Notification
 export function getHiddenNotificationTypes(user: StoredUser): string[] {
   const hidden: string[] = [];
   if (!hasPermission(user, 'canViewFinancials') && !hasPermission(user, 'canManageInvoices')) hidden.push('finance');
-  if (!hasPermission(user, 'canManageCrm')&&user.businessRole!=='Sales Officer') hidden.push('lead');
+  if (!hasPermission(user, 'canManageCrm')&&!hasAssignedSales(user)) hidden.push('lead');
   if (!canManageProjectPortfolio(user)&&!user.permissions?.canManageProjects&&!user.permissions?.canManageKanbanTasks&&user.businessRole!=='Chief People Officer')hidden.push('project');
   if(!isFinanceApprovalOwner(user))hidden.push('owner-approval');
   if (!hasPermission(user, 'canApproveBudgets') && !hasPermission(user, 'canManageProjects')) hidden.push('approval');
@@ -46,4 +47,4 @@ export function getHiddenNotificationTypes(user: StoredUser): string[] {
   return hidden;
 }
 
-export function getRecipientOnlyNotificationTypes(user:StoredUser):string[]{const types:string[]=[];if(user.businessRole==='Sales Officer')types.push('lead');if(!canManageProjectPortfolio(user))types.push('project');return types;}
+export function getRecipientOnlyNotificationTypes(user:StoredUser):string[]{const types:string[]=[];if(hasAssignedSales(user))types.push('lead');if(!canManageProjectPortfolio(user))types.push('project');return types;}

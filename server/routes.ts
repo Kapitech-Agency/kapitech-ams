@@ -16,6 +16,7 @@ import {listDeferredTaskTime,resolveDeferredTaskTime} from './postgres-task-time
 import {saveProjectCreationDraft,listProjectCreationDrafts} from './postgres-project-draft-repository.ts';
 import {listSalesTargets,saveSalesTarget} from './postgres-sales-target-repository.ts';
 import {salesWorkspace} from './postgres-sales-workspace.ts';
+import {assignedSalesOwnerSQL, hasAssignedSales, isFinanceSalesEligible} from './scoped-sales-access.ts';
 import {isFinanceApprovalOwner,mayRecordFinance} from './finance-owner-authority.ts';
 import {accessProfile, type BusinessRole} from '../src/lib/amsAccessPolicy.ts';
 import {postgresGlobalSearch,SEARCH_QUERY_LIMIT} from './postgres-global-search.ts';
@@ -1535,18 +1536,34 @@ apiRouter.put('/auth/users/:id', requireAuth, requireMaster, async (req: Authent
     return;
   }
 
+  // A secondary grant never changes the finance maker's primary role or base permissions.
+  const previousSalesGrant=isFinanceSalesEligible(target)&&target.permissions?.canAccessAssignedSales===true;
+  const requestedSalesGrant=body.canAccessAssignedSales;
+  const nextSalesEligible=isFinanceSalesEligible({accessLevel:policy.accessLevel,businessRole:nextRole as BusinessRole});
+  const nextSalesGrant=nextSalesEligible&&(requestedSalesGrant===undefined?previousSalesGrant:requestedSalesGrant===true);
+  if(requestedSalesGrant!==undefined&&(typeof requestedSalesGrant!=='boolean'||!nextSalesEligible||!isFinanceSalesEligible(target))){
+    res.status(400).json({success:false,error:'Assigned Sales grant is only available to an existing Head of Finance account.'});return;
+  }
+  if((requestedSalesGrant!==undefined||previousSalesGrant!==nextSalesGrant)&&!isFinanceApprovalOwner(req.user)){
+    res.status(403).json({success:false,error:'Only the configured CEO owner may grant or revoke assigned Sales access.'});return;
+  }
+  if(requestedSalesGrant!==undefined&&body.expected?.canAccessAssignedSales!==previousSalesGrant){
+    res.status(409).json({success:false,error:'Sales access changed. Reopen the current account before saving.'});return;
+  }
+  const nextPermissions={...policy.permissions,...(nextSalesGrant?{canAccessAssignedSales:true}:{})};
+  const auditDetails=`Updated admin user "${target.username}" policy to "${nextRole}" and status "${nextStatus}".${previousSalesGrant!==nextSalesGrant?` Assigned Sales access ${nextSalesGrant?'granted':'revoked'}.`:''}`;
   const updated = getDataSourceMode() === 'postgres'
     ? await postgresAuthRepository.updateUserPolicy(
         target.id,
         nextName,
         nextRole,
         policy.stakeholderType,
-        policy.permissions,
+        nextPermissions,
         policy.division,
         nextStatus as StoredUser['status'],
-        makeAuditEntry(req, 'ACCOUNT_UPDATED', `Updated admin user "${target.username}" policy to "${nextRole}" and status "${nextStatus}".`, 'warning'),
+        makeAuditEntry(req, 'ACCOUNT_UPDATED', auditDetails, 'warning'),
         {accessLevel:policy.accessLevel,businessRole:nextRole as BusinessRole},
-        {name:target.name,role:target.role,status:target.status,accessLevel:target.accessLevel,businessRole:target.businessRole}
+        {name:target.name,role:target.role,status:target.status,accessLevel:target.accessLevel,businessRole:target.businessRole,permissions:target.permissions}
       )
     : (() => {
         target.name = nextName;
@@ -1554,7 +1571,7 @@ apiRouter.put('/auth/users/:id', requireAuth, requireMaster, async (req: Authent
         target.accessLevel=policy.accessLevel; target.businessRole=nextRole as BusinessRole;
         target.stakeholderType = policy.stakeholderType;
         target.division = policy.division;
-        target.permissions = policy.permissions;
+        target.permissions = nextPermissions;
         target.status = nextStatus as StoredUser['status'];
         db!.sessions = db!.sessions.filter(session => session.userId !== target.id);
         saveDatabase(db!);
@@ -1572,7 +1589,7 @@ apiRouter.put('/auth/users/:id', requireAuth, requireMaster, async (req: Authent
     actorRole: req.user!.role,
     ip: req.ip,
     userAgent: req.headers['user-agent'] as string,
-    details: `Updated admin user "${target.username}" policy to "${nextRole}" and status "${nextStatus}".`,
+    details: auditDetails,
     severity: 'warning'
   });
 
@@ -2168,16 +2185,16 @@ apiRouter.put('/inbox/follow-ups/:id',requireAuth,requirePermission('canManageCr
 
 // Scoped foundation for the upcoming Sales & CRM workspace. No blanket CRM grant.
 function requireScopedSales(req:AuthenticatedRequest,res:Response,next:express.NextFunction){
- if(req.user?.accessLevel!=='Staff'||req.user.businessRole!=='Sales Officer'){res.status(403).json({success:false,error:'Assigned sales access required.'});return;}
+ if(!hasAssignedSales(req.user)){res.status(403).json({success:false,error:'Assigned sales access required.'});return;}
  if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Canonical sales source unavailable.'});return;}next();
 }
 function requireSalesManagementOrOfficer(req:AuthenticatedRequest,res:Response,next:express.NextFunction){
- if(req.user?.accessLevel==='Staff'&&req.user.businessRole==='Sales Officer')return requireScopedSales(req,res,next);
+ if(hasAssignedSales(req.user))return requireScopedSales(req,res,next);
  return requirePermission('canManageCrm')(req,res,next);
 }
 apiRouter.get('/sales/owners',requireAuth,requirePermission('canManageCrm'),async(req:AuthenticatedRequest,res)=>{
  if(!canManageProjectPortfolio(req.user)||getDataSourceMode()!=='postgres'){res.status(403).json({success:false,error:'Sales assignment requires management access.'});return;}
- const {rows}=await getPostgresPool().query("SELECT id,name FROM users WHERE status='active' AND access_level='Staff' AND business_role='Sales Officer' ORDER BY name,id");
+ const {rows}=await getPostgresPool().query(`SELECT id,name FROM users WHERE status='active' AND ${assignedSalesOwnerSQL} ORDER BY name,id`);
  res.json({success:true,owners:rows});
 });
 function commercialDraftError(error:unknown,res:Response):boolean{
@@ -2189,7 +2206,7 @@ function commercialDraftError(error:unknown,res:Response):boolean{
 }
 function prospectDraftAccess(req:AuthenticatedRequest,res:Response):boolean{
  if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Canonical draft source unavailable.'});return false;}
- const officer=req.user!.accessLevel==='Staff'&&req.user!.businessRole==='Sales Officer';
+ const officer=hasAssignedSales(req.user);
  if(!officer&&!canManageProjectPortfolio(req.user)){res.status(403).json({success:false,error:'Sales creation requires management access.'});return false;}
  return true;
 }
@@ -2199,13 +2216,13 @@ apiRouter.get('/sales/prospect-drafts',requireAuth,requireSalesManagementOrOffic
 });
 apiRouter.put('/sales/prospect-drafts/:id',requireAuth,requireSalesManagementOrOfficer,async(req:AuthenticatedRequest,res)=>{
  if(!prospectDraftAccess(req,res))return;
- const officer=req.user!.accessLevel==='Staff'&&req.user!.businessRole==='Sales Officer';
+ const officer=hasAssignedSales(req.user);
  try{const draft=await saveCommercialDraft('prospect',req.user!.id,req.params.id,Number(req.body?.version),req.body?.payload,makeAuditEntry(req,'COMMERCIAL_DRAFT_SAVED','Saved private prospect input.'),officer?req.user!.id:undefined);res.json({success:true,draft});}
  catch(error){if(!commercialDraftError(error,res))throw error;}
 });
 apiRouter.post('/sales/prospect-drafts/:id/submit',requireAuth,requireSalesManagementOrOfficer,async(req:AuthenticatedRequest,res)=>{
  if(!prospectDraftAccess(req,res))return;
- const actor=req.user!.id,officer=req.user!.accessLevel==='Staff'&&req.user!.businessRole==='Sales Officer',audit=makeAuditEntry(req,'SALES_PROSPECT_CREATED','Created a canonical manual inquiry from a private draft.');
+ const actor=req.user!.id,officer=hasAssignedSales(req.user),audit=makeAuditEntry(req,'SALES_PROSPECT_CREATED','Created a canonical manual inquiry from a private draft.');
  try{
   const result=await submitCommercialDraft('prospect',actor,req.params.id,Number(req.body?.version),async(db,p,id)=>{
    const fullName=cleanText(p.fullName,160),email=cleanText(p.email,254).toLowerCase(),message=cleanText(p.message,3000);
@@ -2232,7 +2249,7 @@ apiRouter.get('/sales/prospects/import-status',requireAuth,requirePermission('ca
 });
 apiRouter.post('/sales/prospects',requireAuth,requireSalesManagementOrOfficer,async(req:AuthenticatedRequest,res)=>{
  if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Canonical sales source unavailable.'});return;}
- const b=req.body||{},officer=req.user!.accessLevel==='Staff'&&req.user!.businessRole==='Sales Officer';
+ const b=req.body||{},officer=hasAssignedSales(req.user);
  if(!officer&&!canManageProjectPortfolio(req.user)){res.status(403).json({success:false,error:'Sales creation requires management access.'});return;}
  const id=cleanText(b.id,100),fullName=cleanText(b.fullName,160),email=cleanText(b.email,254).toLowerCase(),message=cleanText(b.message,3000);
  if(!/^lead_[a-zA-Z0-9_-]{16,90}$/.test(id)||!fullName||!/^\S+@\S+\.\S+$/.test(email)||!message){res.status(400).json({success:false,error:'Name, valid email and inquiry need are required.'});return;}
@@ -2251,7 +2268,7 @@ apiRouter.post('/sales/leads/:id/convert',requireAuth,requirePermission('canMana
 apiRouter.get('/sales/targets',requireAuth,requireSalesManagementOrOfficer,async(req:AuthenticatedRequest,res)=>{
  if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Sales targets unavailable.'});return;}
  const month=cleanText(req.query.month,7);if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)){res.status(400).json({success:false,error:'Valid month required.'});return;}
- const owner=req.user!.businessRole==='Sales Officer'?req.user!.id:null;
+ const owner=hasAssignedSales(req.user)?req.user!.id:null;
  res.json({success:true,targets:await listSalesTargets(month,owner)});
 });
 apiRouter.put('/sales/targets',requireAuth,requirePermission('canManageCrm'),async(req:AuthenticatedRequest,res)=>{
@@ -2260,7 +2277,7 @@ apiRouter.put('/sales/targets',requireAuth,requirePermission('canManageCrm'),asy
  catch(error){const code=error instanceof Error?error.message:'';if(code.startsWith('SALES_TARGET_')){res.status(code==='SALES_TARGET_VERSION_CONFLICT'?409:400).json({success:false,error:'Invalid or changed target. Review the current period and owner.'});return;}throw error;}
 });
 apiRouter.put('/sales/deals/:id/stage',requireAuth,requireSalesManagementOrOfficer,async(req:AuthenticatedRequest,res)=>{
- const officer=req.user!.businessRole==='Sales Officer'&&req.user!.accessLevel==='Staff';
+ const officer=hasAssignedSales(req.user);
  if(getDataSourceMode()!=='postgres'||!officer&&!canManageProjectPortfolio(req.user)){res.status(403).json({success:false,error:'Sales stage access required.'});return;}
  const stage=cleanText(req.body?.stage,30),expectedUpdatedAt=cleanText(req.body?.expectedUpdatedAt,80);
  if(!CRM_STAGES.includes(stage as any)||!Number.isFinite(Date.parse(expectedUpdatedAt))){res.status(400).json({success:false,error:'Valid stage and current version required.'});return;}
@@ -2268,13 +2285,13 @@ apiRouter.put('/sales/deals/:id/stage',requireAuth,requireSalesManagementOrOffic
  catch(error){if(error instanceof Error&&error.message.startsWith('SALES_DEAL_')){res.status(409).json({success:false,error:'Deal changed, is closed, or requires recorded customer evidence.'});return;}throw error;}
 });
 apiRouter.get('/sales/workspace',requireAuth,(req:AuthenticatedRequest,res,next)=>{
- if(req.user?.accessLevel==='Staff'&&req.user.businessRole==='Sales Officer'||isFinanceMaker(req.user))return next();
+ if(hasAssignedSales(req.user)||isFinanceMaker(req.user))return next();
  return requirePermission('canManageCrm')(req,res,next);
 },async(req:AuthenticatedRequest,res)=>{
  if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Sales source unavailable.'});return;}
  const user=req.user!,view=cleanText(req.query.view,30),search=cleanText(req.query.search,160),status=cleanText(req.query.status,40),sort=cleanText(req.query.sort,20),page=Math.max(1,Math.min(100000,Number.parseInt(String(req.query.page||'1'),10)||1)),pageSize=Math.max(1,Math.min(100,Number.parseInt(String(req.query.pageSize||'50'),10)||50));
  const options={view,search,status,sort,page,pageSize};
- if(user.accessLevel==='Staff'&&user.businessRole==='Sales Officer'){
+ if(hasAssignedSales(user)&&!(isFinanceMaker(user)&&req.query.scope==='finance')){
   res.json({success:true,scope:'officer',...await salesWorkspace({kind:'officer',userId:user.id},options)});return;
  }
  if(isFinanceMaker(user)){
@@ -2298,7 +2315,7 @@ apiRouter.put('/sales/leads/:id/assignment',requireAuth,requirePermission('canMa
  if(!canManageProjectPortfolio(req.user)||getDataSourceMode()!=='postgres'){res.status(403).json({success:false,error:'Sales assignment requires management access.'});return;}
  try{const lead=await postgresLeadRepository.assignSalesOwner(req.params.id,cleanText(req.body?.ownerId,120),makeAuditEntry(req,'SALES_OWNER_ASSIGNED','Canonical sales owner was assigned.'));
  if(!lead){res.status(404).json({success:false,error:'Inquiry not found.'});return;}res.json({success:true,lead});}
- catch(error){if(error instanceof Error&&error.message==='SALES_OWNER_INVALID'){res.status(400).json({success:false,error:'Select an active Sales Officer.'});return;}throw error;}
+ catch(error){if(error instanceof Error&&error.message==='SALES_OWNER_INVALID'){res.status(400).json({success:false,error:'Select an active assigned Sales owner.'});return;}throw error;}
 });
 apiRouter.put('/sales/leads/:id',requireAuth,requireScopedSales,async(req:AuthenticatedRequest,res)=>{
  const body=req.body||{},patch:Record<string,unknown>={};
@@ -6878,7 +6895,7 @@ async function createQuotationDraft(req: AuthenticatedRequest, res: Response): P
 
 apiRouter.get('/sales/quotations/:id',requireAuth,requireSalesManagementOrOfficer,async(req:AuthenticatedRequest,res)=>{
  if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Quotation source unavailable.'});return;}
- const officer=req.user!.accessLevel==='Staff'&&req.user!.businessRole==='Sales Officer';
+ const officer=hasAssignedSales(req.user);
  const proposal=officer?await postgresProposalRepository.findBySalesOwner(req.params.id,req.user!.id):await postgresProposalRepository.findById(req.params.id);
  if(!proposal){res.status(404).json({success:false,error:'Quotation not found.'});return;}res.json({success:true,proposal});
 });

@@ -1,4 +1,5 @@
 # Kapitech AMS Documentation Index
+> **Assigned Sales amendment, 3 January 2027:** [Secondary assigned Sales access](AMS-ASSIGNED-SALES-ACCESS.md) documents the CEO-only per-account grant for Head of Finance, independently scoped from Finance and CRM management.
 > **Operational readiness, 2 January 2027:** [AMS Operational Readiness and Management Handover](AMS-OPERATIONAL-READINESS-RUNBOOK.md) is the current operations reference for management use, business policy constraints, scoped workflow ownership, production data handling and eventual staff acceptance. Technical production readiness is separate from stakeholder UAT and statutory Finance review. Historical UAT and cutover records remain dated evidence, not current instructions.
 
 **Latest owner UAT review:** [Frontend-first correction, 31 December 2026](AMS-FRONTEND-OWNER-REVIEW-2026-12-31.md) governs the active frontend-only sequencing and correction scope before backend and final UAT.
