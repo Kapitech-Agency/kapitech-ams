@@ -39,7 +39,7 @@ export function FinanceWorksheetSections({
           options={sections.map(section => ({ value: section.key, label: section.label }))}
           onChange={setSelected}
         />
-        {controls && <div className="flex flex-wrap items-center justify-end gap-2">{controls(active)}</div>}
+        {controls && <div className="ams-finance-section-controls flex min-w-0 flex-wrap items-center justify-end gap-2">{controls(active)}</div>}
       </div>
       {sections.map(section => (
         <section

@@ -44,7 +44,7 @@
 .ams-login-secondary{min-height:var(--ams-space-40)}
 .ams-login-notice{display:flex;align-items:flex-start;gap:var(--ams-space-8);margin-bottom:var(--ams-space-16);padding:var(--ams-space-12);border:1px solid;border-radius:var(--radius-control);font-size:var(--ams-type-body-compact);line-height:1.45}
 .ams-login-notice--success{border-color:color-mix(in srgb,var(--success) 30%,var(--line));background:color-mix(in srgb,var(--success) 7%,var(--panel));color:var(--text)}
-.ams-login-notice--error{border-color:color-mix(in srgb,var(--danger) 35%,var(--line));background:color-mix(in srgb,var(--danger) 7%,var(--panel));color:var(--danger)}
+.ams-login-notice--error{border-color:color-mix(in srgb,var(--danger) 35%,var(--line));background:color-mix(in srgb,var(--danger) 7%,var(--panel));color:var(--badge-danger-text)}
 .ams-login-mfa-note{padding:var(--ams-space-12);border:1px solid var(--line);border-radius:var(--radius-control);background:var(--bg)}
 .ams-login-otp-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--ams-space-8)}
 .ams-shell.ams-login-page .ams-login-otp-digit{font-size:var(--ams-type-title)}

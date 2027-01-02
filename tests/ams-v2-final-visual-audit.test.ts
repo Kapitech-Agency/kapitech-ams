@@ -76,8 +76,9 @@ test('Account menu is compact, keeps a single separator and repeats identity onl
   const menu = profile.slice(profile.indexOf('{actionMenu && menuOpen && ('),profile.indexOf('<Modal\n        open={quickOpen}'));
   assert.match(menu,/\{compact && \([\s\S]*?ams-account-menu-identity/);
   assert.equal((menu.match(/role="separator"/g)||[]).length,1);
-  assert.equal((menu.match(/role="menuitem"/g)||[]).length,4);
-  for (const label of ['My profile','Edit profile','Switch to dark mode','Sign out']) assert.ok(menu.includes(label));
+  assert.equal((menu.match(/role="menuitem"/g)||[]).length,5);
+  assert.match(menu,/\{onSessions && <button[^>]*role="menuitem"/);
+  for (const label of ['My profile','Edit profile','Active sessions','Switch to dark mode','Sign out']) assert.ok(menu.includes(label));
   assert.match(css,/\.ams-account-menu-item\{[^}]*min-height:var\(--ams-space-40\)/);
   assert.match(css,/\.ams-account-menu-mobile \.ams-account-menu-item\{min-height:var\(--ams-space-48\)/);
   assert.match(profile,/closeActionMenu\(\); onLogout\(\)/);

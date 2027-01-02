@@ -1,10 +1,11 @@
+import type {PoolClient} from 'pg';
 import { getPostgresPool, withPostgresTransaction } from './postgres.ts';
 import { postgresAuditLogRepository, type AuditEntry } from './postgres-audit-log-repository.ts';
 
 type Row = Record<string, any>;
 const obj = (v: unknown): Record<string, unknown> => v && typeof v === 'object' ? v as Record<string, unknown> : {};
 const iso = (v: Date | string): string => v instanceof Date ? v.toISOString() : new Date(v).toISOString();
-const date = (v: unknown): string => v == null ? '' : v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10);
+const date = (v: unknown): string => v == null ? '' : new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(v instanceof Date?v:new Date(String(v)));
 
 function mapTimeLog(row: Row): Record<string, unknown> {
   const metadata = obj(row.metadata);
@@ -42,22 +43,26 @@ export class PostgresTimeLogRepository {
     return result.rows[0] ? mapTimeLog(result.rows[0]) : null;
   }
 
-  async create(log: Record<string, unknown>, audit?: AuditEntry): Promise<Record<string, unknown>> {
+  async create(log: Record<string, unknown>, audit?: AuditEntry,scopeUserId?:string): Promise<Record<string, unknown>> {
+    return withPostgresTransaction(client=>this.createWithinTransaction(client,log,audit,scopeUserId));
+  }
+  async createWithinTransaction(client:PoolClient,log:Record<string,unknown>,audit?:AuditEntry,scopeUserId?:string):Promise<Record<string,unknown>>{
     const durationMinutes = Number(log.durationMinutes ?? Number(log.hours || 0) * 60);
     const hours = Math.round((durationMinutes / 60) * 100) / 100;
-    if (!Number.isFinite(hours) || hours <= 0) throw new Error('Time log duration must be greater than zero.');
+    if (!Number.isInteger(durationMinutes) || durationMinutes<=0 || durationMinutes>1440) throw new Error('Time log duration must be whole minutes between 1 and 1440.');
     const loggedAt = typeof log.date === 'string' && log.date ? `${log.date}T00:00:00.000Z` : new Date().toISOString();
     const projectId = typeof log.projectId === 'string' && log.projectId ? log.projectId : null;
     const taskId = typeof log.taskId === 'string' && log.taskId ? log.taskId : null;
-    return withPostgresTransaction(async client => {
       let resolvedProjectId = projectId;
       if (projectId) {
         const project = await client.query('SELECT id FROM projects WHERE id = $1 FOR SHARE', [projectId]);
         if (!project.rows[0]) throw new Error('Project not found.');
       }
+      if(scopeUserId&&(!taskId||log.userId!==scopeUserId))throw Error('TIMELOG_SCOPE_DENIED');
       if (taskId) {
-        const task = await client.query('SELECT id, project_id FROM tasks WHERE id = $1 FOR SHARE', [taskId]);
+        const task = await client.query('SELECT id,project_id,assignee_user_id FROM tasks WHERE id = $1 FOR SHARE', [taskId]);
         if (!task.rows[0]) throw new Error('Task not found.');
+        if(scopeUserId&&task.rows[0].assignee_user_id!==scopeUserId)throw Error('TIMELOG_SCOPE_DENIED');
         const taskProjectId = task.rows[0].project_id ? String(task.rows[0].project_id) : null;
         if (resolvedProjectId && taskProjectId !== resolvedProjectId) {
           throw new Error('Task does not belong to the selected project.');
@@ -80,12 +85,12 @@ export class PostgresTimeLogRepository {
       const result = await client.query('SELECT * FROM time_logs WHERE id = $1', [log.id]);
       if (audit) await postgresAuditLogRepository.appendWithinTransaction(client, audit);
       return mapTimeLog(result.rows[0]);
-    });
   }
 
-  async delete(id: string, audit?: AuditEntry): Promise<boolean> {
+  async delete(id: string, audit?: AuditEntry,scopeUserId?:string): Promise<boolean> {
     return withPostgresTransaction(async client => {
-      const result = await client.query('DELETE FROM time_logs WHERE id = $1', [id]);
+      const result = await (scopeUserId?client.query('DELETE FROM time_logs WHERE id=$1 AND user_id=$2',[id,scopeUserId]):client.query('DELETE FROM time_logs WHERE id=$1',[id]));
+      if(!result.rowCount)return false;
       if (audit) await postgresAuditLogRepository.appendWithinTransaction(client, audit);
       return result.rowCount === 1;
     });

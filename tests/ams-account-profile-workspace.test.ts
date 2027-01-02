@@ -31,8 +31,10 @@ test('profile editor keeps full-width fields, associated labels, and protected c
   assert.match(edit, /aria-invalid=\{!emailValid \|\| undefined\}/);
   assert.match(edit, /nameValid \|\| !emailValid/);
   assert.match(edit, /title="Company-managed account"/);
-  assert.match(edit, /api\.auth\.updateUser\(user\.id, payload\)/);
-  assert.match(edit, /payload\.name/);
+  assert.match(edit, /api\.auth\.saveProfile\(/);
+  assert.match(edit, /api\.auth\.profile\(/);
+  assert.doesNotMatch(edit,/cacheAdminSession|api\.auth\.updateUser/);
+  assert.match(edit, /saved\.displayName/);
   assert.match(edit, /closeOnOutsideClick=\{!isDirty && !saving\}/);
   assert.match(edit, /if \(isDirty\) \{ setDiscardOpen\(true\); return; \}/);
   assert.match(edit, /Discard unsaved changes\?/);
@@ -42,5 +44,5 @@ test('profile editor keeps full-width fields, associated labels, and protected c
   assert.match(css, /min-height:var\(--ams-space-48\);font-size:var\(--ams-type-title\)/);
   assert.match(edit, /initialFocusRef=\{keepEditingRef\}/);
   assert.match(edit, /if \(isDirty && status\?\.success\) setStatus\(null\)/);
-  assert.match(edit, /\}, \[open, user\?\.id\]\);/);
+  assert.match(edit, /\},\[open,user\?\.id,loadAttempt\]\);/);
 });

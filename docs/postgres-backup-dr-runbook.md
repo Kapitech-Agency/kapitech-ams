@@ -13,11 +13,13 @@ Configure:
 - `KAPITECH_POSTGRES_BACKUP_PROVIDER` — provider/service name.
 - `KAPITECH_POSTGRES_BACKUP_LATEST_AT` — ISO-8601 timestamp of the latest successful backup.
 - `KAPITECH_POSTGRES_BACKUP_RESTORE_VERIFIED_AT` — ISO-8601 timestamp of the latest successful restore rehearsal.
+- KAPITECH_POSTGRES_BACKUP_LATEST_SHA256 and KAPITECH_POSTGRES_BACKUP_RESTORE_BACKUP_SHA256 — identical SHA-256 identifiers for the latest backup and rehearsed artifact.
+- KAPITECH_POSTGRES_BACKUP_RESTORE_EVIDENCE_FILE and KAPITECH_POSTGRES_BACKUP_RESTORE_EVIDENCE_SHA256 — protected, independently reviewed evidence file and hash with measured recovery times, retention, exact row/table/migration/object/audit/schema checks and old-session revocation. Synthetic evidence must never be relabelled production.
 - `KAPITECH_POSTGRES_BACKUP_RPO_MINUTES` — maximum accepted backup age; default 15.
 - `KAPITECH_POSTGRES_BACKUP_RTO_MINUTES` — recovery objective; default 60.
 - `KAPITECH_POSTGRES_BACKUP_RETENTION_DAYS` — retention target; default 35.
 
-The application treats PostgreSQL backup health as production-ready only when a provider is configured, the latest backup is inside the RPO, and a restore rehearsal has been verified.
+The application requires provider, freshness, identical latest-artifact hash, validated review evidence and policy compliance. The default RPO 15 minutes, RTO 60 minutes and retention 35 days are upper/lower bounds, not proof. An automated operational pipeline must keep evidence current as backups advance; a single successful rehearsal of an older artifact does not satisfy the latest-artifact gate. The private document object store and decryption key recovery require separate protected backup and verification.
 
 ## Recommended operational policy
 

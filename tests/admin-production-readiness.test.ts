@@ -27,5 +27,5 @@ test('Admin Settings displays canonical server readiness without the unused lega
 
 test('JSON production readiness explicitly includes notifications as blocked', async () => {
   const source = await fs.readFile(path.join(root, 'server/routes.ts'), 'utf8');
-  assert.ok(source.includes('notifications: false'));
+  assert.ok(source.includes('notifications:false'));
 });

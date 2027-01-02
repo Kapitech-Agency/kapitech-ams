@@ -4,9 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 
-test('retired CRM and Proposal routes redirect while Approval remains protected and deprecated', () => {
+test('Legacy CRM and Proposal routes redirect while Approval remains protected and deprecated', () => {
   const source = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf8');
-  assert.ok(source.includes('<Route path="crm" element={<Navigate to="/admin/clients/all-clients" replace />} />'));
+  assert.ok(source.includes('<Route path="crm" element={<LegacyCrmRedirect />} />'));
   assert.ok(source.includes('<Route path="finance/quotations" element={<ModuleRoute moduleKey="invoicing" moduleLabel="quotations"><AdminInvoicing embeddedView="quotations" /></ModuleRoute>} />'));
   assert.ok(source.includes('<Route path="clients/lead-accounts" element={<Navigate to="/admin/clients/all-clients" replace />} />'));
   assert.equal(source.includes('<Route path="crm" element={<ModuleRoute moduleKey="crm"'), false);
@@ -42,7 +42,7 @@ test('Finance transaction worksheets keep mutations permission-gated and use emb
   assert.ok(source.includes('onClick={exportExpensesCsv}'));
   assert.ok(source.includes('onClick={exportVendorPaymentsCsv}'));
   assert.equal(source.includes('title="Quotations"'), false, 'The owning Finance header must remain the single h1 for embedded Quotations.');
-  assert.ok(source.includes("const canManageProposals = hasAdminPermission('canManageCrm') || canManageInvoices;"));
+  assert.ok(source.includes("const canManageProposals = getAdminSession()?.user.accessLevel!=='Admin' && (hasAdminPermission('canManageCrm') || canManageInvoices);"));
   assert.ok(!source.includes('<AdminSectionTabs'));
   assert.ok(!source.includes('Finance sections'));
   assert.ok(!source.includes('finance=tax-retainers'));
@@ -56,8 +56,8 @@ test('Finance transaction worksheets keep mutations permission-gated and use emb
 test('Admin projects mutation actions stay behind their permissions', () => {
   const source = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminProjects.tsx'), 'utf8');
   assert.ok(source.includes('{canManageKanbanTasks && <Button'));
-  assert.ok(source.includes("{canManageProjects && view !== 'archived' && <DashboardControl"), 'Overview create action must retain its project management guard');
-  assert.ok(source.includes(': canManageProjects && <Button'), 'Other project views must retain their project management guard');
+  assert.ok(source.includes("{canCreatePortfolioProject && view !== 'archived' && <DashboardControl"), 'Overview create action must retain its project management guard');
+  assert.ok(source.includes(': canCreatePortfolioProject && <Button'), 'Other project views must retain their project management guard');
   assert.ok(!source.includes('Legacy regression guard:'));
 });
 
@@ -98,13 +98,14 @@ test('Retainer workspace uses neutral counts and sentence-case table hierarchy',
   const retainers = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminClientRetainers.tsx'), 'utf8');
 
   assert.ok(retainers.includes("'Agreements','Retainers & Service Commitments'") && retainers.includes('AdminWorkspaceBreadcrumb'));
-  assert.ok(retainers.includes('!isLoading && sourceAvailable && records.length > 0 && <section'));
-  assert.ok(retainers.includes('Monthly retainer value'));
-  assert.ok(retainers.includes('Committed retainer hours'));
-  assert.ok(retainers.includes('Renewals due in 30 days'));
+  const controls=fs.readFileSync(path.resolve(process.cwd(),'src/components/admin/clients/ClientServiceControls.tsx'),'utf8');
+  assert.match(retainers,/RetainerCycleRegister canManage/);
+  assert.match(controls,/Recorded cycles/);
+  assert.match(controls,/Current cycles/);
+  assert.match(controls,/Over commitment/);
   assert.ok(retainers.includes('text-[11px] font-medium text-muted'));
   assert.equal(retainers.includes('text-[10px] uppercase tracking-wider'), false);
-  assert.ok(retainers.includes('inline-flex h-9 w-9 items-center justify-center rounded-control'));
+  assert.match(controls,/<AdminDataTableShell embedded>/);
 });
 
 test('Long-form client relationship detail uses the shared drawer surface', () => {
@@ -277,7 +278,8 @@ test('Lazy module navigation keeps the AMS shell mounted and recovers locally on
 
   const moduleRoute = source.slice(routeStart, routeEnd);
   assert.ok(source.includes('const ModuleLoadingFallback = () => ('));
-  assert.ok(source.includes('role="status" aria-label="Loading module"'));
+  assert.ok(source.includes('<AdminWorkspaceTransitionFrame label="Loading module" />'));
+  assert.ok(fs.readFileSync(path.resolve(process.cwd(), 'src/components/ui/Skeleton.tsx'), 'utf8').includes('role="status" aria-label={label} aria-busy="true"'));
   assert.ok(source.includes('class ModuleRouteErrorBoundary extends React.Component'));
   assert.ok(moduleRoute.includes('<ModuleRouteErrorBoundary>'));
   assert.ok(moduleRoute.includes('<Suspense fallback={<ModuleLoadingFallback />}>'));
@@ -300,7 +302,7 @@ test('All drawers use canonical geometry, typography, and named width presets', 
   assert.ok(drawer.includes('ams-drawer-header'));
   assert.ok(drawer.includes('ams-drawer-body'));
   assert.ok(drawer.includes('ams-drawer-footer'));
-  assert.ok(drawer.includes('bg-black/45 backdrop-blur-[2px]'), 'Drawer scrim stays neutral in dark and light themes.');
+  assert.ok(drawer.includes('bg-black/45'), 'Drawer scrim stays neutral in dark and light themes.');
   assert.equal(drawer.includes('bg-bg/80'), false, 'Page surface colors must not be reused as overlay scrims.');
   assert.equal(drawer.includes('dialogClassName'), false, 'Drawer widths must use named presets only.');
   assert.ok(stylesheet.includes('.ams-drawer-header{'));
@@ -349,7 +351,7 @@ test('Shared modal visual contract and busy-state behavior stay consistent', () 
   assert.ok(modal.includes('ams-modal-header'));
   assert.ok(modal.includes('ams-modal-body'));
   assert.ok(modal.includes('ams-modal-footer'));
-  assert.ok(modal.includes('bg-black/45 backdrop-blur-[2px]'));
+  assert.ok(modal.includes('bg-black/45'));
   assert.ok(!modal.includes('bg-bg/80'), 'The modal scrim must not inherit the page background in light theme.');
   assert.ok(modal.includes('disabled={busy}'));
 
@@ -482,7 +484,7 @@ test('Client interaction timeline reads and writes persistent relationship histo
   assert.ok(clients.includes('response.data?.interaction'));
   assert.ok(api.includes('getInteractions: (id: string)'));
   assert.ok(api.includes('createInteraction: (id: string'));
-  assert.ok(routes.includes("apiRouter.get('/clients/:id/interactions', requireAuth, requireAnyPermission('canManageClients', 'canManageCrm'"));
+  assert.ok(routes.includes("apiRouter.get('/clients/:id/interactions', requireAuth, requireCommercialRead"));
   assert.ok(routes.includes("apiRouter.post('/clients/:id/interactions', requireAuth, requireAnyPermission('canManageClients', 'canManageCrm'"));
   assert.ok(routes.includes("const CLIENT_INTERACTION_TYPES: readonly ClientInteractionType[] = ['call', 'email', 'meeting', 'message', 'note']"));
   assert.ok(routes.includes("makeAuditEntry(req, 'CLIENT_INTERACTION_CREATED'"));
@@ -549,7 +551,7 @@ test('CRM stage timeline events are only emitted when the stage changes and conv
 });
 
 
-test('Flat sidebar visibility follows the nine-module role policy and ends with Settings in Main menu', () => {
+test('Flat sidebar visibility follows the ten-module role policy and ends with Settings in Main menu', () => {
   const layout = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminLayout.tsx'), 'utf8');
   const routes = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf8');
   const navigation = fs.readFileSync(path.resolve(process.cwd(), 'src/lib/amsNavigationAccess.ts'), 'utf8');
@@ -558,7 +560,7 @@ test('Flat sidebar visibility follows the nine-module role policy and ends with 
   const primitives = fs.readFileSync(path.resolve(process.cwd(), 'src/components/admin/AdminModulePrimitives.tsx'), 'utf8');
 
   for (const key of [
-    "key: 'dashboard-hub'", "key: 'inbox'", "key: 'project-hub'", "key: 'clients'",
+    "key: 'dashboard-hub'", "key: 'inbox'", "key: 'sales'", "key: 'project-hub'", "key: 'clients'",
     "key: 'finance'", "key: 'team-resources'", "key: 'documents'", "key: 'website-cms'",
   ]) assert.ok(navigation.includes(key), 'Missing primary module ' + key);
   assert.ok(navigation.includes("key: 'user-access'"));
@@ -580,10 +582,10 @@ test('Flat sidebar visibility follows the nine-module role policy and ends with 
   assert.ok(navigation.includes('export function canAccessAmsRoute'));
   assert.ok(navigation.includes('export function isNavigationItemActive'));
 
-  for (const label of ["Dashboard", "Inbox", "Projects", "Clients", "Finance", "Team & Resources", "Documents", "Website CMS"]) {
+  for (const label of ["Dashboard", "Inbox", "Sales & CRM", "Projects", "Clients", "Finance", "Team & Resources", "Documents", "Website CMS"]) {
     assert.ok(navigation.includes("label: '" + label + "'"), 'Missing primary module ' + label);
   }
-  for (const label of ["label: 'Agreements'", "label: 'Time Tracking'", "label: 'Vendors & Freelancers'"]) {
+  for (const label of ["label: 'Agreements'", "label: 'Team & Capacity'", "label: 'Vendors & Freelancers'"]) {
     assert.ok(subnavigation.includes(label), 'Missing contextual destination ' + label);
   }
   const teams = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminTeams.tsx'), 'utf8');
@@ -675,11 +677,12 @@ test('Document vault prioritizes search and the register while preserving the up
 test('Retainers and SLA monitoring prioritize the actual operational workspace', () => {
   const retainers = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminClientRetainers.tsx'), 'utf8');
   const sla = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminClientSlaMonitoring.tsx'), 'utf8');
-  assert.ok(retainers.includes('<AdminMetricStrip'));
+  const controls=fs.readFileSync(path.resolve(process.cwd(),'src/components/admin/clients/ClientServiceControls.tsx'),'utf8');
+  assert.ok(controls.includes('<AdminMetricStrip'));
   assert.ok(retainers.includes('data-ams-slug="retainer-time-log-reconciliation-state"'));
   assert.ok(retainers.includes('slug="retainers-directory"'));
   assert.equal(retainers.includes('className="grid grid-cols-1 gap-3 md:grid-cols-3"'), false);
-  assert.ok(sla.includes('<ClientSourceWorkspace worksheet={active as ClientSourceWorksheet}'));
+  assert.ok(sla.includes('<ClientServiceWorkspace worksheet={active}'));
   assert.ok(sla.includes('CLIENT_SERVICE_TABS'));
   assert.equal(sla.includes('aria-label="SLA metrics"'), false);
 });
@@ -777,7 +780,7 @@ test('Unused legacy lead-account page is removed while the active Clients direct
   assert.match(clients, /api\.clients\./);
 });
 
-test('Time tracking leads with the time-entry workflow and register before period summary metrics', () => {
+test('Time tracking is the recap register before metrics and links to the actual task workflow', () => {
   const time = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminTimeLogs.tsx'), 'utf8');
   const form = time.indexOf('id="time-entry-form"');
   const ledger = time.indexOf('data-ams-slug="time-tracking-ledger"');
@@ -785,7 +788,8 @@ test('Time tracking leads with the time-entry workflow and register before perio
   const metrics = time.indexOf('time-tracking-kpis');
   assert.ok(form >= 0 && ledger > form);
   assert.ok(pagination > ledger && metrics > pagination, 'time summary follows the recent-entry register and its pagination.');
-  assert.ok(time.includes('onClick={() => setFormOpen(true)'));
+  assert.ok(time.includes('to="/admin/tasks?taskscope=my"'));
+  assert.doesNotMatch(time,/onClick=\{\(\) => setFormOpen\(true\)\}/);
   assert.ok(time.includes('<Drawer'));
   assert.ok(time.includes('closeOnEscape={!saving}'));
   assert.ok(time.includes('const totalMinutes = useMemo'));
@@ -964,8 +968,8 @@ test('Client directory adapts its primary register for narrow screens without lo
   assert.ok(clients.includes('hidden overflow-x-auto custom-scrollbar min-[1100px]:block'));
   assert.ok(clients.includes('min-w-[900px]'));
   assert.ok(clients.includes('aria-label={title}'));
-  assert.ok(clients.includes("ariaLabel={'View profile for ' + client.company}"));
-  assert.ok(clients.includes("ariaLabel={'Manage ' + client.company}"));
+  assert.ok(clients.includes("ariaLabel={'View Client 360 for ' + (client.company || client.name || 'client account')}"));
+  assert.ok(clients.includes("ariaLabel={'Manage ' + (client.company || client.name || 'client account')}"));
   assert.ok(clients.includes('p.canManage &&'));
   assert.ok(clients.includes('p.serviceContext(client)'));
   assert.equal(clients.includes('Tier 1 Strategic'), false, 'Account tiers cannot be inferred from project count.');
@@ -1139,13 +1143,17 @@ test('Client Retainers uses responsive cards while keeping usage and renewal sem
   const retainers = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/admin/AdminClientRetainers.tsx'), 'utf8');
   assert.ok(retainers.includes('data-ams-feature-slug="retainers-compact-cards"'));
   assert.ok(retainers.includes('hidden min-[1280px]:block overflow-x-auto custom-scrollbar'));
-  assert.ok(retainers.includes('item.usedHours / Math.max(1, item.committedHours) * 100'));
+  const controls=fs.readFileSync(path.resolve(process.cwd(),'src/components/admin/clients/ClientServiceControls.tsx'),'utf8');
+  assert.ok(controls.includes('retainer-cycle-compact-cards'));
+  assert.ok(controls.includes('hidden min-[1280px]:block'));
+  assert.ok(controls.includes('Number(r.used_minutes)*100/Number(r.included_minutes)'));
   assert.ok(retainers.includes('const isRenewalHighlighted = (value: string) => {'));
   assert.ok(retainers.includes('return days !== null && days <= 30;'), 'Only valid renewal dates within the warning window should be highlighted.');
   assert.ok(retainers.includes("(isRenewalHighlighted(item.renewal) ? 'text-warning' : 'text-muted')"));
   assert.ok(retainers.includes("(isRenewalHighlighted(item.renewal) ? 'text-warning ' : 'text-fg ')"));
   assert.ok(retainers.includes('return days !== null && days >= 0 && days <= 30;'), 'The renewal summary should use inclusive calendar days and exclude invalid dates.');
-  assert.ok(retainers.includes('canManageRetainers && <button type="button" onClick={() => openRetainerForm(item)}'));
+  assert.ok(!retainers.includes('openRetainerForm(item)'));
+  assert.ok(retainers.includes('RetainerCycleRegister canManage={canManageRetainers}'));
   assert.ok(retainers.includes('slug="retainers-pagination"'));
 });
 

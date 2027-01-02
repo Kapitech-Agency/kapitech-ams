@@ -6,11 +6,11 @@
 
 ## Preconditions
 
-- Use an authorized, isolated PostgreSQL rehearsal database that contains **no tables**.
+- Use an authorized, disposable PostgreSQL cluster on literal loopback 127.0.0.1, with an explicit non-default port and an empty database named ams_<identifier>_rehearsal_test. Never use an SSH tunnel, a production cluster or a shared database. Check the cluster identity and isolation outside the script.
 - Set `KAPITECH_POSTGRES_REHEARSAL_URL` to the rehearsal database connection URL.
-- The script compares the rehearsal target URL to `KAPITECH_POSTGRES_URL` when the production URL is present and rejects a matching target; that guard is an additional safeguard, not a reason to use a shared or production environment.
-- Supply a PostgreSQL custom-format dump (starts with `PGDMP`) or plain SQL dump that is compatible with the current restore tooling.
-- Ensure the required PostgreSQL client utility (`pg_restore` for custom dumps or `psql` for plain SQL) is installed and available in the execution environment.
+- Set KAPITECH_POSTGRES_REHEARSAL_ISOLATED_CLUSTER=confirmed only after confirming physical isolation, and KAPITECH_POSTGRES_REHEARSAL_EXPECTED_SHA256 from an independently approved artifact manifest. The tool rejects same production database names and same loopback cluster ports when the production URL is present. Never pass production credentials into the rehearsal shell.
+- Supply a trusted PostgreSQL custom-format dump (starts with PGDMP). Plain SQL is not executed because psql meta-commands can escape the intended database connection. Provider-native physical snapshots require the provider’s separate isolated restore flow.
+- Ensure a compatible pg_restore client is available. Pre-create necessary roles in the disposable cluster using the verified role inventory; ACLs are retained, object owner is the rehearsal role. Use protected, encrypted ephemeral disk with capacity for an extra private snapshot copy; the tool validates the copied bytes against the approved hash and deletes the copy after the run.
 - Verify the backup artifact is from the intended authorized source; do not place real secrets or connection strings in documentation or logs.
 
 ## Run
@@ -21,12 +21,12 @@ Run from the repository root after the rehearsal environment variable is configu
 npm run db:restore-rehearsal /path/to/postgres-backup.dump
 ```
 
-The script refuses to continue if the rehearsal URL is missing, the target contains existing tables, or it matches the configured production database URL. It restores the dump within a transaction where supported by the invoked PostgreSQL tool.
+The script refuses an unconfirmed or non-loopback target, invalid artifact checksum, symlinks or plain SQL, and any non-system tables, views or sequences. It invokes pg_restore with single transaction and exit on error against the private verified snapshot. It preserves ACLs. It does not expose raw restore errors, passwords or data. It verifies the **current release** only; restoring the older pre-upgrade provider artifact requires a separate approved historical inventory check before upgrading the isolated restored copy. A checksum mismatch cannot be overwritten to make the gate green.
 
 ## What is verified
 
 After restore, the script checks that:
-- Required tables include `schema_migrations`, `users`, `migration_runs`, `notification_settings`, and `documents`.
+- Required tables include migration/auth/audit, notification/outbox, Sales, Client, Project, Task, time tracking, Finance, private document version/access, draft/handover/returns and real-time transport sources. Exact migration history remains mandatory.
 - The restored migration history has exactly the migration versions loaded by the current release.
 - Every restored migration checksum matches the expected checksum loaded from the current repository.
 - A compact result reports the backup SHA-256, byte size, format, sanitized target label, migration count, checksum-verification result, user count, and required-table names without logging the database payload or connection password.
@@ -40,3 +40,7 @@ A passing rehearsal does not by itself prove business-data reconciliation, finan
 - Keep the production backup artifact untouched; restore only to the isolated rehearsal target.
 - Database restore and private document-object restore are separate concerns.
 - If migration checksums differ, treat the rehearsal as failed and investigate the artifact/release mismatch rather than suppressing the check.
+
+## Derived event triggers during a synthetic rehearsal
+
+A standard schema-first/data/post-data PostgreSQL dump restores archived rows before reinstalling user triggers. The separate encrypted **synthetic logical snapshot** test creates a fresh migrated target first; its data-loading transaction disables only named derived live-invalidation and notification triggers while loading the archived rows, then restores every trigger to its original enabled state before committing. This avoids creating new notification/outbox/identity rows during a restore, while leaving business integrity, foreign-key and audit controls intact. The test verifies exact database rows and sequences plus immutable encrypted document objects. Never apply this exception to a running production database; a real provider restore/cutover requires its own reviewed plan.

@@ -21,7 +21,7 @@ test('PostgreSQL repository SQL table references exist in the authoritative migr
     .join('\n');
 
   const tables = new Set<string>();
-  for (const match of schema.matchAll(/CREATE TABLE IF NOT EXISTS\s+([a-z_][a-z0-9_]*)/gi)) {
+  for (const match of schema.matchAll(/CREATE TABLE(?: IF NOT EXISTS)?\s+([a-z_][a-z0-9_]*)/gi)) {
     tables.add(match[1].toLowerCase());
   }
 
@@ -31,10 +31,11 @@ test('PostgreSQL repository SQL table references exist in the authoritative migr
   const referencedTables = new Map<string, string[]>();
   for (const file of repositoryFiles(serverDir)) {
     const source = fs.readFileSync(file, 'utf8');
-    for (const match of source.matchAll(/\b(?:FROM|JOIN|INTO|UPDATE|DELETE\s+FROM)\s+([a-z_][a-z0-9_]*)/gi)) {
+    const ctes=new Set([...source.matchAll(/(?:\bWITH|,)\s*([a-z_][a-z0-9_]*)\s+AS\s+(?:MATERIALIZED\s+)?\(/gi)].map(m=>m[1].toLowerCase()));
+    for (const match of source.replace(/\bIS (?:NOT )?DISTINCT FROM\b/gi,'DISTINCT_COMPARATOR').replace(/\bFOR UPDATE OF\b/gi,'ROW_LOCK_OF').replace(/\bEXTRACT\(\s*EPOCH\s+FROM\s+/gi,'EXTRACT_EPOCH(').matchAll(/\b(?:FROM|JOIN|INTO|UPDATE|DELETE\s+FROM)\s+([a-z_][a-z0-9_]*)/gi)) {
       const table = match[1].toLowerCase();
       const afterToken = match[0].slice(match[0].lastIndexOf(table) + table.length);
-      if (nonTableIdentifiers.has(table) || /^\s*\(/.test(afterToken)) continue;
+      if (ctes.has(table) || nonTableIdentifiers.has(table) || /^\s*\(/.test(afterToken)) continue;
       const files = referencedTables.get(table) || [];
       files.push(path.relative(root, file));
       referencedTables.set(table, files);

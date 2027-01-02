@@ -32,6 +32,30 @@ export class PostgresNotificationRepository {
     return rows.map(mapNotification);
   }
 
+  async listForUser(userId:string,hiddenTypes:string[],limit:number,cursor?:{createdAt:string;id:string},recipientOnlyTypes:string[]=[]){
+    const {rows}=await getPostgresPool().query(`WITH visible AS MATERIALIZED (
+      SELECT *,NOT(COALESCE(read_by,'[]'::jsonb) @> jsonb_build_array($1::text)) AS unread
+      FROM notifications
+      WHERE (recipient_user_id IS NULL OR recipient_user_id=$1)
+        AND NOT(lower(COALESCE(type,'system'))=ANY($2::text[]))
+        AND NOT(recipient_user_id IS NULL AND lower(COALESCE(type,'system'))=ANY($6::text[]))
+        AND NOT('owner-approval'=ANY($2::text[]) AND title='Finance review required')
+        AND NOT('recruitment'=ANY($2::text[]) AND (lower(trim(title))='new job application' OR COALESCE(link_url,'') LIKE '%/cms/careers?tab=applicants%'))
+    ), page_rows AS (
+      SELECT * FROM visible WHERE ($4::timestamptz IS NULL OR (created_at,id)<($4::timestamptz,$5::text))
+      ORDER BY created_at DESC,id DESC LIMIT $3
+    )
+    SELECT (SELECT count(*)::int FROM visible) AS total,
+           (SELECT count(*)::int FROM visible WHERE unread) AS unread,
+           (SELECT count(*)::int FROM visible WHERE lower(COALESCE(severity,'info')) IN ('warning','danger','critical')) AS priority,
+           COALESCE((SELECT jsonb_agg(to_jsonb(page_rows) ORDER BY created_at DESC,id DESC) FROM page_rows),'[]'::jsonb) AS page`,
+      [userId,hiddenTypes,limit+1,cursor?.createdAt||null,cursor?.id||null,recipientOnlyTypes]);
+    const data=rows[0], page=data.page as Row[],hasMore=page.length>limit;
+    const current=page.slice(0,limit),last=current.at(-1);
+    return {notifications:current.map(mapNotification),total:Number(data.total),unread:Number(data.unread),priority:Number(data.priority),
+      nextCursor:hasMore&&last?{createdAt:String(last.created_at),id:String(last.id)}:null};
+  }
+
   async create(input: {
     id: string;
     title: string;
@@ -81,7 +105,7 @@ export class PostgresNotificationRepository {
     });
   }
 
-  async markAllRead(userId: string, hiddenTypes: string[] = [], audit?: AuditEntry): Promise<number> {
+  async markAllRead(userId: string, hiddenTypes: string[] = [], audit?: AuditEntry,recipientOnlyTypes:string[]=[]): Promise<number> {
     return withPostgresTransaction(async client => {
       const { rowCount } = await client.query(
         `UPDATE notifications
@@ -94,8 +118,11 @@ export class PostgresNotificationRepository {
          ),
          read = TRUE
          WHERE (recipient_user_id IS NULL OR recipient_user_id = $2)
-           AND NOT (type = ANY($3::text[]))`,
-        [JSON.stringify([userId]), userId, hiddenTypes]
+           AND NOT (lower(COALESCE(type,'system')) = ANY($3::text[]))
+           AND NOT(recipient_user_id IS NULL AND lower(COALESCE(type,'system'))=ANY($4::text[]))
+           AND NOT('owner-approval'=ANY($3::text[]) AND title='Finance review required')
+           AND NOT ('recruitment'=ANY($3::text[]) AND (lower(type)='recruitment' OR lower(trim(title))='new job application' OR COALESCE(link_url,'') LIKE '%/cms/careers?tab=applicants%'))`,
+        [JSON.stringify([userId]), userId, hiddenTypes,recipientOnlyTypes]
       );
       if (audit) await postgresAuditLogRepository.appendWithinTransaction(client, audit);
       return rowCount || 0;

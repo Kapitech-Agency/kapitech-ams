@@ -12,7 +12,7 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const bundle=buildSync({stdin:{contents:`export * from './src/components/admin/clients/ClientWorkspace';export * from './src/components/admin/clients/ClientDirectoryRegister';export * from './src/pages/admin/AdminClientSlaMonitoring';export * from './src/components/admin/clients/ClientOnboardingWorkspace';export * from './src/components/admin/DashboardEmptyState';export { Client360Surface } from './src/pages/admin/AdminClients';`,resolveDir:root,loader:'tsx'},bundle:true,write:false,platform:'node',format:'cjs',packages:'external',alias:{'lucide-react':path.join(root,'src/lib/untitled-ui-icon-bridge.tsx')},loader:{'.css':'empty'}});
 const compiled={exports:{} as any};const require=createRequire(import.meta.url);
 new Function('require','module','exports',bundle.outputFiles[0].text)(require,compiled,compiled.exports);
-const {ClientDirectoryRegister,ClientSourceWorkspace,ClientAgreementTabs,CLIENT_AGREEMENT_TABS,CLIENT_ONBOARDING_TABS,CLIENT_SERVICE_TABS,AdminClientSlaMonitoring,ClientOnboardingWorkspace,ClientOnboardingChecklistBoundary,clientOnboardingHref,DashboardEmptyState,Client360Surface}=compiled.exports;
+const {ClientDirectoryRegister,ClientSourceWorkspace,ClientAgreementTabs,CLIENT_AGREEMENT_TABS,CLIENT_ONBOARDING_TABS,CLIENT_SERVICE_TABS,AdminClientSlaMonitoring,ClientOnboardingWorkspace,ClientOnboardingEvidence,ClientOnboardingChecklistBoundary,clientOnboardingHref,DashboardEmptyState,Client360Surface}=compiled.exports;
 const {MemoryRouter}=require('react-router-dom');
 const render=(component:any,props:Record<string,unknown>,url='/admin/clients/all-clients')=>renderToStaticMarkup(React.createElement(MemoryRouter,{initialEntries:[url]},React.createElement(component,props)));
 const noop=()=>{};
@@ -122,7 +122,7 @@ test('Unimplemented evidence has compact Overview states and real next actions, 
     assert.match(html,/href="\/admin\//);
     assert.doesNotMatch(html,/Design preview|sample account|All checks complete|100%|<table/);
   }
-  assert.match(render(ClientOnboardingWorkspace,{worksheet:'kickoff-readiness',clients:[account],loading:false,unavailable:false,onInspect:noop,onRetry:noop},clientOnboardingHref('kickoff-readiness',account.id)),/cannot authorize a kickoff/);
+  assert.match(render(ClientOnboardingEvidence,{...onboardingEvidenceProps,worksheet:'kickoff-readiness',clientId:account.id}),/cannot authorize a kickoff/);
   assert.match(render(ClientSourceWorkspace,{worksheet:'history'}),/not reconstructed into a timeline/);
 });
 
@@ -136,38 +136,39 @@ test('Onboarding worksheet links retain canonical account scope and encode IDs s
   }
 });
 
-test('Onboarding Documents and Kickoff require a selected canonical lead instead of repeating the account queue',()=>{
-  const base={clients:[account,{...account,id:'active-account',company:'Active client',status:'active'}],loading:false,unavailable:false,onInspect:noop,onRetry:noop};
-  for(const worksheet of ['required-documents','kickoff-readiness']){
-    const unselected=render(ClientOnboardingWorkspace,{...base,worksheet});
-    assert.match(unselected,/Choose a lead account to review/);
-    assert.doesNotMatch(unselected,/<table|Company directory|Next action|Open Client 360/);
-    const selected=render(ClientOnboardingWorkspace,{...base,worksheet},clientOnboardingHref(worksheet,account.id));
-    assert.match(selected,/QA creative &amp; technology/);
-    assert.match(selected,/Open Client 360/);
-    assert.match(selected,/id="onboarding-account"/);
-    assert.match(selected,/for="onboarding-account"/);
-    assert.doesNotMatch(selected,/<table|100%|approved kickoff/);
-    const invalid=render(ClientOnboardingWorkspace,{...base,worksheet},clientOnboardingHref(worksheet,'active-account'));
-    assert.match(invalid,/Selected lead account unavailable/);
-    assert.doesNotMatch(invalid,/Open Client 360|Document requirements are not configured for this account/);
-  }
-});
+const onboardingEvidenceProps={records:[{contract_id:'contract-fixture',contract_number:'SOW-001',client_id:account.id,company:account.company,name:account.name,contract_status:'signed',document_name:'Signature fixture',document_id:'doc-fixture',storage_version:2}],loading:false,error:'',clientId:'',contractId:'',canReview:true,canHandoff:true,onClient:noop,onContract:noop,onSelect:noop,onRetry:noop,onReview:noop,onHandoff:noop};
 
-test('Onboarding evidence distinguishes unavailable, loading and valid-empty account sources',()=>{
-  const base={worksheet:'required-documents',clients:[account],loading:false,unavailable:false,onInspect:noop,onRetry:noop};
-  const failure=render(ClientOnboardingWorkspace,{...base,unavailable:true},clientOnboardingHref('required-documents',account.id));
-  assert.match(failure,/Lead accounts could not be verified/);
-  assert.match(failure,/Retry loading/);
-  assert.doesNotMatch(failure,/Open Client 360/);
-  assert.match(render(ClientOnboardingWorkspace,{...base,loading:true}),/Loading lead account context/);
-  assert.match(render(ClientOnboardingWorkspace,{...base,clients:[]}),/No lead accounts recorded/);
-  const boundary=render(ClientOnboardingChecklistBoundary,{});
-  assert.match(boundary,/Profile review does not approve onboarding/);
-  assert.doesNotMatch(boundary,/Next action|ams-dashboard-empty--compact/);
-  assert.match(boundary,/review guidance, not a completion status/);
+test('Onboarding documents and kickoff require selected canonical agreement and actual signature evidence',()=>{
+ for(const worksheet of ['required-documents','kickoff-readiness']){
+  const base={...onboardingEvidenceProps,worksheet};
+  assert.match(render(ClientOnboardingEvidence,base),/Choose an agreement to review/);
+  const selected=render(ClientOnboardingEvidence,{...base,clientId:account.id});
+  assert.match(selected,/QA creative &amp; technology/);
+  assert.match(selected,/Signature fixture · version 2/);
+  assert.match(selected,/id="onboarding-account"/);
+  assert.doesNotMatch(selected,/100%|Create planning project/);
+  const invalid=render(ClientOnboardingEvidence,{...base,clientId:'active-account'});
+  assert.match(invalid,/Selected account unavailable/);
+  assert.doesNotMatch(invalid,/Signature fixture|Review onboarding/);
+ }
+ const verified={...onboardingEvidenceProps.records[0],status:'reviewed',version:1,contact_verified:true,scope_verified:true,owner_name:'Fixture owner',internal_budget:'10000'};
+ const props={...onboardingEvidenceProps,worksheet:'kickoff-readiness',records:[verified],clientId:account.id};
+ assert.match(render(ClientOnboardingEvidence,props),/Create planning project/);
+ assert.doesNotMatch(render(ClientOnboardingEvidence,{...props,canHandoff:false}),/Create planning project/);
+ assert.doesNotMatch(render(ClientOnboardingEvidence,{...props,records:[{...verified,linked_project_id:'existing',status:'handed_off'}]}),/Create planning project|Review onboarding/);
 });
-
+test('Onboarding evidence distinguishes unavailable, loading and valid-empty agreement sources',()=>{
+ const base={...onboardingEvidenceProps,worksheet:'required-documents'};
+ const failure=render(ClientOnboardingEvidence,{...base,error:'Unavailable'});
+ assert.match(failure,/Onboarding records could not be verified/);
+ assert.match(failure,/Retry loading/);
+ assert.doesNotMatch(failure,/Signature fixture/);
+ assert.match(render(ClientOnboardingEvidence,{...base,loading:true}),/Loading onboarding records/);
+ assert.match(render(ClientOnboardingEvidence,{...base,records:[]}),/No signed agreements recorded/);
+ const boundary=render(ClientOnboardingChecklistBoundary,{});
+ assert.match(boundary,/Profile review does not approve onboarding/);
+ assert.match(boundary,/review guidance, not a completion status/);
+});
 
 test('Production Clients navigation uses the same header workspace row on desktop and mobile',()=>{
   const layout=readFileSync(path.join(root,'src/pages/admin/AdminLayout.tsx'),'utf8');
@@ -188,7 +189,7 @@ test('Panel empty states opt into one Overview inset while the approved default 
   const inset=render(DashboardEmptyState,{...state,inset:true});
   assert.match(inset,/<div class="min-w-0 p-4" data-ams-empty-inset="true"><div class="ams-dashboard-empty/);
   assert.equal((inset.match(/data-ams-empty-inset/g)||[]).length,1);
-  for(const html of [render(ClientDirectoryRegister,{...props,records:[]}),render(ClientSourceWorkspace,{worksheet:'history'}),render(ClientOnboardingWorkspace,{worksheet:'required-documents',clients:[],loading:false,unavailable:false,onInspect:noop,onRetry:noop})]){
+  for(const html of [render(ClientDirectoryRegister,{...props,records:[]}),render(ClientSourceWorkspace,{worksheet:'history'}),render(ClientOnboardingEvidence,{...onboardingEvidenceProps,worksheet:'required-documents',records:[]})]){
     assert.equal((html.match(/data-ams-empty-inset/g)||[]).length,1,'The owning panel supplies one shared inset per visible state.');
     assert.match(html,/ams-dashboard-empty--compact/);
   }

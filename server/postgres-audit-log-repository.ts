@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { types } from 'pg';
 import { getPostgresPool } from './postgres.ts';
 
 type Row = Record<string, any>;
@@ -39,9 +40,9 @@ const mapAuditLog = (row: Row): any => ({
 
 export class PostgresAuditLogRepository {
   async list(limit = 1000): Promise<any[]> {
-    const safeLimit = Math.min(5000, Math.max(1, Math.floor(limit)));
+    const safeLimit = Number.isFinite(limit)?Math.min(5000, Math.max(1, Math.floor(limit))):1000;
     const { rows } = await getPostgresPool().query(
-      `SELECT * FROM audit_logs ORDER BY sequence DESC LIMIT ${safeLimit}`
+      `SELECT * FROM audit_logs ORDER BY sequence DESC LIMIT $1`,[safeLimit]
     );
     return rows.map(mapAuditLog);
   }
@@ -65,13 +66,17 @@ export class PostgresAuditLogRepository {
     finally { client.release(); }
   }
   async verifyChain(): Promise<{ valid: boolean; checked: number; brokenAt?: string }> {
-    const { rows } = await getPostgresPool().query(
+    const { rows, fields } = await getPostgresPool().query(
       'SELECT * FROM audit_logs ORDER BY sequence DESC'
     );
+    // Only the original fixed-width CHAR(64) GENESIS storage padding is
+    // normalized. Never trim arbitrary hashes or weaken parent validation.
+    const fixedWidthParent=fields.some(field=>field.name==='prev_hash'&&field.dataTypeID===types.builtins.BPCHAR);
     let previousHash = 'GENESIS';
     let checked = 0;
     for (let index = rows.length - 1; index >= 0; index -= 1) {
       const row = rows[index];
+      const parent = fixedWidthParent && row.prev_hash==='GENESIS'.padEnd(64,' ') ? 'GENESIS' : row.prev_hash;
       const normalized = {
         id: row.id,
         timestamp: iso(row.timestamp),
@@ -82,11 +87,11 @@ export class PostgresAuditLogRepository {
         userAgent: row.user_agent || 'unknown',
         details: row.details,
         severity: row.severity || 'info',
-        prevHash: row.prev_hash || previousHash
+        prevHash: parent
       };
       const expected = computeHash(normalized);
       checked += 1;
-      if (row.prev_hash !== normalized.prevHash || row.hash !== expected) {
+      if (parent !== previousHash || row.hash !== expected) {
         return { valid: false, checked, brokenAt: row.id };
       }
       previousHash = expected;

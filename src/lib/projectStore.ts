@@ -23,6 +23,12 @@ export interface ProjectTask {
   status: TaskStatus;
   priority: TaskPriority;
   assignedTo: string;
+  assigneeUserId?: string | null;
+  dependencyIds?:string[];
+  milestoneId?:string;
+  updatedAt?:string;
+  executionVersion?:number;
+  dependencyBlocked?:boolean;
   dueDate: string;
   createdAt: string;
   subtasks?: TaskSubtask[];
@@ -62,6 +68,10 @@ export interface AgencyProject {
   startDate: string;
   targetEndDate: string;
   teamLead: string;
+  teamLeadUserId?:string|null;
+  teamMemberUserIds?:string[];
+  executionPlanVersion?:number;
+  sourceContractId?:string;
   teamMembers: string[];
   resourceAllocations?: ProjectResourceAllocation[];
   techStack: string[];

@@ -8,5 +8,6 @@ test('Production readiness requires PostgreSQL migration checksum parity', () =>
   assert.ok(source.includes('SELECT version, checksum FROM schema_migrations'));
   assert.ok(source.includes('requiredMigrationChecksums'));
   assert.ok(source.includes('migrationChecksumComplete'));
-  assert.ok(source.includes('migrationChecksumComplete;'));
+  assert.ok(source.includes('const migrationComplete=migrationChecksumComplete||'));
+  assert.ok(source.includes('hasReviewedMigrationVariant'));
 });

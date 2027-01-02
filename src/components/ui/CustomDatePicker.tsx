@@ -174,24 +174,24 @@ export const CustomDatePicker = ({
         aria-haspopup="dialog"
         data-ams-focus-control="field"
         aria-expanded={isOpen}
-        aria-required={required || undefined}
-        className={'flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-control border border-line bg-panel px-3 text-left text-xs text-fg transition-colors hover:border-muted    disabled:cursor-not-allowed disabled:opacity-60 ' + triggerClassName}
+        aria-description={[label, required ? 'Required field' : ''].filter(Boolean).join('. ') || undefined}
+        className={'ams-reference-date-trigger flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-control border border-line bg-panel px-3 text-left text-xs text-fg transition-colors hover:border-muted    disabled:cursor-not-allowed disabled:opacity-60 ' + triggerClassName}
       >
+        <CalendarDays size={15} className="shrink-0 text-muted" aria-hidden="true" />
         <span className={label ? 'truncate tabular-nums' : 'truncate text-muted'}>
           {label || placeholder || (type === 'month' ? 'Choose month' : 'Choose date')}
         </span>
-        <CalendarDays size={15} className="shrink-0 text-muted" aria-hidden="true" />
       </button>
 
       <DropdownPortal
         open={isOpen}
         anchorRef={triggerRef}
         onClose={() => setIsOpen(false)}
-        matchAnchorWidth={stableDrawer || matchAnchorWidth}
+        matchAnchorWidth={matchAnchorWidth && !stableDrawer}
         stableGeometry={stableDrawer || stable}
         withinDrawer={stableDrawer}
         maxMenuHeight={stableDrawer ? 360 : undefined}
-        className={'ams-popover-surface w-[292px] max-w-[calc(100vw-16px)] p-3 font-sans text-xs text-fg ' + (stableDrawer || stable ? 'ams-stable-date-popover overflow-y-auto overscroll-contain' : 'overflow-hidden')}
+        className={'ams-reference-date-popover ams-popover-surface w-[320px] max-w-[calc(100vw-16px)] px-3 py-4 font-sans text-xs text-fg ' + (stableDrawer || stable ? 'ams-stable-date-popover overflow-y-auto overscroll-contain' : 'overflow-hidden')}
       >
         <div role="dialog" aria-label={type === 'month' ? 'Choose month' : 'Choose date'} className="space-y-3">
           <div className="flex items-center justify-between gap-2">
@@ -214,7 +214,7 @@ export const CustomDatePicker = ({
                     setShowYearPicker(true);
                   }}
                   aria-label="Choose year"
-                  className="rounded-control px-2 py-1 hover:bg-panel-hover  "
+                  className="ams-calendar-action font-semibold"
                 >
                   {type === 'month' ? viewDate.getFullYear() : monthFormatter.format(viewDate)}
                 </button>
@@ -258,9 +258,9 @@ export const CustomDatePicker = ({
                     }}
                     className={'flex h-10 items-center justify-center rounded-control border text-xs font-medium tabular-nums transition-colors    disabled:cursor-not-allowed disabled:opacity-35 ' + (
                       yearSelected
-                        ? 'border-accent/50 bg-accent/14 text-fg'
+                        ? 'border-muted bg-panel-hover text-fg'
                         : yearCurrent
-                          ? 'border-line text-accent-text hover:bg-panel-hover'
+                          ? 'border-line text-fg hover:bg-panel-hover'
                           : 'border-transparent text-muted hover:border-line hover:bg-panel-hover hover:text-fg'
                     )}
                   >
@@ -291,9 +291,9 @@ export const CustomDatePicker = ({
                     onClick={() => chooseDate(date)}
                     className={'flex h-10 items-center justify-center rounded-control border text-xs font-medium transition-colors    disabled:cursor-not-allowed disabled:opacity-35 ' + (
                       isSelected
-                        ? 'border-accent/50 bg-accent/14 text-fg'
+                        ? 'border-muted bg-panel-hover text-fg'
                         : isCurrent
-                          ? 'border-line text-accent-text hover:bg-panel-hover'
+                          ? 'border-line text-fg hover:bg-panel-hover'
                           : 'border-transparent text-muted hover:border-line hover:bg-panel-hover hover:text-fg'
                     )}
                   >
@@ -349,9 +349,9 @@ export const CustomDatePicker = ({
                       tabIndex={dateValue === activeDate ? 0 : -1}
                       className={'flex h-8 items-center justify-center rounded-control border text-xs tabular-nums transition-colors    disabled:cursor-not-allowed disabled:opacity-30 ' + (
                         isSelected
-                          ? 'border-accent/50 bg-accent/14 font-semibold text-fg'
+                          ? 'border-muted bg-panel-hover font-semibold text-fg'
                           : isToday
-                            ? 'border-line font-semibold text-accent-text hover:bg-panel-hover'
+                            ? 'border-line font-semibold text-fg hover:bg-panel-hover'
                             : inViewMonth
                               ? 'border-transparent text-muted hover:border-line hover:bg-panel-hover hover:text-fg'
                               : 'border-transparent text-muted/50 hover:bg-panel-hover'
@@ -367,11 +367,11 @@ export const CustomDatePicker = ({
 
           <div className="flex items-center justify-between border-t border-line pt-2">
             {!required ? (
-              <button type="button" onClick={() => { onChange(''); setIsOpen(false); requestAnimationFrame(() => triggerRef.current?.focus()); }} className="flex h-8 items-center gap-1.5 rounded-control px-2 text-muted transition-colors hover:bg-panel-hover hover:text-fg  ">
+              <button type="button" onClick={() => { onChange(''); setIsOpen(false); requestAnimationFrame(() => triggerRef.current?.focus()); }} className="ams-calendar-action text-muted">
                 <X size={13} /> Clear
               </button>
             ) : <span className="text-[10px] text-muted">{type === 'month' ? 'Select a month' : 'Select a date'}</span>}
-            <button type="button" onClick={() => chooseDate(today)} disabled={type === 'month' ? isMonthDisabled(today.getFullYear(), today.getMonth()) : isBounded(today)} className="h-8 rounded-control px-2.5 text-xs font-medium text-accent-text transition-colors hover:bg-accent/10   disabled:cursor-not-allowed disabled:opacity-40">
+            <button type="button" onClick={() => chooseDate(today)} disabled={type === 'month' ? isMonthDisabled(today.getFullYear(), today.getMonth()) : isBounded(today)} className="ams-calendar-action text-xs font-medium">
               {type === 'month' ? 'This month' : 'Today'}
             </button>
           </div>

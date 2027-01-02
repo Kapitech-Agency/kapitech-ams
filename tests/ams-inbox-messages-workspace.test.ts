@@ -84,7 +84,7 @@ test('Inbox uses contextual breadcrumbs and automatic polling without a routine 
   const source = await read('src/pages/admin/AdminInbox.tsx');
   const toolbar = await read('src/components/admin/inbox/InboxMessageToolbar.tsx');
   assert.match(source, /<AdminWorkspaceBreadcrumb items=\{\['Kapitech Agency', 'Inbox', 'Messages'/);
-  assert.match(source, /setInterval\(\(\) => void refreshInbox\(true\), 30000\)/);
+  assert.match(source, /useLiveRefresh\(\['inbox','sales','clients'\],\(\)=>refreshInbox\(true\)/);
   assert.doesNotMatch(toolbar, /Refresh messages|onRefresh/);
   assert.match(source, /inbox-load-unavailable/);
   assert.match(source, /onRetry=\{\(\) => void refreshInbox\(\)\}/);

@@ -52,7 +52,7 @@ test('each module root tab follows the approved Master Structure Guide', () => {
   assert.equal(isAmsModuleSubnavigationItemActive(financeNavigation[0], '/admin/finance', '?tab=executive-summary'), true);
   assert.equal(isAmsModuleSubnavigationItemActive(financeNavigation[1], '/admin/finance', '?tab=quotations'), true);
   assert.deepEqual(getAmsModuleSubnavigation('team', 'Admin').map((item) => item.label), [
-    'Team & Capacity', 'People Operations', 'Vendors & Freelancers', 'Time Tracking',
+    'Team & Capacity', 'People Operations', 'Vendors & Freelancers',
   ]);
   assert.deepEqual(getAmsModuleSubnavigation('documents', 'Admin').map((item) => item.label), [
     'Document Library',
@@ -63,7 +63,7 @@ test('each module root tab follows the approved Master Structure Guide', () => {
   assert.deepEqual(getAmsModuleSubnavigation('settings', 'Admin').map((item) => item.label), [
     'System Overview', 'Users & Access', 'Audit Log', 'Integrations',
   ]);
-  assert.deepEqual(getAmsModuleSubnavigation('crm', 'Admin'), []);
+  assert.deepEqual(getAmsModuleSubnavigation('crm', 'Admin').map(item=>item.key), ['overview','leads','pipeline','follow-ups','quotations','performance']);
 });
 
 
@@ -201,7 +201,8 @@ test('Project Registry filters keep the Project Registry workspace active withou
   for (const label of ['Project Brief','Milestones','Timeline']) assert.ok(deliveryNavigation.includes("label:'"+label+"'"));
   assert.match(deliverySource, /activeKey=\{worksheet\}/);
   assert.match(deliverySource, /to:deliveryHref\(params,p.workspace,item.key\)/);
-  assert.match(deliverySource, /Separate deliverable acceptance criteria, versioned internal\/client review and revision history are not connected/);
+  assert.match(deliverySource, /Versioned QA, revision history and customer acceptance are recorded in Controls/);
+  assert.match(deliverySource, /<ProjectDeliveryReview project=\{project\}/);
   assert.match(projectSource, /next\.delete\('planningView'\)/);
   assert.match(projectSource, /const planningWorksheetHref = \(worksheet: PlanningWorkspaceView\) => \{/);
 
@@ -245,11 +246,13 @@ test('Clients and Team & Resources use persistent workspaces while internal view
   assert.doesNotMatch(worksheets, /available: false/);
 
   const team = getAmsModuleSubnavigation('team', 'Admin');
-  assert.deepEqual(team.map((item) => item.key), ['team', 'people-ops', 'vendors', 'time']);
+  assert.deepEqual(team.map((item) => item.key), ['team', 'people-ops', 'vendors']);
   assert.equal(team.find((item) => item.key === 'people-ops')?.to, '/admin/team?preview=people-profiles');
   assert.equal(isAmsModuleSubnavigationItemActive(team.find(item=>item.key==='people-ops')!, '/admin/team','?preview=leave-absence'),true);
   assert.equal(isAmsModuleSubnavigationItemActive(team.find(item=>item.key==='team')!, '/admin/team','?preview=leave-absence'),false);
   assert.equal(isAmsModuleSubnavigationItemActive(team.find((item) => item.key === 'team')!, '/admin/team'), true);
+  assert.equal(isAmsModuleSubnavigationItemActive(team.find((item) => item.key === 'team')!, '/admin/time-logs', '?preview=timesheet-control'), true);
+  assert.equal(team.some(item=>item.key==='time'),false);
   assert.equal(isAmsModuleSubnavigationItemActive(team.find((item) => item.key === 'vendors')!, '/admin/vendors', '?view=skill-matrix'), true);
 
   const teamSource = await read('src/pages/admin/AdminTeams.tsx');

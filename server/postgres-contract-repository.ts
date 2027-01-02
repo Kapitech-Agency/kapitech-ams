@@ -9,7 +9,7 @@ const iso = (value: any): string =>
   value == null ? new Date().toISOString() : value instanceof Date ? value.toISOString() : new Date(value).toISOString();
 
 const date = (value: any): string =>
-  value == null ? '' : value instanceof Date ? value.toISOString().slice(0, 10) : String(value).slice(0, 10);
+  value == null ? '' : value instanceof Date ? [value.getFullYear(),String(value.getMonth()+1).padStart(2,'0'),String(value.getDate()).padStart(2,'0')].join('-') : String(value).slice(0, 10);
 
 const mapContract = (row: Row): any => ({
   ...(row.data && typeof row.data === 'object' ? row.data : {}),
@@ -26,7 +26,8 @@ const mapContract = (row: Row): any => ({
   renewalDate: date(row.renewal_date),
   documentUrl: String(row.document_url || ''),
   createdAt: iso(row.created_at),
-  updatedAt: iso(row.updated_at)
+  updatedAt: iso(row.updated_at),
+  workflowVersion:Number(row.workflow_version||0),sourceProposalId:row.source_proposal_id||'',workflowCreatedBy:row.workflow_created_by||'',renewalOfId:row.renewal_of_id||''
 });
 
 async function recordContractSystemActivity(
@@ -90,6 +91,10 @@ export class PostgresContractRepository {
 
   async create(contract: any, audit?: AuditEntry): Promise<any> {
     return withPostgresTransaction(async client => {
+      if(contract.status!=='draft')throw Error('CONTRACT_DRAFT_CREATION_REQUIRED');
+      if(!contract.clientId||!audit?.actorUserId)throw Error('CONTRACT_CLIENT_REQUIRED');
+      const linked=(await client.query('SELECT id FROM clients WHERE id=$1 FOR SHARE',[contract.clientId])).rows[0];if(!linked)throw Error('CONTRACT_CLIENT_REQUIRED');
+      if(contract.projectId){const project=(await client.query('SELECT client_id FROM projects WHERE id=$1 FOR SHARE',[contract.projectId])).rows[0];if(!project||project.client_id!==contract.clientId)throw Error('CONTRACT_CLIENT_PROJECT_MISMATCH');}
       const result = await client.query(
         `INSERT INTO client_contracts
           (id, contract_number, client_id, project_id, status, contract_type, currency, contract_value,
@@ -104,7 +109,8 @@ export class PostgresContractRepository {
           contract.createdAt || new Date().toISOString(), contract.updatedAt || new Date().toISOString()
         ]
       );
-      const created = mapContract(result.rows[0]);
+      const workflow=await client.query('UPDATE client_contracts SET workflow_version=1,workflow_created_by=$2 WHERE id=$1 RETURNING *',[contract.id,audit?.actorUserId]);
+      const created = mapContract(workflow.rows[0]);
       await recordContractSystemActivity(
         client,
         created,
@@ -124,11 +130,29 @@ export class PostgresContractRepository {
       const existing = await client.query('SELECT * FROM client_contracts WHERE id = $1 FOR UPDATE', [id]);
       if (!existing.rows[0]) return null;
       const current = mapContract(existing.rows[0]);
-      const next = { ...current, ...patch, id, updatedAt: new Date().toISOString() };
+      if(patch.expectedVersion!==undefined&&Number(patch.expectedVersion)!==current.workflowVersion)throw Error('CONTRACT_VERSION_OR_STATUS_CONFLICT');
+      const target=String(patch.status||current.status);
+      const transitions:Record<string,string[]>={draft:['in_review'],in_review:['draft','sent'],sent:[],signed:['active'],active:['completed','expired','terminated']};
+      if(target!==current.status){if(target==='signed')throw Error('CONTRACT_SIGNOFF_REQUIRED');if(!(transitions[current.status]||[]).includes(target))throw Error('CONTRACT_VERSION_OR_STATUS_CONFLICT');}
+      else if(!['draft','in_review'].includes(current.status))throw Error('CONTRACT_TERMS_LOCKED');
+      if(current.sourceProposalId){
+        const protectedFields=['clientId','clientName','title','contractType','contractValue','currency','scope','deliverables','paymentTerms','projectId'];
+        if(protectedFields.some(key=>patch[key]!==undefined&&JSON.stringify(patch[key])!==JSON.stringify(current[key])))throw Error('CONTRACT_QUOTATION_TERMS_LOCKED');
+      }
+      if(current.renewalOfId){
+        const protectedFields=['clientId','clientName','projectId','contractType'];
+        if(protectedFields.some(key=>patch[key]!==undefined&&JSON.stringify(patch[key])!==JSON.stringify(current[key])))throw Error('CONTRACT_RENEWAL_LINK_LOCKED');
+        const prior=(await client.query("SELECT to_char(end_date,'YYYY-MM-DD') AS end_date FROM client_contracts WHERE id=$1 FOR SHARE",[current.renewalOfId])).rows[0];
+        if(!prior?.end_date||String(patch.startDate??current.startDate)<=prior.end_date)throw Error('CONTRACT_RENEWAL_DATE_OVERLAP');
+      }
+      const {expectedVersion:_version,...editable}=patch;
+      const next = { ...current, ...editable, id, updatedAt: new Date().toISOString() };
+      if(!next.clientId||!(await client.query('SELECT id FROM clients WHERE id=$1 FOR SHARE',[next.clientId])).rowCount)throw Error('CONTRACT_CLIENT_REQUIRED');
+      if(next.projectId&&!(await client.query('SELECT id FROM projects WHERE id=$1 AND client_id=$2 FOR SHARE',[next.projectId,next.clientId])).rowCount)throw Error('CONTRACT_PROJECT_CLIENT_MISMATCH');
       const result = await client.query(
         `UPDATE client_contracts SET
           client_id=$2, project_id=$3, status=$4, contract_type=$5, currency=$6, contract_value=$7,
-          start_date=$8, end_date=$9, renewal_date=$10, document_url=$11, data=$12::jsonb, updated_at=$13
+          start_date=$8, end_date=$9, renewal_date=$10, document_url=$11, data=$12::jsonb, updated_at=$13, workflow_version=workflow_version+1
          WHERE id=$1 RETURNING *`,
         [
           id, next.clientId || null, next.projectId || null, next.status, next.contractType,
@@ -155,6 +179,7 @@ export class PostgresContractRepository {
 
   async delete(id: string, audit?: AuditEntry): Promise<boolean> {
     return withPostgresTransaction(async client => {
+      const row=(await client.query('SELECT status,source_proposal_id,renewal_of_id FROM client_contracts WHERE id=$1 FOR UPDATE',[id])).rows[0];if(!row)return false;if(row.status!=='draft'||row.source_proposal_id||row.renewal_of_id)throw Error('CONTRACT_HISTORY_LOCKED');
       const result = await client.query('DELETE FROM client_contracts WHERE id = $1', [id]);
       if (audit) await postgresAuditLogRepository.appendWithinTransaction(client, audit);
       return (result.rowCount || 0) > 0;

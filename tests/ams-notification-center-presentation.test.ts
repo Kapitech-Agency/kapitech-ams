@@ -48,7 +48,7 @@ test('center retains real API reads and mutations, reconciles failures, and prov
   const css=readFileSync('src/components/admin/AdminNotificationCenter.css','utf8');
   assert.match(component,/api\.notifications\.getAll\(\)/);
   assert.match(component,/normalizeNotifications\(res\.data\.notifications\)/);
-  assert.match(component,/if \(result\.success\) setItems\(previous=>markConfirmedNotificationsRead\(previous,ids\)\)/);
+  assert.match(component,/if \(result\.success\) \{setItems\(previous=>markConfirmedNotificationsRead\(previous,ids\)\)/);
   assert.match(component,/else setActionMessage\(t\('Read status could not be confirmed/);
   assert.match(component,/writingRef\.current = false;\s*setPending\(null\);\s*void refresh\(true\)/);
   assert.match(component,/error \? t\('No matching notifications in the last loaded feed/);
@@ -56,6 +56,8 @@ test('center retains real API reads and mutations, reconciles failures, and prov
   assert.match(component,/filterOptions: .*NotificationFilter/);
   assert.match(component,/filtered\.slice\(0,limit\)/);
   assert.match(component,/setLimit\(value=>value\+PAGE_SIZE\)/);
+  assert.match(component,/api\.notifications\.getAll\(nextCursor\)/);
+  assert.match(component,/counts\?\.unread/);
   assert.match(component,/aria-labelledby="ams-notification-title"/);
   assert.match(component,/stableGeometry/);
   assert.match(component,/api\.notifications\.markAllRead\(\)/);

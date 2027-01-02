@@ -137,7 +137,7 @@ test('V2 Finance overview uses compact real metric labels and source-aware next 
   assert.match(summary,/dashboardRange && !invoiceSourceError && !expenseSourceError && !hasRecordedMovement/);
   assert.match(summary,/ams-v2-finance-next-actions/);
   assert.match(summary,/emptyAction=\{!invoiceSourceError/);
-  assert.match(summary,/Metric definitions & reporting basis/);
+  assert.match(summary,/Metric definitions &amp; reporting basis/);
   const ledger=await read('src/pages/admin/AdminInvoicing.tsx');
   assert.match(ledger,/quotationLoading \|\| quotationError \|\| quotations.length>0/);
   assert.match(ledger,/invoiceSourceBlocked \|\| invoices.length>0 \|\| Boolean\(clientContextId\)/);
@@ -161,7 +161,8 @@ test('Finance V2 audit fixes narrow template selectors and keeps warning notes v
 
 test('Desktop Finance Overview cards grow to the taller card and pin actions to their shared bottom edge', async () => {
   const styles = await read('src/pages/admin/AmsV2Shell.css');
-  const desktop = styles.slice(styles.indexOf('@media(min-width:1100px){\n  .ams-shell.ams-v2 .ams-finance-workspace .ams-finance-taskly-lanes'), styles.indexOf('.ams-shell.ams-v2 .ams-finance-workspace .ams-data-table-shell--embedded'));
+  const normalized=styles.replace(/\r\n/g,'\n');
+  const desktop = normalized.slice(normalized.indexOf('@media(min-width:1100px){\n  .ams-shell.ams-v2 .ams-finance-workspace .ams-finance-taskly-lanes'), normalized.indexOf('.ams-shell.ams-v2 .ams-finance-workspace .ams-data-table-shell--embedded'));
   assert.match(desktop, /grid-template-columns:minmax\(0,1\.9fr\) minmax\(0,1fr\);align-items:stretch/);
   assert.match(desktop, /ams-finance-taskly-lanes>\.ams-shared-panel\{display:flex;flex-direction:column/);
   assert.match(desktop, /ams-admin-panel-header\+div\{flex:1;display:flex;flex-direction:column/);

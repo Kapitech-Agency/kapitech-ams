@@ -82,7 +82,7 @@ export const NOTIFICATION_GROUP_ORDER: NotificationDateGroup[] = ['today','yeste
 /** Existing internal workspace routes only. Never follow arbitrary URLs,
  * protocol-relative links, authentication, preview-only or deprecated approvals. */
 const ACTIONABLE_NOTIFICATION_PATHS = new Set([
-  '/admin/dashboard','/admin/inbox','/admin/projects','/admin/tasks',
+  '/admin/dashboard','/admin/inbox','/admin/projects','/admin/tasks','/admin/sales',
   '/admin/clients/all-clients','/admin/clients/retainers','/admin/clients/sla-monitoring','/admin/contracts',
   '/admin/finance','/admin/finance/quotations','/admin/vendors','/admin/team','/admin/time-logs',
   '/admin/documents','/admin/cms/projects','/admin/cms/services','/admin/cms/testimonials','/admin/cms/insights','/admin/cms/careers','/admin/settings'

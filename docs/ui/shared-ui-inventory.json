@@ -6,11 +6,11 @@
     "Import reachability is conservative and does not prove each export/selector is used. Never auto-delete based on this report."
   ],
   "summary": {
-    "sourceFiles": 151,
-    "reachableFiles": 147,
-    "componentFiles": 55,
-    "sharedComponentFiles": 19,
-    "cssBytes": 849440
+    "sourceFiles": 185,
+    "reachableFiles": 181,
+    "componentFiles": 77,
+    "sharedComponentFiles": 20,
+    "cssBytes": 1006310
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -35,6 +35,19 @@
       ]
     },
     {
+      "file": "src/components/admin/AdminActivityFeed.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "AdminActivityFeed"
+      ],
+      "consumers": [
+        "src/components/admin/clients/ClientServiceControls.tsx",
+        "src/components/admin/cms/CmsEditorialDrawer.tsx",
+        "src/components/admin/projects/ProjectDeliveryReview.tsx"
+      ]
+    },
+    {
       "file": "src/components/admin/AdminFilterToolbar.tsx",
       "kind": "shared",
       "reachable": true,
@@ -49,7 +62,11 @@
         "src/components/admin/inbox/InboxMessageToolbar.tsx",
         "src/components/admin/inbox/InboxRoutingTemplates.tsx",
         "src/components/admin/projects/ProjectDeliveryWorkspaces.tsx",
+        "src/components/admin/team/CapacityContent.tsx",
+        "src/components/admin/team/PeopleOperationsContent.tsx",
         "src/components/admin/team/TeamPreviewWorkspace.tsx",
+        "src/components/admin/team/TimesheetContent.tsx",
+        "src/components/admin/team/VendorWorkflowContent.tsx",
         "src/pages/admin/AdminClientRetainers.tsx",
         "src/pages/admin/AdminClients.tsx",
         "src/pages/admin/AdminCmsCareers.tsx",
@@ -63,6 +80,7 @@
         "src/pages/admin/AdminInvoicing.tsx",
         "src/pages/admin/AdminProjectProfitability.tsx",
         "src/pages/admin/AdminProjects.tsx",
+        "src/pages/admin/AdminSales.tsx",
         "src/pages/admin/AdminSettings.tsx",
         "src/pages/admin/AdminTeams.tsx",
         "src/pages/admin/AdminTimeLogs.tsx",
@@ -89,26 +107,48 @@
         "AdminWorkspaceBreadcrumb",
         "AdminWorkspaceNavigationContext",
         "AdminWorkspaceTabs",
+        "KpiCardIndicator",
+        "KpiComparisonLabel",
+        "MetricMiniChart",
+        "MetricSparkline",
         "default"
       ],
       "consumers": [
+        "src/components/admin/AdminWorkspaceTransitionFrame.tsx",
         "src/components/admin/AmsNavigationPlaceholder.tsx",
+        "src/components/admin/CommercialCreationDraft.tsx",
+        "src/components/admin/FinanceApprovalCenter.tsx",
         "src/components/admin/GlobalExecutiveDashboard.tsx",
+        "src/components/admin/OwnSessionsWorkspace.tsx",
+        "src/components/admin/PersonalOverview.tsx",
+        "src/components/admin/ScopedRoleHome.tsx",
         "src/components/admin/SettingsConfigurationWorkspace.tsx",
         "src/components/admin/TasksWorkspace.tsx",
         "src/components/admin/clients/ClientDirectoryRegister.tsx",
         "src/components/admin/clients/ClientOnboardingWorkspace.tsx",
+        "src/components/admin/clients/ClientServiceControls.tsx",
         "src/components/admin/clients/ClientWorkspace.tsx",
+        "src/components/admin/cms/CmsEditorialDrawer.tsx",
         "src/components/admin/cms/RecruitmentHistoryPreview.tsx",
+        "src/components/admin/finance/FinanceGuide.tsx",
+        "src/components/admin/finance/FinanceInputDraftShelf.tsx",
         "src/components/admin/inbox/InboxFollowUps.tsx",
         "src/components/admin/inbox/InboxMessageToolbar.tsx",
         "src/components/admin/inbox/InboxRoutingTemplates.tsx",
         "src/components/admin/inbox/MessageWorkspace.tsx",
+        "src/components/admin/projects/GuidedProjectCreation.tsx",
+        "src/components/admin/projects/ProjectDeliveryReview.tsx",
         "src/components/admin/projects/ProjectDeliveryWorkspaces.tsx",
         "src/components/admin/projects/ProjectRegistryRecords.tsx",
         "src/components/admin/projects/ProjectStartWorkspace.tsx",
+        "src/components/admin/tasks/InlineTaskTime.tsx",
         "src/components/admin/tasks/TaskExecutionViews.tsx",
+        "src/components/admin/team/AllocationDirectiveWorkspace.tsx",
+        "src/components/admin/team/CapacityContent.tsx",
+        "src/components/admin/team/PeopleOperationsContent.tsx",
         "src/components/admin/team/TeamPreviewWorkspace.tsx",
+        "src/components/admin/team/TimesheetContent.tsx",
+        "src/components/admin/team/VendorWorkflowContent.tsx",
         "src/pages/admin/AdminClientRetainers.tsx",
         "src/pages/admin/AdminClientSlaMonitoring.tsx",
         "src/pages/admin/AdminClients.tsx",
@@ -125,6 +165,7 @@
         "src/pages/admin/AdminLayout.tsx",
         "src/pages/admin/AdminProjectProfitability.tsx",
         "src/pages/admin/AdminProjects.tsx",
+        "src/pages/admin/AdminSales.tsx",
         "src/pages/admin/AdminSettings.tsx",
         "src/pages/admin/AdminTeams.tsx",
         "src/pages/admin/AdminTimeLogs.tsx",
@@ -161,6 +202,18 @@
         "src/pages/admin/AdminSettings.tsx",
         "src/pages/admin/AdminTeams.tsx",
         "src/pages/admin/AdminTimeLogs.tsx"
+      ]
+    },
+    {
+      "file": "src/components/admin/AdminWorkspaceTransitionFrame.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "AdminWorkspaceTransitionFrame"
+      ],
+      "consumers": [
+        "src/App.tsx",
+        "src/pages/admin/AdminLayout.tsx"
       ]
     },
     {
@@ -201,6 +254,19 @@
       ]
     },
     {
+      "file": "src/components/admin/AvatarGroup.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "AvatarGroup"
+      ],
+      "consumers": [
+        "src/components/admin/projects/ProjectDeliveryWorkspaces.tsx",
+        "src/components/admin/projects/ProjectRegistryRecords.tsx",
+        "src/components/admin/tasks/TaskExecutionViews.tsx"
+      ]
+    },
+    {
       "file": "src/components/admin/clients/ClientDirectoryRegister.tsx",
       "kind": "domain",
       "reachable": true,
@@ -217,11 +283,27 @@
       "reachable": true,
       "exports": [
         "ClientOnboardingChecklistBoundary",
+        "ClientOnboardingEvidence",
         "ClientOnboardingWorkspace"
       ],
       "consumers": [
         "src/components/admin/clients/ClientDirectoryRegister.tsx",
         "src/pages/admin/AdminClients.tsx"
+      ]
+    },
+    {
+      "file": "src/components/admin/clients/ClientServiceControls.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "ClientServiceWorkspace",
+        "InboxServiceControl",
+        "RetainerCycleRegister"
+      ],
+      "consumers": [
+        "src/pages/admin/AdminClientRetainers.tsx",
+        "src/pages/admin/AdminClientSlaMonitoring.tsx",
+        "src/pages/admin/AdminInbox.tsx"
       ]
     },
     {
@@ -240,6 +322,21 @@
         "src/pages/admin/AdminClientSlaMonitoring.tsx",
         "src/pages/admin/AdminClients.tsx",
         "src/pages/admin/AdminContracts.tsx"
+      ]
+    },
+    {
+      "file": "src/components/admin/cms/CmsEditorialDrawer.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "CmsEditorialDrawer"
+      ],
+      "consumers": [
+        "src/pages/admin/AdminCmsCareers.tsx",
+        "src/pages/admin/AdminCmsInsights.tsx",
+        "src/pages/admin/AdminCmsProjects.tsx",
+        "src/pages/admin/AdminCmsServices.tsx",
+        "src/pages/admin/AdminCmsTestimonials.tsx"
       ]
     },
     {
@@ -295,6 +392,18 @@
       ]
     },
     {
+      "file": "src/components/admin/CommercialCreationDraft.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "CommercialDraftPicker"
+      ],
+      "consumers": [
+        "src/pages/admin/AdminClients.tsx",
+        "src/pages/admin/AdminSales.tsx"
+      ]
+    },
+    {
       "file": "src/components/admin/DashboardControls.tsx",
       "kind": "shared",
       "reachable": true,
@@ -310,6 +419,7 @@
         "src/components/admin/TasksWorkspace.tsx",
         "src/components/admin/clients/ClientDirectoryRegister.tsx",
         "src/components/admin/clients/ClientOnboardingWorkspace.tsx",
+        "src/components/admin/clients/ClientServiceControls.tsx",
         "src/components/admin/clients/ClientWorkspace.tsx",
         "src/components/admin/cms/CmsRegisterScope.tsx",
         "src/components/admin/cms/RecruitmentHistoryPreview.tsx",
@@ -319,11 +429,13 @@
         "src/components/admin/inbox/InboxMessageToolbar.tsx",
         "src/components/admin/inbox/InboxRoutingTemplates.tsx",
         "src/components/admin/inbox/MessageWorkspace.tsx",
+        "src/components/admin/projects/ProjectDeliveryReview.tsx",
         "src/components/admin/projects/ProjectDeliveryWorkspaces.tsx",
         "src/components/admin/projects/ProjectRegistryRecords.tsx",
         "src/components/admin/projects/ProjectStartWorkspace.tsx",
         "src/components/admin/tasks/TaskExecutionViews.tsx",
         "src/components/admin/team/TeamPreviewWorkspace.tsx",
+        "src/components/admin/team/TimesheetContent.tsx",
         "src/pages/admin/AdminClientRetainers.tsx",
         "src/pages/admin/AdminClients.tsx",
         "src/pages/admin/AdminContracts.tsx",
@@ -332,8 +444,10 @@
         "src/pages/admin/AdminInbox.tsx",
         "src/pages/admin/AdminInvoicing.tsx",
         "src/pages/admin/AdminProjects.tsx",
+        "src/pages/admin/AdminSales.tsx",
         "src/pages/admin/AdminSettings.tsx",
         "src/pages/admin/AdminTeams.tsx",
+        "src/pages/admin/AdminTimeLogs.tsx",
         "src/pages/admin/AdminVendors.tsx"
       ]
     },
@@ -346,20 +460,29 @@
       ],
       "consumers": [
         "src/components/admin/GlobalExecutiveDashboard.tsx",
+        "src/components/admin/OwnSessionsWorkspace.tsx",
+        "src/components/admin/PersonalOverview.tsx",
         "src/components/admin/SettingsConfigurationWorkspace.tsx",
         "src/components/admin/TasksWorkspace.tsx",
         "src/components/admin/clients/ClientDirectoryRegister.tsx",
         "src/components/admin/clients/ClientOnboardingWorkspace.tsx",
+        "src/components/admin/clients/ClientServiceControls.tsx",
         "src/components/admin/clients/ClientWorkspace.tsx",
         "src/components/admin/cms/RecruitmentHistoryPreview.tsx",
         "src/components/admin/inbox/InboxFollowUps.tsx",
         "src/components/admin/inbox/InboxRoutingTemplates.tsx",
         "src/components/admin/inbox/MessageWorkspace.tsx",
+        "src/components/admin/projects/ProjectDeliveryReview.tsx",
         "src/components/admin/projects/ProjectDeliveryWorkspaces.tsx",
         "src/components/admin/projects/ProjectRegistryRecords.tsx",
         "src/components/admin/projects/ProjectStartWorkspace.tsx",
         "src/components/admin/tasks/TaskExecutionViews.tsx",
+        "src/components/admin/team/AllocationDirectiveWorkspace.tsx",
+        "src/components/admin/team/CapacityContent.tsx",
+        "src/components/admin/team/PeopleOperationsContent.tsx",
         "src/components/admin/team/TeamPreviewWorkspace.tsx",
+        "src/components/admin/team/TimesheetContent.tsx",
+        "src/components/admin/team/VendorWorkflowContent.tsx",
         "src/pages/admin/AdminClientRetainers.tsx",
         "src/pages/admin/AdminClients.tsx",
         "src/pages/admin/AdminCmsCareers.tsx",
@@ -373,6 +496,7 @@
         "src/pages/admin/AdminInvoicing.tsx",
         "src/pages/admin/AdminProjectProfitability.tsx",
         "src/pages/admin/AdminProjects.tsx",
+        "src/pages/admin/AdminSales.tsx",
         "src/pages/admin/AdminSettings.tsx",
         "src/pages/admin/AdminTeams.tsx",
         "src/pages/admin/AdminTimeLogs.tsx",
@@ -404,6 +528,36 @@
       ]
     },
     {
+      "file": "src/components/admin/finance/FinanceGuide.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "FinanceGuideButtons",
+        "FinanceGuideHeader",
+        "FinanceStep"
+      ],
+      "consumers": [
+        "src/components/admin/projects/GuidedProjectCreation.tsx",
+        "src/pages/admin/AdminClients.tsx",
+        "src/pages/admin/AdminDocuments.tsx",
+        "src/pages/admin/AdminFinanceWorkspace.tsx",
+        "src/pages/admin/AdminInvoicing.tsx",
+        "src/pages/admin/AdminSales.tsx"
+      ]
+    },
+    {
+      "file": "src/components/admin/finance/FinanceInputDraftShelf.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "FinanceInputDraftShelf"
+      ],
+      "consumers": [
+        "src/pages/admin/AdminFinanceWorkspace.tsx",
+        "src/pages/admin/AdminInvoicing.tsx"
+      ]
+    },
+    {
       "file": "src/components/admin/finance/FinanceRecordSurface.tsx",
       "kind": "domain",
       "reachable": true,
@@ -426,6 +580,17 @@
       "consumers": [
         "src/pages/admin/AdminFinanceWorkspace.tsx",
         "src/pages/admin/AdminInvoicing.tsx"
+      ]
+    },
+    {
+      "file": "src/components/admin/FinanceApprovalCenter.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "FinanceApprovalCenter"
+      ],
+      "consumers": [
+        "src/components/admin/GlobalExecutiveDashboard.tsx"
       ]
     },
     {
@@ -507,6 +672,32 @@
       ]
     },
     {
+      "file": "src/components/admin/OwnSessionsWorkspace.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "OwnSessionsDrawer",
+        "OwnSessionsWorkspace"
+      ],
+      "consumers": [
+        "src/pages/admin/AdminLayout.tsx",
+        "src/pages/admin/AdminSettings.tsx"
+      ]
+    },
+    {
+      "file": "src/components/admin/PersonalOverview.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "PersonalOverview",
+        "PersonalOverviewPanel"
+      ],
+      "consumers": [
+        "src/App.tsx",
+        "src/components/admin/GlobalExecutiveDashboard.tsx"
+      ]
+    },
+    {
       "file": "src/components/admin/ProfileIdentity.tsx",
       "kind": "shared",
       "reachable": true,
@@ -515,11 +706,11 @@
         "default"
       ],
       "consumers": [
+        "src/components/admin/AvatarGroup.tsx",
         "src/components/admin/TasksWorkspace.tsx",
         "src/components/admin/clients/ClientDirectoryRegister.tsx",
         "src/components/admin/projects/ProjectDeliveryWorkspaces.tsx",
         "src/components/admin/projects/ProjectRegistryRecords.tsx",
-        "src/components/admin/tasks/TaskExecutionViews.tsx",
         "src/pages/admin/AdminClients.tsx",
         "src/pages/admin/AdminCmsTestimonials.tsx",
         "src/pages/admin/AdminDocuments.tsx",
@@ -529,6 +720,28 @@
         "src/pages/admin/AdminTeams.tsx",
         "src/pages/admin/AdminTimeLogs.tsx",
         "src/pages/admin/AdminVendors.tsx"
+      ]
+    },
+    {
+      "file": "src/components/admin/projects/GuidedProjectCreation.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "GuidedProjectCreation"
+      ],
+      "consumers": [
+        "src/pages/admin/AdminProjects.tsx"
+      ]
+    },
+    {
+      "file": "src/components/admin/projects/ProjectDeliveryReview.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "ProjectDeliveryReview"
+      ],
+      "consumers": [
+        "src/components/admin/projects/ProjectDeliveryWorkspaces.tsx"
       ]
     },
     {
@@ -552,6 +765,7 @@
         "ProjectRegistryRecords"
       ],
       "consumers": [
+        "src/components/admin/projects/ProjectDeliveryWorkspaces.tsx",
         "src/pages/admin/AdminProjects.tsx"
       ]
     },
@@ -574,13 +788,15 @@
         "DashboardReferenceCurrency",
         "InquiryReferenceEquivalent",
         "ReferenceCurrencySelect",
-        "ReferenceRateStatus"
+        "ReferenceRateStatus",
+        "WorkspaceReferenceSettings"
       ],
       "consumers": [
         "src/components/admin/GlobalExecutiveDashboard.tsx",
         "src/components/admin/inbox/MessageWorkspace.tsx",
         "src/pages/admin/AdminFinanceWorkspace.tsx",
-        "src/pages/admin/AdminInvoicing.tsx"
+        "src/pages/admin/AdminInvoicing.tsx",
+        "src/pages/admin/AdminSettings.tsx"
       ]
     },
     {
@@ -588,11 +804,14 @@
       "kind": "domain",
       "reachable": true,
       "exports": [
+        "AuthTransitionContext",
         "RequireAdminAuth",
         "default"
       ],
       "consumers": [
-        "src/App.tsx"
+        "src/App.tsx",
+        "src/components/admin/AmsRoleRouteGuard.tsx",
+        "src/pages/admin/AdminLayout.tsx"
       ]
     },
     {
@@ -608,11 +827,23 @@
       ]
     },
     {
+      "file": "src/components/admin/ScopedRoleHome.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "ScopedRoleHome"
+      ],
+      "consumers": [
+        "src/App.tsx"
+      ]
+    },
+    {
       "file": "src/components/admin/SettingsConfigurationWorkspace.tsx",
       "kind": "domain",
       "reachable": true,
       "exports": [
         "NotificationChannelsWorkspace",
+        "NotificationDeliveryHistoryWorkspace",
         "SettingsConfigurationWorkspace",
         "SettingsSearch"
       ],
@@ -634,6 +865,30 @@
       ]
     },
     {
+      "file": "src/components/admin/tasks/InlineTaskTime.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "InlineTaskTime"
+      ],
+      "consumers": [
+        "src/components/admin/TasksWorkspace.tsx",
+        "src/pages/admin/AdminProjects.tsx"
+      ]
+    },
+    {
+      "file": "src/components/admin/tasks/TaskDependencyFields.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "TaskDependencyFields"
+      ],
+      "consumers": [
+        "src/components/admin/TasksWorkspace.tsx",
+        "src/pages/admin/AdminProjects.tsx"
+      ]
+    },
+    {
       "file": "src/components/admin/tasks/TaskExecutionViews.tsx",
       "kind": "domain",
       "reachable": true,
@@ -644,7 +899,8 @@
         "TaskProjectQueues"
       ],
       "consumers": [
-        "src/components/admin/TasksWorkspace.tsx"
+        "src/components/admin/TasksWorkspace.tsx",
+        "src/pages/admin/AdminProjects.tsx"
       ]
     },
     {
@@ -660,6 +916,39 @@
       ]
     },
     {
+      "file": "src/components/admin/team/AllocationDirectiveWorkspace.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "AllocationDirectiveWorkspace"
+      ],
+      "consumers": [
+        "src/pages/admin/AdminTeams.tsx"
+      ]
+    },
+    {
+      "file": "src/components/admin/team/CapacityContent.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "CapacityContent"
+      ],
+      "consumers": [
+        "src/components/admin/team/TeamPreviewWorkspace.tsx"
+      ]
+    },
+    {
+      "file": "src/components/admin/team/PeopleOperationsContent.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "PeopleOperationsContent"
+      ],
+      "consumers": [
+        "src/components/admin/team/TeamPreviewWorkspace.tsx"
+      ]
+    },
+    {
       "file": "src/components/admin/team/TeamPreviewWorkspace.tsx",
       "kind": "domain",
       "reachable": true,
@@ -668,6 +957,28 @@
       ],
       "consumers": [
         "src/App.tsx"
+      ]
+    },
+    {
+      "file": "src/components/admin/team/TimesheetContent.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "TimesheetContent"
+      ],
+      "consumers": [
+        "src/components/admin/team/TeamPreviewWorkspace.tsx"
+      ]
+    },
+    {
+      "file": "src/components/admin/team/VendorWorkflowContent.tsx",
+      "kind": "domain",
+      "reachable": true,
+      "exports": [
+        "VendorWorkflowContent"
+      ],
+      "consumers": [
+        "src/components/admin/team/TeamPreviewWorkspace.tsx"
       ]
     },
     {
@@ -680,6 +991,7 @@
       ],
       "consumers": [
         "src/components/admin/AccountProfileWorkspace.tsx",
+        "src/components/admin/AvatarGroup.tsx",
         "src/components/admin/ProfileIdentity.tsx",
         "src/pages/admin/AdminTeams.tsx"
       ]
@@ -734,12 +1046,31 @@
         "src/components/admin/AdminNotificationCenter.tsx",
         "src/components/admin/AdminReportingPeriodBar.tsx",
         "src/components/admin/CommandPalette.tsx",
+        "src/components/admin/CommercialCreationDraft.tsx",
         "src/components/admin/DocumentFileDropzone.tsx",
+        "src/components/admin/FinanceApprovalCenter.tsx",
+        "src/components/admin/OwnSessionsWorkspace.tsx",
+        "src/components/admin/PersonalOverview.tsx",
         "src/components/admin/ProfileIdentity.tsx",
         "src/components/admin/SettingsConfigurationWorkspace.tsx",
         "src/components/admin/TasksWorkspace.tsx",
         "src/components/admin/UserProfileSettingsModal.tsx",
+        "src/components/admin/clients/ClientOnboardingWorkspace.tsx",
+        "src/components/admin/clients/ClientServiceControls.tsx",
+        "src/components/admin/cms/CmsEditorialDrawer.tsx",
+        "src/components/admin/finance/FinanceGuide.tsx",
+        "src/components/admin/finance/FinanceInputDraftShelf.tsx",
+        "src/components/admin/inbox/InboxFollowUps.tsx",
+        "src/components/admin/inbox/MessageWorkspace.tsx",
+        "src/components/admin/projects/GuidedProjectCreation.tsx",
+        "src/components/admin/projects/ProjectDeliveryReview.tsx",
+        "src/components/admin/tasks/InlineTaskTime.tsx",
+        "src/components/admin/team/AllocationDirectiveWorkspace.tsx",
+        "src/components/admin/team/CapacityContent.tsx",
+        "src/components/admin/team/PeopleOperationsContent.tsx",
         "src/components/admin/team/TeamPreviewWorkspace.tsx",
+        "src/components/admin/team/TimesheetContent.tsx",
+        "src/components/admin/team/VendorWorkflowContent.tsx",
         "src/components/ui/ConfirmDialog.tsx",
         "src/components/ui/Drawer.tsx",
         "src/components/ui/Modal.tsx",
@@ -756,6 +1087,7 @@
         "src/pages/admin/AdminLayout.tsx",
         "src/pages/admin/AdminLogin.tsx",
         "src/pages/admin/AdminProjects.tsx",
+        "src/pages/admin/AdminSales.tsx",
         "src/pages/admin/AdminSettings.tsx",
         "src/pages/admin/AdminTeams.tsx",
         "src/pages/admin/AdminTimeLogs.tsx",
@@ -771,6 +1103,7 @@
         "default"
       ],
       "consumers": [
+        "src/components/admin/team/TimesheetContent.tsx",
         "src/pages/admin/AdminCmsCareers.tsx",
         "src/pages/admin/AdminCmsInsights.tsx",
         "src/pages/admin/AdminCmsProjects.tsx",
@@ -803,9 +1136,19 @@
         "default"
       ],
       "consumers": [
-        "src/components/admin/SettingsConfigurationWorkspace.tsx",
+        "src/components/admin/TasksWorkspace.tsx",
+        "src/components/admin/clients/ClientOnboardingWorkspace.tsx",
+        "src/components/admin/clients/ClientServiceControls.tsx",
         "src/components/admin/cms/RecruitmentHistoryPreview.tsx",
+        "src/components/admin/inbox/InboxFollowUps.tsx",
+        "src/components/admin/projects/GuidedProjectCreation.tsx",
+        "src/components/admin/projects/ProjectDeliveryReview.tsx",
+        "src/components/admin/tasks/InlineTaskTime.tsx",
+        "src/components/admin/team/CapacityContent.tsx",
+        "src/components/admin/team/PeopleOperationsContent.tsx",
         "src/components/admin/team/TeamPreviewWorkspace.tsx",
+        "src/components/admin/team/TimesheetContent.tsx",
+        "src/components/admin/team/VendorWorkflowContent.tsx",
         "src/pages/admin/AdminClientRetainers.tsx",
         "src/pages/admin/AdminClients.tsx",
         "src/pages/admin/AdminCmsInsights.tsx",
@@ -813,6 +1156,7 @@
         "src/pages/admin/AdminFinanceWorkspace.tsx",
         "src/pages/admin/AdminInvoicing.tsx",
         "src/pages/admin/AdminProjects.tsx",
+        "src/pages/admin/AdminSales.tsx",
         "src/pages/admin/AdminTeams.tsx",
         "src/pages/admin/AdminTimeLogs.tsx"
       ]
@@ -840,16 +1184,28 @@
       "consumers": [
         "src/components/admin/AdminModulePrimitives.tsx",
         "src/components/admin/GlobalExecutiveDashboard.tsx",
+        "src/components/admin/PersonalOverview.tsx",
         "src/components/admin/ReferenceCurrencyControls.tsx",
         "src/components/admin/SettingsConfigurationWorkspace.tsx",
         "src/components/admin/TasksWorkspace.tsx",
         "src/components/admin/clients/ClientOnboardingWorkspace.tsx",
+        "src/components/admin/clients/ClientServiceControls.tsx",
         "src/components/admin/cms/RecruitmentHistoryPreview.tsx",
+        "src/components/admin/inbox/InboxFollowUps.tsx",
         "src/components/admin/inbox/InboxMessageToolbar.tsx",
         "src/components/admin/inbox/InboxRoutingTemplates.tsx",
+        "src/components/admin/inbox/MessageWorkspace.tsx",
+        "src/components/admin/projects/GuidedProjectCreation.tsx",
+        "src/components/admin/projects/ProjectDeliveryReview.tsx",
         "src/components/admin/projects/ProjectDeliveryWorkspaces.tsx",
+        "src/components/admin/tasks/InlineTaskTime.tsx",
+        "src/components/admin/tasks/TaskDependencyFields.tsx",
         "src/components/admin/tasks/TaskExecutionViews.tsx",
+        "src/components/admin/team/CapacityContent.tsx",
+        "src/components/admin/team/PeopleOperationsContent.tsx",
         "src/components/admin/team/TeamPreviewWorkspace.tsx",
+        "src/components/admin/team/TimesheetContent.tsx",
+        "src/components/admin/team/VendorWorkflowContent.tsx",
         "src/components/ui/CustomCombobox.tsx",
         "src/components/ui/CustomReportPeriodPicker.tsx",
         "src/pages/admin/AdminClientRetainers.tsx",
@@ -865,6 +1221,7 @@
         "src/pages/admin/AdminInbox.tsx",
         "src/pages/admin/AdminInvoicing.tsx",
         "src/pages/admin/AdminProjects.tsx",
+        "src/pages/admin/AdminSales.tsx",
         "src/pages/admin/AdminSettings.tsx",
         "src/pages/admin/AdminTeams.tsx",
         "src/pages/admin/AdminTimeLogs.tsx",
@@ -880,14 +1237,28 @@
         "default"
       ],
       "consumers": [
+        "src/components/admin/FinanceApprovalCenter.tsx",
+        "src/components/admin/OwnSessionsWorkspace.tsx",
         "src/components/admin/ProfileIdentity.tsx",
         "src/components/admin/SettingsConfigurationWorkspace.tsx",
         "src/components/admin/TasksWorkspace.tsx",
         "src/components/admin/UserProfileSettingsModal.tsx",
+        "src/components/admin/clients/ClientOnboardingWorkspace.tsx",
+        "src/components/admin/clients/ClientServiceControls.tsx",
+        "src/components/admin/cms/CmsEditorialDrawer.tsx",
+        "src/components/admin/inbox/InboxFollowUps.tsx",
         "src/components/admin/inbox/InboxRoutingTemplates.tsx",
         "src/components/admin/inbox/MessageWorkspace.tsx",
+        "src/components/admin/projects/GuidedProjectCreation.tsx",
+        "src/components/admin/projects/ProjectDeliveryReview.tsx",
         "src/components/admin/projects/ProjectDeliveryWorkspaces.tsx",
+        "src/components/admin/tasks/InlineTaskTime.tsx",
+        "src/components/admin/team/AllocationDirectiveWorkspace.tsx",
+        "src/components/admin/team/CapacityContent.tsx",
+        "src/components/admin/team/PeopleOperationsContent.tsx",
         "src/components/admin/team/TeamPreviewWorkspace.tsx",
+        "src/components/admin/team/TimesheetContent.tsx",
+        "src/components/admin/team/VendorWorkflowContent.tsx",
         "src/pages/admin/AdminClientRetainers.tsx",
         "src/pages/admin/AdminClients.tsx",
         "src/pages/admin/AdminCmsCareers.tsx",
@@ -900,6 +1271,7 @@
         "src/pages/admin/AdminFinanceWorkspace.tsx",
         "src/pages/admin/AdminInvoicing.tsx",
         "src/pages/admin/AdminProjects.tsx",
+        "src/pages/admin/AdminSales.tsx",
         "src/pages/admin/AdminSettings.tsx",
         "src/pages/admin/AdminTeams.tsx",
         "src/pages/admin/AdminTimeLogs.tsx",
@@ -917,6 +1289,7 @@
       "consumers": [
         "src/components/admin/AdminNotificationCenter.tsx",
         "src/components/admin/AdminReportingPeriodBar.tsx",
+        "src/components/admin/AvatarGroup.tsx",
         "src/components/admin/GlobalExecutiveDashboard.tsx",
         "src/components/admin/ReferenceCurrencyControls.tsx",
         "src/components/admin/inbox/InboxMessageToolbar.tsx",
@@ -925,6 +1298,28 @@
         "src/components/ui/CustomSelect.tsx",
         "src/components/ui/InvoiceStatusDropdown.tsx",
         "src/pages/admin/AdminInvoicing.tsx"
+      ]
+    },
+    {
+      "file": "src/components/ui/InfoDisclosureSummary.tsx",
+      "kind": "shared",
+      "reachable": true,
+      "exports": [
+        "InfoDisclosureSummary"
+      ],
+      "consumers": [
+        "src/components/admin/GlobalExecutiveDashboard.tsx",
+        "src/components/admin/ProfileIdentity.tsx",
+        "src/components/admin/TasksWorkspace.tsx",
+        "src/components/admin/clients/ClientOnboardingWorkspace.tsx",
+        "src/components/admin/projects/ProjectDeliveryReview.tsx",
+        "src/components/admin/projects/ProjectDeliveryWorkspaces.tsx",
+        "src/components/charts/DashboardCharts.tsx",
+        "src/pages/admin/AdminClients.tsx",
+        "src/pages/admin/AdminCmsInsights.tsx",
+        "src/pages/admin/AdminFinanceWorkspace.tsx",
+        "src/pages/admin/AdminProjects.tsx",
+        "src/pages/admin/AdminSettings.tsx"
       ]
     },
     {
@@ -950,6 +1345,7 @@
       "consumers": [
         "src/components/EmailForwardingGuideModal.tsx",
         "src/components/admin/CommandPalette.tsx",
+        "src/components/admin/OwnSessionsWorkspace.tsx",
         "src/components/admin/ProfileIdentity.tsx",
         "src/components/admin/TasksWorkspace.tsx",
         "src/components/admin/UserProfileSettingsModal.tsx",
@@ -971,11 +1367,13 @@
       "reachable": true,
       "exports": [
         "Skeleton",
+        "WorkspaceLoadingPlaceholder",
         "default"
       ],
       "consumers": [
         "src/components/admin/AdminModulePrimitives.tsx",
         "src/components/admin/AdminNotificationCenter.tsx",
+        "src/components/admin/AdminWorkspaceTransitionFrame.tsx",
         "src/components/admin/RequireAdminAuth.tsx",
         "src/components/admin/inbox/MessageWorkspace.tsx",
         "src/pages/admin/AdminDocuments.tsx",
@@ -989,15 +1387,15 @@
     {
       "file": "src/components/admin/AccountProfileWorkspace.css",
       "reachable": true,
-      "bytes": 8159,
+      "bytes": 8181,
       "rules": 52,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/AdminFilterToolbar.css",
       "reachable": true,
-      "bytes": 4250,
-      "rules": 35,
+      "bytes": 6225,
+      "rules": 50,
       "exactDuplicateRules": 0
     },
     {
@@ -1010,50 +1408,50 @@
     {
       "file": "src/components/admin/AdminNotificationCenter.css",
       "reachable": true,
-      "bytes": 11025,
+      "bytes": 11124,
       "rules": 66,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/clients/ClientsWorkspace.css",
       "reachable": true,
-      "bytes": 4378,
+      "bytes": 4379,
       "rules": 28,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/DashboardControls.css",
       "reachable": true,
-      "bytes": 41433,
-      "rules": 95,
+      "bytes": 42346,
+      "rules": 100,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/DashboardEmptyState.css",
       "reachable": true,
-      "bytes": 4296,
+      "bytes": 4307,
       "rules": 15,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/DashboardTasklyWorkspace.css",
       "reachable": true,
-      "bytes": 89820,
-      "rules": 464,
+      "bytes": 131658,
+      "rules": 680,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/GlobalExecutiveDashboard.css",
       "reachable": true,
-      "bytes": 423322,
-      "rules": 1945,
+      "bytes": 424792,
+      "rules": 1951,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/inbox/InboxFollowUps.css",
       "reachable": true,
-      "bytes": 442,
-      "rules": 5,
+      "bytes": 726,
+      "rules": 6,
       "exactDuplicateRules": 0
     },
     {
@@ -1073,50 +1471,50 @@
     {
       "file": "src/components/admin/inbox/MessageWorkspace.css",
       "reachable": true,
-      "bytes": 40249,
-      "rules": 287,
+      "bytes": 45920,
+      "rules": 318,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/OperationalWorkspace.css",
       "reachable": true,
-      "bytes": 15324,
-      "rules": 97,
+      "bytes": 15647,
+      "rules": 98,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/projects/ProjectDeliveryWorkspaces.css",
       "reachable": true,
-      "bytes": 7422,
-      "rules": 71,
+      "bytes": 11950,
+      "rules": 98,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/projects/ProjectRegistry.css",
       "reachable": true,
-      "bytes": 15816,
-      "rules": 124,
+      "bytes": 30211,
+      "rules": 248,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/projects/ProjectStartWorkspace.css",
       "reachable": true,
-      "bytes": 4972,
+      "bytes": 4994,
       "rules": 33,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/ProjectsOverview.css",
       "reachable": true,
-      "bytes": 10479,
-      "rules": 76,
+      "bytes": 14639,
+      "rules": 101,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/components/admin/tasks/TaskExecution.css",
       "reachable": true,
-      "bytes": 14157,
-      "rules": 118,
+      "bytes": 19833,
+      "rules": 157,
       "exactDuplicateRules": 0
     },
     {
@@ -1129,29 +1527,29 @@
     {
       "file": "src/index.css",
       "reachable": true,
-      "bytes": 55042,
-      "rules": 396,
+      "bytes": 123535,
+      "rules": 857,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/pages/admin/AdminLogin.css",
       "reachable": true,
-      "bytes": 8276,
+      "bytes": 8287,
       "rules": 63,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/pages/admin/AdminSettingsWorkspace.css",
       "reachable": true,
-      "bytes": 7896,
-      "rules": 53,
+      "bytes": 9355,
+      "rules": 61,
       "exactDuplicateRules": 0
     },
     {
       "file": "src/pages/admin/AmsV2Shell.css",
       "reachable": true,
-      "bytes": 69110,
-      "rules": 489,
+      "bytes": 74629,
+      "rules": 528,
       "exactDuplicateRules": 0
     }
   ],
@@ -1160,27 +1558,28 @@
       "file": "src/components/admin/GlobalExecutiveDashboard.tsx",
       "reachable": true,
       "components": {
+        "AdminDataTableShell": 1,
         "AdminModuleHeader": 1,
         "AdminPageShell": 1,
         "AdminPanel": 20,
-        "AdminStatusBadge": 5,
+        "AdminStatusBadge": 7,
         "AdminTablePagination": 1,
         "AdminWorkspaceTabs": 1,
         "AlertTriangle": 3,
         "AnalyticsView": 1,
-        "ArrowUpRight": 11,
+        "ArrowUpRight": 7,
         "CalendarDays": 12,
         "CheckCircle2": 13,
-        "ChevronDown": 5,
+        "ChevronDown": 2,
         "ChevronLeft": 1,
         "ChevronRight": 5,
-        "CircleDollarSign": 8,
+        "CircleDollarSign": 6,
         "Clock3": 3,
         "Code2": 1,
         "CustomSelect": 5,
         "DashboardCalendarPeriodFilter": 4,
         "DashboardCardAction": 24,
-        "DashboardControl": 28,
+        "DashboardControl": 33,
         "DashboardEmptyState": 39,
         "DashboardFilterGroup": 6,
         "DashboardGlanceMetric": 9,
@@ -1189,12 +1588,21 @@
         "DonutChart": 2,
         "Download": 1,
         "DropdownPortal": 2,
+        "ExpensesIcon": 5,
         "FileText": 5,
         "Filter": 2,
+        "FinanceApprovalCenter": 1,
         "FolderKanban": 14,
-        "Link": 11,
+        "InfoDisclosureSummary": 7,
+        "KpiCardIndicator": 1,
+        "KpiComparisonLabel": 2,
+        "Link": 6,
+        "MetricMiniChart": 1,
+        "OutstandingReceivablesIcon": 2,
         "Palette": 1,
-        "ReceiptText": 9,
+        "PersonalOverviewPanel": 1,
+        "ReceiptText": 5,
+        "ReceivablesIcon": 1,
         "RefreshCw": 5,
         "Search": 2,
         "TrendChart": 4,
@@ -1221,19 +1629,22 @@
         "Button": 9,
         "CheckCircle2": 4,
         "Clock3": 2,
+        "CustomDatePicker": 2,
         "CustomSelect": 10,
-        "DashboardControl": 13,
+        "DashboardControl": 12,
         "DashboardEmptyState": 4,
         "Drawer": 3,
         "FolderKanban": 2,
         "GripVertical": 1,
+        "InfoDisclosureSummary": 1,
+        "InlineTaskTime": 1,
         "Modal": 1,
         "Pencil": 1,
         "Plus": 1,
         "ProfileIdentity": 1,
-        "RefreshCw": 1,
         "Tag": 2,
         "TaskBlockedWork": 1,
+        "TaskDependencyFields": 2,
         "TaskExecutionCard": 1,
         "TaskExecutionList": 1,
         "TaskProjectQueues": 1,
@@ -1248,27 +1659,23 @@
         "AdminDataTableShell": 1,
         "AdminFilterField": 3,
         "AdminFilterToolbar": 1,
-        "AdminMetricStrip": 1,
         "AdminModuleHeader": 1,
         "AdminPageShell": 1,
         "AdminPanel": 2,
         "AdminTablePagination": 1,
         "AdminWorkspaceBreadcrumb": 1,
-        "ArrowUp": 3,
+        "ArrowUp": 2,
         "ArrowUpDown": 1,
-        "Button": 4,
-        "CalendarDays": 3,
+        "Button": 1,
+        "CalendarDays": 2,
         "ClientAgreementTabs": 1,
-        "Clock3": 1,
-        "CustomDatePicker": 1,
-        "CustomSelect": 5,
-        "DashboardControl": 9,
+        "CustomSelect": 3,
+        "DashboardControl": 7,
         "DashboardEmptyState": 2,
         "Download": 1,
-        "Drawer": 2,
+        "Drawer": 1,
         "FileText": 1,
-        "Pencil": 2,
-        "Plus": 2,
+        "RetainerCycleRegister": 1,
         "SortButton": 5,
         "TriangleAlert": 1,
         "Users": 1,
@@ -1284,13 +1691,14 @@
         "AdminFilterField": 4,
         "AdminFilterToolbar": 1,
         "AdminModuleHeader": 2,
+        "AdminModuleNotice": 1,
         "AdminPageShell": 1,
         "AdminPanel": 6,
         "AdminSectionTabs": 1,
         "AdminTablePagination": 1,
         "AdminWorkspaceBreadcrumb": 2,
         "ArrowDown": 1,
-        "Button": 12,
+        "Button": 13,
         "CalendarDays": 2,
         "Check": 1,
         "CheckCircle2": 2,
@@ -1300,6 +1708,7 @@
         "ClientDirectoryRegister": 1,
         "ClientOnboardingChecklistBoundary": 2,
         "ClientOnboardingWorkspace": 1,
+        "CommercialDraftPicker": 1,
         "CustomDatePicker": 1,
         "CustomSelect": 7,
         "DashboardControl": 5,
@@ -1308,7 +1717,11 @@
         "Drawer": 3,
         "ExternalLink": 1,
         "FileText": 3,
+        "FinanceGuideButtons": 1,
+        "FinanceGuideHeader": 1,
+        "FinanceStep": 3,
         "Globe": 1,
+        "InfoDisclosureSummary": 1,
         "Link": 6,
         "MailIcon": 1,
         "MessageSquare": 2,
@@ -1329,6 +1742,7 @@
         "AdminPageShell": 1,
         "AdminSectionTabs": 1,
         "AdminWorkspaceBreadcrumb": 1,
+        "ClientServiceWorkspace": 1,
         "ClientSourceWorkspace": 1
       }
     },
@@ -1339,29 +1753,30 @@
         "AdminDataTableShell": 4,
         "AdminFilterToolbar": 2,
         "AdminModuleHeader": 1,
-        "AdminModuleNotice": 3,
+        "AdminModuleNotice": 4,
         "AdminPageShell": 1,
         "AdminPanel": 2,
         "AdminRegisterLoading": 2,
         "AdminTablePagination": 2,
         "AdminWorkspaceBreadcrumb": 1,
         "Briefcase": 3,
-        "Button": 8,
+        "Button": 10,
         "CheckCircle2": 2,
+        "CmsEditorialDrawer": 1,
         "CmsPublicationIcon": 2,
         "CmsRegisterScope": 2,
         "ConfirmDialog": 2,
         "CustomSelect": 2,
         "DashboardEmptyState": 2,
-        "Drawer": 2,
+        "Drawer": 3,
         "ExternalLink": 5,
         "Eye": 2,
-        "Field": 22,
+        "Field": 23,
         "FileText": 3,
         "Pencil": 2,
         "Plus": 1,
         "RecruitmentHistoryPreview": 1,
-        "RefreshCw": 6,
+        "RefreshCw": 5,
         "Send": 2,
         "ShieldAlert": 2,
         "Trash2": 4,
@@ -1387,9 +1802,10 @@
         "ArrowUp": 1,
         "ArrowUpRight": 3,
         "BlockEditor": 1,
-        "Button": 18,
+        "Button": 19,
         "Check": 1,
         "ClipboardCheck": 1,
+        "CmsEditorialDrawer": 1,
         "CmsRegisterScope": 1,
         "ConfirmDialog": 1,
         "Copy": 2,
@@ -1398,9 +1814,10 @@
         "DashboardEmptyState": 1,
         "Drawer": 1,
         "Field": 23,
-        "FileText": 3,
+        "FileText": 4,
         "Globe": 3,
         "HelpCircle": 1,
+        "InfoDisclosureSummary": 2,
         "InsightDelimitedInput": 4,
         "InsightEditor": 1,
         "InsightTableBlock": 1,
@@ -1421,21 +1838,22 @@
         "AdminFilterField": 1,
         "AdminFilterToolbar": 1,
         "AdminModuleHeader": 1,
-        "AdminModuleNotice": 3,
+        "AdminModuleNotice": 6,
         "AdminPageShell": 1,
         "AdminPanel": 1,
         "AdminRegisterLoading": 1,
         "AdminStatusBadge": 1,
         "AdminTablePagination": 1,
         "AdminWorkspaceBreadcrumb": 1,
-        "Button": 10,
+        "Button": 14,
         "CaseStudyCover": 2,
+        "CmsEditorialDrawer": 1,
         "CmsPublicationIcon": 2,
         "CmsRegisterScope": 1,
         "ConfirmDialog": 1,
-        "CustomSelect": 2,
+        "CustomSelect": 3,
         "DashboardEmptyState": 1,
-        "Drawer": 1,
+        "Drawer": 2,
         "Edit3": 2,
         "Eye": 1,
         "FileText": 1,
@@ -1464,7 +1882,8 @@
         "AdminWorkspaceBreadcrumb": 1,
         "Button": 8,
         "CheckCircle2": 1,
-        "CmsPublicationIcon": 3,
+        "CmsEditorialDrawer": 1,
+        "CmsPublicationIcon": 2,
         "CmsRegisterScope": 1,
         "Code": 1,
         "ConfirmDialog": 1,
@@ -1498,6 +1917,7 @@
         "AdminTablePagination": 1,
         "AdminWorkspaceBreadcrumb": 1,
         "Button": 5,
+        "CmsEditorialDrawer": 1,
         "CmsPublicationIcon": 2,
         "CmsRegisterScope": 1,
         "ConfirmDialog": 1,
@@ -1525,17 +1945,17 @@
         "AdminTablePagination": 1,
         "AdminWorkspaceBreadcrumb": 1,
         "ArrowRight": 2,
-        "Button": 18,
+        "Button": 23,
         "CalendarDays": 4,
         "ClientAgreementTabs": 1,
         "ClientSourceWorkspace": 1,
         "ClipboardCheck": 2,
         "ConfirmDialog": 2,
-        "CustomDatePicker": 3,
-        "CustomSelect": 6,
-        "DashboardControl": 7,
+        "CustomDatePicker": 5,
+        "CustomSelect": 7,
+        "DashboardControl": 8,
         "DashboardEmptyState": 4,
-        "Drawer": 2,
+        "Drawer": 4,
         "ExternalLink": 4,
         "Link": 1,
         "Plus": 2,
@@ -1552,13 +1972,13 @@
         "AdminFilterField": 2,
         "AdminFilterToolbar": 1,
         "AdminModuleHeader": 1,
-        "AdminModuleNotice": 2,
+        "AdminModuleNotice": 3,
         "AdminPageShell": 1,
         "AdminPanel": 2,
         "AdminStatusBadge": 1,
         "AdminTablePagination": 1,
         "AdminWorkspaceBreadcrumb": 1,
-        "Button": 8,
+        "Button": 10,
         "CheckCircle2": 1,
         "ConfirmDialog": 1,
         "CustomSelect": 7,
@@ -1572,10 +1992,13 @@
         "FileCode2": 1,
         "FileSpreadsheet": 1,
         "FileText": 3,
+        "FinanceGuideHeader": 1,
+        "FinanceStep": 2,
         "Link": 2,
         "LockKeyhole": 2,
         "Plus": 1,
         "ProfileIdentity": 3,
+        "React.Fragment": 1,
         "RefreshCw": 1,
         "Skeleton": 7,
         "Trash2": 2,
@@ -1586,18 +2009,18 @@
       "file": "src/pages/admin/AdminFinanceWorkspace.tsx",
       "reachable": true,
       "components": {
-        "AdminComponentPeriodControl": 21,
+        "AdminComponentPeriodControl": 24,
         "AdminDataTableShell": 1,
-        "AdminFilterToolbar": 19,
+        "AdminFilterToolbar": 21,
         "AdminInvoicing": 5,
         "AdminMetricStrip": 9,
         "AdminModuleHeader": 2,
-        "AdminModuleNotice": 7,
+        "AdminModuleNotice": 10,
         "AdminPageShell": 2,
         "AdminPanel": 13,
         "AdminProjectProfitability": 1,
         "AdminSectionTabs": 1,
-        "AdminStatusBadge": 29,
+        "AdminStatusBadge": 32,
         "AdminTablePagination": 1,
         "AdminVendors": 1,
         "AdminWorkspaceBreadcrumb": 1,
@@ -1607,23 +2030,28 @@
         "ArrowUpRight": 17,
         "Button": 29,
         "CircleDollarSign": 3,
-        "CustomDatePicker": 4,
+        "CustomDatePicker": 5,
         "CustomSelect": 8,
-        "DashboardControl": 36,
+        "DashboardControl": 39,
         "DashboardEmptyState": 7,
         "Download": 9,
-        "Drawer": 3,
+        "Drawer": 4,
         "FileText": 7,
-        "FinanceDataTable": 36,
+        "FinanceDataTable": 40,
+        "FinanceGuideButtons": 1,
+        "FinanceGuideHeader": 1,
+        "FinanceInputDraftShelf": 1,
         "FinanceRecordSurface": 1,
+        "FinanceStep": 2,
         "FinanceWorkbookWorkspace": 1,
         "FinanceWorksheetSections": 15,
+        "InfoDisclosureSummary": 3,
         "Landmark": 7,
         "Modal": 1,
         "Plus": 10,
         "ReferenceCurrencySelect": 1,
         "ReferenceRateStatus": 1,
-        "RefreshCw": 5,
+        "RefreshCw": 4,
         "ShieldAlert": 9,
         "StatusBadge": 18,
         "Trash2": 1,
@@ -1651,6 +2079,7 @@
         "InboxMessageNavigation": 1,
         "InboxMessageToolbar": 1,
         "InboxRoutingTemplates": 1,
+        "InboxServiceControl": 1,
         "Link": 1,
         "Mail": 1,
         "MessageWorkspace": 1,
@@ -1666,36 +2095,41 @@
         "AdminFilterField": 15,
         "AdminFilterToolbar": 5,
         "AdminMetricCard": 1,
-        "AdminModuleNotice": 3,
+        "AdminModuleNotice": 6,
         "AdminPanel": 7,
         "AdminTablePagination": 7,
         "AlertCircle": 4,
         "ArrowDown": 2,
         "BadgeCheck": 2,
         "BarChart3": 1,
-        "Check": 3,
+        "Check": 1,
         "CheckCircle2": 4,
         "Clock3": 3,
         "Copy": 2,
-        "CustomDatePicker": 8,
-        "CustomSelect": 36,
+        "CustomDatePicker": 7,
+        "CustomSelect": 34,
         "DashboardControl": 16,
         "DashboardEmptyState": 5,
         "DashboardFilterGroup": 3,
         "Download": 11,
-        "Drawer": 6,
+        "Drawer": 8,
         "DropdownPortal": 1,
         "Edit3": 3,
         "EmptyState": 9,
-        "Eye": 3,
+        "Eye": 4,
         "FileText": 6,
         "FinanceCashFlowChart": 1,
+        "FinanceGuideButtons": 5,
+        "FinanceGuideHeader": 5,
+        "FinanceInputDraftShelf": 2,
         "FinanceMetricCard": 28,
         "FinanceRecordSurface": 5,
+        "FinanceStep": 11,
         "FinanceWorksheetSections": 2,
         "Hourglass": 3,
         "InvoiceStatusDropdown": 1,
-        "Modal": 8,
+        "Link": 2,
+        "Modal": 6,
         "MoreHorizontal": 1,
         "Plus": 9,
         "ProfileIdentity": 4,
@@ -1718,6 +2152,7 @@
       "components": {
         "AdminNotificationCenter": 1,
         "AdminWorkspaceNavigationContext.Provider": 1,
+        "AdminWorkspaceTransitionFrame": 1,
         "AmsBrandLogo": 2,
         "Briefcase": 1,
         "Button": 5,
@@ -1734,6 +2169,7 @@
         "Modal": 1,
         "MoreHorizontal": 1,
         "Outlet": 1,
+        "OwnSessionsDrawer": 1,
         "Plus": 1,
         "ProfileIdentity": 2,
         "ReportingPeriodProvider": 1,
@@ -1797,20 +2233,19 @@
         "AdminSectionTabs": 1,
         "AdminTablePagination": 3,
         "AdminWorkspaceBreadcrumb": 1,
-        "ArrowUpRight": 10,
+        "ArrowUpRight": 11,
         "BarChart3": 3,
         "Briefcase": 4,
         "Button": 19,
-        "CalendarDays": 4,
+        "CalendarDays": 5,
         "CheckCircle2": 5,
-        "ChevronDown": 1,
         "CircleDollarSign": 2,
         "Clock": 2,
         "Code2": 1,
         "CustomCombobox": 3,
-        "CustomDatePicker": 2,
+        "CustomDatePicker": 4,
         "CustomSelect": 18,
-        "DashboardControl": 10,
+        "DashboardControl": 12,
         "DashboardEmptyState": 9,
         "DashboardFilterGroup": 2,
         "Download": 2,
@@ -1818,6 +2253,9 @@
         "ExternalLink": 4,
         "FolderKanban": 2,
         "GripVertical": 2,
+        "GuidedProjectCreation": 1,
+        "InfoDisclosureSummary": 2,
+        "InlineTaskTime": 1,
         "Link": 2,
         "Modal": 2,
         "MoreHorizontal": 1,
@@ -1833,42 +2271,80 @@
         "Search": 1,
         "ShieldAlert": 1,
         "SlidersHorizontal": 1,
+        "TaskDependencyFields": 1,
         "Trash2": 2,
         "Users": 2,
         "X": 1
       }
     },
     {
+      "file": "src/pages/admin/AdminSales.tsx",
+      "reachable": true,
+      "components": {
+        "AdminDataTableShell": 1,
+        "AdminFilterField": 2,
+        "AdminFilterToolbar": 1,
+        "AdminMetricStrip": 2,
+        "AdminModuleHeader": 1,
+        "AdminModuleNotice": 6,
+        "AdminPageShell": 1,
+        "AdminPanel": 3,
+        "AdminRegisterLoading": 1,
+        "AdminStatusBadge": 2,
+        "AdminTablePagination": 1,
+        "Button": 23,
+        "CalendarDays": 3,
+        "CheckCircle2": 1,
+        "Clock": 1,
+        "CommercialDraftPicker": 1,
+        "CustomDatePicker": 2,
+        "CustomSelect": 11,
+        "DashboardControl": 4,
+        "DashboardEmptyState": 2,
+        "Drawer": 1,
+        "FileCheck2": 3,
+        "FinanceGuideHeader": 2,
+        "Register": 4,
+        "SalesScheduleFields": 2,
+        "Search": 1,
+        "TrendingUp": 2,
+        "UserPlus": 1,
+        "UsersRound": 2
+      }
+    },
+    {
       "file": "src/pages/admin/AdminSettings.tsx",
       "reachable": true,
       "components": {
-        "Activity": 7,
+        "Activity": 8,
         "AdminComponentPeriodControl": 1,
         "AdminFilterField": 5,
         "AdminFilterToolbar": 2,
         "AdminMetricCard": 1,
         "AdminMetricStrip": 4,
         "AdminModuleHeader": 1,
-        "AdminModuleNotice": 8,
+        "AdminModuleNotice": 12,
         "AdminPageShell": 1,
-        "AdminPanel": 11,
+        "AdminPanel": 13,
         "AdminSectionTabs": 2,
-        "AdminStatusBadge": 8,
+        "AdminStatusBadge": 10,
         "AdminTablePagination": 2,
+        "AdminWorkspaceBreadcrumb": 1,
         "AdminWorkspaceNavigationContext.Provider": 1,
         "AdminWorkspaceTabs": 1,
         "AlertCircle": 6,
-        "Button": 31,
+        "Button": 33,
         "Check": 4,
         "Clock3": 4,
         "Copy": 3,
-        "CustomSelect": 8,
-        "DashboardControl": 3,
+        "CustomSelect": 10,
+        "DashboardControl": 6,
         "DashboardEmptyState": 5,
         "Database": 8,
         "Download": 2,
         "Drawer": 2,
         "FileCheck2": 5,
+        "InfoDisclosureSummary": 1,
         "KeyRound": 1,
         "KopraSettingsPreview": 1,
         "Landmark": 2,
@@ -1877,21 +2353,24 @@
         "MigrationWorkspace": 1,
         "Modal": 1,
         "NotificationChannelsWorkspace": 1,
+        "NotificationDeliveryHistoryWorkspace": 1,
+        "OwnSessionsWorkspace": 1,
         "Palette": 1,
         "Save": 2,
         "SettingsConfigurationWorkspace": 1,
-        "SettingsEditorSection": 6,
-        "SettingsField": 5,
+        "SettingsEditorSection": 8,
+        "SettingsField": 8,
         "SettingsSearch": 1,
         "ShieldAlert": 1,
         "ShieldCheck": 9,
         "Smartphone": 2,
         "StatusBadge": 14,
-        "SummaryCard": 4,
+        "SummaryCard": 5,
         "Trash2": 2,
         "UserCheck": 1,
         "UserPlus": 1,
-        "Users": 3
+        "Users": 3,
+        "WorkspaceReferenceSettings": 1
       }
     },
     {
@@ -1909,6 +2388,7 @@
         "AdminTablePagination": 7,
         "AdminWorkspaceBreadcrumb": 1,
         "AlertCircle": 1,
+        "AllocationDirectiveWorkspace": 1,
         "BarChart3": 1,
         "Button": 23,
         "CalendarDays": 3,
@@ -1916,7 +2396,7 @@
         "ConfirmDialog": 2,
         "CustomDatePicker": 2,
         "CustomSelect": 13,
-        "DashboardControl": 11,
+        "DashboardControl": 12,
         "DashboardEmptyState": 5,
         "DashboardFilterGroup": 3,
         "Download": 3,
@@ -1960,14 +2440,14 @@
         "AdminSectionTabs": 1,
         "AdminTablePagination": 1,
         "AdminWorkspaceBreadcrumb": 1,
-        "Button": 7,
+        "Button": 5,
         "CalendarDays": 1,
         "ConfirmDialog": 2,
         "CustomDatePicker": 1,
         "CustomSelect": 5,
+        "DashboardControl": 3,
         "DashboardEmptyState": 2,
         "Drawer": 1,
-        "Plus": 2,
         "ProfileIdentity": 2,
         "ReceiptText": 1,
         "RefreshCw": 1,

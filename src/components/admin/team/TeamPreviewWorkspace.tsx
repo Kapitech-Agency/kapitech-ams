@@ -12,6 +12,10 @@ import CustomDatePicker from '../../ui/CustomDatePicker';
 import {TEAM_PREVIEW_GROUPS,TEAM_PREVIEW_LABELS,teamPreviewUrl,getTeamPreviewWorksheet,type TeamPreviewKey,type TeamPreviewGroup} from '../../../lib/teamPreviewNavigation';
 import {canAccessAmsRoute,getAmsRole} from '../../../lib/amsNavigationAccess';
 import {getAdminSession} from '../../../lib/adminAuth';
+import {PeopleOperationsContent,isConnectedPeopleWorksheet} from './PeopleOperationsContent';
+import {TimesheetContent} from './TimesheetContent';
+import {CapacityContent} from './CapacityContent';
+import {VendorWorkflowContent} from './VendorWorkflowContent';
 
 type Field={label:string;kind?:'text'|'date'|'month'|'number'|'select'|'textarea';options?:string[];full?:boolean;placeholder?:string};
 type FormSection={title:string;description:string;fields:Field[]};
@@ -217,22 +221,27 @@ export function TeamPreviewWorkspace(){
  React.useEffect(()=>{setSearch('');setFilterValues({});setMonth(todayMonth());setWeekDate(todayDate());setFormOpen(false);},[selected?.key]);
  if(!selected)return null;
  const {key,group}=selected,spec=PREVIEWS[key],definition=TEAM_PREVIEW_GROUPS[group],title=TEAM_PREVIEW_LABELS[key],Icon=iconFor(group);
+ const peopleConnected=isConnectedPeopleWorksheet(key);
+ const capacityConnected=key==='availability-workload';
+ const vendorConnected=key==='contracts-rates'||key==='engagement-status';
+ const timesheetConnected=key==='my-timesheet'||key==='timesheet-control';
  const weekly=key==='my-timesheet'||key==='timesheet-control';
  const weekDays=getWeekDays(weekDate);
  const weekRange=weekDays.length?new Intl.DateTimeFormat('en',{day:'numeric',month:'short',year:'numeric'}).format(weekDays[0])+' – '+new Intl.DateTimeFormat('en',{day:'numeric',month:'short',year:'numeric'}).format(weekDays[6]):'Select week';
  const role=getAmsRole(getAdminSession()?.user);
+ const person=getAdminSession()?.user;
+ const isPeopleMaster=person?.stakeholderType==='Master'||person?.id==='usr_root_admin'||person?.businessRole==='Chief People Officer'&&person?.accessLevel==='Executive';
  const previewTabs=definition.keys.map(key=>({key,label:TEAM_PREVIEW_LABELS[key],to:teamPreviewUrl(key)}));
  const orderedTabs=group==='time'?[commonTabs.time[0],...previewTabs,...commonTabs.time.slice(1)]:[...commonTabs[group],...previewTabs];
  const items=orderedTabs.filter(item=>{const url=new URL(item.to,'https://ams.kapitech.local');return canAccessAmsRoute(role,url.pathname,url.search);});
  return <AdminPageShell featureSlug={'team-preview-'+key} className="ams-v2-team-workspace">
   <AdminModuleHeader className="mb-0" eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency','Team & Resources',definition.label,title]}/>} title={title} description={spec.description}
-   actions={<>{spec.formTitle?<DashboardControl variant="primary" icon={<Plus size={14}/>} onClick={()=>setFormOpen(true)}>Preview form</DashboardControl>:<DashboardControl variant="action" icon={<Download size={14}/>} disabled>Export</DashboardControl>}</>}/>
-  <AdminSectionTabs ariaLabel={definition.label+' worksheets'} activeKey={key} items={items} overflow={group==='people-ops'?'scroll':'wrap'} className="ams-operational-tabs w-full"/>
-  <div className="ams-team-body">
+   actions={<>{timesheetConnected||capacityConnected||vendorConnected?null:spec.formTitle&&(!peopleConnected||isPeopleMaster)?<DashboardControl variant="primary" icon={<Plus size={14}/>} onClick={()=>setFormOpen(true)}>{peopleConnected?'New record':'Preview form'}</DashboardControl>:!peopleConnected?<DashboardControl variant="action" icon={<Download size={14}/>} disabled>Export</DashboardControl>:null}</>}/>
+  <AdminSectionTabs ariaLabel={group==='time'?'Recorded time reports':definition.label+' worksheets'} activeKey={key} items={items} overflow={group==='people-ops'?'scroll':'wrap'} className="ams-operational-tabs w-full"/>
+  {vendorConnected?<VendorWorkflowContent key={key} commercial={key==='contracts-rates'}/>:capacityConnected?<CapacityContent canSchedule={isPeopleMaster}/>:timesheetConnected?<TimesheetContent key={key} reviewer={key==='timesheet-control'}/>:peopleConnected?<PeopleOperationsContent key={key} worksheet={key} register={spec.register} formOpen={formOpen} onClose={()=>setFormOpen(false)} onNew={()=>setFormOpen(true)}/>:<div className="ams-team-body">
    <AdminModuleNotice tone="warning"><strong>Frontend design preview.</strong> Data sources and workflow actions are not connected yet. This page does not create or modify records.</AdminModuleNotice>
    <AdminMetricStrip className="gap-4" metrics={spec.metrics.map((label,i)=>{const MetricIcon=metricIcons[i%metricIcons.length];return{id:key+'-metric-'+i,label,value:'—',context:'Source not connected',icon:<MetricIcon size={15}/>};})}/>
    {spec.calendar&&<CalendarPreview month={month}/>}
-   {key==='my-timesheet'&&<AdminPanel className="ams-operational-panel ams-overview-panel" title="Weekly time summary" description={weekRange+' · Personal source not connected'} bodyClassName="p-4"><div className="ams-team-preview-week">{weekDays.map(day=><div key={day.toISOString()} className="rounded-control border border-line bg-bg p-3"><p className="text-xs text-muted">{new Intl.DateTimeFormat('en',{weekday:'short',day:'numeric',month:'short'}).format(day)}</p><p className="mt-2 font-semibold tabular-nums text-fg">—</p></div>)}</div></AdminPanel>}
    <AdminFilterToolbar slug={'team-preview-'+key+'-filters'} searchValue={search} onSearchChange={setSearch} searchLabel={'Search '+title} searchPlaceholder={'Search '+title.toLowerCase()+'…'} activeFilterCount={Object.values(filterValues).filter(v=>v!=='all').length} onReset={()=>{setSearch('');setFilterValues({});setMonth(todayMonth());setWeekDate(todayDate());}} compactFields
     actions={<CustomDatePicker stable matchAnchorWidth type={weekly?"date":"month"} required value={weekly?weekDate:month} onChange={weekly?setWeekDate:setMonth} aria-label={weekly?"Preview reporting week":"Preview reporting month"} className="w-[var(--ams-v2-calendar-width,22rem)] max-w-full" triggerClassName="h-9 min-h-9 ams-stable-period-trigger"/>}>
     {spec.filters.map(f=><AdminFilterField key={f.label} label={f.label}><CustomSelect stable aria-label={f.label} value={filterValues[f.label]||'all'} onChange={value=>setFilterValues(prev=>({...prev,[f.label]:value}))} options={[{value:'all',label:'All '+f.label.toLowerCase()},...f.options.map(label=>({label,value:label}))]} disabled={!f.options.length}/></AdminFilterField>)}
@@ -245,7 +254,7 @@ export function TeamPreviewWorkspace(){
    <AdminPanel className="ams-operational-panel ams-overview-panel" title={spec.detailTitle} description={spec.detailDescription} bodyClassName="p-4">
     <div className="ams-team-preview-steps">{spec.workflow.map((step,i)=><div key={step} className="ams-team-preview-step"><span className="text-xs font-semibold text-muted">{String(i+1).padStart(2,'0')}</span><span className="text-sm font-medium text-fg">{step}</span><AdminStatusBadge tone="neutral">Planned workflow</AdminStatusBadge></div>)}</div>
    </AdminPanel>
-  </div>
-  {spec.formTitle&&<PreviewDrawer key={key} spec={spec} open={formOpen} onClose={()=>setFormOpen(false)}/>}
+  </div>}
+  {!peopleConnected&&!timesheetConnected&&!vendorConnected&&spec.formTitle&&<PreviewDrawer key={key} spec={spec} open={formOpen} onClose={()=>setFormOpen(false)}/>}
  </AdminPageShell>;
 }

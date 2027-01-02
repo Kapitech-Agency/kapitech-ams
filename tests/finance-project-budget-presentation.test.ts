@@ -35,7 +35,7 @@ test('saved allocations have no false date history, and member fees remain separ
   assert.doesNotMatch(allocations,/AdminComponentPeriodControl/);
   assert.ok(allocations.indexOf('title="Project Allocation"')<allocations.indexOf('title="Default allocation split"'));
   assert.match(allocations,/label: 'Allocation policy'[\s\S]*?alloc-petty[\s\S]*?alloc-company/);
-  assert.match(allocations,/allocationSourceBlocked \|\| amount == null \? '—'/);
+  assert.match(allocations,/allocationSourceBlocked \|\| record.payload.forecastStale \|\| amount == null \? '—'/);
   const fees=source.slice(source.indexOf("case 'team-fee': {"),source.indexOf("case 'balance-sheet': {"));
   assert.match(fees,/scopeLabel="Milestone due dates"/);
   assert.match(fees,/scopeLabel="Expense dates"/);

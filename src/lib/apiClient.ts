@@ -1,3 +1,8 @@
+import type {EffectivePolicySheet} from './settingsPolicyIndex';
+export type OwnProfileView={displayName:string;bio:string;personalEmail:string;additionalPhone:string;version:number;avatarUrl:string|null;shareAvatar:boolean};
+export type OwnProfileInput={displayName:string;bio:string;personalEmail:string;additionalPhone:string;version:number;shareAvatar:boolean;avatarAction:'keep'|'remove'|'replace';avatarData?:string};
+export type OwnSessionView={id:string;device:string;createdAt:string;lastActivityAt:string;expiresAt:string;current:boolean};
+import {recoverLiveRead} from './liveWorkspace';
 /**
  * Centralized API Client for Kapitech AMS
  * Seamlessly interfaces with the Express backend on /api
@@ -59,6 +64,7 @@ export async function apiRequest<T = any>(
 
     const json = await res.json().catch(() => ({}));
 
+    if(method==='GET')recoverLiveRead(url,res.status,res.ok);
     if (!res.ok) {
       if (res.status === 401 && typeof window !== 'undefined') {
         clearSessionToken();
@@ -95,6 +101,7 @@ export async function apiRequest<T = any>(
       data: json
     };
   } catch (err: any) {
+    if(String(options.method||'GET').toUpperCase()==='GET'&&!options.signal?.aborted)recoverLiveRead(endpoint.startsWith('/')?endpoint:'/api/'+endpoint);
     const mutationOutcomeUnknown = MUTATING_METHODS.has(String(options.method || 'GET').toUpperCase());
     const error = mutationOutcomeUnknown
       ? err?.name === 'AbortError'
@@ -112,13 +119,15 @@ export async function apiRequest<T = any>(
 async function apiBinaryRequest<T = any>(
   endpoint: string,
   body: Blob,
-  contentType: string = 'application/octet-stream'
+  contentType: string = 'application/octet-stream',
+  version?:number
 ): Promise<{ success: boolean; data?: T; error?: string; status?: number }> {
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 60000);
   try {
     const headers: Record<string, string> = {
-      'Content-Type': contentType || 'application/octet-stream'
+      'Content-Type': contentType || 'application/octet-stream',
+      ...(version!==undefined?{'If-Match':`"${version}"`}:{})
     };
     const csrfToken = readCookie('kapi_csrf');
     if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
@@ -182,6 +191,10 @@ export const api = {
       }),
     logout: () => apiRequest('/api/auth/logout', { method: 'POST' }),
     me: () => apiRequest<{ success: boolean; user: any }>('/api/auth/me'),
+    profile: () => apiRequest<{success:boolean;profile:OwnProfileView}>('/api/auth/profile'),
+    saveProfile: (input:OwnProfileInput) => apiRequest<{success:boolean;profile:OwnProfileView}>('/api/auth/profile',{method:'PUT',body:JSON.stringify(input)}),
+    sessions: () => apiRequest<{success:boolean;sessions:OwnSessionView[]}>('/api/auth/sessions'),
+    revokeOtherSession: (id:string) => apiRequest<{success:boolean;sessions:OwnSessionView[]}>('/api/auth/sessions/revoke',{method:'POST',body:JSON.stringify({id})}),
     changePassword: (body: { currentPassword: string; newPassword: string }) =>
       apiRequest('/api/auth/change-password', {
         method: 'POST',
@@ -212,7 +225,7 @@ export const api = {
         body: JSON.stringify({ currentPassword, code })
       }),
     getUsers: () => apiRequest<{ success: boolean; users: any[] }>('/api/auth/users'),
-    getTaskAssignees: () => apiRequest<{ success: boolean; assignees: Array<{ id: string; name: string; username: string; role: string; division: string }> }>('/api/auth/task-assignees'),
+    getTaskAssignees: () => apiRequest<{ success: boolean; assignees: Array<{ id: string; name: string; username: string; role: string; division: string; imageUrl?:string }> }>('/api/auth/task-assignees'),
     createUser: (userData: any) =>
       apiRequest('/api/auth/users', {
         method: 'POST',
@@ -227,6 +240,11 @@ export const api = {
   },
 
   // Leads
+  applicants: {
+    getAll:()=>apiRequest<{success:boolean;leads:any[]}>('/api/cms/careers/applicants'),
+    update:(id:string,patch:Record<string,unknown>)=>apiRequest('/api/cms/careers/applicants/'+encodeURIComponent(id),{method:'PUT',body:JSON.stringify(patch)}),
+    delete:(id:string)=>apiRequest('/api/cms/careers/applicants/'+encodeURIComponent(id),{method:'DELETE'})
+  },
   leads: {
     submit: (lead: any) =>
       apiRequest('/api/leads/submit', {
@@ -234,6 +252,8 @@ export const api = {
         body: JSON.stringify(lead)
       }),
     getAll: () => apiRequest<{ success: boolean; leads: any[] }>('/api/leads'),
+    qualification:(id:string)=>apiRequest<{success:boolean;qualification:any}>(`/api/leads/${encodeURIComponent(id)}/qualification`),
+    saveQualification:(id:string,input:any)=>apiRequest<{success:boolean;qualification:any}>(`/api/leads/${encodeURIComponent(id)}/qualification`,{method:'PUT',body:JSON.stringify(input)}),
     update: (id: string, updates: any) =>
       apiRequest(`/api/leads/${id}`, {
         method: 'PUT',
@@ -242,6 +262,13 @@ export const api = {
     delete: (id: string) => apiRequest(`/api/leads/${id}`, { method: 'DELETE' }),
     convertToClient: (id: string) => apiRequest<{ success: boolean; client: any; lead: any; replayed: boolean; created: boolean }>(`/api/leads/${id}/convert-to-client`, { method: 'POST' }),
     convert: (id: string) => apiRequest(`/api/leads/${id}/convert`, { method: 'POST' })
+  },
+
+  followUps: {
+    options:()=>apiRequest<{success:boolean;inquiries:Array<{id:string;name:string;company:string}>;assignees:Array<{id:string;name:string;username:string}>}>('/api/inbox/follow-ups/options'),
+    list:(params:{view:string;search:string;assigneeId:string;page:number;pageSize:number})=>apiRequest<{success:boolean;items:any[];total:number}>('/api/inbox/follow-ups?'+new URLSearchParams(Object.fromEntries(Object.entries(params).map(([k,v])=>[k,String(v)]))).toString()),
+    create:(input:any)=>apiRequest('/api/inbox/follow-ups',{method:'POST',body:JSON.stringify(input)}),
+    change:(id:string,input:any)=>apiRequest('/api/inbox/follow-ups/'+encodeURIComponent(id),{method:'PUT',body:JSON.stringify(input)})
   },
 
   // CRM
@@ -265,6 +292,12 @@ export const api = {
 
   // Clients
   clients: {
+    retainerCycles:()=>apiRequest<{success:boolean;cycles:any[]}>('/api/clients/retainer-cycles'),
+    serviceContext:()=>apiRequest<{success:boolean;contracts:any[];projects:any[];owners:any[]}>('/api/clients/service-context'),
+    servicePolicies:()=>apiRequest<{success:boolean;policies:any[]}>('/api/clients/service-policies'),
+    serviceRequests:()=>apiRequest<{success:boolean;requests:any[]}>('/api/clients/service-requests'),
+    linkServiceRequest:(id:string,input:Record<string,unknown>)=>apiRequest(`/api/leads/${encodeURIComponent(id)}/link-service-request`,{method:'POST',body:JSON.stringify(input)}),
+    transitionServiceRequest:(id:string,input:Record<string,unknown>)=>apiRequest(`/api/clients/service-requests/${encodeURIComponent(id)}/transition`,{method:'POST',body:JSON.stringify(input)}),
     getAll: () => apiRequest<{ success: boolean; clients: any[] }>('/api/clients'),
     create: (client: any) =>
       apiRequest('/api/clients', {
@@ -298,10 +331,17 @@ export const api = {
         method: 'PUT',
         body: JSON.stringify(updates)
       }),
-    transition: (id: string, status: string, notes = '') =>
+    renew:(id:string,input:{startDate:string;endDate:string;note:string})=>apiRequest<{success:boolean;id:string;replayed:boolean}>(`/api/contracts/${encodeURIComponent(id)}/renewal`,{method:'POST',body:JSON.stringify(input)}),
+    createRetainerCycle:(id:string,input:Record<string,unknown>)=>apiRequest(`/api/contracts/${encodeURIComponent(id)}/retainer-cycles`,{method:'POST',body:JSON.stringify(input)}),
+    servicePolicy:(id:string,input:Record<string,unknown>)=>apiRequest(`/api/contracts/${encodeURIComponent(id)}/service-policy`,{method:'PUT',body:JSON.stringify(input)}),
+    fromQuotation:(id:string)=>apiRequest<{success:boolean;contract:any;replayed:boolean}>(`/api/crm/proposals/${encodeURIComponent(id)}/create-sow`,{method:'POST'}),
+    onboarding:()=>apiRequest<{success:boolean;items:any[];owners:Array<{id:string;name:string}>}>('/api/clients/onboarding'),
+    saveOnboarding:(id:string,input:any)=>apiRequest<{success:boolean;item:any}>(`/api/contracts/${encodeURIComponent(id)}/onboarding`,{method:'PUT',body:JSON.stringify(input)}),
+    handoff:(id:string,version:number)=>apiRequest<{success:boolean;projectId:string;replayed:boolean}>(`/api/contracts/${encodeURIComponent(id)}/handoff`,{method:'POST',body:JSON.stringify({version})}),
+    transition: (id: string, status: string, notes = '', evidence?:{documentId:string;storageVersion:number;expectedVersion:number}) =>
       apiRequest<{ success: boolean; contract: any }>(`/api/contracts/${encodeURIComponent(id)}/transition`, {
         method: 'POST',
-        body: JSON.stringify({ status, notes })
+        body: JSON.stringify({ status, notes, ...evidence })
       }),
     delete: (id: string) =>
       apiRequest<{ success: boolean; message?: string }>(`/api/contracts/${encodeURIComponent(id)}`, { method: 'DELETE' })
@@ -310,6 +350,10 @@ export const api = {
   // Projects
   projects: {
     getAll: () => apiRequest<{ success: boolean; projects: any[] }>('/api/projects'),
+    deliveryReviews:(id:string)=>apiRequest<{success:boolean;records:any[];closure:any;canSubmit:boolean;canReview:boolean;managed:boolean}>(`/api/projects/${encodeURIComponent(id)}/delivery-reviews`),
+    submitDelivery:(id:string,input:Record<string,unknown>)=>apiRequest(`/api/projects/${encodeURIComponent(id)}/delivery-reviews`,{method:'POST',body:JSON.stringify(input)}),
+    transitionDelivery:(id:string,deliveryId:string,input:Record<string,unknown>)=>apiRequest(`/api/projects/${encodeURIComponent(id)}/delivery-reviews/${encodeURIComponent(deliveryId)}/transition`,{method:'POST',body:JSON.stringify(input)}),
+    closeReview:(id:string,input:{note:string;expectedUpdatedAt:string})=>apiRequest(`/api/projects/${encodeURIComponent(id)}/close-review`,{method:'POST',body:JSON.stringify(input)}),
     create: (proj: any) =>
       apiRequest('/api/projects', {
         method: 'POST',
@@ -389,11 +433,12 @@ export const api = {
         method: 'PUT',
         body: JSON.stringify({ payload, version })
       }),
-    workbookApprove: (type: string, id: string, notes = '', action: 'approve' | 'post' = 'approve') =>
+    workbookApprove: (type: string, id: string, notes = '', action: 'approve' | 'post' = 'approve', version?: number) =>
       apiRequest<{ success: boolean; record: any }>(`/api/finance/workbook/${encodeURIComponent(type)}/${encodeURIComponent(id)}/approve`, {
         method: 'POST',
-        body: JSON.stringify({ notes, action })
+        body: JSON.stringify({ notes, action, version })
       }),
+    workbookReverseJournal:(id:string,date:string,reason:string)=>apiRequest<{success:boolean;record:any}>(`/api/finance/workbook/journal-entry/${encodeURIComponent(id)}/reversal`,{method:'POST',body:JSON.stringify({date,reason})}),
     workbookDelete: (type: string, id: string, version: number) =>
       apiRequest<{ success: boolean; record: any }>(`/api/finance/workbook/${encodeURIComponent(type)}/${encodeURIComponent(id)}`, {
         method: 'DELETE',
@@ -532,6 +577,7 @@ export const api = {
 
   // System / Backup
   system: {
+    effectiveSettings: (key:string)=>apiRequest<{success:boolean;policy:EffectivePolicySheet}>(`/api/system/settings/effective/${encodeURIComponent(key)}`),
     getBackups: () => apiRequest<{
       success: boolean;
       backups: Array<{ createdAt: string; sizeBytes: number }>;
@@ -564,18 +610,21 @@ export const api = {
         backupIntegrity: { valid: boolean; checkedAt: string; latestName?: string; reason?: string };
       };
     }>('/api/system/security/status'),
+    integrationDiagnostics:()=>apiRequest<{success:boolean;checkedAt:string;externalRequestsPerformed:false;integrations:Array<{key:string;label:string;state:string;configured:boolean;detail:string;evidence:string}>}>('/api/system/integration-diagnostics'),
     productionReadiness: () => apiRequest<{ success: boolean; productionReady: boolean; gates: Record<string, boolean>; status: any }>('/api/system/production-readiness')
   },
 
   // Notifications
   notifications: {
+    deliveryHistory:(status:string,offset=0)=>apiRequest<{success:boolean;records:any[];hasMore:boolean;nextOffset:number|null}>(`/api/notifications/delivery-history?status=${encodeURIComponent(status)}&offset=${offset}&limit=50`),
+    reviewDelivery:(id:string,note:string)=>apiRequest(`/api/notifications/delivery-history/${encodeURIComponent(id)}/review`,{method:'POST',body:JSON.stringify({note})}),
     getSettings: () => apiRequest<{ success: boolean; settings: any }>('/api/notifications/settings'),
     updateSettings: (settings: any) =>
       apiRequest('/api/notifications/settings', {
         method: 'PUT',
         body: JSON.stringify(settings)
       }),
-    getAll: () => apiRequest<{ success: boolean; notifications: any[] }>('/api/notifications'),
+    getAll: (cursor?:string) => apiRequest<{ success: boolean; notifications: any[];total?:number;unread?:number;priority?:number;nextCursor?:string|null }>(cursor?'/api/notifications?cursor='+encodeURIComponent(cursor):'/api/notifications'),
     markRead: (id: string) => apiRequest(`/api/notifications/${id}/read`, { method: 'POST' }),
     markAllRead: () => apiRequest('/api/notifications/mark-all-read', { method: 'POST' })
   },
@@ -593,7 +642,8 @@ export const api = {
         method: 'PUT',
         body: JSON.stringify(updates)
       }),
-    approve: (id: string) => apiRequest(`/api/crm/proposals/${id}/approve`, { method: 'POST' }),
+    approve: (id: string,version:number) => apiRequest(`/api/crm/proposals/${id}/approve`, { method: 'POST',body:JSON.stringify({version}) }),
+    transition:(id:string,input:{action:string;version:number;reference?:string})=>apiRequest<{success:boolean;proposal:any}>(`/api/crm/proposals/${encodeURIComponent(id)}/transition`,{method:'POST',body:JSON.stringify(input)}),
     convertToInvoice: (id: string) => apiRequest(`/api/crm/proposals/${id}/convert-to-invoice`, { method: 'POST' }),
     delete: (id: string) => apiRequest(`/api/crm/proposals/${id}`, { method: 'DELETE' })
   },
@@ -649,11 +699,11 @@ export const api = {
         method: 'POST',
         body: JSON.stringify(doc)
       }),
-    uploadContent: (id: string, file: Blob) =>
+    uploadContent: (id: string, file: Blob, version=1) =>
       apiBinaryRequest<{ success: boolean; document: any }>(
         `/api/documents/${encodeURIComponent(id)}/content`,
         file,
-        file.type || 'application/octet-stream'
+        file.type || 'application/octet-stream',version
       ),
     delete: (id: string) => apiRequest(`/api/documents/${id}`, { method: 'DELETE' })
   },

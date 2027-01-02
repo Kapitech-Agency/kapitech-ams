@@ -16,7 +16,7 @@ test('expense writes validate referenced projects before insert', async () => {
 
 test('time-log writes enforce task/project ownership', async () => {
   const source = await read('server/postgres-time-log-repository.ts');
-  assert.match(source, /SELECT id, project_id FROM tasks WHERE id = \$1/);
+  assert.match(source, /SELECT id,project_id,assignee_user_id FROM tasks WHERE id = \$1/);
   assert.match(source, /Task does not belong to the selected project/);
   assert.match(source, /if \(resolvedProjectId && taskProjectId !== resolvedProjectId\)/);
 });

@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { getPostgresPool, withPostgresTransaction } from './postgres.ts';
 import { postgresAuditLogRepository, type AuditEntry } from './postgres-audit-log-repository.ts';
+import {recordDraftEdit,assertEditorialDelete,legacyEditorialStage} from './postgres-cms-editorial.ts';
 
 export type InsightLanguage = 'id' | 'en';
 export type InsightStatus = 'draft' | 'published' | 'archived';
@@ -268,6 +269,7 @@ export class PostgresInsightRepository {
 
   async create(input: any, audit?: AuditEntry): Promise<any> {
     return withPostgresTransaction(async client => {
+      input={...input,status:'draft',publishedAt:null};
       const now = input.createdAt || new Date().toISOString();
       const { rows } = await client.query(
         `INSERT INTO cms_insights (
@@ -304,6 +306,7 @@ export class PostgresInsightRepository {
           now
         ]
       );
+      await recordDraftEdit(client,'insight',input.id,'draft',audit);
       if (audit) await postgresAuditLogRepository.appendWithinTransaction(client, audit);
       return mapInsight(rows[0]);
     });
@@ -314,9 +317,11 @@ export class PostgresInsightRepository {
       const currentResult = await client.query('SELECT * FROM cms_insights WHERE id=$1 FOR UPDATE', [id]);
       if (!currentResult.rows[0]) return null;
       const current = currentResult.rows[0];
+      await recordDraftEdit(client,'insight',id,legacyEditorialStage('insight',current),audit);
       const merged = {
         ...mapInsight(current),
         ...patch,
+        status:'draft',publishedAt:null,
         updatedAt: new Date().toISOString()
       };
       const { rows } = await client.query(
@@ -360,6 +365,9 @@ export class PostgresInsightRepository {
 
   async delete(id: string, audit?: AuditEntry): Promise<boolean> {
     return withPostgresTransaction(async client => {
+      const existing=(await client.query('SELECT * FROM cms_insights WHERE id=$1 FOR UPDATE',[id])).rows[0];
+      if(!existing)return false;
+      await assertEditorialDelete(client,'insight',id,legacyEditorialStage('insight',existing));
       const { rowCount } = await client.query('DELETE FROM cms_insights WHERE id=$1', [id]);
       if (rowCount !== 1) return false;
       if (audit) await postgresAuditLogRepository.appendWithinTransaction(client, audit);

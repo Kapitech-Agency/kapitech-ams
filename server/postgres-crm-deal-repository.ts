@@ -1,3 +1,4 @@
+import {lockCanonicalClientIdentity,sourceHistory} from './inquiry-controls.ts';
 import crypto from 'node:crypto';
 import { getPostgresPool, withPostgresTransaction } from './postgres.ts';
 import { postgresAuditLogRepository, type AuditEntry } from './postgres-audit-log-repository.ts';
@@ -167,11 +168,18 @@ export class PostgresCrmDealRepository {
     });
   }
 
-  async update(id: string, patch: Record<string, unknown>, audit?: AuditEntry, actor?: InteractionActor): Promise<any | null> {
+  async update(id: string, patch: Record<string, unknown>, audit?: AuditEntry, actor?: InteractionActor,sales?:{ownerId?:string;expectedUpdatedAt:string}): Promise<any | null> {
     return withPostgresTransaction(async client => {
       const current = await client.query('SELECT * FROM crm_deals WHERE id = $1 FOR UPDATE', [id]);
       if (!current.rows[0]) return null;
       const existing = mapDeal(current.rows[0]);
+      if(sales){
+       if(sales.ownerId&&!(await client.query("SELECT id FROM leads WHERE sales_owner_user_id=$1 AND metadata->>'convertedDealId'=$2 AND metadata->>'convertedClientId'=$3 AND metadata->>'type'='inquiry' FOR SHARE",[sales.ownerId,id,existing.clientId])).rowCount)return null;
+       if(existing.updatedAt!==sales.expectedUpdatedAt)throw Error('SALES_DEAL_VERSION_CONFLICT');
+       if(['won','lost'].includes(existing.stage)&&patch.stage!==existing.stage)throw Error('SALES_DEAL_CLOSED');
+       if(patch.stage==='won'&&!(await client.query("SELECT 1 FROM proposals WHERE deal_id=$1 AND client_id=$2 AND status='Accepted' AND customer_outcome_reference IS NOT NULL LIMIT 1",[id,existing.clientId])).rowCount)throw Error('SALES_DEAL_ACCEPTANCE_REQUIRED');
+       if(patch.stage==='lost'&&!String(patch.notes||'').trim())throw Error('SALES_DEAL_REASON_REQUIRED');
+      }
       const next = { ...existing, ...patch, id, updatedAt: new Date().toISOString() };
       const result = await client.query(
         `UPDATE crm_deals SET title=$2,client_id=$3,client_name=$4,company=$5,email=$6,phone=$7,service_pillar=$8,value=$9,stage=$10,priority=$11,probability=$12,owner=$13,expected_close_date=$14,metadata=$15,updated_at=$16
@@ -389,7 +397,7 @@ export class PostgresCrmDealRepository {
 
       await db.query(
         `INSERT INTO invoices (id,invoice_number,client_id,project_id,type,subtotal,discount_percent,discount_amount,tax_percent,tax_amount,total,amount_paid,balance_due,currency,status,issue_date,due_date,notes,payment_terms,metadata,created_at,updated_at)
-         VALUES ($1,$2,$3,$4,'invoice',$5,0,0,11,$6,$7,0,$7,'IDR','sent',$8,$9,$10,$11,$12::jsonb,$13,$13)`,
+         VALUES ($1,$2,$3,$4,'invoice',$5,0,0,11,$6,$7,0,$7,'IDR','draft',$8,$9,$10,$11,$12::jsonb,$13,$13)`,
         [
           invoiceId,
           invoiceNumber,
@@ -430,37 +438,32 @@ export class PostgresCrmDealRepository {
     });
   }
 
-  async convertLead(lead: any, client: any, deal: any, clientAlreadyExists = false, audit?: AuditEntry): Promise<{ client: any; deal: any }> {
+  async convertLead(lead: any, client: any, deal: any, clientAlreadyExists = false, audit?: AuditEntry,requireQualified=false): Promise<{ client: any; deal: any;replayed?:boolean }> {
     return withPostgresTransaction(async db => {
-      const leadRow=await db.query('SELECT id,status FROM leads WHERE id=$1 FOR UPDATE',[lead.id]);
+      const leadRow=await db.query('SELECT * FROM leads WHERE id=$1 FOR UPDATE',[lead.id]);
       if(!leadRow.rows[0])throw new Error('Lead not found during conversion.');
-      if(String(leadRow.rows[0].status).toLowerCase()==='closed')throw new Error('Lead has already been converted.');
-      let resolvedClient = client;
-      const normalizedClientEmail = String(client.email || '').trim().toLowerCase();
-      if (normalizedClientEmail) {
-        await db.query(
-          'SELECT pg_advisory_xact_lock(hashtextextended($1, 5612047))',
-          [`crm-lead-client:${normalizedClientEmail}`]
-        );
+      if(!['','inquiry'].includes(String(leadRow.rows[0].metadata?.type||'').trim().toLowerCase()))throw new Error('Only client inquiries can be converted.');
+      const canonical=leadRow.rows[0];
+      if(requireQualified){
+       const q=(await db.query('SELECT decision FROM inquiry_qualifications WHERE lead_id=$1 FOR SHARE',[lead.id])).rows[0];
+       if(q?.decision!=='qualified')throw Error('SALES_QUALIFICATION_REQUIRED');
+       if(canonical.metadata?.convertedDealId&&canonical.metadata?.convertedClientId){
+        const prior=(await db.query('SELECT * FROM crm_deals WHERE id=$1 AND client_id=$2 FOR SHARE',[canonical.metadata.convertedDealId,canonical.metadata.convertedClientId])).rows[0];
+        const linked=(await db.query('SELECT id,name,company FROM clients WHERE id=$1 FOR SHARE',[canonical.metadata.convertedClientId])).rows[0];
+        if(prior&&linked)return {client:linked,deal:mapDeal(prior),replayed:true};
+        throw Error('SALES_CONVERSION_LINK_CONFLICT');
+       }
       }
-      const existingByEmail = normalizedClientEmail
-        ? await db.query('SELECT * FROM clients WHERE lower(email)=lower($1) ORDER BY created_at ASC LIMIT 2 FOR SHARE',[normalizedClientEmail])
-        : { rows: [] };
-      if (existingByEmail.rows.length > 1) throw new Error('AMBIGUOUS_LEAD_CLIENT');
-      if (existingByEmail.rows[0]) {
-        resolvedClient = {
-          ...client,
-          ...existingByEmail.rows[0],
-          id: existingByEmail.rows[0].id,
-          totalSpend: Number(existingByEmail.rows[0].metadata?.totalSpend || 0),
-          projectsCount: Number(existingByEmail.rows[0].metadata?.projectsCount || 0)
-        };
-      } else if (clientAlreadyExists) {
-        const existing=await db.query('SELECT * FROM clients WHERE id=$1 FOR SHARE',[client.id]);
-        if(!existing.rows[0])throw new Error('Existing client not found during conversion.');
-        resolvedClient={...client,...existing.rows[0],id:existing.rows[0].id};
+      if(String(canonical.status).toLowerCase()==='closed')throw new Error('Lead has already been converted.');
+      const candidate=await lockCanonicalClientIdentity(db,canonical.email,canonical.company);
+      let resolvedClient=client;
+      if(candidate){
+        if(clientAlreadyExists&&candidate.id!==client.id)throw Error('CLIENT_IDENTITY_CONFLICT');
+        resolvedClient={...client,...candidate,id:candidate.id,totalSpend:Number(candidate.metadata?.totalSpend||0),projectsCount:Number(candidate.metadata?.projectsCount||0)};
+      }else if(clientAlreadyExists){
+        throw Error('CLIENT_IDENTITY_CONFLICT');
       }
-      const clientResult = existingByEmail.rows[0] || clientAlreadyExists ? null : await db.query(
+      const clientResult = candidate ? null : await db.query(
         `INSERT INTO clients
          (id,name,company,email,phone,industry,status,notes,metadata,created_at,updated_at)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
@@ -497,7 +500,10 @@ export class PostgresCrmDealRepository {
           deal.updatedAt
         ]
       );
-      const leadResult = await db.query('UPDATE leads SET status=$2,updated_at=NOW() WHERE id=$1 AND status <> $2 RETURNING *', [lead.id, 'closed']);
+      const clientMetadata=sourceHistory(candidate?.metadata||clientResult?.rows[0]?.metadata||{}, {id:canonical.id,source:canonical.source},new Date().toISOString());
+      await db.query('UPDATE clients SET metadata=$2::jsonb,updated_at=NOW() WHERE id=$1',[resolvedClient.id,JSON.stringify(clientMetadata)]);
+      const leadMetadata={...(canonical.metadata||{}),convertedClientId:resolvedClient.id,convertedDealId:deal.id,convertedAt:new Date().toISOString()};
+      const leadResult = await db.query('UPDATE leads SET status=$2,metadata=$3::jsonb,updated_at=NOW() WHERE id=$1 AND status <> $2 RETURNING *', [lead.id, 'closed',JSON.stringify(leadMetadata)]);
       if (!leadResult.rows[0]) throw new Error('Lead not found during conversion.');
       if (audit) await postgresAuditLogRepository.appendWithinTransaction(db, audit);
       return {

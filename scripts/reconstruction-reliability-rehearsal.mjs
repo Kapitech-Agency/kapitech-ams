@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import {spawn,spawnSync} from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import net from 'node:net';
+import pg from 'pg';
+// Creates and destroys only a new synthetic loopback cluster. Never accepts an existing DB URL/data directory.
+const bin=process.env.PG_TEST_BIN_DIR;if(!bin)throw Error('Set PG_TEST_BIN_DIR to a local PostgreSQL test binary directory.');
+const root=await fs.mkdtemp(path.join(os.tmpdir(),'ams-reliability-isolated-'));
+const data=path.join(root,'pg'),env={...process.env,LD_LIBRARY_PATH:path.join(bin,'../lib')+':'+(process.env.LD_LIBRARY_PATH||'')};
+const port=async()=>{const s=net.createServer();await new Promise((r,j)=>s.listen(0,'127.0.0.1',r).once('error',j));const p=s.address().port;await new Promise(r=>s.close(r));return p;};
+const pgPort=await port(),appPort=await port(),url='postgresql://postgres@127.0.0.1:'+pgPort+'/ams_reliability_test',base='http://127.0.0.1:'+appPort+'/api';
+const appEnv={...env,NODE_ENV:'test',PORT:String(appPort),KAPITECH_DATA_SOURCE:'postgres',KAPITECH_POSTGRES_URL:url,KAPITECH_POSTGRES_SSL:'disable',KAPITECH_DATA_DIR:path.join(root,'app-data'),KAPITECH_DOCUMENT_STORAGE_PROVIDER:'local',KAPITECH_DATA_ENCRYPTION_KEY:crypto.randomBytes(32).toString('hex'),PUBLIC_SITE_ORIGINS:'https://example.test',KAPITECH_POSTGRES_CONNECTION_TIMEOUT_MS:'1000',KAPITECH_POSTGRES_POOL_MAX:'5',KAPITECH_POSTGRES_MAX_WAITERS:'16'};
+let postgres,server;const logs=[];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const launch=(exe,args,childEnv)=>{const child=spawn(exe,args,{env:childEnv,stdio:['ignore','pipe','pipe']});for(const stream of [child.stdout,child.stderr])stream.on('data',b=>{logs.push(String(b));if(logs.length>80)logs.shift();});return child;};
+const stop=async(child,signal='SIGINT')=>{if(!child||child.exitCode!==null||child.signalCode)return;child.kill(signal);let timer;await Promise.race([new Promise(r=>child.once('exit',r)),new Promise(r=>{timer=setTimeout(()=>{child.kill('SIGKILL');r();},5000);})]);clearTimeout(timer);if(child.exitCode===null&&!child.signalCode)await new Promise(r=>child.once('exit',r));};
+const request=async(route,options={})=>fetch(base+route,{...options,signal:AbortSignal.timeout(4000)});
+const until=async(fn,seconds=45)=>{const until=Date.now()+seconds*1000;while(Date.now()<until){try{const result=await fn();if(result)return result;}catch{}await sleep(300);}throw Error('Expected isolated state did not become available');};
+const connect=async(dbUrl)=>{const client=new pg.Client({connectionString:dbUrl,connectionTimeoutMillis:1000});try{await client.connect();return client;}catch(e){await client.end().catch(()=>{});throw e;}};
+const pgStart=()=>launch(path.join(bin,'postgres'),['-D',data,'-h','127.0.0.1','-p',String(pgPort),'-c','unix_socket_directories='],env);
+try{
+ const init=spawnSync(path.join(bin,'initdb'),['-D',data,'--no-locale','--encoding=UTF8','--auth=trust','-U','postgres'],{env,encoding:'utf8'});assert.equal(init.status,0,init.stderr);
+ postgres=pgStart();const initial=await until(()=>connect('postgresql://postgres@127.0.0.1:'+pgPort+'/postgres'));await initial.query('CREATE DATABASE ams_reliability_test');await initial.end();
+ server=launch(process.execPath,['--import','tsx','server.ts'],appEnv);
+ await until(async()=>((await request('/health/ready')).status===200),60);
+ const client=await connect(url),user='synthetic-recovery-user',token='kapi_session_'+crypto.randomBytes(32).toString('hex');
+ await client.query("INSERT INTO users(id,name,username,email,password_hash,salt,role,stakeholder_type,division,status,mfa_enabled) VALUES($1,$1,$1,'fixture@example.test','fixture','fixture','Master','Master','Fixture','active',true)",[user]);
+ await client.query("INSERT INTO sessions(token_hash,user_id,created_at,last_activity_at,expires_at,remember_me,user_agent,kind,mfa_failed_attempts) VALUES($1,$2,NOW(),NOW(),NOW()+interval '1 hour',false,'fixture','session',0)",[crypto.createHash('sha256').update(token).digest('hex'),user]);await client.end();
+ const headers={Cookie:'kapi_session='+token};
+ assert.equal((await request('/auth/me',{headers})).status,200);
+ const preflight=await request('/cms/careers',{method:'OPTIONS',headers:{Origin:'https://example.test','Access-Control-Request-Method':'GET'}});assert.equal(preflight.status,204);assert.equal(preflight.headers.get('access-control-allow-origin'),'https://example.test');
+ const upload=await request('/leads/brief-upload',{method:'OPTIONS',headers:{Origin:'https://example.test','Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'x-public-submission-id'}});assert.equal(upload.status,204);assert.match(upload.headers.get('access-control-allow-headers'),/X-Public-Submission-ID/);
+ const pid=server.pid;await stop(postgres);postgres=undefined;
+ assert.equal((await request('/health')).status,200);assert.equal((await request('/health/ready')).status,503);assert.equal((await request('/auth/me',{headers})).status,503);
+ postgres=pgStart();await until(async()=>((await request('/health/ready')).status===200));assert.equal(server.pid,pid);assert.equal(server.exitCode,null);assert.equal((await request('/auth/me',{headers})).status,200);
+ console.log('PASS: real isolated PostgreSQL stop/restart; liveness 200, readiness/auth 503, recovery 200 on unchanged AMS process; career and bound upload CORS preflights verified.');
+}catch(e){console.error(logs.join('').slice(-10000));throw e;}finally{await stop(server,'SIGTERM');await stop(postgres);await fs.rm(root,{recursive:true,force:true});}

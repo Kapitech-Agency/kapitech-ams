@@ -1,9 +1,8 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { Client } from 'pg';
 import { loadPostgresMigrations } from '../server/postgres-migrations.ts';
+import {approvedRehearsalTarget,inspectRehearsalArtifact,snapshotRehearsalArtifact} from '../server/restore-rehearsal-guard.ts';
 
 const execFileAsync = promisify(execFile);
 
@@ -12,48 +11,36 @@ if (!backupPathArg) {
   throw new Error('Usage: tsx scripts/postgres-restore-rehearsal.ts <postgres-backup-file>');
 }
 
-const backupPath = fs.realpathSync(backupPathArg);
+const backupPath = backupPathArg;
 const targetUrlRaw = process.env.KAPITECH_POSTGRES_REHEARSAL_URL?.trim();
 if (!targetUrlRaw) {
   throw new Error('KAPITECH_POSTGRES_REHEARSAL_URL is required.');
 }
 
-const productionUrlRaw = process.env.KAPITECH_POSTGRES_URL?.trim();
-const targetUrl = new URL(targetUrlRaw);
-if (!targetUrl.hostname) {
-  throw new Error('KAPITECH_POSTGRES_REHEARSAL_URL is invalid.');
-}
-if (productionUrlRaw) {
-  const productionUrl = new URL(productionUrlRaw);
-  if (
-    targetUrl.protocol === productionUrl.protocol &&
-    targetUrl.hostname === productionUrl.hostname &&
-    targetUrl.port === productionUrl.port &&
-    targetUrl.pathname === productionUrl.pathname
-  ) {
-    throw new Error('PostgreSQL restore rehearsal target must not be the production database.');
-  }
-}
-
-const stat = fs.statSync(backupPath);
-if (!stat.isFile()) throw new Error('PostgreSQL backup path must be a file.');
-
-const backup = fs.readFileSync(backupPath);
-const backupSha256 = crypto.createHash('sha256').update(backup).digest('hex');
-const isCustomDump = backup.subarray(0, 5).toString('ascii') === 'PGDMP';
+// A verified source artifact and explicit local disposable target are mandatory.
+if(process.env.KAPITECH_POSTGRES_REHEARSAL_ISOLATED_CLUSTER !== 'confirmed')
+  throw new Error('Confirm a dedicated isolated loopback cluster; production tunnels are prohibited.');
+const targetUrl=approvedRehearsalTarget(targetUrlRaw,process.env.KAPITECH_POSTGRES_URL);
+const expectedSha=process.env.KAPITECH_POSTGRES_REHEARSAL_EXPECTED_SHA256?.trim()||'';
+const artifact=await snapshotRehearsalArtifact(backupPath,expectedSha);
+const {backupSha256,backupBytes}=artifact;
+try {
 
 function postgresCliEnv(): NodeJS.ProcessEnv {
   const url = new URL(targetUrlRaw);
   const env: NodeJS.ProcessEnv = {
-    ...process.env,
+    PATH: process.env.PATH,
+    SystemRoot:process.env.SystemRoot,WINDIR:process.env.WINDIR,TEMP:process.env.TEMP,TMP:process.env.TMP,
+    LD_LIBRARY_PATH:process.env.LD_LIBRARY_PATH,
+    LANG:process.env.LANG,
+    PGCONNECT_TIMEOUT: '5',
+    PGSSLMODE: 'disable',
     PGHOST: url.hostname,
     PGPORT: url.port || '5432',
     PGUSER: decodeURIComponent(url.username),
     PGPASSWORD: decodeURIComponent(url.password),
     PGDATABASE: decodeURIComponent(url.pathname.replace(/^\//, '')),
   };
-  const sslmode = url.searchParams.get('sslmode');
-  if (sslmode) env.PGSSLMODE = sslmode;
   return env;
 }
 
@@ -62,7 +49,7 @@ function safeTargetLabel(): string {
 }
 
 async function queryTarget<T extends Record<string, unknown>>(sql: string): Promise<T[]> {
-  const client = new Client({ connectionString: targetUrlRaw });
+  const client = new Client({ connectionString: targetUrlRaw, connectionTimeoutMillis:5000 });
   await client.connect();
   try {
     const result = await client.query<T>(sql);
@@ -73,21 +60,22 @@ async function queryTarget<T extends Record<string, unknown>>(sql: string): Prom
 }
 
 const before = await queryTarget<{ count: string }>(
-  "SELECT COUNT(*)::bigint AS count FROM information_schema.tables WHERE table_schema = 'public'"
+  "SELECT COUNT(*)::bigint AS count FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname NOT LIKE 'pg_%' AND c.relkind IN ('r','p','v','m','f','S')"
 );
 if (Number(before[0]?.count || 0) !== 0) {
   throw new Error('Restore rehearsal target must be an empty PostgreSQL database.');
 }
 
 const env = postgresCliEnv();
-const cliArgs = isCustomDump
-  ? ['--no-owner', '--exit-on-error', '--single-transaction', '--dbname=' + encodeURIComponent(env.PGDATABASE || ''), backupPath]
-  : ['--set=ON_ERROR_STOP=1', '--single-transaction', '--dbname=' + encodeURIComponent(env.PGDATABASE || ''), '--file', backupPath];
+const cliArgs = ['--no-owner','--exit-on-error','--single-transaction','--dbname='+env.PGDATABASE,artifact.snapshotPath];
+const started=Date.now();
+try{await execFileAsync('pg_restore',cliArgs,{env,maxBuffer:8*1024*1024,timeout:60*60*1000});}
+catch{throw Error('PostgreSQL restore utility failed; inspect protected local diagnostics. No production evidence is issued.');}
+const elapsedSeconds=(Date.now()-started)/1000;
+const artifactAfter=await inspectRehearsalArtifact(artifact.snapshotPath,expectedSha);
+if(artifactAfter.backupBytes!==backupBytes)throw Error('Backup changed during rehearsal.');
 
-const command = isCustomDump ? 'pg_restore' : 'psql';
-await execFileAsync(command, cliArgs, { env, maxBuffer: 8 * 1024 * 1024 });
-
-const requiredTables = ['schema_migrations', 'users', 'migration_runs', 'notification_settings', 'documents'];
+const requiredTables = ['schema_migrations','users','sessions','migration_runs','audit_logs','notification_settings','notifications','notification_outbox','notification_delivery_attempts','leads','clients','crm_deals','proposals','projects','tasks','time_logs','timesheets','invoices','invoice_items','invoice_payments','expenses','finance_workbook_records','documents','document_file_objects','document_access','resource_allocation_directives','sales_targets','project_creation_drafts','task_time_handoffs','finance_input_drafts','commercial_creation_drafts','user_personal_profiles','case_study_project_sources','finance_review_returns','ams_live_changes','mandiri_account_mappings','mandiri_transactions','mandiri_api_logs','mandiri_callback_events','mandiri_statement_entries'];
 const tableRows = await queryTarget<{ table_name: string }>(
   "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'"
 );
@@ -119,8 +107,10 @@ const result = {
   status: 'verified',
   restoredAt: new Date().toISOString(),
   backupSha256,
-  backupBytes: backup.byteLength,
-  format: isCustomDump ? 'custom' : 'plain',
+  backupBytes,
+  format: 'custom',
+  elapsedSeconds,
+  evidenceScope: 'isolated schema and migration parity only; not production recovery approval',
   target: safeTargetLabel(),
   migrationCount: Number(migrationRows[0]?.count || 0),
   migrationChecksumsVerified,
@@ -129,3 +119,5 @@ const result = {
 };
 
 console.log(JSON.stringify(result, null, 2));
+
+} finally { await artifact.cleanup(); }

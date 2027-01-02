@@ -30,7 +30,7 @@
 }
 .ams-shell :is(.ams-ui-workspace,.ams-inbox-message-redesign,.ams-projects-workspace,.ams-operational-workspace):not(.ams-dashboard) .ams-dashboard-empty--success .ams-dashboard-empty__icon {
   background:color-mix(in srgb,var(--success) 9%,var(--panel));
-  color:var(--success);
+  color:var(--badge-success-text);
 }
 .ams-shell :is(.ams-ui-workspace,.ams-inbox-message-redesign,.ams-projects-workspace,.ams-operational-workspace):not(.ams-dashboard) .ams-dashboard-empty__content {
   display:flex;

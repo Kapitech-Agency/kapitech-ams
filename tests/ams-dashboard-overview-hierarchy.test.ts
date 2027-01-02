@@ -193,7 +193,7 @@ test('Recent Activity reuses AMS pagination while keeping date, severity, actor,
   assert.ok(activity.includes('page={currentActivityPage}'));
   assert.ok(activity.includes('pageSize={activityPageSize}'));
   assert.ok(activity.includes('pageSizeOptions={[5, 10, 20]}'));
-  assert.ok(primitives.includes("className={cn('ams-table-pagination bg-panel px-4 py-3 sm:px-5', showTopDivider ? 'border-t border-line' : '')}"), 'Shared pagination uses an opt-in divider rather than a forced top border.');
+  assert.ok(primitives.includes("className={cn('ams-table-pagination bg-transparent px-4 py-3 sm:px-5', showTopDivider ? 'border-t border-line' : '')}"), 'Shared pagination uses an opt-in divider rather than a forced top border.');
   assert.ok(activity.includes('Search recent activity'));
   assert.ok(activity.includes('Filter activity by actor'));
   assert.ok(activity.includes('Filter activity by severity'));
@@ -369,7 +369,7 @@ test('Dashboard controls use card-local dropdowns, design-system active states, 
   assert.ok(dashboard.includes("activityActorFilter !== '__all_actors__'"));
   assert.ok(dashboard.includes("activitySortOrder === 'oldest'"));
   assert.ok(dashboard.includes('<AdminTablePagination'), 'Recent Activity must use AMS shared pagination.');
-  for (const selector of ['.ams-dashboard-view-tab[aria-current="page"]','.ams-dashboard button[aria-pressed="true"]','.ams-dashboard .ams-dashboard-select-trigger[aria-expanded="true"]','.ams-dashboard-projects-body','.ams-dashboard-finance-trend-region .ams-trend-chart__plot','.ams-shell:has(.ams-dashboard)','.ams-portal-root .ams-calendar-period-filter__panel','.ams-portal-root .ams-dashboard-activity-calendar-panel']) {
+  for (const selector of ['.ams-dashboard-view-tab[aria-current="page"]','.ams-dashboard .ams-dashboard-control--filter[aria-pressed="true"]','.ams-dashboard .ams-dashboard-select-trigger[aria-expanded="true"]','.ams-dashboard-projects-body','.ams-dashboard-finance-trend-region .ams-trend-chart__plot','.ams-shell:has(.ams-dashboard)','.ams-portal-root .ams-calendar-period-filter__panel','.ams-portal-root .ams-dashboard-activity-calendar-panel']) {
     assert.ok(styles.includes(selector), 'Missing final Dashboard layout/control rule: ' + selector);
   }
 });
@@ -849,7 +849,7 @@ test('Taskly Overview establishes an independent primary work lane and supportin
   const primary = dashboard.indexOf('aria-label="Daily delivery and actions"', start);
   const context = dashboard.indexOf('aria-label="Delivery and operational context"', primary);
   const finance = dashboard.indexOf('data-ams-feature-slug="dashboard-finance-overview"',context);
-  const portfolio = dashboard.indexOf('data-ams-feature-slug="dashboard-portfolio-disclosure"',context);
+  const portfolio = dashboard.indexOf('data-ams-feature-slug="dashboard-project-portfolio"',context);
   const end = dashboard.indexOf('aria-label="Team and client delivery"', portfolio);
   assert.ok(start>=0 && primary>start && context>primary && portfolio>context && finance>portfolio && end>finance);
   const main=dashboard.slice(primary,context), rail=dashboard.slice(context,finance), reports=dashboard.slice(finance,end);
@@ -872,13 +872,13 @@ test('Dashboard Team Workload aligns owner assignment signals and recorded-time 
   const team = dashboard.slice(start, end);
 
   assert.ok(team.includes('ams-dashboard-team-tasks__header'));
-  assert.ok(team.includes('Ranked by overdue, blocked and open task count'));
+  assert.ok(team.includes('Ranked by overdue, blocked and open tasks'));
   assert.ok(team.includes('ams-dashboard-owner-list'));
   assert.ok(team.includes('ams-dashboard-owner-row__track'));
   assert.ok(team.includes('owner.overdue > 0 ?'));
   assert.ok(team.includes('owner.blocked > 0 ?'));
   assert.ok(team.includes('owner.review > 0 ?'));
-  assert.ok(team.includes('No overdue / blocked'));
+  assert.ok(team.includes('No overdue or blocked tasks'));
   assert.ok(team.includes('ams-dashboard-recorded-time-list'));
   assert.ok(team.includes('person.entries'));
   assert.ok(team.includes('Recorded time reporting period'));
@@ -1107,7 +1107,7 @@ test('Dashboard overview keeps its operational cards source-backed and preserves
   assert.doesNotMatch(dashboard, /Preview data only|sampleProjects|sampleTeam|sampleRevenueByRange|isSlugFixtureMode|fixtureMode/);
 });
 
-test('Dashboard project creation action opens the existing create drawer only for permitted roles', async () => {
+test('Dashboard project creation action opens the guided creation drawer only for permitted roles', async () => {
   const dashboard = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   const projects = await read('src/pages/admin/AdminProjects.tsx');
 
@@ -1119,7 +1119,7 @@ test('Dashboard project creation action opens the existing create drawer only fo
   assert.match(projects, /const createProjectRequestHandled = React\.useRef\(false\)/);
   assert.match(projects, /searchParams\.get\('create'\) === '1'/);
   assert.match(projects, /next\.delete\('create'\)/);
-  assert.match(projects, /if \(canManageProjects\) \{ openNewProject\(\);/);
+  assert.match(projects, /if \(canCreatePortfolioProject\) \{ openNewProject\(\);/);
 });
 
 
@@ -1156,9 +1156,9 @@ test('Dashboard Overview separates current operations from period-scoped Analyti
   assert.equal(dashboard.includes('DashboardTrendRangePicker'), false);
   assert.equal(dashboard.includes('RangeKey'), false);
   assert.ok(analytics.includes('aria-label="Exact invoice and expense values by period"'));
-  assert.ok(charts.includes("role={isMavenPresentation ? 'group' : 'img'} aria-label={ariaLabel}"));
+  assert.ok(charts.includes('role="group" aria-label={ariaLabel}'));
   assert.ok(charts.includes('ams-trend-chart__legend'));
-  assert.ok(charts.includes('style={{ backgroundColor: primaryLineColor }}'));
+  assert.ok(charts.includes('style={{borderColor:primaryLineColor}}'));
   assert.ok(charts.includes('{secondaryLabel && <span className="inline-flex items-center gap-2">'));
 });
 
@@ -1263,7 +1263,7 @@ test('Dashboard Performance follows Overview panel composition and preserves sou
   assert.ok(performance.includes('<DashboardControl'), 'Actions must use the shared Dashboard control.');
   assert.ok(performance.includes('<TrendChart'), 'Recorded time must retain a source-backed trend visualization.');
   assert.ok(performance.includes('presentation="maven"'), 'Recorded time charts must use the same Overview presentation.');
-  assert.ok(performance.includes('View exact period values'));
+  assert.ok(performance.includes('Exact period values'));
   assert.ok(performance.includes('Top eight contributors by recorded time. Bars compare within this list only.'));
   assert.ok(performance.includes('const maxMemberTimeMinutes = Math.max(1, ...workload.map((member) => member.minutes))'));
   assert.ok(performance.includes('const totalTrackedMinutes = scopedTimeLogs.reduce'));
@@ -1335,7 +1335,7 @@ test('Dashboard Analytics reuses approved Overview rows, proportions, panels and
   assert.ok(analytics.includes('ams-finance-chart-stage'));
   assert.ok(analytics.includes('className="ams-finance-chart-empty-state"'));
   assert.ok(analytics.includes('No eligible financial records'));
-  assert.ok(analytics.includes('View exact period values · {currency}'));
+  assert.ok(analytics.includes('Exact period values · {currency}'));
   assert.ok(analytics.includes('ariaLabel="Financial movement reporting period"'));
   assert.ok(analytics.includes('caption="Period"'));
   assert.ok(analytics.includes('presentation="maven"'));
@@ -1541,7 +1541,6 @@ test('Dashboard Overview orders operational glance, delivery queues, and context
     'dashboard-attention-center',
     'dashboard-v2-work-progress',
     'dashboard-project-progress',
-    'dashboard-portfolio-disclosure',
     'dashboard-project-portfolio',
     'dashboard-finance-overview',
     'dashboard-team-workload',
@@ -1633,7 +1632,7 @@ test('Dashboard Projects card visualizes Creative and IT workload from canonical
   assert.ok(projects.includes("data-ams-feature-slug={'dashboard-workstream-open-task-load-' + line.key}"));
   assert.ok(projects.includes('canOpenTasks && operationalSnapshot.tasks !== null'));
   assert.ok(projects.includes('workstreamOpenTaskMaximum > 0 ? line.openTaskCount / workstreamOpenTaskMaximum * 100 : 0'));
-  assert.ok(projects.includes('{line.projectCount} projects'));
+  assert.ok(projects.includes('{line.projectCount} {line.projectCount === 1 ?'));
   assert.ok(projects.includes('Task queue unavailable for this role or source.'));
   assert.ok(projects.includes('<DonutChart'));
   assert.ok(projects.includes('projectRiskBreakdown.map((item) => {'));
@@ -1753,7 +1752,7 @@ test('Dashboard Overview uses a rounded reference-led visual system and interact
   assert.ok(chart.includes("const secondaryLineColor = isMavenPresentation ? 'var(--series-2)' : 'var(--series-3)'"));
   assert.ok(chart.includes("event.key === 'ArrowLeft' || event.key === 'ArrowRight'"));
   assert.ok(chart.includes('Use left and right arrow keys to inspect points'));
-  assert.ok(chart.includes("style={{ touchAction: isMavenPresentation ? 'pan-y' : 'none' }}"));
+  assert.ok(chart.includes("style={{ touchAction: 'pan-y' }}"));
   assert.ok(styles.includes('--dashboard-card-shadow: 0 3px 18px'));
   assert.ok(styles.includes('--dashboard-card-shadow: none'));
   assert.ok(styles.includes('border-radius: var(--radius-dashboard-card)'));
@@ -1981,13 +1980,14 @@ test('Dashboard Overview exposes canonical quotation follow-up and functional co
 
 
 
-test('Maven Finance trend uses reference-style point-following hover and consistent series colours', async () => {
+test('Finance trend follows continuous pointer positions with truthful recorded markers and distinct series', async () => {
   const chart = await read('src/components/charts/DashboardCharts.tsx');
-  assert.ok(chart.includes('yPercent: number'));
-  assert.ok(chart.includes('yPercent: ((selectedPoint.y - top) / innerHeight) * 100'));
+  assert.ok(chart.includes('x: viewBoxX'));
+  assert.ok(chart.includes('index: nearestIndex'));
+  assert.ok(chart.includes('data-ams-chart-marker'));
   assert.ok(chart.includes('stroke={primaryLineColor}'));
   assert.ok(chart.includes('stroke={secondaryLineColor}'));
-  assert.ok(chart.includes('top: isMavenPresentation ? `clamp(8px, calc(${hover?.yPercent ?? 35}% - 44px), calc(100% - 124px))` : \'0\''));
+  assert.ok(chart.includes("top: '0'"));
   assert.ok(chart.includes('{!isMavenPresentation && <div className="mt-1 text-[10px] text-muted">'));
   assert.ok(chart.includes('stopColor={primaryLineColor} stopOpacity="0"'));
 });
@@ -2003,7 +2003,7 @@ test('Dashboard refresh warnings keep the main status concise and preserve sourc
   assert.ok(warning.includes('Dashboard refresh failed.'));
   assert.ok(warning.includes('Previously loaded values remain visible; unavailable sources are not treated as zero.'));
   assert.ok(warning.includes('<details'));
-  assert.ok(warning.includes('View refresh details'));
+  assert.ok(warning.includes('Refresh details'));
   assert.ok(warning.includes('{refreshNotice}'));
 });
 
@@ -2055,7 +2055,8 @@ test('Dashboard calendar filters are dropdowns with card-local periods and acces
   assert.ok(styles.includes('.ams-portal-root .ams-calendar-period-filter__panel'));
   assert.ok(styles.includes('.ams-portal-root .ams-dashboard-activity-calendar-panel'));
   assert.match(styles, /overflow-y:\s*auto;/);
-  assert.doesNotMatch(overview, /overflow-x-auto/, 'Dashboard Overview must not introduce horizontal scroll strips.');
+  assert.ok(overview.includes('<div className="overflow-x-auto" role="region" aria-label="Today and priorities register" tabIndex={0}>'), 'A narrow-screen native register may scroll independently.');
+  assert.doesNotMatch(overview.replace('<div className="overflow-x-auto" role="region" aria-label="Today and priorities register" tabIndex={0}>', ''), /overflow-x-auto/, 'Dashboard Overview must not introduce horizontal scroll strips.');
   assert.ok(dashboard.includes('ariaExpanded={open}'));
   assert.ok(dashboard.includes('anchorRef={triggerRef}'));
   assert.ok(dashboard.includes('anchorRef={activityCalendarTriggerRef}'));
@@ -2112,7 +2113,8 @@ test('Overview action buttons, panel headers, dropdown states, and filter rows s
   assert.ok(overview.includes('ams-project-progress-header-actions'));
   assert.ok(overview.includes('ams-dashboard-projects-body'));
   assert.ok(overview.includes('className="ams-project-portfolio-body space-y-4'));
-  assert.doesNotMatch(overview, /overflow-x-auto/, 'Dashboard Overview filters must wrap rather than scroll horizontally.');
+  assert.ok(overview.includes('<div className="overflow-x-auto" role="region" aria-label="Today and priorities register" tabIndex={0}>'), 'A narrow-screen native register may scroll independently.');
+  assert.doesNotMatch(overview.replace('<div className="overflow-x-auto" role="region" aria-label="Today and priorities register" tabIndex={0}>', ''), /overflow-x-auto/, 'Dashboard Overview filters must wrap rather than scroll horizontally.');
 
   for (const action of [
     'Open Finance', 'Open quotation ledger', 'View tasks', 'Open Time Logs',
@@ -2192,12 +2194,12 @@ test('Dashboard Overview action and filter controls use the shared symmetric-pad
   const overview = dashboard.slice(start, end);
 
   assert.ok(shared.includes('const DASHBOARD_CONTROL_PADDING_BY_SIZE: Record<DashboardControlSize, string> = {'));
-  assert.ok(shared.includes("compact: '4px'"));
-  assert.ok(shared.includes("standard: '6px'"));
-  assert.ok(shared.includes("roomy: '5px'"));
-  assert.ok(shared.includes('const controlPaddingStyle: React.CSSProperties = { padding: `var(--ams-dashboard-instance-padding, ${DASHBOARD_CONTROL_PADDING_BY_SIZE[size]})` };'));
+  assert.ok(shared.includes("compact: '4px 8px'"));
+  assert.ok(shared.includes("standard: '6px 10px'"));
+  assert.ok(shared.includes("roomy: '8px 12px'"));
+  assert.ok(shared.includes('const controlPaddingStyle: React.CSSProperties = { padding: `var(--ams-dashboard-instance-padding, ${metric!==undefined&&metric!==null ? \'10px 12px\' : DASHBOARD_CONTROL_PADDING_BY_SIZE[size]})` };'));
   assert.equal((shared.match(/style={controlPaddingStyle}/g) || []).length, 2,
-    'The same symmetric padding style must apply to both Link actions and native buttons.');
+    'The same balanced padding style must apply to both Link actions and native buttons.');
   assert.ok(shared.includes('export const DashboardFilterGroup'));
   assert.ok(shared.includes('<DashboardControl key={o.value}'), 'Every segmented filter option is rendered through DashboardControl.');
 
@@ -2219,7 +2221,8 @@ test('Dashboard cards use whitespace and soft row surfaces instead of legacy div
   const overview = dashboard.slice(start, end);
   assert.ok(overview.includes('<AdminPanel headerDivider={false}'));
   for (const c of ['ams-dashboard-project-delivery-list','ams-dashboard-attention-list__rows','ams-dashboard-inbox-list','ams-dashboard-task-queue-list','ams-dashboard-deadline-list','ams-finance-quotation-rows','ams-dashboard-client-delivery-list']) assert.ok(overview.includes(c), 'Missing list wrapper: ' + c);
-  assert.doesNotMatch(overview, /divide-y divide-line|border-(?:t|b|l|r) border-line/);
+  assert.ok(overview.includes('<tbody className="divide-y divide-line">'));
+  assert.doesNotMatch(overview.replace('<tbody className="divide-y divide-line">', ''), /divide-y divide-line|border-(?:t|b|l|r) border-line/);
   assert.ok(primitives.includes('headerDivider?: boolean;'));
   assert.ok(primitives.includes('showTopDivider?: boolean;'));
   for (const obsolete of ['ams-overview-scope','ams-overview-panel--shortcuts','ams-overview-panel--money','ams-overview-panel--client-delivery','ams-dashboard-period-controls','ams-dashboard-date-select','ams-dashboard-activity-row__meta','ams-dashboard-activity-pagination','ams-dashboard-filter-pills','ams-dashboard-filter-pill','ams-dashboard-state--empty']) assert.equal(styles.includes('.' + obsolete), false, 'Legacy CSS selector remains: ' + obsolete);
@@ -2539,4 +2542,12 @@ test('Wider Dashboard gutters preserve Finance columns on mid-size desktop cards
   const detail=css.slice(css.lastIndexOf('/* The 20px gutter reduces'));
   assert.match(detail,/@container finance-card \(min-width:560px\)[\s\S]*?grid-template-columns:minmax\(0,\.82fr\) minmax\(0,1\.18fr\)/);
   assert.match(detail,/@container finance-card \(max-width:559px\)[\s\S]*?grid-template-columns:minmax\(0,1fr\)/);
+});
+
+test('pressed Dashboard controls never override all descendant colors with white', async () => {
+  const css = await read('src/components/admin/GlobalExecutiveDashboard.css');
+  const shared = await read('src/index.css');
+  assert.doesNotMatch(css, /\.ams-dashboard button\[aria-pressed="true"\]\s*\*/);
+  assert.match(shared, /\.ams-priority-option>p\s*\{[^}]*color:var\(--text\)/);
+  assert.match(shared, /\.ams-priority-option\[aria-pressed="true"\]\s*\{[^}]*background:color-mix/);
 });

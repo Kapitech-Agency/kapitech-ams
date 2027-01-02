@@ -12,16 +12,16 @@ export type DashboardControlProps=LinkProps|ButtonProps;
 
 /** Symmetric all-side padding for every shared Dashboard action, tab and filter control. */
 const DASHBOARD_CONTROL_PADDING_BY_SIZE: Record<DashboardControlSize, string> = {
- compact: '4px',
- standard: '6px',
- roomy: '5px'
+ compact: '4px 8px',
+ standard: '6px 10px',
+ roomy: '8px 12px'
 };
 
 export const DashboardControl:React.FC<DashboardControlProps>=(p)=>{
  const {children,variant='action',size='standard',icon,trailingIcon,showArrow,active=false,count,metric,disabled=false,className='',title,ariaLabel,ariaPressed,ariaCurrent,ariaExpanded,ariaControls,id,buttonRef}=p;
  const arrow=showArrow??Boolean(p.to&&variant==='action');
  const cls=['ams-dashboard-control','ams-dashboard-control--'+variant,'ams-dashboard-control--'+size,active?'is-active':'',className].filter(Boolean).join(' ');
- const controlPaddingStyle: React.CSSProperties = { padding: `var(--ams-dashboard-instance-padding, ${DASHBOARD_CONTROL_PADDING_BY_SIZE[size]})` };
+ const controlPaddingStyle: React.CSSProperties = { padding: `var(--ams-dashboard-instance-padding, ${metric!==undefined&&metric!==null ? '10px 12px' : DASHBOARD_CONTROL_PADDING_BY_SIZE[size]})` };
  const child=<>{icon?<span className="ams-dashboard-control__icon" aria-hidden="true">{icon}</span>:null}{children!==undefined&&children!==null?<span className="ams-dashboard-control__label">{children}</span>:null}{metric!==undefined&&metric!==null?<span className="ams-dashboard-control__metric">{metric}</span>:null}{count!==undefined&&count!==null?<span className="ams-dashboard-control__count">{count}</span>:null}{trailingIcon?<span className="ams-dashboard-control__trailing-icon" aria-hidden="true">{trailingIcon}</span>:arrow?<span className="ams-dashboard-control__trailing-icon" aria-hidden="true"><ArrowUpRight size={13}/></span>:null}</>;
  if(p.to)return <Link id={id} to={p.to} onClick={p.onClick} className={cls} style={controlPaddingStyle} title={title} aria-label={ariaLabel} aria-current={ariaCurrent} aria-pressed={ariaPressed??(variant==='filter'?active:undefined)} aria-expanded={ariaExpanded} aria-controls={ariaControls} aria-disabled={disabled||undefined} tabIndex={disabled?-1:undefined} data-ams-control={variant}>{child}</Link>;
  return <button ref={buttonRef} id={id} type={p.type||'button'} onClick={p.onClick} className={cls} style={controlPaddingStyle} disabled={disabled} title={title} aria-label={ariaLabel} aria-current={ariaCurrent} aria-pressed={ariaPressed??(variant==='filter'?active:undefined)} aria-expanded={ariaExpanded} aria-controls={ariaControls} data-ams-control={variant}>{child}</button>;

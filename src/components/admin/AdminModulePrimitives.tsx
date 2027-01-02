@@ -1,7 +1,9 @@
+import {resolveMetricIndicatorTone,metricIndicatorClass,metricIndicatorColor,type MetricIndicatorTone} from '../../lib/metricIndicatorTone';
+import type { KpiComparison } from '../../lib/kpiComparison';
 import './OperationalWorkspace.css';
 import './AdminModuleHeader.css';
-import React, { useId } from 'react';
-import { Search, ChevronLeft, ChevronRight, CheckCircle2, AlertCircle, AlertTriangle, HelpCircle, ArrowUpRight, X } from '../../lib/untitled-ui-icon-bridge';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { Search, ChevronLeft, ChevronRight, CheckCircle2, AlertCircle, AlertTriangle, HelpCircle, ArrowUpRight, X, TrendingUp, TrendingDown, Minus } from '../../lib/untitled-ui-icon-bridge';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { CustomSelect } from '../ui/CustomSelect';
 import { cn } from '../../lib/cn';
@@ -112,9 +114,19 @@ export const AdminWorkspaceTabs: React.FC<Omit<AdminSectionTabsProps, 'variant'>
     if (!scrollable || !nav) return;
     const active = nav.querySelector<HTMLElement>('[aria-current="page"]');
     if (!active) return;
-    const outer = nav.getBoundingClientRect(), inner = active.getBoundingClientRect();
-    if(inner.left < outer.left + 2) nav.scrollLeft += inner.left - outer.left - 4;
-    else if(inner.right > outer.right - 2) nav.scrollLeft += inner.right - outer.right + 4;
+    const alignActive = () => {
+      const outer = nav.getBoundingClientRect(), inner = active.getBoundingClientRect();
+      if(inner.left < outer.left + 2) nav.scrollLeft += inner.left - outer.left - 4;
+      else if(inner.right > outer.right - 2) nav.scrollLeft += inner.right - outer.right + 4;
+    };
+    alignActive();
+    const frame = requestAnimationFrame(alignActive);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(alignActive);
+    observer?.observe(nav);
+    observer?.observe(active);
+    let alive = true;
+    void document.fonts?.ready.then(() => { if (alive) alignActive(); });
+    return () => { alive = false; cancelAnimationFrame(frame); observer?.disconnect(); };
   }, [scrollable, activeKey, signature]);
 
   if (allowed.length <= 1) return null; // no redundant single-destination tab
@@ -298,6 +310,7 @@ export const AdminStatusBadge: React.FC<AdminStatusBadgeProps> = ({
   return (
     <span
       data-ams-slug={slug}
+      data-ams-badge-tone={tone}
       className={cn(
         'inline-flex min-h-6 items-center gap-1.5 rounded-badge border px-2 py-1 text-[11px] font-semibold',
         toneClasses[tone],
@@ -389,6 +402,8 @@ export interface AdminMetric {
   changeToneClassName?: string;
   sparkline?: number[];
   sparklineLabel?: string;
+  comparison?: KpiComparison | null;
+  comparisonNote?: {text:string;label:string};
   icon?: React.ReactNode;
   toneClassName?: string;
   sourceLabel?: React.ReactNode;
@@ -404,19 +419,18 @@ export interface AdminMetricStripProps {
 }
 
 const normalizeMetricSeries = (values: number[]) => {
-  const safe = values.filter((value) => Number.isFinite(value));
-  if (!safe.length) return [0, 0];
-  return safe;
+  return values.length>=2&&values.every(Number.isFinite)?values:[];
 };
 
 const buildSparklinePath = (values: number[], width: number, height: number, pad: number) => {
   const series = normalizeMetricSeries(values);
+  if(series.length<2)return {path:'',points:[]};
   const min = Math.min(...series);
   const max = Math.max(...series);
   const range = Math.max(1, max - min);
   const points = series.map((value, index) => ({
     x: pad + (series.length <= 1 ? (width - pad * 2) / 2 : (index / (series.length - 1)) * (width - pad * 2)),
-    y: height - pad - ((value - min) / range) * (height - pad * 2),
+    y: max === min ? (max===0?height-pad:height/2) : height - pad - ((value - min) / range) * (height - pad * 2),
   }));
 
   if (points.length === 1) return { path: `M ${points[0].x} ${points[0].y}`, points };
@@ -448,19 +462,29 @@ const buildSparklinePath = (values: number[], width: number, height: number, pad
   return { path, points };
 };
 
-const MetricSparkline: React.FC<{ values?: number[]; label: React.ReactNode; toneClassName?: string }> = ({ values = [], label, toneClassName = 'text-accent-text' }) => {
+export const MetricSparkline: React.FC<{ values?: number[]; label: React.ReactNode; toneClassName?: string; periodLabel?:string }> = ({ values = [], label, toneClassName,periodLabel }) => {
   const series = normalizeMetricSeries(values);
   const gradientId = `metric-fill-${useId().replace(/:/g, '')}`;
-  const width = 132;
-  const height = 44;
+  const chartRef=useRef<SVGSVGElement>(null);
+  const [width,setWidth]=useState(200);
+  const [height,setHeight]=useState(44);
+  useEffect(()=>{
+    const chart=chartRef.current;if(!chart)return;
+    const measure=()=>{const rect=chart.getBoundingClientRect();if(rect.width>12&&rect.height>12){setWidth(rect.width);setHeight(rect.height);}};
+    measure();if(typeof ResizeObserver==='undefined')return;
+    const observer=new ResizeObserver(measure);observer.observe(chart);return()=>observer.disconnect();
+  },[]);
   const pad = 4;
   const { path, points } = buildSparklinePath(series, width, height, pad);
+  if(points.length<2)return null;
   const baseline = height - pad;
   const areaPath = `${path} L ${points[points.length - 1].x} ${baseline} L ${points[0].x} ${baseline} Z`;
-  const color = toneClassName.includes('text-success') ? 'var(--success)' : toneClassName.includes('text-warning') ? 'var(--warning)' : toneClassName.includes('text-danger') ? 'var(--danger)' : toneClassName.includes('text-info') ? 'var(--info)' : 'var(--series-1)';
+  const indicatorTone=resolveMetricIndicatorTone(label,toneClassName);
+  const color=metricIndicatorColor[indicatorTone];
 
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="h-10 w-[132px] shrink-0 overflow-visible" preserveAspectRatio="xMidYMid meet" role="img" aria-label={`${String(label)} metric trend`}>
+    <svg ref={chartRef} viewBox={`0 0 ${width} ${height}`} className="ams-kpi-sparkline" data-ams-indicator-tone={indicatorTone} preserveAspectRatio="none" role="img" aria-label={`${String(label)} recorded trend${periodLabel?' · '+periodLabel:''}`}>
+      <title>{String(label)+": "+series.map(n=>n.toLocaleString("en-US")).join(", ")+" ("+(periodLabel || "recorded series")+")"}</title>
       <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={color} stopOpacity="0.18" />
@@ -475,29 +499,68 @@ const MetricSparkline: React.FC<{ values?: number[]; label: React.ReactNode; ton
   );
 };
 
+export const MetricMiniChart: React.FC<{values?:number[];label:React.ReactNode;toneClassName?:string;periodLabel?:string;comparison?:KpiComparison|null;comparisonNote?:{text:string;label:string}}> = ({values,label,toneClassName,periodLabel,comparison,comparisonNote}) => {
+  const series=normalizeMetricSeries(values || []);
+  return <div className="ams-kpi-mini-chart">
+    {(comparison||comparisonNote)&&<div className="ams-kpi-chart-indicator">
+      {comparison?<KpiComparisonLabel value={comparison} embedded/>:<div className="ams-kpi-comparison ams-kpi-comparison--embedded" data-ams-kpi-comparison="context"><span className="ams-kpi-comparison-badge text-info" data-tone="info" title={comparisonNote!.label}>{comparisonNote!.text}</span><small>{comparisonNote!.label}</small></div>}
+    </div>}
+    {series.length>=2 ? <><MetricSparkline values={series} label={label} toneClassName={toneClassName} periodLabel={periodLabel}/><div className="ams-kpi-chart-caption"><span>{periodLabel || 'Recorded series'}</span></div></>
+    : <><div className="ams-kpi-chart-unavailable" role="img" aria-label="No dated trend data"><svg viewBox="0 0 100 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12H100 M0 26H100 M0 40H100" stroke="var(--line)" strokeWidth="1" strokeDasharray="2 4" vectorEffect="non-scaling-stroke" fill="none"/></svg></div><div className="ams-kpi-chart-caption"><span>Trend unavailable</span></div></>}
+  </div>;
+};
+
+export const KpiComparisonLabel: React.FC<{value?:KpiComparison|null;embedded?:boolean}> = ({value,embedded=false}) => {
+ const tone=value?.direction==='flat'?'muted':value?.tone==='success'?'success':value?.tone==='warning'?'warning':'info';
+ const TrendIcon=value?.direction==='up'?TrendingUp:value?.direction==='down'?TrendingDown:Minus;
+ return <div className={'ams-kpi-comparison'+(embedded?' ams-kpi-comparison--embedded':'')} data-ams-kpi-comparison={value?.direction||'unavailable'}>
+  {value?<><span className={'ams-kpi-comparison-badge text-'+tone} data-tone={tone} title={value.label}><TrendIcon className="ams-kpi-trend-icon" size={14} aria-hidden="true"/>{value.text}</span><small>{value.label}</small></>:<span className="ams-kpi-comparison-badge text-info" data-tone="info" title="A comparable historical source is not currently available">Comparison unavailable</span>}
+ </div>;
+};
+
+/** Always expose an honest, colored indicator. A missing comparison is never a
+ * percentage change, up/down arrow, or invented historical baseline. */
+export const KpiCardIndicator:React.FC<{comparison?:KpiComparison|null;comparisonNote?:{text:string;label:string};series?:number[];value?:React.ReactNode;indicatorTone:MetricIndicatorTone;change?:React.ReactNode;changeToneClassName?:string;context?:React.ReactNode}>=({comparison,comparisonNote,series,value,indicatorTone,change,changeToneClassName,context})=>{
+  if(comparison)return <div className="ams-kpi-chart-indicator" data-ams-kpi-indicator="comparison"><KpiComparisonLabel value={comparison} embedded/></div>;
+  const validSeries=Array.isArray(series)&&series.length>=2&&series.every(Number.isFinite);
+  const unavailable=value===null||value===undefined||(typeof value==='number'&&!Number.isFinite(value))||(typeof value==='string'&&/^(?:-|–|—|n\/a|unavailable|not available)$/i.test(value.trim()));
+  const explicitChange=change!==undefined&&change!==null&&change!=='';
+  const unavailableChange=typeof change==='string'&&/^(?:unavailable|loading records)$/i.test(change);
+  const display=explicitChange?change:comparisonNote?.text??(unavailable?'Data unavailable':validSeries?'Recorded trend':'Current snapshot');
+  const basis=explicitChange?context:comparisonNote?.label??(unavailable?'Source not confirmed':context??(validSeries?'No prior-period comparison':'No dated trend available'));
+  const tone:MetricIndicatorTone=unavailable||unavailableChange?'warning':explicitChange&&changeToneClassName&&changeToneClassName!=='text-muted'?resolveMetricIndicatorTone('',changeToneClassName):comparisonNote?'info':indicatorTone;
+  return <div className="ams-kpi-chart-indicator" data-ams-kpi-indicator={explicitChange?'status':comparisonNote?'context':unavailable?'unavailable':validSeries?'recorded':'snapshot'}><div className="ams-kpi-comparison ams-kpi-comparison--embedded" data-ams-kpi-comparison="context"><span className={cn('ams-kpi-comparison-badge',metricIndicatorClass[tone])} data-tone={tone}><span className="ams-kpi-indicator-dot" aria-hidden="true"/>{display}</span>{basis&&<small>{basis}</small>}</div></div>;
+};
 export const AdminMetricCard: React.FC<AdminMetric & { className?: string; valueLayout?: 'inline' | 'stacked' }> = ({
-  label, value, context, change, changeToneClassName = 'text-muted', sparkline, icon, toneClassName = 'text-fg', slug, id, sourceLabel, linkLabel, className, valueLayout = 'inline'
-}) => (
-  <article data-ams-slug={slug || (id ? 'metric-' + String(id).replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() : undefined)} className={cn('ams-dashboard-card ams-taskly-metric-card rounded-card border border-line bg-panel p-4 transition-colors hover:bg-panel-hover', className)}>
+  label, value, context, change, changeToneClassName = 'text-muted', sparkline, sparklineLabel, comparison, comparisonNote, icon, toneClassName = 'text-fg', slug, id, sourceLabel, linkLabel, className, valueLayout = 'inline'
+}) => {
+  const indicatorTone=resolveMetricIndicatorTone(label,toneClassName);
+  const chartVariant=Array.isArray(sparkline)&&sparkline.length>=2&&sparkline.every(Number.isFinite);
+  return <article data-ams-kpi-variant={chartVariant?'chart-01':'icon-01'} title={typeof context==='string'?context:undefined} data-ams-indicator-tone={indicatorTone} data-ams-slug={slug || (id ? 'metric-' + String(id).replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() : undefined)} className={cn('ams-dashboard-card ams-taskly-metric-card rounded-card border border-line bg-panel p-4 transition-colors hover:bg-panel-hover', className)}>
     <div className="ams-taskly-metric-heading flex items-center gap-2">
-      {icon && <span className={cn('ams-taskly-metric-icon flex h-7 w-7 shrink-0 items-center justify-center rounded-control', toneClassName)}>{icon}</span>}
+      {icon && !chartVariant && <span className={cn('ams-taskly-metric-icon flex h-7 w-7 shrink-0 items-center justify-center rounded-control', metricIndicatorClass[indicatorTone])}>{icon}</span>}
       <div className="min-w-0 flex-1"><span className="block whitespace-normal text-xs font-medium leading-4 text-muted">{label}</span></div>
       {linkLabel && <ArrowUpRight size={14} aria-hidden="true" className="shrink-0 text-muted"/>}
     </div>
-    <div className={cn('mt-3 flex min-w-0 gap-4', valueLayout === 'stacked' ? 'flex-col items-start' : 'items-end justify-between')}>
-      <div className={cn('ams-v2-metric-value min-w-0 text-2xl font-semibold leading-8 tracking-[-0.02em] tabular-nums', valueLayout === 'stacked' || !sparkline?.length ? 'max-w-full break-words' : 'truncate', toneClassName.includes('text-danger') ? toneClassName : 'text-fg')}>{value}</div>
-      {Array.isArray(sparkline) && sparkline.length >= 2 && <MetricSparkline values={sparkline} label={label} toneClassName={toneClassName} />}
-    </div>
-    {(change !== undefined || context !== undefined) && (
-      <div className="ams-taskly-metric-detail mt-2 flex min-h-5 min-w-0 flex-wrap items-center gap-2">
-        {change !== undefined && <span className={cn('shrink-0 text-[11px] font-medium tabular-nums', changeToneClassName)}>{change}</span>}
-        {context !== undefined && <span className="ams-metric-context min-w-0 break-words text-[11px] leading-4 text-muted">{context}</span>}
+    <div className={cn('ams-kpi-card-body', (typeof value==='string'&&value.length>6)||valueLayout==='stacked'?'is-wide-value':undefined)}>
+      <div className={cn('ams-kpi-card-value flex min-w-0 gap-4', valueLayout === 'stacked' ? 'flex-col items-start' : 'items-end justify-between flex-wrap')}>
+        <div className={cn('ams-v2-metric-value min-w-0 text-2xl font-semibold leading-8 tracking-[-0.02em] tabular-nums', 'max-w-full break-words', toneClassName.includes('text-danger') ? toneClassName : 'text-fg')}>{value}</div>
       </div>
-    )}
+      <div className="ams-kpi-card-summary">
+        <KpiCardIndicator comparison={comparison} comparisonNote={comparisonNote} series={sparkline} value={value} indicatorTone={indicatorTone} change={change} changeToneClassName={changeToneClassName} context={context}/>
+        {((comparison && change !== undefined) || ((comparison||comparisonNote) && context !== undefined)) && (
+          <div className={cn("ams-taskly-metric-detail flex min-w-0 flex-wrap items-center gap-2",chartVariant&&"sr-only")}>
+            {comparison && change !== undefined && <span className={cn('shrink-0 text-[11px] font-medium tabular-nums', changeToneClassName)}>{change}</span>}
+            {context !== undefined && <span className="ams-metric-context min-w-0 break-words text-[11px] leading-4 text-muted">{context}</span>}
+          </div>
+        )}
+      </div>
+      {chartVariant?<MetricMiniChart values={sparkline} label={label} toneClassName={metricIndicatorClass[indicatorTone]} periodLabel={sparklineLabel}/>:<div className="sr-only" role="status">Trend unavailable. No dated series.</div>}
+    </div>
     {sourceLabel !== undefined && <p className="mt-2 text-[10px] leading-4 text-muted">Source: {sourceLabel}</p>}
     {linkLabel && linkLabel !== 'Open details' && <p className="mt-2 text-[11px] font-medium text-muted">{linkLabel}</p>}
-  </article>
-);
+  </article>;
+};
 
 const getAdminMetricStripGridClassName = (metricCount: number): string => {
   if (metricCount <= 1) return 'grid-cols-1';
@@ -706,8 +769,8 @@ export const AdminTablePagination: React.FC<AdminTablePaginationProps> = ({
   secondaryLabel,
   pageSizeAriaLabel = 'Rows per page',
   showTopDivider = true,
-  fitPageSizeMenuWidth = false,
-  stablePageSizeMenu = false
+  fitPageSizeMenuWidth = true,
+  stablePageSizeMenu = true
 }) => {
   const normalizedPageSize = Math.max(1, pageSize);
   const totalPages = Math.max(1, Math.ceil(Math.max(0, total) / normalizedPageSize));
@@ -736,9 +799,9 @@ export const AdminTablePagination: React.FC<AdminTablePaginationProps> = ({
     <nav
       aria-label="Table pagination"
       data-ams-slug={slug}
-      className={cn('ams-table-pagination bg-panel px-4 py-3 sm:px-5', showTopDivider ? 'border-t border-line' : '')}
+      className={cn('ams-table-pagination bg-transparent px-4 py-3 sm:px-5', showTopDivider ? 'border-t border-line' : '')}
     >
-      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="ams-pagination-layout flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="text-[11px] leading-4 text-muted">
             {total > 0 ? (
@@ -757,8 +820,8 @@ export const AdminTablePagination: React.FC<AdminTablePaginationProps> = ({
           {secondaryLabel && <div className="mt-1 text-[10px] leading-4 text-muted">{secondaryLabel}</div>}
         </div>
 
-        {(canChoosePageSize || hasMultiplePages) && <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-end sm:gap-4">
-          {canChoosePageSize && <div className="flex items-center justify-between gap-2 sm:justify-start">
+        {(canChoosePageSize || hasMultiplePages) && <div className="ams-pagination-controls flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-end sm:gap-4">
+          {canChoosePageSize && <div className="ams-pagination-page-size flex items-center justify-between gap-2 sm:justify-start">
             <span className="shrink-0 text-[11px] text-muted">Rows per page</span>
             <CustomSelect
               value={String(normalizedPageSize)}
@@ -774,12 +837,12 @@ export const AdminTablePagination: React.FC<AdminTablePaginationProps> = ({
             />
           </div>}
 
-          {hasMultiplePages && <div className="flex min-w-0 flex-wrap items-center justify-between gap-1 sm:justify-end" role="group" aria-label="Page navigation">
+          {hasMultiplePages && <div className="ams-page-button-group flex min-w-0 items-center" role="group" aria-label="Page navigation">
             <button
               type="button"
               disabled={safePage <= 1}
               onClick={() => onPageChange(Math.max(1, safePage - 1))}
-              className="inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-control border border-line bg-bg px-2 text-[11px] font-medium text-muted transition-colors hover:bg-panel hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-40"
+              className="ams-page-button ams-page-button--direction"
               aria-label="Previous page"
               data-ams-slug={slug ? slug + '-prev' : undefined}
             >
@@ -787,11 +850,12 @@ export const AdminTablePagination: React.FC<AdminTablePaginationProps> = ({
               <span className="hidden sm:inline">Previous</span>
             </button>
 
+            <span className="ams-pagination-mobile-status" aria-live="polite">Page {safePage} of {totalPages}</span>
             {pageItems.map((item, index) =>
               item === 'ellipsis' ? (
                 <span
                   key={'ellipsis-' + index}
-                  className="inline-flex h-8 w-5 items-center justify-center text-[11px] text-muted"
+                  className="ams-page-ellipsis"
                   aria-hidden="true"
                 >
                   …
@@ -802,12 +866,8 @@ export const AdminTablePagination: React.FC<AdminTablePaginationProps> = ({
                   type="button"
                   aria-current={safePage === item ? 'page' : undefined}
                   onClick={() => onPageChange(item)}
-                  className={'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control border text-[11px] font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ' + (
-                    safePage === item
-                      ? 'border-accent bg-accent text-white'
-                      : 'border-line bg-bg text-muted hover:bg-panel hover:text-fg'
-                  )}
-                  data-ams-slug={slug ? slug + '-page-' + item : undefined}
+                  className="ams-page-button ams-page-button--number"
+                  data-ams-page-number={item} data-ams-slug={slug ? slug + '-page-' + item : undefined}
                 >
                   {item}
                 </button>
@@ -818,7 +878,7 @@ export const AdminTablePagination: React.FC<AdminTablePaginationProps> = ({
               type="button"
               disabled={safePage >= totalPages}
               onClick={() => onPageChange(Math.min(totalPages, safePage + 1))}
-              className="inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-control border border-line bg-bg px-2 text-[11px] font-medium text-muted transition-colors hover:bg-panel hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-40"
+              className="ams-page-button ams-page-button--direction"
               aria-label="Next page"
               data-ams-slug={slug ? slug + '-next' : undefined}
             >

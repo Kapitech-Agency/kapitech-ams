@@ -11,7 +11,7 @@ function repositoryFiles(root: string): string[] {
 
 function parseSchemaColumns(schema: string): Map<string, Set<string>> {
   const columns = new Map<string, Set<string>>();
-  for (const match of schema.matchAll(/CREATE TABLE IF NOT EXISTS\s+([a-z_][a-z0-9_]*)\s*\(([^;]+?)\n\);/gim)) {
+  for (const match of schema.matchAll(/CREATE TABLE(?: IF NOT EXISTS)?\s+([a-z_][a-z0-9_]*)\s*\(([^;]+?)\n\);/gim)) {
     const table = match[1].toLowerCase();
     const set = new Set<string>();
     for (const raw of match[2].split(/,\s*(?=[a-z_][a-z0-9_]*\s)/i)) {

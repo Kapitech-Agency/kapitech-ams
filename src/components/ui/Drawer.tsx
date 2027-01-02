@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import Button from './Button';
 
 export interface DrawerProps {
@@ -53,6 +54,8 @@ export const Drawer: React.FC<DrawerProps> = ({
   fitContent = false,
   slug
 }) => {
+  const reduceMotion=useReducedMotion();
+  const duration=reduceMotion?0:0.2;
   const dialogRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
@@ -94,13 +97,13 @@ export const Drawer: React.FC<DrawerProps> = ({
 
       return (
         initialFocusRefRef.current?.current ??
-        dialog.querySelector<HTMLElement>('input:not([disabled]),textarea:not([disabled]),select:not([disabled])') ??
+        (Array.from(dialog.querySelectorAll<HTMLElement>('input:not([disabled]):not([type=hidden]):not([type=file]),textarea:not([disabled]),select:not([disabled]),button[role=combobox]:not([disabled]),button[aria-haspopup=dialog][data-ams-focus-control=field]:not([disabled])')) as HTMLElement[]).find(element=>element.getClientRects().length>0) ??
         focusables()[0] ??
         dialog
       );
     };
 
-    requestAnimationFrame(() => getInitialFocus()?.focus());
+    requestAnimationFrame(() => getInitialFocus()?.focus({preventScroll:true}));
 
     const handleFocusIn = (event: FocusEvent) => {
       if (drawerStack[drawerStack.length - 1] !== instanceId) return;
@@ -159,19 +162,18 @@ export const Drawer: React.FC<DrawerProps> = ({
     };
   }, [closeOnEscape, instanceId, open]);
 
-  if (!open) return null;
-
   return (
-    <div data-ams-feature-slug={slug} data-ams-slug={slug} className="fixed inset-0 z-[70] flex justify-end" role="presentation">
-      <div
+    <AnimatePresence>{open&&(<motion.div key={instanceId} data-ams-feature-slug={slug} data-ams-slug={slug} className="fixed inset-0 z-[70] flex justify-end" role="presentation" initial={{pointerEvents:'auto'}} animate={{pointerEvents:'auto'}} exit={{pointerEvents:'none'}}>
+      <motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration}}
         aria-hidden="true"
-        className="absolute inset-0 bg-black/45 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-black/45"
         onMouseDown={(event) => {
           if (closeOnOutsideClick && event.target === event.currentTarget) onClose();
         }}
       />
 
-      <div
+      <motion.div
+        initial={{x:reduceMotion?0:'100%'}} animate={{x:0}} exit={{x:reduceMotion?0:'100%'}} transition={{duration,ease:[0.2,0.7,0.2,1]}}
         ref={dialogRef}
         role="dialog"
         tabIndex={-1}
@@ -205,8 +207,8 @@ export const Drawer: React.FC<DrawerProps> = ({
             {footer}
           </footer>
         )}
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>)}</AnimatePresence>
   );
 };
 

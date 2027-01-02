@@ -29,14 +29,14 @@ test('V2 planning supports actual worksheet navigation with instructional guidan
  const source=await readFile('src/components/admin/projects/ProjectDeliveryWorkspaces.tsx','utf8');
  assert.match(source,/className="ams-delivery-scope ams-v2-delivery-context"/);
  assert.match(source,/AdminSectionTabs ariaLabel="Project workspace worksheets"/);
- assert.match(source,/<details className="ams-v2-delivery-guidance"><summary>Workflow guidance/);
+ assert.match(source,/<details className="ams-v2-delivery-guidance"><InfoDisclosureSummary>Workflow guidance/);
  assert.match(source,/guidance &&/);
 });
 
  test('Projects uses the approved contextual breadcrumb, local date scope and compact registry toolbar',async()=>{
  const s=await readFile('src/pages/admin/AdminProjects.tsx','utf8');
  assert.match(s,/AdminWorkspaceBreadcrumb items=\{projectBreadcrumb\}/);
- assert.match(s,/setInterval\(refreshVisibleProjects, 30000\)/);
+ assert.match(s,/useLiveRefresh\(\['projects','tasks','people'\]/);
  assert.match(s,/background && \(projectBusy.current/);
  assert.match(s,/scopeLabel="Portfolio dates" matchDesktopWidth/);
  assert.match(s,/ariaLabel="Project controls" compactFields/);
@@ -50,7 +50,7 @@ test('Projects task worksheets distinguish blocked scope, show contextual naviga
  assert.match(s,/AdminWorkspaceBreadcrumb items=\{\['Kapitech Agency','Projects','Tasks & Execution',taskWorkspaceLabel/);
  assert.match(s,/All blocked tasks/);
  assert.match(s,/viewRecords.length \+ ' blocked tasks'/);
- assert.match(s,/setInterval\(refreshVisibleTasks, 30000\)/);
+ assert.match(s,/useLiveRefresh\(\['tasks','projects','people','profile'\]/);
  assert.match(s,/sequence === taskReadSequence.current/);
  assert.match(s,/background && \(taskBusy.current/);
  assert.match(s,/compactFields=\{projectsTaskWorkspace\}/);
@@ -121,7 +121,7 @@ test('Projects text inputs use a single contained focus border, including editab
  assert.match(await readFile("src/components/ui/CustomCombobox.tsx","utf8"), /ams-editable-select-control" data-ams-focus-owner="compound"/);
 });
 
-test('New and Edit project dates use the shared, matched drawer calendar',async()=>{
+test('New and Edit project dates use a shared bounded calendar inside the actual drawer',async()=>{
  const s=await readFile('src/pages/admin/AdminProjects.tsx','utf8');
  const form=s.slice(s.indexOf('<form id="projects-form"'),s.indexOf('</form>',s.indexOf('<form id="projects-form"')));
  assert.doesNotMatch(form,/type="date"/);
@@ -130,11 +130,11 @@ test('New and Edit project dates use the shared, matched drawer calendar',async(
  assert.match(form,/startDate:value/);
  assert.match(form,/targetEndDate:value/);
  const picker=await readFile('src/components/ui/CustomDatePicker.tsx','utf8');
- assert.match(picker,/matchAnchorWidth=\{stableDrawer \|\| matchAnchorWidth\}/);
+ assert.match(picker,/matchAnchorWidth=\{matchAnchorWidth && !stableDrawer\}/);
  assert.match(picker,/stableGeometry=\{stableDrawer \|\| stable\}/);
  assert.match(picker,/withinDrawer=\{stableDrawer\}/);
  const portal=await readFile('src/components/ui/DropdownPortal.tsx','utf8');
- assert.match(portal,/withinDrawer \? anchorRef.current\?\.closest\('\.ams-drawer'\)/);
+ assert.match(portal,/anchorRef.current\?\.closest\('\.ams-drawer, \.ams-modal'\)/);
  assert.match(portal,/position: drawer \? 'absolute' : 'fixed'/);
  assert.match(portal,/left - drawerRect.left - drawer.clientLeft/);
 });

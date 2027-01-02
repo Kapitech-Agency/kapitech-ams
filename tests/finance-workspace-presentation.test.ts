@@ -72,7 +72,9 @@ test('Search-only shared toolbar omits an inert filter disclosure while filtered
 test('Financial metric values can stack above trends without changing the approved default',()=>{
  const props={label:'Collected revenue',value:'IDR 100,000,000,000',sparkline:[10,20,15]};
  const inline=render(AdminMetricCard,props);const stacked=render(AdminMetricCard,{...props,valueLayout:'stacked'});
- assert.match(inline,/truncate text-2xl|text-2xl[^>]+truncate/);
+ assert.match(inline,/max-w-full break-words/);
+ assert.match(inline,/IDR 100,000,000,000/);
+ assert.doesNotMatch(inline,/ams-v2-metric-value[^>]*truncate/);
  assert.match(stacked,/flex-col items-start/);
  assert.match(stacked,/max-w-full break-words/);
  assert.match(stacked,/IDR 100,000,000,000/);

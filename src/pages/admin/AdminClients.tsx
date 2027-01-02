@@ -1,3 +1,7 @@
+import {InfoDisclosureSummary} from '../../components/ui/InfoDisclosureSummary';
+import { AdminModuleNotice } from '../../components/admin/AdminModulePrimitives';
+import {FinanceGuideHeader,FinanceGuideButtons,FinanceStep,useFinanceGuide} from '../../components/admin/finance/FinanceGuide';
+import {useLiveRefresh} from '../../lib/liveWorkspace';
 import { AdminComponentPeriodControl } from '../../components/admin/AdminReportingPeriodBar';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -7,9 +11,11 @@ import { useReportingPeriod } from '../../lib/ReportingPeriodContext';
 import { Activity, ArrowDown, Check, CheckCircle2, CircleAlert, CircleDashed, CalendarDays, ExternalLink, FileText, Mail as MailIcon, MessageSquare, Phone, Globe, Plus, ShieldAlert, Users, X } from 'lucide-react';
 import { AgencyClient, createClientSlug, normalizeAgencyClient } from '../../lib/clientStore';
 import { formatNativeAmount } from '../../lib/currency';
+import { linkedBilledValue, linkedProjectCount, scopedClientLinkedRecords, type ClientLinkedRecordsState } from '../../lib/client360Records';
 import { useLanguage } from '../../lib/LanguageContext';
-import { hasAdminPermission } from '../../lib/adminAuth';
+import { getAdminSession,hasAdminPermission } from '../../lib/adminAuth';
 import { api } from '../../lib/apiClient';
+import {CommercialDraftPicker,useCommercialCreationDraft,type CommercialDraftPayload} from '../../components/admin/CommercialCreationDraft';
 import { Button } from '../../components/ui/Button';
 import { CustomDatePicker } from '../../components/ui/CustomDatePicker';
 import { CustomSelect } from '../../components/ui/CustomSelect';
@@ -117,6 +123,9 @@ type ClientInvoiceReference = {
   clientId?: string;
   invoiceNumber?: string;
   number?: string;
+  type?: string;
+  currency?: string;
+  total?: number;
   status?: string;
   dueDate?: string;
   issueDate?: string;
@@ -142,11 +151,6 @@ type ClientInboxReference = {
   status?: string;
   createdAt?: string;
 };
-type ClientLinkedRecordsState<T> = {
-  status: 'idle' | 'loading' | 'ready' | 'restricted' | 'error';
-  records: T[];
-};
-
 type ClientContractSummary = {
   id: string;
   contractNumber?: string;
@@ -287,6 +291,9 @@ export const AdminClients: React.FC = () => {
   const canManageClients = hasAdminPermission('canManageClients');
   const canViewClientContracts = canManageClients || hasAdminPermission('canManageCrm') || hasAdminPermission('canManageProjects');
   const canManageClientInteractions = canManageClients || hasAdminPermission('canManageCrm');
+  const sessionUser=getAdminSession()?.user;
+  const canHandoffClient=Boolean(sessionUser?.mfaEnabled && (sessionUser.stakeholderType==='Master'||(['Executive','Project_Manager'].includes(sessionUser.stakeholderType||'')&&hasAdminPermission('canManageProjects'))));
+  const canReviewOnboarding=Boolean(sessionUser?.mfaEnabled&&canManageClientInteractions);
   const canViewClientProjects = hasAdminPermission('canManageProjects') || hasAdminPermission('canManageKanbanTasks');
   const canViewClientFinance = hasAdminPermission('canViewFinancials');
   const canViewClientInbox = hasAdminPermission('canManageCrm');
@@ -322,11 +329,15 @@ export const AdminClients: React.FC = () => {
   const [interactionsLoading, setInteractionsLoading] = useState(false);
   const [interactionsError, setInteractionsError] = useState<string | null>(null);
   const [interactionReloadKey, setInteractionReloadKey] = useState(0);
-  const [clientRelatedProjects, setClientRelatedProjects] = useState<ClientLinkedRecordsState<ClientProjectReference>>({ status: 'idle', records: [] });
-  const [clientRelatedInvoices, setClientRelatedInvoices] = useState<ClientLinkedRecordsState<ClientInvoiceReference>>({ status: 'idle', records: [] });
-  const [clientRelatedDocuments, setClientRelatedDocuments] = useState<ClientLinkedRecordsState<ClientDocumentReference>>({ status: 'idle', records: [] });
-  const [clientRelatedInbox, setClientRelatedInbox] = useState<ClientLinkedRecordsState<ClientInboxReference>>({ status: 'idle', records: [] });
+  const [clientRelatedProjectsRaw, setClientRelatedProjects] = useState<ClientLinkedRecordsState<ClientProjectReference>>({ status: 'idle', records: [] });
+  const [clientRelatedInvoicesRaw, setClientRelatedInvoices] = useState<ClientLinkedRecordsState<ClientInvoiceReference>>({ status: 'idle', records: [] });
+  const [clientRelatedDocumentsRaw, setClientRelatedDocuments] = useState<ClientLinkedRecordsState<ClientDocumentReference>>({ status: 'idle', records: [] });
+  const [clientRelatedInboxRaw, setClientRelatedInbox] = useState<ClientLinkedRecordsState<ClientInboxReference>>({ status: 'idle', records: [] });
   const [clientRelatedReloadKey, setClientRelatedReloadKey] = useState(0);
+  const clientRelatedProjects=scopedClientLinkedRecords<ClientProjectReference>(clientRelatedProjectsRaw,selectedClient?.id,canViewClientProjects);
+  const clientRelatedInvoices=scopedClientLinkedRecords<ClientInvoiceReference>(clientRelatedInvoicesRaw,selectedClient?.id,canViewClientFinance);
+  const clientRelatedDocuments=scopedClientLinkedRecords<ClientDocumentReference>(clientRelatedDocumentsRaw,selectedClient?.id,canViewClientDocuments);
+  const clientRelatedInbox=scopedClientLinkedRecords<ClientInboxReference>(clientRelatedInboxRaw,selectedClient?.id,canViewClientInbox);
   const [interactionDrawerOpen, setInteractionDrawerOpen] = useState(false);
   const [interactionClient, setInteractionClient] = useState<AgencyClient | null>(null);
   const [interactionSaving, setInteractionSaving] = useState(false);
@@ -347,6 +358,8 @@ export const AdminClients: React.FC = () => {
   const contactsView = statusScope !== 'lead' && searchParams.get('worksheet') === 'contacts';
   const [isClientModalOpen, setIsClientModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<AgencyClient | null>(null);
+  const clientGuide=useFinanceGuide(isClientModalOpen,editingClient?.id||'new');
+  const clientGuideSteps=['Contact & company','Account context','Review & save'];
   const [deleteTarget, setDeleteTarget] = useState<AgencyClient | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -366,6 +379,10 @@ export const AdminClients: React.FC = () => {
   const [slaDailyBudget, setSlaDailyBudget] = useState(0);
   const [currentDailySpend, setCurrentDailySpend] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
+  const clientDraft=useCommercialCreationDraft('/api/clients/creation-drafts',isClientModalOpen&&!editingClient);
+  const clientDraftPayload=()=>({name,company,email,phone,website,location,industry,status:clientStatus,totalSpend:Number(totalSpend)||0,projectsCount:Math.max(0,Number(projectsCount)||0),contactPersonRole:role,notes,slaDailyAdSpendBudget:Math.max(0,Number(slaDailyBudget)||0),currentDailyAdSpend:Math.max(0,Number(currentDailySpend)||0)});
+  const resumeClient=(p:CommercialDraftPayload)=>{setName(String(p.name||''));setCompany(String(p.company||''));setEmail(String(p.email||''));setPhone(String(p.phone||''));setWebsite(String(p.website||''));setLocation(String(p.location||''));setIndustry(String(p.industry||''));setRole(String(p.contactPersonRole||''));setNotes(String(p.notes||''));setClientStatus((p.status||'lead') as AgencyClient['status']);setTotalSpend(Number(p.totalSpend)||0);setProjectsCount(Number(p.projectsCount)||0);setSlaDailyBudget(Number(p.slaDailyAdSpendBudget)||0);setCurrentDailySpend(Number(p.currentDailyAdSpend)||0);clientGuide.resumeAt(!p.name||!p.company?0:1);setFormError(null);};
+  async function saveClientDraft(){if(isSaving||editingClient||clientDraft.pending!==null)return;setIsSaving(true);setFormError(null);try{const result=await clientDraft.save(clientDraftPayload());if(result.version===null){setFormError(result.error);return;}setIsClientModalOpen(false);showToast('Private client draft saved. Resume it from New client.');}finally{setIsSaving(false);}}
 
   const showToast = (message: string, tone: 'success' | 'danger' = 'success') => {
     setStatusTone(tone);
@@ -408,19 +425,16 @@ export const AdminClients: React.FC = () => {
       if (epoch === read.epoch) {read.active = false; if (read.mounted && foreground) setIsLoading(false);}
     }
   };
+  useLiveRefresh(['clients','projects','sales'],()=>loadData(false),{defer:()=>clientRead.current.active||clientBusy.current});
+  useLiveRefresh(['clients','projects','sales','inbox','finance','documents'],()=>{if(selectedClient?.id)setClientRelatedReloadKey(value=>value+1);},{defer:()=>clientBusy.current});
   const latestClientRead = React.useRef(loadData);
   latestClientRead.current = loadData;
   useEffect(() => {
     const read = clientRead.current;
     read.mounted = true;
     void latestClientRead.current();
-    const refresh = () => {if(Date.now()-read.lastAt>=30000) void latestClientRead.current(false);};
-    const timer = window.setInterval(refresh, 30000);
-    window.addEventListener('focus',refresh);
-    document.addEventListener('visibilitychange',refresh);
     return () => {
       read.mounted=false;read.epoch++;read.active=false;
-      window.clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);
     };
   }, [language]);
 
@@ -583,7 +597,7 @@ export const AdminClients: React.FC = () => {
     let active = true;
     const clientId = selectedClient.id;
     const begin = <T,>(permitted: boolean, setter: React.Dispatch<React.SetStateAction<ClientLinkedRecordsState<T>>>) => {
-      setter({ status: permitted ? 'loading' : 'restricted', records: [] });
+      setter(previous => permitted && previous.clientId === clientId && previous.status === 'ready' ? previous : {clientId, status: permitted ? 'loading' : 'restricted', records: [] });
     };
     begin(canViewClientProjects, setClientRelatedProjects);
     begin(canViewClientFinance, setClientRelatedInvoices);
@@ -594,15 +608,15 @@ export const AdminClients: React.FC = () => {
       void api.projects.getAll().then((response) => {
         if (!active) return;
         if (!response.success || !Array.isArray(response.data?.projects)) {
-          setClientRelatedProjects({ status: 'error', records: [] });
+          setClientRelatedProjects({ clientId, status: 'error', records: [] });
           return;
         }
         const rows = (response.data.projects as ClientProjectReference[])
           .filter((project) => String(project.clientId || '').trim() === clientId)
           .sort((left, right) => String(right.targetEndDate || '').localeCompare(String(left.targetEndDate || '')));
-        setClientRelatedProjects({ status: 'ready', records: rows });
+        setClientRelatedProjects({ clientId, status: 'ready', records: rows });
       }).catch(() => {
-        if (active) setClientRelatedProjects({ status: 'error', records: [] });
+        if (active) setClientRelatedProjects({ clientId, status: 'error', records: [] });
       });
     }
 
@@ -610,15 +624,15 @@ export const AdminClients: React.FC = () => {
       void api.finance.getInvoices().then((response) => {
         if (!active) return;
         if (!response.success || !Array.isArray(response.data?.invoices)) {
-          setClientRelatedInvoices({ status: 'error', records: [] });
+          setClientRelatedInvoices({ clientId, status: 'error', records: [] });
           return;
         }
         const rows = (response.data.invoices as ClientInvoiceReference[])
           .filter((invoice) => String(invoice.clientId || '').trim() === clientId)
           .sort((left, right) => String(right.issueDate || right.createdAt || '').localeCompare(String(left.issueDate || left.createdAt || '')));
-        setClientRelatedInvoices({ status: 'ready', records: rows });
+        setClientRelatedInvoices({ clientId, status: 'ready', records: rows });
       }).catch(() => {
-        if (active) setClientRelatedInvoices({ status: 'error', records: [] });
+        if (active) setClientRelatedInvoices({ clientId, status: 'error', records: [] });
       });
     }
 
@@ -627,7 +641,7 @@ export const AdminClients: React.FC = () => {
       void api.documents.getAll().then((response) => {
       if (!active) return;
       if (!response.success || !Array.isArray(response.data?.documents)) {
-        setClientRelatedDocuments({ status: 'error', records: [] });
+        setClientRelatedDocuments({ clientId, status: 'error', records: [] });
         return;
       }
       const rows = (response.data.documents as ClientDocumentReference[])
@@ -636,9 +650,9 @@ export const AdminClients: React.FC = () => {
           String(document.relatedId || '').trim() === clientId
         )
         .sort((left, right) => String(right.updatedAt || '').localeCompare(String(left.updatedAt || '')));
-      setClientRelatedDocuments({ status: 'ready', records: rows });
+      setClientRelatedDocuments({ clientId, status: 'ready', records: rows });
       }).catch(() => {
-        if (active) setClientRelatedDocuments({ status: 'error', records: [] });
+        if (active) setClientRelatedDocuments({ clientId, status: 'error', records: [] });
       });
     }
 
@@ -646,15 +660,15 @@ export const AdminClients: React.FC = () => {
       void api.leads.getAll().then((response) => {
         if (!active) return;
         if (!response.success || !Array.isArray(response.data?.leads)) {
-          setClientRelatedInbox({ status: 'error', records: [] });
+          setClientRelatedInbox({ clientId, status: 'error', records: [] });
           return;
         }
         const rows = (response.data.leads as ClientInboxReference[])
           .filter((lead) => String(lead.convertedClientId || '').trim() === clientId)
           .sort((left, right) => String(right.createdAt || '').localeCompare(String(left.createdAt || '')));
-        setClientRelatedInbox({ status: 'ready', records: rows });
+        setClientRelatedInbox({ clientId, status: 'ready', records: rows });
       }).catch(() => {
-        if (active) setClientRelatedInbox({ status: 'error', records: [] });
+        if (active) setClientRelatedInbox({ clientId, status: 'error', records: [] });
       });
     }
 
@@ -722,6 +736,7 @@ export const AdminClients: React.FC = () => {
   };
 
   const openCreate = () => {
+    clientDraft.reset();
     setEditingClient(null);
     setName('');
     setCompany('');
@@ -766,7 +781,7 @@ export const AdminClients: React.FC = () => {
     if (!canManageClients) return;
     if (isSaving) return;
 
-    if (!name.trim() || !company.trim()) {
+    if (clientDraft.pending===null&&(!name.trim() || !company.trim())) {
       setFormError(language === 'id' ? 'Nama kontak dan perusahaan wajib diisi.' : 'Contact name and company are required.');
       return;
     }
@@ -800,7 +815,7 @@ export const AdminClients: React.FC = () => {
     try {
       const res = editingClient
         ? await api.clients.update(clientData.id, clientData)
-        : await api.clients.create(clientData);
+        : await clientDraft.submit<{client:AgencyClient}>(clientDraftPayload());
 
       if (!res.success || !res.data?.client) {
         setFormError(res.error || (language === 'id' ? 'Klien gagal disimpan.' : 'Client could not be saved.'));
@@ -810,7 +825,7 @@ export const AdminClients: React.FC = () => {
       const savedClient = normalizeAgencyClient(res.data.client as AgencyClient);
       setClients((current) => editingClient
         ? current.map((item) => item.id === savedClient.id ? savedClient : item)
-        : [savedClient, ...current]);
+        : [savedClient, ...current.filter(item=>item.id!==savedClient.id)]);
       setIsClientModalOpen(false);
       showToast(language === 'id' ? 'Klien berhasil disimpan.' : 'Client saved.');
     } catch {
@@ -1010,9 +1025,8 @@ export const AdminClients: React.FC = () => {
           {key:'contacts', label:'Primary contacts', to:'/admin/clients/all-clients?worksheet=contacts'},
         ]}
       />
-      {statusScope === 'lead' && onboardingWorksheet !== 'onboarding-checklist' ? (
-        <ClientOnboardingWorkspace worksheet={onboardingWorksheet} clients={clients} loading={isLoading} unavailable={Boolean(errorMessage)} onInspect={setSelectedClient} onRetry={() => void loadData()} />
-      ) : <>
+      {statusScope === 'lead' && <ClientOnboardingWorkspace worksheet={onboardingWorksheet} canReview={canReviewOnboarding} canHandoff={canHandoffClient} />}
+      {statusScope === 'lead' && onboardingWorksheet !== 'onboarding-checklist' ? null : <>
 
 
       {errorMessage && (
@@ -1360,12 +1374,12 @@ export const AdminClients: React.FC = () => {
             <AdminPanel title="Delivery & commercial context" className="ams-operational-panel ams-overview-panel" bodyClassName="px-4 pb-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-xs text-muted">Projects</p>
-                  <p className="mt-1 text-base font-medium tabular-nums text-fg">{selectedClient.projectsCount}</p>
+                  <p className="text-xs text-muted">Linked projects in scope</p>
+                  <p className="mt-1 text-base font-medium tabular-nums text-fg">{linkedProjectCount(clientRelatedProjects)}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-muted">Cumulative billed value</p>
-                  <p className="mt-1 text-base font-medium tabular-nums text-fg">{typeof selectedClient.totalSpend === 'number' && Number.isFinite(selectedClient.totalSpend) ? formatNativeAmount(selectedClient.totalSpend, currency) : (language === 'id' ? 'Belum tercatat' : 'Not recorded')}</p>
+                  <p className="text-xs text-muted">Cumulative billed value · in scope</p>
+                  <p className="mt-1 text-base font-medium tabular-nums text-fg">{linkedBilledValue(clientRelatedInvoices)}</p>
                 </div>
               </div>
             </AdminPanel>
@@ -1398,7 +1412,7 @@ export const AdminClients: React.FC = () => {
 
       <Drawer slug="client-editor-drawer"
         open={isClientModalOpen}
-        onClose={() => !isSaving && setIsClientModalOpen(false)}
+        onClose={() => !isSaving && (editingClient||clientDraft.pending===null) && setIsClientModalOpen(false)}
         size="xl"
         title={editingClient ? 'Edit client' : statusScope === 'lead' ? 'Add lead' : 'Add client'}
         description={editingClient
@@ -1408,12 +1422,11 @@ export const AdminClients: React.FC = () => {
             : 'Create a client record with the information your team needs to operate the account.'}
         footer={
           <>
-            <Button type="button" variant="secondary" onClick={() => setIsClientModalOpen(false)} disabled={isSaving} className="w-full sm:w-auto">
+            <Button type="button" variant="secondary" onClick={() => setIsClientModalOpen(false)} disabled={isSaving||!editingClient&&clientDraft.pending!==null} className="w-full sm:w-auto">
               Cancel
             </Button>
-            <Button type="submit" form="client-form" variant="primary" loading={isSaving} className="w-full sm:w-auto">
-              {editingClient ? 'Save changes' : statusScope === 'lead' ? 'Create lead' : 'Create client'}
-            </Button>
+            {!editingClient&&<Button type="button" variant="secondary" disabled={isSaving||clientDraft.pending!==null} onClick={()=>void saveClientDraft()}>Save draft &amp; close</Button>}
+            {!editingClient&&clientDraft.pending!==null?<Button type="submit" form="client-form" loading={isSaving}>Check submission</Button>:<FinanceGuideButtons guide={clientGuide} steps={clientGuideSteps} formId="client-form" disabled={isSaving} saveLabel={editingClient?'Save changes':statusScope==='lead'?'Create lead':'Create client'} validate={()=>clientGuide.step===0&&(!name.trim()||!company.trim())?'Record the contact person and company.':''}/>}
           </>
         }
       >
@@ -1425,6 +1438,9 @@ export const AdminClients: React.FC = () => {
             </div>
           )}
 
+          <FinanceGuideHeader steps={clientGuideSteps} step={clientGuide.step} error={clientGuide.error}/>
+          <FinanceStep index={0} step={clientGuide.step}>
+          {!editingClient&&<CommercialDraftPicker draft={clientDraft} disabled={isSaving||Boolean(name||company||email||phone||website||location||industry||role||notes)} onResume={resumeClient} titleKey="company"/>}
           <section aria-labelledby="client-contact-section" data-ams-drawer-layout="sections" className="ams-drawer-form-section">
             <div>
               <h3 id="client-contact-section" className="text-sm font-semibold text-fg">Contact information</h3>
@@ -1442,6 +1458,7 @@ export const AdminClients: React.FC = () => {
             </div>
           </section>
 
+          </FinanceStep><FinanceStep index={1} step={clientGuide.step}>
           <section aria-labelledby="client-account-section" data-ams-drawer-layout="sections" className="ams-drawer-form-section border-t border-line pt-5">
             <div>
               <h3 id="client-account-section" className="text-sm font-semibold text-fg">Account settings</h3>
@@ -1463,7 +1480,7 @@ export const AdminClients: React.FC = () => {
             <textarea id="client-notes" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Client preferences, requirements, billing notes..." className="w-full min-w-0 resize-y" />
           </section>
           <details className="ams-v2-disclosure rounded-card border border-line bg-bg p-4" data-ams-slug="client-advanced-recorded-values" onToggle={revealClientOptionalValues}>
-            <summary className="cursor-pointer text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Optional recorded values & service terms</summary>
+            <InfoDisclosureSummary>Optional recorded values &amp; service terms</InfoDisclosureSummary>
             <p className="mt-2 text-muted">Relationship and ad-spend fields are optional context; they are not a universal creative or IT service commitment.</p>
             <div className="mt-4 space-y-5">
           <section aria-labelledby="client-relationship-section" data-ams-drawer-layout="sections" className="ams-drawer-form-section border-t border-line pt-5">
@@ -1490,6 +1507,10 @@ export const AdminClients: React.FC = () => {
 
             </div>
           </details>
+          </FinanceStep><FinanceStep index={2} step={clientGuide.step}>
+            <div className="ams-guided-review-summary"><h3>Review client account</h3><dl><div><dt>Company</dt><dd>{company||'Not recorded'}</dd></div><div><dt>Primary contact</dt><dd>{name||'Not recorded'}</dd></div><div><dt>Account status</dt><dd>{clientStatus}</dd></div><div><dt>Contact channels</dt><dd>{[email,phone].filter(Boolean).join(' · ')||'Not recorded'}</dd></div><div><dt>Notes</dt><dd>{notes||'Not recorded'}</dd></div></dl></div>
+            <AdminModuleNotice tone="info">Saving creates or updates the canonical client. Related agreements, onboarding and projects follow this record. Save a private draft to resume later. Submitted accounts are created once in the canonical directory.</AdminModuleNotice>
+          </FinanceStep>
 </form>
       </Drawer>
       <Drawer

@@ -1,3 +1,9 @@
+import {OwnSessionsWorkspace} from '../../components/admin/OwnSessionsWorkspace';
+import {InfoDisclosureSummary} from '../../components/ui/InfoDisclosureSummary';
+import {apiRequest} from '../../lib/apiClient';
+import {useLiveRefresh,useLiveSyncStatus} from '../../lib/liveWorkspace';
+import { ACCESS_LEVELS, ACCESS_PROFILES, businessRolesForLevel, displayAccessIdentity, type AccessLevel, type BusinessRole } from '../../lib/amsAccessPolicy';
+import {WorkspaceReferenceSettings} from '../../components/admin/ReferenceCurrencyControls';
 import { AdminComponentPeriodControl } from '../../components/admin/AdminReportingPeriodBar';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import './AdminSettingsWorkspace.css';
@@ -31,10 +37,9 @@ import {
 import { Drawer } from '../../components/ui/Drawer';
 import { Modal } from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
-import { AdminMetricCard, AdminMetricStrip, AdminPanel, AdminStatusBadge, AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminSectionTabs, AdminWorkspaceTabs, AdminTablePagination, AdminWorkspaceNavigationContext } from '../../components/admin/AdminModulePrimitives';
+import { AdminMetricCard, AdminMetricStrip, AdminPanel, AdminStatusBadge, AdminModuleHeader, AdminModuleNotice, AdminPageShell, AdminSectionTabs, AdminWorkspaceTabs, AdminTablePagination, AdminWorkspaceNavigationContext, AdminWorkspaceBreadcrumb } from '../../components/admin/AdminModulePrimitives';
 import {
   AdminAccount,
-  AdminTier,
   StakeholderPermissions,
   SecurityAuditLog,
   createAdminAccount,
@@ -53,11 +58,11 @@ import { DashboardControl } from '../../components/admin/DashboardControls';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import { createQrCode, qrCodeToPath } from '../../lib/qrcodegen';
 import { visibleSettingsGroups, resolveSettingsWorksheet, worksheetHref } from '../../lib/settingsCatalog';
-import { SettingsSearch, SettingsConfigurationWorkspace, NotificationChannelsWorkspace } from '../../components/admin/SettingsConfigurationWorkspace';
+import { SettingsSearch, SettingsConfigurationWorkspace, NotificationChannelsWorkspace, NotificationDeliveryHistoryWorkspace } from '../../components/admin/SettingsConfigurationWorkspace';
 import { SettingsEditorSection, SettingsField } from '../../components/admin/SettingsEditorPrimitives';
 
 type SettingsTab = 'overview' | 'audit' | 'security' | 'integrations';
-type IntegrationView = 'overview' | 'website-cms' | 'kopra-h2h';
+type IntegrationView = 'overview' | 'website-cms' | 'kopra-h2h' | 'diagnostics';
 type SystemView = 'status' | 'migrations' | 'backups';
 type AccessView = 'accounts' | 'roles' | 'security';
 const kopraSections = [
@@ -188,7 +193,7 @@ const MigrationWorkspace: React.FC<{readiness: ProductionReadiness | null; loadi
       {label:'Checksum validation',value:known ? (migration!.checksumComplete ? 'Verified' : 'Review required') : 'Not reported',context:'Server integrity result',icon:<FileCheck2 size={15}/>},
       {label:'Migration readiness',value:known ? (migration!.complete ? 'Ready' : 'Review required') : 'Not reported',context:'Current server gate',icon:<ShieldCheck size={15}/>},
     ]}/>
-    <AdminPanel title="Migration register" description="Read-only required and applied versions from production readiness." actions={<Button variant="secondary" onClick={onRefresh} loading={loading} icon={<Activity size={15}/>}>Refresh status</Button>} className="ams-overview-panel" bodyClassName="min-w-0">
+    <AdminPanel title="Migration register" description="Read-only required and applied versions from production readiness." actions={(stale||!readiness&&!loading)?<Button variant="secondary" onClick={onRefresh} loading={loading} icon={<Activity size={15}/>}>Retry status</Button>:undefined} className="ams-overview-panel" bodyClassName="min-w-0">
       {loading && <div className="px-4 py-3 text-xs text-muted" role="status">Refreshing migration evidence…</div>}
       {stale && <div className="px-4 py-3 text-xs text-warning" role="status">Some system checks could not refresh. Review the source status before relying on these results.</div>}
       {!known || !versions.length ? <DashboardEmptyState inset eyebrow="Migration register" icon={<Database size={17}/>} title={loading ? 'Checking migration status' : known ? 'No versions returned' : 'Migration evidence unavailable'} description={known ? 'The server did not return migration versions.' : 'Required and applied versions cannot be verified from the current response.'}/> :
@@ -203,6 +208,10 @@ const MigrationWorkspace: React.FC<{readiness: ProductionReadiness | null; loadi
 
 type KopraSection = typeof kopraSections[number]['key'];
 const KopraSettingsPreview: React.FC<{activeSection: KopraSection}> = ({activeSection}) => {
+  const [preparation,setPreparation]=useState<{state:string;networkEnabled:boolean;fsdVerified:boolean;bankUatVerified:boolean;profiles:Array<{profile:string;configured:number;required:number}>}|null>(null);
+  const [preparationError,setPreparationError]=useState(false);
+  useEffect(()=>{let active=true;void apiRequest<any>('/api/integrations/kopra/preparation').then(r=>{if(!active)return;if(r.success&&r.data?.state==='disabled')setPreparation(r.data);else setPreparationError(true);});return()=>{active=false;};},[]);
+
   const fields = (rows: [string, string][]) => <dl className="divide-y divide-line">{rows.map(([label, value]) => <div key={label} className="flex flex-wrap items-center justify-between gap-2 py-3"><dt className="text-xs text-muted">{label}</dt><dd className="text-xs font-medium text-fg">{value}</dd></div>)}</dl>;
   const unavailableRegister = (title: string, description: string, cols: string[], empty: string) => (
     <AdminPanel title={title} description={description} className="ams-overview-panel" actions={<AdminStatusBadge tone="neutral">Source not connected</AdminStatusBadge>}>
@@ -210,18 +219,18 @@ const KopraSettingsPreview: React.FC<{activeSection: KopraSection}> = ({activeSe
     </AdminPanel>
   );
   return <section className="space-y-4 min-w-0" data-ams-feature-slug="settings-kopra-preview">
-    <AdminModuleNotice tone="warning"><strong>Frontend design preview.</strong> Kopra is not connected. Enrollment, server configuration and API activation are pending; no bank calls, credential changes or transfers are enabled.</AdminModuleNotice>
+    <AdminModuleNotice tone="warning"><strong>Integration preparation · mock only.</strong> Kopra is not connected. Local adapter, protected staging records and mock validation are prepared; official bank FSD/TSD, credentials, UAT and activation are still pending. No bank calls, credential changes or transfers are enabled.</AdminModuleNotice>
     <AdminSectionTabs ariaLabel="Kopra integration sections" activeKey={activeSection} overflow="scroll" items={kopraSections.map(section => ({...section, to: kopraUrl + '&kopra=' + section.key}))}/>
     {activeSection === 'status' && <>
       <AdminMetricStrip className="ams-settings-metric-strip" metrics={[
-        { label:'Connection', value:'Not connected', context:'Provider activation pending', icon:<Landmark size={15}/> },
+        { label:'Connection', value:'Not connected', context:'Mock preparation only; activation pending', icon:<Landmark size={15}/> },
         { label:'Environment', value:'Not verified', context:'No verified environment', icon:<Layers size={15}/> },
         { label:'Mapped accounts', value:'—', context:'Source not connected', icon:<Database size={15}/> },
         { label:'Last synchronization', value:'—', context:'No provider result', icon:<Clock3 size={15}/> },
       ]}/>
       <div className="grid gap-3 lg:grid-cols-2 items-stretch">
         <AdminPanel title="Integration readiness" description="Provider activation prerequisites." className="ams-overview-panel" bodyClassName="px-4 py-2">
-          {fields([['Service agreement','Not verified'],['Approved test environment','Not verified'],['Connection & credentials','Not configured in this preview'],['Account mapping','Not available'],['Production approval','Not verified']])}
+          {fields([['Service agreement','Not verified'],['Approved test environment','Not verified'],['Connection & credentials','Bank-provided profiles pending'],['Local adapter','Mock validation prepared'],['FSD / TSD','Not verified'],['Account mapping','Not available'],['Production approval','Not verified']])}
         </AdminPanel>
         <AdminPanel title="Banking operations" description="Manual finance workflow remains available." className="ams-overview-panel" bodyClassName="p-4 space-y-3">
           <p className="text-xs text-muted">Live balances, statements, beneficiary checks and transfers require verified provider activation. Continue recording completed transactions manually in Finance.</p>
@@ -233,11 +242,13 @@ const KopraSettingsPreview: React.FC<{activeSection: KopraSection}> = ({activeSe
       <AdminPanel title="Connection & environment" description="Environment and service settings are server-owned." className="ams-overview-panel" bodyClassName="p-4 space-y-3">
         <label className="block"><span className="mb-1 block text-xs text-muted">Environment</span><input className="ams-control w-full" value="Not verified" readOnly/></label>
         <label className="block"><span className="mb-1 block text-xs text-muted">Service activation</span><input className="ams-control w-full" value="Pending provider enrollment" readOnly/></label>
-        <label className="block"><span className="mb-1 block text-xs text-muted">Incident / submission control</span><input className="ams-control w-full" value="No submission capability in this preview" readOnly/></label>
+        <label className="block"><span className="mb-1 block text-xs text-muted">Incident / submission control</span><input className="ams-control w-full" value="Submission disabled; separate owner release required" readOnly/></label>
         <Button variant="secondary" disabled icon={<Activity size={15}/>}>Test connection</Button>
       </AdminPanel>
       <AdminPanel title="Credential & certificate status" description="Secret values must remain on the server." className="ams-overview-panel" bodyClassName="px-4 py-2">
-        {fields([['Credential configuration','Not verified'],['Certificate expiry','Not reported'],['Network authorization','Not verified'],['Production enablement','Unavailable']])}
+        {fields([['Credential configuration','Provisioning pending'],['Certificate expiry','Not reported'],['Network authorization','Not verified'],['Production enablement','Unavailable'],...(preparation?.profiles||[]).map(p=>[p.profile+' fields',p.configured+' / '+p.required+' configured (not verified)'] as [string,string])])}
+        {preparationError&&<AdminModuleNotice tone="warning">Server preparation status unavailable. No bank connection or activation is inferred.</AdminModuleNotice>}
+        {preparation&&<AdminModuleNotice tone="info">Delivery disabled by release guard. Configuration presence alone is not a verified connection.</AdminModuleNotice>}
         <AdminModuleNotice tone="info">Credential entry, rotation and production activation will only be available through an approved server-managed configuration.</AdminModuleNotice>
       </AdminPanel>
     </div>}
@@ -292,7 +303,7 @@ export const AdminSettings: React.FC = () => {
   const requestedTab = normalizeTab(requestedTabParam);
   const requestedIntegration = searchParams.get('integration');
   const hasIntegrationParameter = searchParams.has('integration');
-  const integrationView: IntegrationView = requestedIntegration === 'website-cms' || requestedIntegration === 'kopra-h2h' ? requestedIntegration : 'overview';
+  const integrationView: IntegrationView = requestedIntegration === 'website-cms' || requestedIntegration === 'kopra-h2h' || requestedIntegration==='diagnostics' ? requestedIntegration : 'overview';
   const systemParam = searchParams.get('system');
   const systemView: SystemView = systemParam === 'migrations' || systemParam === 'backups' ? systemParam : 'status';
   const accessParam = searchParams.get('access');
@@ -312,12 +323,17 @@ export const AdminSettings: React.FC = () => {
   const selection = resolveSettingsWorksheet(settingsGroups,searchParams,activeTab);
   const activeGroup = selection?.group;
   const activeWorksheet = selection?.worksheet;
+  const liveStatus = useLiveSyncStatus();
+  const isReferenceSettings = activeGroup?.key==='finance' && activeWorksheet?.key==='currency';
   const isPreview = Boolean(activeWorksheet && activeWorksheet.layout !== 'existing');
   const isNotifications = activeGroup?.key === 'notifications' && activeWorksheet?.key === 'channels';
-  const isExisting = !isPreview && !isNotifications;
+  const isDeliveryHistory=activeGroup?.key==='notifications'&&activeWorksheet?.key==='delivery-history';
+  const isOwnSessions=activeGroup?.key==='security'&&activeWorksheet?.key==='devices';
+  const isAccountLifecycle=activeGroup?.key==='security'&&activeWorksheet?.key==='account-lifecycle';
+  const isExisting = !isPreview && !isNotifications && !isDeliveryHistory && !isOwnSessions && !isAccountLifecycle;
 
   useEffect(() => {
-    const invalidIntegration = hasIntegrationParameter && (activeTab !== 'integrations' || (requestedIntegration !== 'website-cms' && requestedIntegration !== 'kopra-h2h'));
+    const invalidIntegration = hasIntegrationParameter && (activeTab !== 'integrations' || (requestedIntegration !== 'website-cms' && requestedIntegration !== 'kopra-h2h' && requestedIntegration!=='diagnostics'));
     const invalidSystem = systemParam !== null && (activeTab !== 'overview' || !['status', 'migrations', 'backups'].includes(systemParam));
     const invalidAccess = accessParam !== null && (activeTab !== 'security' || !['accounts', 'roles', 'security'].includes(accessParam));
     const invalidKopra = searchParams.has('kopra') && (activeTab !== 'integrations' || integrationView !== 'kopra-h2h' || !kopraSections.some(section => section.key === searchParams.get('kopra')));
@@ -355,6 +371,9 @@ export const AdminSettings: React.FC = () => {
   } | null>(null);
   const [securityStatus, setSecurityStatus] = useState<SecurityStatus | null>(null);
   const [notificationStatus, setNotificationStatus] = useState<'available' | 'unavailable' | 'checking'>('checking');
+  const [integrationDiagnostics,setIntegrationDiagnostics]=useState<Awaited<ReturnType<typeof api.system.integrationDiagnostics>>['data']|null>(null);
+  const [diagnosticsLoading,setDiagnosticsLoading]=useState(false);
+  const [diagnosticsError,setDiagnosticsError]=useState(false);
   const [productionReadiness, setProductionReadiness] = useState<ProductionReadiness | null>(null);
   const [overviewLoading, setOverviewLoading] = useState(false);
   const [integrityLoading, setIntegrityLoading] = useState(false);
@@ -414,6 +433,8 @@ export const AdminSettings: React.FC = () => {
   const [accountPage, setAccountPage] = useState(1);
   const [accountPageSize, setAccountPageSize] = useState(10);
   const [isAddAccountModalOpen, setIsAddAccountModalOpen] = useState(false);
+  const [editingAccount,setEditingAccount]=useState<AdminAccount|null>(null);
+  const [profileReviewed,setProfileReviewed]=useState(false);
   const [isCreatingAccount, setIsCreatingAccount] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; name: string } | null>(null);
@@ -423,8 +444,11 @@ export const AdminSettings: React.FC = () => {
   const [newAccUsername, setNewAccUsername] = useState('');
   const [newAccEmail, setNewAccEmail] = useState('');
   const [newAccPassword, setNewAccPassword] = useState('');
-  const [newAccRole, setNewAccRole] = useState<AdminTier>('Stakeholder Executive');
-  const [newAccDivision, setNewAccDivision] = useState<'Management' | 'Engineering' | 'Design' | 'Finance' | 'Operations'>('Management');
+  const [newAccLevel,setNewAccLevel] = useState<AccessLevel>('Staff');
+  const [newAccStatus,setNewAccStatus]=useState<'active'|'suspended'>('active');
+  const [newAccRole,setNewAccRole] = useState<BusinessRole>('Creative Staff');
+  const newAccDivision=ACCESS_PROFILES[newAccRole].division;
+  useEffect(()=>{setProfileReviewed(false)},[newAccName,newAccLevel,newAccRole,newAccStatus]);
 
   const [username] = useState(storedCreds.username);
   const [email] = useState(storedCreds.email);
@@ -588,6 +612,10 @@ export const AdminSettings: React.FC = () => {
   const [metaLoadState, setMetaLoadState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const [metaMessage, setMetaMessage] = useState<{ success: boolean; text: string } | null>(null);
 
+  const loadDiagnostics=useCallback(async()=>{
+    if(!canAccessServer)return;setDiagnosticsLoading(true);setDiagnosticsError(false);
+    try{const r=await api.system.integrationDiagnostics();if(!r.success||!r.data)throw Error('unavailable');setIntegrationDiagnostics(r.data);}catch{setDiagnosticsError(true);}finally{setDiagnosticsLoading(false);}
+  },[canAccessServer]);
   const loadOverview = useCallback(async () => {
     if (!canAccessServer) return;
     setOverviewLoading(true);
@@ -703,6 +731,7 @@ export const AdminSettings: React.FC = () => {
     }
   }, []);
 
+  useLiveRefresh(['settings'],async()=>{if(isExisting&&activeTab==='overview')await loadOverview();if(isExisting&&activeTab==='audit')await loadAuditLogs();if(canManageAdminAccounts&&activeTab==='security')await loadAccounts();if(canAccessServer&&activeTab==='integrations'&&integrationView==='diagnostics')await loadDiagnostics();},{defer:()=>overviewLoading||auditLoading||diagnosticsLoading,minInterval:2000});
   useEffect(() => {
     if (isExisting && activeTab === 'overview') void loadOverview();
     if (isExisting && activeTab === 'audit') void loadAuditLogs();
@@ -711,9 +740,9 @@ export const AdminSettings: React.FC = () => {
       if (canAccessServer) void loadOverview();
     }
     if (isExisting && activeTab === 'integrations') {
-      if (canAccessServer) { void loadOverview(); if(integrationView === 'website-cms') void loadMeta(); }
+      if (canAccessServer) { if(integrationView==='diagnostics')void loadDiagnostics();else {void loadOverview(); if(integrationView === 'website-cms') void loadMeta();} }
     }
-  }, [isExisting, activeTab, integrationView, canAccessServer, canManageAdminAccounts, loadAccounts, loadAuditLogs, loadMeta, loadOverview]);
+  }, [isExisting, activeTab, integrationView, canAccessServer, canManageAdminAccounts, loadAccounts, loadAuditLogs, loadMeta, loadOverview,loadDiagnostics]);
 
   const triggerIntegrityCheck = async () => {
     if (!canAccessServer || integrityLoading) return;
@@ -833,7 +862,7 @@ export const AdminSettings: React.FC = () => {
   );
 
   const accountRoleOptions = useMemo(
-    () => Array.from(new Set<string>(accounts.map((account): string => account.role))).sort((left, right) => left.localeCompare(right)),
+    () => Array.from(new Set<string>(accounts.map((account): string => displayAccessIdentity(account).role))).sort((left, right) => left.localeCompare(right)),
     [accounts]
   );
   const hasAccountFilters = Boolean(accountSearch.trim()) || accountRoleFilter !== 'all' || accountStatusFilter !== 'all';
@@ -841,7 +870,7 @@ export const AdminSettings: React.FC = () => {
     const query = accountSearch.trim().toLowerCase();
     return accounts.filter((account) => {
       const matchesQuery = !query || [account.name, account.username, account.email].some((value) => String(value || '').toLowerCase().includes(query));
-      const matchesRole = accountRoleFilter === 'all' || account.role === accountRoleFilter;
+      const matchesRole = accountRoleFilter === 'all' || displayAccessIdentity(account).role === accountRoleFilter;
       const matchesStatus = accountStatusFilter === 'all' || account.status === accountStatusFilter;
       return matchesQuery && matchesRole && matchesStatus;
     });
@@ -859,43 +888,53 @@ export const AdminSettings: React.FC = () => {
   const handleOpenAddAccount = () => {
     if (!canManageAdminAccounts || isCreatingAccount) return;
     setAccountFormMessage(null);
+    setEditingAccount(null);setProfileReviewed(false);
     setNewAccName('');
     setNewAccUsername('');
     setNewAccEmail('');
     setNewAccPassword('Kapi_' + crypto.randomUUID().replace(/-/g, ''));
-    setNewAccRole('Stakeholder Executive');
-    setNewAccDivision('Management');
+    setNewAccStatus('active');setNewAccLevel('Staff');
+    setNewAccRole('Creative Staff');
     setAccountMessage(null);
     setIsAddAccountModalOpen(true);
   };
 
-  const handleRoleChangeForNewAccount = (role: AdminTier) => {
-    setNewAccRole(role);
-    if (role === 'Teknisi IT / Systems Engineer' || role.includes('Internal IT')) {
-      setNewAccDivision('Engineering');
-    } else if (role === 'Stakeholder Executive' || role.includes('Top Management')) {
-      setNewAccDivision('Management');
-    } else if (role.includes('Project Manager')) {
-      setNewAccDivision('Operations');
-    }
+  const handleEditAccount=(account:AdminAccount)=>{
+    if(!canManageAdminAccounts||account.stakeholderType==='Master'||account.username==='admin')return;
+    setEditingAccount(account);setAccountFormMessage(null);setProfileReviewed(false);setNewAccStatus(account.status);
+    setNewAccName(account.name);setNewAccUsername(account.username);setNewAccEmail(account.email);setNewAccPassword('');
+    setNewAccLevel(account.accessLevel&&account.accessLevel!=='Super Admin'?account.accessLevel:'Staff');
+    setNewAccRole(account.businessRole&&account.accessLevel&&account.accessLevel!=='Super Admin'?account.businessRole:'Creative Staff');
+    setIsAddAccountModalOpen(true);
+  };
+
+  const handleLevelChangeForNewAccount = (level:AccessLevel) => {
+    setNewAccLevel(level);
+    setNewAccRole(businessRolesForLevel(level)[0]);
   };
 
   const submitNewAccount = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!canManageAdminAccounts || isCreatingAccount) return;
     setAccountFormMessage(null);
-    if (newAccPassword.length < 12 || newAccPassword.length > 128) {
+    if (!editingAccount&&(newAccPassword.length < 12 || newAccPassword.length > 128)) {
       setAccountFormMessage({ success: false, text: 'Temporary password must be 12 to 128 characters.' });
       return;
     }
+    if(editingAccount&&!profileReviewed){setAccountFormMessage({success:false,text:'Review and explicitly confirm the access profile before saving.'});return;}
     setIsCreatingAccount(true);
     try {
+      if(editingAccount){
+        const response=await api.auth.updateUser(editingAccount.id,{name:newAccName,accessLevel:newAccLevel,businessRole:newAccRole,status:newAccStatus,expected:{name:editingAccount.name,role:editingAccount.role,status:editingAccount.status,accessLevel:editingAccount.accessLevel??null,businessRole:editingAccount.businessRole??null}});
+        if(!response.success||!response.data?.success){setAccountFormMessage({success:false,text:response.error||'Account update failed.'});return;}
+        setIsAddAccountModalOpen(false);setAccountMessage({success:true,text:'Access profile updated. Existing sessions were revoked.'});await loadAccounts();return;
+      }
       const res = await createAdminAccount({
         name: newAccName,
         username: newAccUsername,
         email: newAccEmail,
         passwordPlain: newAccPassword,
-        role: newAccRole,
+        role: newAccRole, accessLevel:newAccLevel,businessRole:newAccRole,
         division: newAccDivision
       });
       if (res.success) {
@@ -1075,7 +1114,7 @@ export const AdminSettings: React.FC = () => {
       <AdminWorkspaceNavigationContext.Provider value={null}>
       <AdminModuleHeader slug="settings-header"
         className="mb-0"
-        eyebrow={<span>Settings{activeGroup && <> <span aria-hidden="true">›</span> {activeGroup.label}</>}</span>}
+        eyebrow={<AdminWorkspaceBreadcrumb items={['Settings', ...(activeGroup ? [activeGroup.label] : []), ...(activeWorksheet ? [activeWorksheet.label] : [])]} />}
         title={activeWorksheet?.label ?? 'Settings'}
         description={activeWorksheet?.description ?? 'Manage authorized agency configuration.'}
         actions={canAccessServer && isExisting && activeTab === 'overview' && systemView !== 'migrations' ? (
@@ -1092,8 +1131,17 @@ export const AdminSettings: React.FC = () => {
           {worksheetItems.length > 1 && <AdminSectionTabs ariaLabel={(activeGroup?.label ?? 'Settings')+' worksheets'} activeKey={activeWorksheet?.key ?? ''} items={worksheetItems} overflow="scroll"/>}
           {settingsGroups.length > 1 && <SettingsSearch groups={settingsGroups} query={settingsQuery} onQueryChange={setSettingsQuery}/>}
           <div className={settingsQuery.trim()?'hidden':'ams-settings-selected-workspace'}>
-          {isPreview && activeGroup && activeWorksheet && <SettingsConfigurationWorkspace key={activeGroup.key+activeWorksheet.key} group={activeGroup} worksheet={activeWorksheet}/>}
+          {isOwnSessions&&!mfaSetupRequired&&<OwnSessionsWorkspace/>}
+          {isAccountLifecycle&&canManageAdminAccounts&&!mfaSetupRequired&&<AdminPanel title="Account lifecycle" description="Manage the canonical account register rather than duplicate lifecycle records." bodyClassName="p-4 space-y-4" actions={<DashboardControl to="/admin/settings?tab=security" variant="action" showArrow>Open User Accounts</DashboardControl>}>
+            <div className="grid gap-3 sm:grid-cols-2"><div className="rounded-card border border-line p-3"><p className="text-sm font-semibold">Create account</p><p className="text-xs text-muted mt-1">Use an approved access profile; initial MFA enrollment is required.</p></div><div className="rounded-card border border-line p-3"><p className="text-sm font-semibold">Suspend or reactivate</p><p className="text-xs text-muted mt-1">Edit access, review account status and save. Existing sessions are revoked.</p></div></div>
+            <AdminModuleNotice tone="info">Super Admin provisioning is separately reviewed. Scheduled invitations or automatic deprovisioning are not enabled.</AdminModuleNotice>
+            {canViewAuditLogs&&<DashboardControl to="/admin/settings?tab=audit" variant="action" showArrow>View security audit</DashboardControl>}
+          </AdminPanel>}
+
+          {isReferenceSettings&&canAccessServer&&!mfaSetupRequired&&<WorkspaceReferenceSettings/>}
+          {isPreview && !isReferenceSettings && activeGroup && activeWorksheet && <SettingsConfigurationWorkspace key={activeGroup.key+activeWorksheet.key} group={activeGroup} worksheet={activeWorksheet}/>}
           {isNotifications && <NotificationChannelsWorkspace authorized={canAccessServer&&!mfaSetupRequired}/>}
+          {isDeliveryHistory&&<NotificationDeliveryHistoryWorkspace authorized={canAccessServer&&!mfaSetupRequired}/>}
       {isExisting && <>
       {overviewLoadError && canAccessServer && (activeTab === 'overview' || (activeTab === 'integrations' && integrationView === 'overview')) && (
         <AdminModuleNotice tone="warning" slug="settings-overview-unavailable">
@@ -1131,6 +1179,7 @@ export const AdminSettings: React.FC = () => {
           ) : <>
           {systemView === 'status' && (
           <div data-ams-feature-slug="settings-overview-status-summary" data-ams-slug="settings-overview-status-summary" className="ams-settings-glance-grid grid gap-3">
+            <SummaryCard label="Live workspace" icon={<Activity size={15}/>} value={liveStatus==='connected'?'Connected':liveStatus==='offline'?'Offline':'Connecting'} context={liveStatus==='connected'?'Real-time workspace connection established. Module data remains subject to authorized source availability.':'The workspace attempts to reconnect and synchronize automatically; some data may be stale.'} status={liveStatus==='connected'?'Live':liveStatus==='offline'?'Offline':'Reconnecting'} tone={liveStatus==='connected'?'success':'warning'} />
             <SummaryCard
               label="Backup & Recovery" icon={<Database size={15}/>}
               value={overviewLoading ? 'Checking…' : backupValue}
@@ -1182,7 +1231,14 @@ export const AdminSettings: React.FC = () => {
                 { label: 'Runtime', ready: productionReadiness?.gates?.runtime },
                 { label: 'PostgreSQL', ready: productionReadiness?.gates?.postgres },
                 { label: 'MFA', ready: productionReadiness?.gates?.mfa },
-                { label: 'Documents', ready: productionReadiness?.gates?.documentStorage }
+                { label: 'Documents', ready: productionReadiness?.gates?.documentStorage },
+                { label: 'Encryption', ready: productionReadiness?.gates?.encryption },
+                { label: 'Database migrations', ready: productionReadiness?.gates?.migrations },
+                { label: 'Relational reconciliation', ready: productionReadiness?.gates?.relationalReconciliation },
+                { label: 'Backup & recovery', ready: productionReadiness?.gates?.backupDr },
+                { label: 'Audit log integrity', ready: productionReadiness?.gates?.auditLog },
+                { label: 'Database isolation', ready: productionReadiness?.gates?.schemaIsolation },
+                { label: 'Internal notifications', ready: productionReadiness?.gates?.notifications }
               ].map(({ label, ready }) => {
                 const gateLabel = ready === true
                   ? 'Ready'
@@ -1533,7 +1589,7 @@ export const AdminSettings: React.FC = () => {
               <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <div className="min-w-0 border-t border-line px-1 py-3">
                   <p className="text-xs text-muted">Role</p>
-                  <p className="mt-1 text-xs font-semibold text-fg">{session?.user?.role || storedCreds.role}</p>
+                  <p className="mt-1 text-xs font-semibold text-fg">{displayAccessIdentity(session?.user || storedCreds).role}</p>
                 </div>
                 <div className="min-w-0 border-t border-line px-1 py-3">
                   <p className="text-xs text-muted">Division</p>
@@ -1912,14 +1968,14 @@ export const AdminSettings: React.FC = () => {
                               <StatusBadge tone={account.status === 'active' ? 'success' : 'warning'} label={account.status === 'active' ? 'Active' : 'Suspended'} />
                             </div>
                             <div className="mt-3 grid grid-cols-2 gap-3 border-y border-line py-3">
-                              <div className="min-w-0"><p className="text-xs text-muted">Role</p><p className="mt-1 break-words text-xs text-fg">{account.role}</p></div>
+                              <div className="min-w-0"><p className="text-xs text-muted">Role</p><p className="mt-1 break-words text-xs text-fg">{displayAccessIdentity(account).role}<span className="block text-muted">{displayAccessIdentity(account).level}{displayAccessIdentity(account).reviewRequired?" · Review required":""}</span></p></div>
                               <div className="min-w-0"><p className="text-xs text-muted">Division</p><p className="mt-1 break-words text-xs text-fg">{account.division}</p></div>
                               <div className="min-w-0"><p className="text-xs text-muted">MFA</p><div className="mt-1"><StatusBadge tone={accountMfaTone(account.mfaEnabled)} label={accountMfaLabel(account.mfaEnabled)} /></div></div>
                               <div className="min-w-0"><p className="text-xs text-muted">Last login (UTC)</p><p className="mt-1 break-words text-xs tabular-nums text-fg">{formatUtc(account.lastLogin)}</p></div>
                             </div>
                             <div className="mt-3 flex justify-end">
                               {isCurrentMaster && !masterAccount ? (
-                                <Button type="button" variant="destructive" onClick={() => { setDeleteAccountMessage(null); setConfirmDelete({ id: account.id, name: account.name }); }} icon={<Trash2 size={14}/>}>Delete</Button>
+                                <div className="flex flex-nowrap justify-end gap-2"><Button type="button" variant="secondary" onClick={()=>handleEditAccount(account)}>Edit access</Button><Button type="button" variant="destructive" onClick={() => { setDeleteAccountMessage(null); setConfirmDelete({ id: account.id, name: account.name }); }} icon={<Trash2 size={14}/>}>Delete</Button></div>
                               ) : (
                                 <span className="text-xs text-muted">{masterAccount ? 'Root account' : 'Master access required'}</span>
                               )}
@@ -1952,14 +2008,14 @@ export const AdminSettings: React.FC = () => {
                                   <p className="mt-1 font-mono text-xs text-muted">{account.username} · {account.email}</p>
                                 </div>
                               </td>
-                              <td className="text-xs text-fg">{account.role}</td>
+                              <td className="text-xs text-fg">{displayAccessIdentity(account).role}<span className="block text-muted">{displayAccessIdentity(account).level}{displayAccessIdentity(account).reviewRequired?" · Review required":""}</span></td>
                               <td className="text-xs text-muted">{account.division}</td>
                               <td><StatusBadge tone={account.status === 'active' ? 'success' : 'warning'} label={account.status === 'active' ? 'Active' : 'Suspended'} /></td>
                               <td><StatusBadge tone={accountMfaTone(account.mfaEnabled)} label={accountMfaLabel(account.mfaEnabled)} /></td>
                               <td className="text-xs tabular-nums text-muted">{formatUtc(account.lastLogin)}</td>
                               <td className="text-right">
                                 {isCurrentMaster && !masterAccount ? (
-                                  <Button type="button" variant="destructive" onClick={() => { setDeleteAccountMessage(null); setConfirmDelete({ id: account.id, name: account.name }); }} icon={<Trash2 size={14}/>}>Delete</Button>
+                                  <div className="flex flex-nowrap justify-end gap-2"><Button type="button" variant="secondary" onClick={()=>handleEditAccount(account)}>Edit access</Button><Button type="button" variant="destructive" onClick={() => { setDeleteAccountMessage(null); setConfirmDelete({ id: account.id, name: account.name }); }} icon={<Trash2 size={14}/>}>Delete</Button></div>
                                 ) : (
                                   <span className="text-xs text-muted">{masterAccount ? 'Root account' : 'Master access required'}</span>
                                 )}
@@ -1998,13 +2054,13 @@ export const AdminSettings: React.FC = () => {
               ) : <>
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <label className="min-w-0 flex-1 max-w-md"><span className="mb-1 block text-xs text-muted">Account</span><CustomSelect stable aria-label="Account for permission review" value={roleAccount.id} options={accounts.map(account => ({value: account.id, label: account.name || account.username}))} onChange={setRoleAccountId} className="w-full" triggerClassName="w-full" /></label>
-                  <AdminStatusBadge tone="neutral">{roleAccount.role}</AdminStatusBadge>
+                  <AdminStatusBadge tone="neutral">{displayAccessIdentity(roleAccount).role} · {displayAccessIdentity(roleAccount).level}</AdminStatusBadge>
                 </div>
                 <div className="grid gap-3 lg:grid-cols-3">
                   {permissionGroups.map(group => <section key={group.title} className="min-w-0 rounded-card border border-line p-3">
                     <h3 className="text-sm font-semibold text-fg">{group.title}</h3>
                     <dl className="mt-2 divide-y divide-line">
-                      {group.items.map(([key, label]) => { const value = roleAccount.permissions?.[key]; return <div key={key} className="flex flex-wrap items-center justify-between gap-2 py-2.5"><dt className="text-xs text-muted">{label}</dt><dd><AdminStatusBadge tone={value === true ? 'success' : 'neutral'}>{value === true ? 'Granted' : value === false ? 'Not granted' : 'Not reported'}</AdminStatusBadge></dd></div>; })}
+                      {group.items.map(([key, label]) => { const value = key==='canManageInvoices'?roleAccount.financeRecorder===true:key==='canApproveBudgets'?roleAccount.financeApprovalOwner===true:roleAccount.permissions?.[key]; return <div key={key} className="flex flex-wrap items-center justify-between gap-2 py-2.5"><dt className="text-xs text-muted">{label}</dt><dd><AdminStatusBadge tone={value === true ? 'success' : 'neutral'}>{value === true ? 'Granted' : value === false ? 'Not granted' : 'Not reported'}</AdminStatusBadge></dd></div>; })}
                     </dl>
                   </section>)}
                 </div>
@@ -2213,6 +2269,10 @@ export const AdminSettings: React.FC = () => {
               </form>
               )}
             </section>
+          ) : integrationView==='diagnostics' ? (
+            <AdminPanel title="Integration Diagnostics" description="Server-reported configuration and local evidence. No external test messages, network provider probes or bank requests." actions={diagnosticsError?<DashboardControl onClick={()=>void loadDiagnostics()} disabled={diagnosticsLoading} className="ams-dashboard-card-action">Retry diagnostics</DashboardControl>:undefined}>
+              <div className="p-4 space-y-3">{diagnosticsError&&<AdminModuleNotice tone="warning">Diagnostics unavailable. Previously loaded results may be stale.</AdminModuleNotice>}{diagnosticsLoading&&!integrationDiagnostics?<p className="text-xs text-muted" role="status">Checking local evidence…</p>:integrationDiagnostics?<><p className="text-xs text-muted">Checked {new Date(integrationDiagnostics.checkedAt).toLocaleString()} · No external requests</p><div className="overflow-auto rounded-control border border-line"><table className="w-full text-left text-xs"><thead className="border-b border-line"><tr><th className="p-3">Integration</th><th className="p-3">Status</th><th className="p-3">Evidence</th></tr></thead><tbody>{integrationDiagnostics.integrations.map(r=><tr key={r.key} className="border-b border-line last:border-0"><td className="p-3 font-medium">{r.label}</td><td className="p-3"><AdminStatusBadge tone={r.state==='verified'?'success':r.state==='disabled'?'neutral':'warning'}>{r.state.replaceAll('_',' ')}</AdminStatusBadge><div className="mt-1 text-muted">{r.configured?'Configuration present':'Not configured'}</div></td><td className="p-3 text-muted">{r.detail}</td></tr>)}</tbody></table></div></>:<p className="text-xs text-muted">No diagnostics yet.</p>}</div>
+            </AdminPanel>
           ) : <KopraSettingsPreview activeSection={kopraSection} />}
           {integrationView === 'overview' && (
             <section data-ams-feature-slug="settings-integration-health" data-ams-slug="settings-integration-health" className="rounded-card border border-line bg-panel p-4">
@@ -2246,7 +2306,7 @@ export const AdminSettings: React.FC = () => {
                 })}
               </div>
               <details data-ams-feature-slug="settings-integration-evidence-boundary" className="ams-settings-password-disclosure mt-4 rounded-control border border-line bg-bg px-3 py-3">
-                <summary className="flex cursor-pointer items-center justify-between gap-3 text-xs font-semibold text-fg">What these checks confirm</summary>
+                <InfoDisclosureSummary compact>What these checks confirm</InfoDisclosureSummary>
                 <p className="mt-2 text-xs leading-5 text-muted">This overview exposes server readiness checks and notification-settings availability. The current contract does not report provider connectivity, delivery confirmation, or content/data sync status. Treat those states as not reported, not connected or synced.</p>
               </details>
             </section>
@@ -2264,15 +2324,15 @@ export const AdminSettings: React.FC = () => {
         onClose={() => !isCreatingAccount && setIsAddAccountModalOpen(false)}
         size="xl"
         slug="settings-add-account-drawer"
-        title="Add admin access account"
-        description="Create an admin account using existing AMS role permissions."
+        title={editingAccount?"Edit access profile":"Add admin access account"}
+        description={editingAccount?"Review the selected profile. Saving revokes existing sessions.":"Create an account using server-managed AMS permissions."}
         footer={
           <>
             <Button type="button" variant="secondary" onClick={() => setIsAddAccountModalOpen(false)} disabled={isCreatingAccount}>
               Cancel
             </Button>
-            <Button type="submit" form="add-admin-account-form" variant="primary" loading={isCreatingAccount} disabled={!canManageAdminAccounts}>
-              Create account
+            <Button type="submit" form="add-admin-account-form" variant="primary" loading={isCreatingAccount} disabled={!canManageAdminAccounts||Boolean(editingAccount&&!profileReviewed)}>
+              {editingAccount?"Save access":"Create account"}
             </Button>
           </>
         }
@@ -2282,19 +2342,21 @@ export const AdminSettings: React.FC = () => {
           <SettingsEditorSection title="Account identity" description="Enter the person's account details. All three fields are required.">
             <div className="ams-drawer-field-grid">
               <SettingsField label="Full name *" full><input required value={newAccName} onChange={event=>setNewAccName(event.target.value)} className="ams-control w-full" placeholder="Enter full name"/></SettingsField>
-              <SettingsField label="Username *"><input required value={newAccUsername} onChange={event=>setNewAccUsername(event.target.value)} className="ams-control w-full" placeholder="Enter username"/></SettingsField>
-              <SettingsField label="Email address *"><input required type="email" value={newAccEmail} onChange={event=>setNewAccEmail(event.target.value)} className="ams-control w-full" placeholder="name@company.com"/></SettingsField>
+              <SettingsField label="Username *"><input required disabled={Boolean(editingAccount)} value={newAccUsername} onChange={event=>setNewAccUsername(event.target.value)} className="ams-control w-full" placeholder="Enter username"/></SettingsField>
+              <SettingsField label="Email address *"><input required disabled={Boolean(editingAccount)} type="email" value={newAccEmail} onChange={event=>setNewAccEmail(event.target.value)} className="ams-control w-full" placeholder="name@company.com"/></SettingsField>
             </div>
           </SettingsEditorSection>
-          <SettingsEditorSection title="Role & permissions" description="Select an existing stakeholder role. Permissions are managed by the server." divider>
+          <SettingsEditorSection title="Role & permissions" description="Select an access level and business role. Permissions are derived and enforced by the server." divider>
             <div className="ams-drawer-field-grid">
-              <SettingsField label="Stakeholder role" full>
-                <CustomSelect stable withinDrawer aria-label="Stakeholder role" value={newAccRole} onChange={value=>handleRoleChangeForNewAccount(value as AdminTier)} options={[
-                  {value:'Stakeholder Executive',label:'Stakeholder Executive',description:'Executive stakeholder and approval access'},
-                  {value:'Teknisi IT / Systems Engineer',label:'Teknisi IT / Systems Engineer',description:'Infrastructure, cloud, and diagnostics'},
-                  {value:'Tier 2: Project Manager (PM)',label:'Tier 2: Project Manager (PM)',description:'Delivery, pipeline, and task management'},
-                  {value:'Tier 3: Operational Staff',label:'Tier 3: Operational Staff',description:'Assigned operational task access'}
-                ]} className="w-full" triggerClassName="w-full h-10 min-h-10"/>
+              <SettingsField label="Access level" full>
+                <CustomSelect stable withinDrawer aria-label="Access level" value={newAccLevel} onChange={value=>handleLevelChangeForNewAccount(value as AccessLevel)} options={ACCESS_LEVELS.filter(level=>level!=='Super Admin').map(level=>({value:level,label:level}))} className="w-full" triggerClassName="w-full h-10 min-h-10"/>
+              </SettingsField>
+              <SettingsField label="Business role" full>
+                <CustomSelect stable withinDrawer aria-label="Business role" value={newAccRole} onChange={value=>setNewAccRole(value as BusinessRole)} options={businessRolesForLevel(newAccLevel).map(role=>({value:role,label:role}))} className="w-full" triggerClassName="w-full h-10 min-h-10"/>
+              </SettingsField>
+              <SettingsField label="Permissions" full>
+                <div className="flex flex-wrap gap-2">{Object.entries(ACCESS_PROFILES[newAccRole].permissions).filter(([,allowed])=>allowed).map(([permission])=><AdminStatusBadge key={permission} tone="neutral">{permission.replace(/^can/,'').replace(/([a-z])([A-Z])/g,'$1 $2')}</AdminStatusBadge>)}</div>
+                <p className="text-xs text-muted mt-2">Scoped actions are enforced by the server. Super Admin accounts require separately reviewed provisioning.</p>
               </SettingsField>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-line bg-bg p-3">
@@ -2302,11 +2364,12 @@ export const AdminSettings: React.FC = () => {
               <AdminStatusBadge tone="neutral">{newAccDivision}</AdminStatusBadge>
             </div>
           </SettingsEditorSection>
-          <SettingsEditorSection title="Account security" description="Set a temporary password for the new account." divider>
+          {editingAccount&&<SettingsEditorSection title="Account status" description="Suspending prevents sign-in and revokes sessions. Reactivating permits sign-in under the saved access profile." divider><SettingsField label="Account status"><CustomSelect stable withinDrawer aria-label="Account status" value={newAccStatus} onChange={value=>setNewAccStatus(value as 'active'|'suspended')} options={[{value:'active',label:'Active'},{value:'suspended',label:'Suspended'}]} className="w-full" triggerClassName="w-full h-10 min-h-10"/></SettingsField></SettingsEditorSection>}
+          {editingAccount?<SettingsEditorSection title="Confirm access profile" description="This will revoke the existing account sessions." divider><label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={profileReviewed} onChange={event=>setProfileReviewed(event.target.checked)}/>I reviewed the selected access level, business role and account status.</label></SettingsEditorSection>:<SettingsEditorSection title="Account security" description="Set a temporary password for the new account." divider>
             <div className="ams-drawer-field-grid">
               <SettingsField label="Temporary password *" full help="Use 12–128 characters."><input type="password" autoComplete="new-password" required minLength={12} maxLength={128} value={newAccPassword} onChange={event=>setNewAccPassword(event.target.value)} className="ams-control w-full"/></SettingsField>
             </div>
-          </SettingsEditorSection>
+          </SettingsEditorSection>}
         </form>
       </Drawer>
 

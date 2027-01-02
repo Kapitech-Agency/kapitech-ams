@@ -84,7 +84,7 @@ function verifyAuditLogChain(db: any): { valid: boolean; checked: number; broken
   let checked = 0;
   for (let index = logs.length - 1; index >= 0; index -= 1) {
     const log = logs[index];
-    const prevHash = log.prevHash || previousHash;
+    const prevHash = previousHash;
     const expectedHash = computeAuditLogHash({ ...log, prevHash });
     checked += 1;
     if (log.prevHash !== prevHash || log.hash !== expectedHash) return { valid: false, checked, brokenAt: String(log.id || '') };

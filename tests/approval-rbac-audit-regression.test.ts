@@ -6,9 +6,9 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-test('CRM, Proposal, and Approval routes are retired while protected APIs remain compatible', async () => {
+test('Legacy CRM and Proposal routes redirect; Approval stays retired and protected APIs compatible', async () => {
   const app = await fs.readFile(path.join(root, 'src/App.tsx'), 'utf8');
-  assert.ok(app.includes('<Route path="crm" element={<Navigate to="/admin/clients/all-clients" replace />} />'));
+  assert.ok(app.includes('<Route path="crm" element={<LegacyCrmRedirect />} />'));
   assert.ok(app.includes('<Route path="clients/lead-accounts" element={<Navigate to="/admin/clients/all-clients" replace />} />'));
   assert.ok(app.includes('<Route path="proposals" element={<LegacyQuotationRedirect />} />'));
   assert.ok(app.includes('<Route path="finance/quotations" element={<ModuleRoute moduleKey="invoicing" moduleLabel="quotations"><AdminInvoicing embeddedView="quotations" /></ModuleRoute>} />'));
@@ -58,10 +58,10 @@ test('Mutation audit logging is consistent across JSON and PostgreSQL route path
 test('Read-only admin states keep mutation UI controls behind the same permissions as the API', async () => {
   const invoicing = await fs.readFile(path.join(root, 'src/pages/admin/AdminInvoicing.tsx'), 'utf8');
   assert.ok(invoicing.includes('const canCreateInvoice = canManageInvoices;'));
-  assert.ok(invoicing.includes("const canManageProposals = hasAdminPermission('canManageCrm') || canManageInvoices;"));
+  assert.ok(invoicing.includes("const canManageProposals = getAdminSession()?.user.accessLevel!=='Admin' && (hasAdminPermission('canManageCrm') || canManageInvoices);"));
   assert.ok(invoicing.includes('if (!canManageInvoices || savingInvoice) return;'));
-  assert.ok(invoicing.includes('if (!canManageInvoices || quotation.invoiceId || quotation.status !== \'approved\') return;'));
-  assert.ok(invoicing.includes('canConvert = canManageInvoices && quotation.status === "approved" && !quotation.invoiceId'));
+  assert.ok(invoicing.includes('if (!canManageInvoices || quotation.invoiceId || quotation.status !== \'accepted\' || !quotation.workflowVersion || !quotation.customerOutcomeReference) return;'));
+  assert.ok(invoicing.includes('canConvert = canManageInvoices && quotation.status === "accepted" && !quotation.invoiceId'));
   assert.ok(invoicing.includes('const canCreateInvoice = canManageInvoices;'));
   assert.ok(invoicing.includes('canManageInvoices &&'));
   assert.ok(invoicing.includes('disabled={refreshing}'));
@@ -76,7 +76,7 @@ test('Read-only admin states keep mutation UI controls behind the same permissio
   assert.ok(clients.includes('if (!canManageClients) return;'));
 
   const app = await fs.readFile(path.join(root, 'src/App.tsx'), 'utf8');
-  assert.ok(app.includes('<Route path="crm" element={<Navigate to="/admin/clients/all-clients" replace />} />'));
+  assert.ok(app.includes('<Route path="crm" element={<LegacyCrmRedirect />} />'));
   assert.ok(app.includes('<Route path="proposals" element={<LegacyQuotationRedirect />} />'));
   assert.ok(app.includes('<Route path="finance/quotations" element={<ModuleRoute moduleKey="invoicing" moduleLabel="quotations"><AdminInvoicing embeddedView="quotations" /></ModuleRoute>} />'));
 });

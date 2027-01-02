@@ -19,7 +19,7 @@ test('Dashboard dropdown width is opt-in, including page-size control', async ()
   const dashboard = await fs.readFile('src/components/admin/GlobalExecutiveDashboard.tsx','utf8');
   assert.match(portal, /matchAnchorWidth = false/);
   assert.match(portal, /matchAnchorWidth \? Math\.min\(rect\.width/);
-  assert.match(select, /fitMenuWidth = false/);
+  assert.match(select, /fitMenuWidth = !\//);
   assert.match(select, /matchAnchorWidth=\{fitMenuWidth \|\| stable\}/);
   assert.match(dashboard, /fitPageSizeMenuWidth/);
 });
@@ -40,13 +40,13 @@ test('Activity actor participates in table-cell geometry and dashboard filters f
   assert.match(styles,/ams-dashboard-activity-filter-group>\.ams-dashboard-activity-filter \.ams-dashboard-fit-select\{\s*display:inline-grid;width:100%/);
 });
 
-test('Portfolio disclosure is adjacent to project delivery, with Finance and arrow actions retained', async () => {
+test('Visible portfolio is adjacent to project delivery, with Finance and arrow actions retained', async () => {
   const source = await fs.readFile('src/components/admin/GlobalExecutiveDashboard.tsx','utf8');
   const start = source.indexOf('aria-label="Delivery and operational context"');
-  const portfolio = source.indexOf('data-ams-feature-slug="dashboard-portfolio-disclosure"',start);
+  const portfolio = source.indexOf('data-ams-feature-slug="dashboard-project-portfolio"',start);
   const finance = source.indexOf('data-ams-feature-slug="dashboard-finance-overview"',start);
   assert.ok(start >= 0 && portfolio > start && finance > portfolio);
-  assert.equal((source.match(/data-ams-feature-slug="dashboard-portfolio-disclosure"/g)||[]).length,1);
+  assert.equal((source.match(/data-ams-feature-slug="dashboard-project-portfolio"/g)||[]).length,1);
   assert.match(source,/DashboardCardAction to="\/admin\/time-logs" label="Open Time Logs"/);
   assert.match(source,/DashboardCardAction to="\/admin\/clients\/all-clients" label="Open Clients"/);
 });
@@ -87,7 +87,7 @@ test('Analytics presents one actionable inquiry summary and one source-backed co
   const css = await fs.readFile('src/components/admin/DashboardTasklyWorkspace.css', 'utf8');
   const inquiry = source.slice(source.indexOf('data-ams-feature-slug="dashboard-v2-inquiry-summary"'), source.indexOf('type DashboardCalendarPeriodFilterProps'));
   assert.match(inquiry, /ams-v2-pipeline-indicators[\s\S]*?openInquiryCount[\s\S]*?linkedInquiryCount/);
-  assert.match(inquiry, /<DashboardControl variant="quiet"[\s\S]*?ariaControls="dashboard-inquiry-details"/);
+  assert.match(inquiry, /<DashboardControl variant="action"[\s\S]*?ariaControls="dashboard-inquiry-details"/);
   assert.doesNotMatch(inquiry, /className="ams-dashboard-inquiry-metrics/);
   assert.match(inquiry, /inquiryVolumeTrend.data.every\(point => point.primary === 0\)/);
   assert.match(inquiry, /ariaLabel="Inquiry volume reporting period"/);

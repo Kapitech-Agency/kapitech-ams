@@ -54,8 +54,8 @@ test('consolidated aliases keep their canonical module owner and preserve useful
   const app = await read('src/App.tsx');
   const layout = await read('src/pages/admin/AdminLayout.tsx');
 
-  assert.ok(app.includes('<Route path="/crm" element={<Navigate to="/admin/clients/all-clients" replace />} />'));
-  assert.ok(app.includes('<Route path="crm" element={<Navigate to="/admin/clients/all-clients" replace />} />'));
+  assert.ok(app.includes('<Route path="/crm" element={<Navigate to="/admin/crm" replace />} />'));
+  assert.ok(app.includes('<Route path="crm" element={<LegacyCrmRedirect />} />'));
   assert.ok(app.includes('<Route path="clients/lead-accounts" element={<Navigate to="/admin/clients/all-clients" replace />} />'));
   assert.ok(app.includes('<Route path="proposals" element={<LegacyQuotationRedirect />} />'));
   assert.ok(app.includes("pathname: '/admin/finance/quotations', search: location.search, hash: location.hash"));
@@ -73,11 +73,11 @@ test('consolidated aliases keep their canonical module owner and preserve useful
 test('legacy routes remain protected and role-scoped while removed modules stay out of navigation', async () => {
   const labels = getPrimaryNavigationForRole('Admin').map((item) => item.label);
   assert.deepEqual(labels, [
-    'Dashboard', 'Inbox', 'Projects', 'Clients', 'Finance', 'Team & Resources', 'Documents', 'Website CMS',
+    'Dashboard', 'Inbox', 'Sales & CRM', 'Projects', 'Clients', 'Finance', 'Team & Resources', 'Documents', 'Website CMS',
   ]);
-  assert.equal(labels.length + 1, 9);
+  assert.equal(labels.length + 1, 10);
   assert.deepEqual(AMS_NAVIGATION_GROUPS.map((group) => group.label), ['Workspace', 'Delivery', 'Operations', 'Publishing']);
-  assert.doesNotMatch(labels.join('|'), /CRM|Proposal|Approval/i);
+  assert.doesNotMatch(labels.join('|'), /Proposal|Approval/i);
 
   for (const role of roles) {
     assert.equal(canAccessAmsRoute(role, '/admin/approvals'), role === 'Admin' || role === 'Finance');

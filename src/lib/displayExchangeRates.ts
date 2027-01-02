@@ -5,6 +5,7 @@ export interface ReferenceRateSnapshot {
   rates: Readonly<Record<string, number>>;
   origin: 'published' | 'imported';
 }
+export const UNAVAILABLE_REFERENCE:ReferenceRateSnapshot={date:'',rates:{},origin:'imported'};
 export const ECB_REFERENCE_PAGE = 'https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html';
 export const MAX_REFERENCE_AGE_DAYS = 7;
 // ECB published euro reference rates, 29 December 2026. The date is the publication
@@ -21,6 +22,7 @@ function dateNumber(date: string): number | null {
   return Number.isFinite(parsed) && new Date(parsed).toISOString().slice(0,10) === date ? parsed : null;
 }
 export function referenceRateStatus(snapshot: ReferenceRateSnapshot, now = new Date()): 'available' | 'stale' | 'invalid' {
+  if(!snapshot||typeof snapshot!=='object'||typeof snapshot.date!=='string'||!snapshot.rates||typeof snapshot.rates!=='object'||Array.isArray(snapshot.rates)||!['published','imported'].includes(snapshot.origin))return 'invalid';
   const day = dateNumber(snapshot.date);
   const today = dateNumber(now.toISOString().slice(0,10));
   if (day === null || today === null || day > today || snapshot.rates.EUR !== 1 ||

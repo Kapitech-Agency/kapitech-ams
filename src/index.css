@@ -37,10 +37,10 @@
   --panel: #ffffff;
   --line: #e5e8ee;
   --text: #151925;
-  --muted: #667181;
+  --muted: #5e6879;
   --accent: #dc143c;
   --series-1: var(--accent);
-  --accent-text: #c40f34;
+  --accent-text: #ad1031;
   --series-2: #12a672;
   --series-3: #3b6fe0;
   --series-4: #8a8a98;
@@ -53,6 +53,10 @@
   --crimson-700: #a10c2b;
   --accent-hover: var(--crimson-600);
   --accent-pressed: var(--crimson-700);
+  --badge-success-text: #087044;
+  --badge-warning-text: #89530e;
+  --badge-danger-text: #ae241c;
+  --badge-info-text: #2452b5;
   --radius-dashboard-card: 16px;
   --radius-dashboard-plot: 12px;
 }
@@ -65,7 +69,7 @@
   --muted: #a2aabb;
   --accent: #dc143c;
   --series-1: var(--accent);
-  --accent-text: #e83252;
+  --accent-text: #ff7790;
   --series-2: #34d399;
   --series-3: #5b8cff;
   --series-4: #b9b9c6;
@@ -73,6 +77,10 @@
   --warning: #f5a524;
   --danger: #f97066;
   --info: #5b8cff;
+  --badge-success-text: #60e4ad;
+  --badge-warning-text: #f7bc55;
+  --badge-danger-text: #ff9a91;
+  --badge-info-text: #91b2ff;
   --crimson-500: #dc143c;
   --crimson-600: #c40f34;
   --crimson-700: #a10c2b;
@@ -132,12 +140,12 @@
   /* AMS-native scrollbars share one visible, restrained policy. */
   *, *::before, *::after {
     scrollbar-width: thin;
-    scrollbar-color: var(--muted) transparent;
+    scrollbar-color: color-mix(in srgb, var(--muted) 35%, transparent) transparent;
   }
 
   *::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 6px;
+    height: 4px;
   }
 
   *::-webkit-scrollbar-track {
@@ -145,7 +153,7 @@
   }
 
   *::-webkit-scrollbar-thumb {
-    background: var(--muted);
+    background: color-mix(in srgb, var(--muted) 35%, transparent);
     border: 1px solid transparent;
     border-radius: 999px;
     background-clip: padding-box;
@@ -156,13 +164,15 @@
     background-clip: padding-box;
   }
 
+  *::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+
   *::-webkit-scrollbar-corner {
     background: transparent;
   }
 
   ::selection {
-    background: var(--accent);
-    color: #ffffff;
+    background: color-mix(in srgb,var(--accent) 24%,transparent);
+    color: var(--text);
   }
 }
 
@@ -173,6 +183,7 @@
    KAPITECH AMS CANONICAL UI
    Source of truth: AMS-DESIGN-SYSTEM.md
    ========================================================================== */
+html:has(.ams-shell),body:has(.ams-shell){height:100%;overflow:hidden;}
 .ams-shell{
   --panel-hover:color-mix(in srgb,var(--text) 4%,var(--panel));
   width:100%;
@@ -186,7 +197,7 @@
 }
 .ams-shell *,.ams-shell *::before,.ams-shell *::after{box-sizing:border-box}
 .ams-shell>aside{min-width:0;background:var(--panel);border-right:1px solid var(--line)}
-.ams-shell>main{min-width:0;min-height:0;background:var(--bg);overscroll-behavior:none;scrollbar-gutter:stable;scrollbar-width:auto;scrollbar-color:var(--muted) var(--bg)}
+.ams-shell>main{min-width:0;min-height:0;background:var(--bg);overscroll-behavior:none;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 35%,transparent) transparent}
 .ams-shell>main>.ams-content{min-width:0;padding:0}
 .ams-shell .ams-mobile-drawer{padding-bottom:env(safe-area-inset-bottom);padding-left:env(safe-area-inset-left);overscroll-behavior:contain}
 .ams-shell .ams-mobile-drawer>.relative{width:min(300px,86vw);max-width:86vw;height:100dvh;background:var(--panel);border-right:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);overscroll-behavior:contain}
@@ -194,13 +205,18 @@
 .ams-shell .rounded-card{border-radius:12px}.ams-shell .rounded-control{border-radius:8px}.ams-shell .rounded-chip{border-radius:6px}.ams-shell .rounded-badge{border-radius:5px}
 .ams-shell .bg-bg{background-color:var(--bg)}.ams-shell .bg-panel{background-color:var(--panel)}.ams-shell .bg-panel-hover{background-color:var(--panel-hover)}
 .ams-shell .text-fg{color:var(--text)}.ams-shell .text-muted{color:var(--muted)}.ams-shell .border-line{border-color:var(--line)}
-.ams-shell .text-red-300,.ams-shell .text-red-400,.ams-shell .text-red-500,.ams-shell .text-red-600{color:var(--danger)}
-.ams-shell .text-emerald-400,.ams-shell .text-green-400{color:var(--success)}
-.ams-shell .text-amber-400,.ams-shell .text-yellow-400{color:var(--warning)}
-.ams-shell .text-blue-400,.ams-shell .text-cyan-400{color:var(--info)}
-.ams-shell [data-status=success]{color:var(--success)}.ams-shell [data-status=warning]{color:var(--warning)}.ams-shell [data-status=danger]{color:var(--danger)}.ams-shell [data-status=info]{color:var(--info)}
-.ams-shell .overflow-x-auto{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--muted) transparent;scroll-padding-inline:12px;-webkit-overflow-scrolling:touch}
-.ams-shell .overflow-x-auto::-webkit-scrollbar{width:8px;height:8px}.ams-shell .overflow-x-auto::-webkit-scrollbar-track{background:color-mix(in srgb,var(--line) 45%,transparent)}.ams-shell .overflow-x-auto::-webkit-scrollbar-thumb{background:var(--muted);border:1px solid var(--bg);border-radius:999px}.ams-shell .overflow-x-auto::-webkit-scrollbar-thumb:hover{background:var(--text)}
+/* Semantic foregrounds remain distinct from saturated chart, icon fill and status backgrounds. */
+:is(.ams-shell,.ams-portal-root) .text-success{color:var(--badge-success-text)}
+:is(.ams-shell,.ams-portal-root) .text-warning{color:var(--badge-warning-text)}
+:is(.ams-shell,.ams-portal-root) .text-danger{color:var(--badge-danger-text)}
+:is(.ams-shell,.ams-portal-root) .text-info{color:var(--badge-info-text)}
+.ams-shell .text-red-300,.ams-shell .text-red-400,.ams-shell .text-red-500,.ams-shell .text-red-600{color:var(--badge-danger-text)}
+.ams-shell .text-emerald-400,.ams-shell .text-green-400{color:var(--badge-success-text)}
+.ams-shell .text-amber-400,.ams-shell .text-yellow-400{color:var(--badge-warning-text)}
+.ams-shell .text-blue-400,.ams-shell .text-cyan-400{color:var(--badge-info-text)}
+.ams-shell [data-status=success]{color:var(--badge-success-text)}.ams-shell [data-status=warning]{color:var(--badge-warning-text)}.ams-shell [data-status=danger]{color:var(--badge-danger-text)}.ams-shell [data-status=info]{color:var(--badge-info-text)}
+.ams-shell .overflow-x-auto{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 35%,transparent) transparent;scroll-padding-inline:12px;-webkit-overflow-scrolling:touch}
+.ams-shell .overflow-x-auto::-webkit-scrollbar{width:6px;height:4px}.ams-shell .overflow-x-auto::-webkit-scrollbar-track{background:color-mix(in srgb,var(--line) 45%,transparent)}.ams-shell .overflow-x-auto::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 35%,transparent);border:1px solid var(--bg);border-radius:999px}.ams-shell .overflow-x-auto::-webkit-scrollbar-thumb:hover{background:var(--text)}
 /* Compact register actions meet AMS desktop/mobile target sizes and keyboard focus standards. */
 .ams-shell :is(.ams-data-table,.ams-finance-table,.ams-teams-table,.ams-projects-table,.settings-system-table,.ams-table) td :is(button,a)[class~="h-8"][class~="w-8"]{
   min-width:36px;
@@ -290,13 +306,13 @@
 .ams-shell .ams-sidebar-expanded a[aria-current=page],.ams-shell .ams-sidebar-collapsed a[aria-current=page]{position:relative;box-shadow:none;background:var(--panel-hover);border-color:var(--line);color:var(--text)}
 /* Current navigation uses the same neutral surface as selected view tabs; the icon supplies the brand cue. */
 .ams-shell .ams-sidebar-expanded,.ams-shell .ams-sidebar-collapsed{min-width:0}
-.ams-shell .ams-topnav-scroll{scrollbar-width:thin;scrollbar-color:var(--muted) transparent;scroll-padding-inline:12px}
-.ams-shell .ams-topnav-scroll::-webkit-scrollbar{width:8px;height:8px}
-.ams-shell .ams-topnav-scroll::-webkit-scrollbar-thumb{background:var(--muted);border-radius:999px}
+.ams-shell .ams-topnav-scroll{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 35%,transparent) transparent;scroll-padding-inline:12px}
+.ams-shell .ams-topnav-scroll::-webkit-scrollbar{width:6px;height:4px}
+.ams-shell .ams-topnav-scroll::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 35%,transparent);border-radius:999px}
 .ams-shell .ams-topnav-scroll::-webkit-scrollbar-thumb:hover{background:var(--text)}
-.ams-shell .ams-kanban-scroll{min-height:0;max-width:100%;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--muted) transparent}
-.ams-shell .ams-kanban-scroll::-webkit-scrollbar{width:8px;height:8px}
-.ams-shell .ams-kanban-scroll::-webkit-scrollbar-thumb{background:var(--muted);border-radius:999px}
+.ams-shell .ams-kanban-scroll{min-height:0;max-width:100%;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 35%,transparent) transparent}
+.ams-shell .ams-kanban-scroll::-webkit-scrollbar{width:6px;height:4px}
+.ams-shell .ams-kanban-scroll::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 35%,transparent);border-radius:999px}
 .ams-shell .ams-kanban-scroll::-webkit-scrollbar-thumb:hover{background:var(--text)}
 .ams-shell .kanban-card{min-height:126px}
 .ams-shell .ams-kanban-scroll [data-drag-handle="true"]{cursor:grab;-webkit-user-drag:element;user-select:none}
@@ -306,19 +322,19 @@
 .ams-shell .ams-popover-surface .ams-dropdown-item{min-height:36px;padding:8px 10px;background:transparent;color:var(--muted);border-radius:6px}
 .ams-shell .ams-popover-surface .ams-dropdown-item:hover,.ams-shell .ams-popover-surface .ams-dropdown-item[data-active=true]{background:var(--panel-hover);color:var(--text)}
 .ams-shell .ams-popover-surface .ams-dropdown-item[data-selected=true]{background:var(--panel-hover);color:var(--text);font-weight:600}
-.ams-shell .ams-popover-surface .ams-dropdown-item[data-danger=true]{color:var(--danger)}
-.ams-shell .ams-popover-surface .ams-dropdown-item[data-danger=true]:hover,.ams-shell .ams-popover-surface .ams-dropdown-item[data-danger=true][data-active=true]{background:color-mix(in srgb,var(--danger) 10%,transparent);color:var(--danger)}
+.ams-shell .ams-popover-surface .ams-dropdown-item[data-danger=true]{color:var(--badge-danger-text)}
+.ams-shell .ams-popover-surface .ams-dropdown-item[data-danger=true]:hover,.ams-shell .ams-popover-surface .ams-dropdown-item[data-danger=true][data-active=true]{background:color-mix(in srgb,var(--danger) 10%,transparent);color:var(--badge-danger-text)}
 .ams-shell .ams-inbox-page{min-width:0;width:100%;color:var(--text)}.ams-shell .ams-inbox-page>*{min-width:0}
 .ams-shell .ams-inbox-page .ams-table-scroll{max-width:100%;overflow-x:auto}.ams-shell .ams-table-scroll table{min-width:max-content}
 .ams-shell .ams-project-kanban-board,
 .ams-shell .ams-project-kanban-task-board{
   scrollbar-width:thin;
-  scrollbar-color:var(--muted) transparent;
+  scrollbar-color:color-mix(in srgb,var(--muted) 35%,transparent) transparent;
 }
 .ams-shell .ams-project-kanban-board::-webkit-scrollbar,
-.ams-shell .ams-project-kanban-task-board::-webkit-scrollbar{width:8px;height:8px}
+.ams-shell .ams-project-kanban-task-board::-webkit-scrollbar{width:6px;height:4px}
 .ams-shell .ams-project-kanban-board::-webkit-scrollbar-thumb,
-.ams-shell .ams-project-kanban-task-board::-webkit-scrollbar-thumb{background:var(--muted);border-radius:999px}
+.ams-shell .ams-project-kanban-task-board::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 35%,transparent);border-radius:999px}
 .ams-shell .ams-project-kanban-board::-webkit-scrollbar-thumb:hover,
 .ams-shell .ams-project-kanban-task-board::-webkit-scrollbar-thumb:hover{background:var(--text)}
 .ams-shell .ams-project-kanban-board{
@@ -332,7 +348,7 @@
   box-shadow:none;
 }
 .ams-shell .ams-project-kanban-lane[data-drop-target="true"]{
-  background:color-mix(in srgb,var(--panel) 92%,var(--accent) 8%);
+  background:var(--panel-hover);
 }
 .ams-shell .ams-project-kanban-stack{
   background:var(--bg);
@@ -347,7 +363,7 @@
 }
 .ams-shell .ams-project-kanban-card:hover{
   background:var(--panel-hover);
-  border-color:color-mix(in srgb,var(--accent) 24%,var(--line));
+  border-color:var(--muted);
 }
 .ams-shell .ams-project-kanban-card:active{
   cursor:default;
@@ -402,7 +418,7 @@
   cursor:grabbing;
 }
 .ams-shell .ams-inbox-list-pane,.ams-shell .ams-inbox-reader-pane{min-width:0;min-height:0}.ams-shell .ams-inbox-reader-pane{overflow:hidden}
-.ams-shell .custom-scrollbar::-webkit-scrollbar{width:8px;height:8px}.ams-shell .custom-scrollbar::-webkit-scrollbar-track{background:transparent}.ams-shell .custom-scrollbar::-webkit-scrollbar-thumb{background:var(--muted);border-radius:999px}.ams-shell .custom-scrollbar::-webkit-scrollbar-thumb:hover{background:var(--text)}
+.ams-shell .custom-scrollbar::-webkit-scrollbar{width:6px;height:4px}.ams-shell .custom-scrollbar::-webkit-scrollbar-track{background:transparent}.ams-shell .custom-scrollbar::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 35%,transparent);border-radius:999px}.ams-shell .custom-scrollbar::-webkit-scrollbar-thumb:hover{background:var(--text)}
 .ams-portal-root{font-family:var(--font-sans);color:var(--text)}
 .ams-portal-root .ams-popover-surface{background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);box-shadow:0 12px 32px color-mix(in srgb,var(--bg) 45%,transparent);overflow:hidden}
 .ams-portal-root .ams-dropdown-item{min-height:36px;padding:8px 10px;border-radius:6px}
@@ -770,7 +786,7 @@
 .ams-drawer-body form{display:flex;flex-direction:column;gap:20px}
 .ams-drawer-body form > :not(:first-child){margin-block-start:0}
 .ams-drawer-body .grid:not([data-ams-drawer-layout="sections"]):not([data-ams-drawer-preview] *){gap:12px}
-.ams-drawer-body label{font-size:12px;line-height:16px;font-weight:500;color:var(--muted);margin-block-end:0}
+.ams-drawer-body label{font-size:12px;line-height:16px;font-weight:500;color:var(--muted)}
 .ams-drawer-body label:not(:has(input,textarea,select,button,[role="combobox"])){margin-block-end:6px}
 .ams-drawer-body label > span:first-child{display:block;margin-block-end:6px;font-size:12px;line-height:16px;font-weight:500;letter-spacing:normal;text-transform:none;color:var(--muted)}
 .ams-drawer-body label.space-y-1\.5 > span:first-child{margin-block-end:0}
@@ -976,7 +992,7 @@
   align-self: flex-start;
 }
 .ams-shell .ams-inbox-message-star[aria-pressed="true"] {
-  color: var(--warning);
+  color:var(--badge-warning-text);
   background: color-mix(in srgb, var(--warning) 8%, var(--panel));
 }
 .ams-shell .ams-inbox-message-empty {
@@ -994,7 +1010,7 @@
   border-color: var(--line);
   background: var(--panel);
   scrollbar-width: thin;
-  scrollbar-color: var(--muted) transparent;
+  scrollbar-color: color-mix(in srgb, var(--muted) 35%, transparent) transparent;
 }
 .ams-shell .ams-inbox-reader-pane > div:first-child > .border-b {
   padding-block-end: 16px;
@@ -1020,7 +1036,7 @@
     overflow-y: auto;
     overscroll-behavior-y: contain;
     scrollbar-width: thin;
-    scrollbar-color: var(--muted) transparent;
+    scrollbar-color: color-mix(in srgb, var(--muted) 35%, transparent) transparent;
   }
   .ams-shell .ams-inbox-reader-pane {
     position: sticky;
@@ -1113,7 +1129,7 @@
 .ams-stable-select.ams-dashboard-fit-select>button,
 .ams-stable-select.ams-dashboard-fit-select>.ams-dashboard-select-sizer { grid-area:1/1; }
 .ams-stable-select.ams-dashboard-fit-select>.ams-dashboard-select-sizer {
-  visibility:hidden;pointer-events:none;display:grid;min-width:0;font-size:13px;font-weight:500;padding-inline:32px;
+  visibility:hidden;pointer-events:none;display:grid;min-width:0;font-size:13px;font-weight:500;padding-inline:28px;
 }
 .ams-stable-select.ams-dashboard-fit-select>.ams-dashboard-select-sizer>span{grid-area:1/1;white-space:nowrap;}
 :is(.ams-portal-root,.ams-drawer) .ams-stable-select-popover {
@@ -1126,7 +1142,7 @@
   background:var(--panel-hover);color:var(--text);
 }
 :is(.ams-portal-root,.ams-drawer) .ams-stable-select-popover .ams-dropdown-item[data-selected="true"] svg{color:var(--text);}
-:is(.ams-portal-root,.ams-drawer) .ams-stable-select-popover .ams-dropdown-item .whitespace-nowrap{white-space:normal;overflow-wrap:anywhere;}
+:is(.ams-portal-root,.ams-drawer) .ams-stable-select-popover .ams-dropdown-item .ams-select-option-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
 :is(.ams-portal-root,.ams-drawer) [data-ams-stable-popover] { transform:none;scale:none;transition:none; }
 
 /* Numeric page size controls reserve room for two digits and a checkmark. */
@@ -1203,4 +1219,657 @@ input:is([type="checkbox"],[type="radio"]):focus-visible {
     --ams-focus-color:Highlight;
   }
 }
+}
+
+/* Stage 12B: shared neutral scrolling and semantic selection. */
+.ams-shell>main::-webkit-scrollbar{width:6px;height:4px}
+.ams-shell>main::-webkit-scrollbar-track{background:transparent}
+.ams-currency-select-menu .ams-select-option-label{white-space:nowrap;overflow:visible;text-overflow:clip}
+
+
+.ams-avatar-group{min-width:0;display:inline-flex;vertical-align:middle}
+.ams-avatar-group-trigger{display:inline-flex;align-items:center;min-width:0;max-width:100%;padding:2px;min-height:36px;border-radius:var(--radius-control)}
+.ams-avatar-group-trigger:hover{background:var(--panel-hover)}
+.ams-avatar-group-member{margin-inline-start:-7px;border:2px solid var(--panel);border-radius:50%;background:var(--panel)}
+.ams-avatar-group-member:first-child{margin-inline-start:0}
+.ams-avatar-group-overflow{margin-inline-start:-7px;display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:32px;border:2px solid var(--panel);border-radius:50%;background:var(--panel-hover);color:var(--text);font-size:11px;font-weight:600}
+.ams-avatar-group-name{margin-inline-start:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.ams-stable-select.ams-dashboard-fit-select>.ams-dashboard-select-sizer{inline-size:max-content;max-inline-size:100%;overflow:hidden;}
+.ams-stable-select.ams-dashboard-fit-select>.ams-dashboard-select-sizer>span{inline-size:max-content;min-inline-size:max-content;}
+
+.ams-shell .ams-team-directory-table :is(th,td).ams-register-actions-cell{padding-inline:10px;text-align:right}
+.ams-shell .ams-team-directory-table .ams-table-actions{width:max-content;margin-inline-start:auto;gap:4px;justify-content:flex-end}
+
+/* Accessible semantic label foreground; chart and selection accent tokens unchanged. */
+.ams-shell [data-ams-badge-tone="success"]{color:var(--badge-success-text)}
+.ams-shell [data-ams-badge-tone="warning"]{color:var(--badge-warning-text)}
+.ams-shell [data-ams-badge-tone="danger"]{color:var(--badge-danger-text)}
+.ams-shell [data-ams-badge-tone="info"]{color:var(--badge-info-text)}
+
+/* Neutral selectable KPI category; the semantic badge remains independent. */
+.ams-shell .ams-priority-body {container:ams-priorities / inline-size;}
+.ams-shell .ams-priority-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0;}
+@container ams-priorities (min-width:480px) {
+  .ams-shell .ams-priority-grid {grid-template-columns:repeat(4,minmax(0,1fr));}
+}
+@container ams-priorities (max-width:239px) {
+  .ams-shell .ams-priority-grid {grid-template-columns:minmax(0,1fr);}
+}
+.ams-shell .ams-priority-grid .ams-priority-option {display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:6px;padding:8px;min-width:0;min-height:48px;text-align:left;border:1px solid var(--line);border-radius:var(--radius-control,8px);background:var(--panel);color:var(--text);transition:background-color .15s,border-color .15s;}
+.ams-shell .ams-priority-grid .ams-priority-option:is(:hover,[aria-pressed="true"]) {background:color-mix(in srgb,var(--text) 6%,var(--panel));color:var(--text);border-color:color-mix(in srgb,var(--text) 18%,var(--line));}
+.ams-shell .ams-priority-grid .ams-priority-option[aria-pressed="true"] {background:color-mix(in srgb,var(--text) 10%,var(--panel));border-color:color-mix(in srgb,var(--text) 28%,var(--line));}
+.ams-shell .ams-priority-grid .ams-priority-option:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+.ams-shell .ams-priority-grid .ams-priority-option>p {margin:0;color:var(--text);font-size:18px;line-height:24px;text-align:right;min-width:0;overflow-wrap:anywhere;}
+.ams-shell .ams-priority-grid .ams-priority-option [data-ams-badge-tone] {padding:4px 8px;white-space:nowrap;line-height:16px;}
+.ams-shell .ams-priority-grid .ams-priority-option [data-ams-badge-tone="danger"] {background:color-mix(in srgb,var(--danger) 9%,var(--panel));border-color:color-mix(in srgb,var(--danger) 25%,var(--line));color:var(--badge-danger-text);}
+.ams-shell .ams-priority-grid .ams-priority-option [data-ams-badge-tone="warning"] {background:color-mix(in srgb,var(--warning) 9%,var(--panel));border-color:color-mix(in srgb,var(--warning) 25%,var(--line));color:var(--badge-warning-text);}
+.ams-shell .ams-priority-grid .ams-priority-option [data-ams-badge-tone="info"] {background:color-mix(in srgb,var(--info) 9%,var(--panel));border-color:color-mix(in srgb,var(--info) 25%,var(--line));color:var(--badge-info-text);}
+.ams-shell .ams-priority-grid .ams-priority-option [data-ams-badge-tone="neutral"] {background:var(--panel);color:var(--text);border-color:var(--line);}
+.ams-shell :is(.ams-approval-register,.ams-compact-dashboard-register) table {min-width:600px;table-layout:auto;}
+.ams-shell :is(.ams-approval-register,.ams-compact-dashboard-register) :is(th,td) {padding:9px 12px;vertical-align:middle;font-size:12px;line-height:18px;}
+.ams-shell :is(.ams-approval-register,.ams-compact-dashboard-register) th {font-weight:600;white-space:nowrap;color:var(--muted);}
+.ams-shell :is(.ams-approval-register,.ams-compact-dashboard-register) :is(th,td):last-child {width:1%;white-space:nowrap;text-align:right;}
+.ams-shell :is(.ams-approval-register,.ams-compact-dashboard-register) td:first-child {max-width:230px;}
+.ams-shell .ams-compact-dashboard-register td:nth-child(2),.ams-shell .ams-compact-dashboard-register td:nth-child(6) {max-width:140px;}
+.ams-drawer-body .ams-approval-field {display:grid;gap:8px;min-width:0;}
+.ams-drawer-body .ams-approval-detail {margin:0;}
+.ams-shell .ams-table-pagination {background:transparent;}
+@media(prefers-reduced-motion:reduce){.ams-shell .ams-priority-grid .ams-priority-option {transition:none;}}
+
+/* Quiet surfaces and functional motion — shared by all workspaces.
+   Preserve panel boundaries; never use a decorative halo on a dark surface. */
+:root[data-theme="dark"] :is(.ams-shell,.ams-portal-root) :is(.ams-popover-surface,.ams-sidebar-profile-menu,.ams-account-menu-mobile,.ams-notification-surface) {
+  box-shadow:none;
+  filter:none;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  border-color:var(--line);
+}
+.ams-workspace-loading {
+  padding:var(--ams-v2-page-top,24px) var(--ams-v2-gutter,32px) var(--ams-v2-page-bottom,32px);
+  min-height:min(620px,85dvh);
+  background:var(--bg);
+}
+/* Keep initial access checks and lazy loads visually identical, never paint
+   previously scoped records as the destination's data. */
+.ams-workspace-loading [aria-hidden="true"] {animation:none;}
+.ams-shell .ams-drawer-body form label.block:has(> :is(input,select,textarea)):not(:has(>input:is([type="checkbox"],[type="radio"]))) {
+  display:grid;
+  align-content:start;
+  gap:8px;
+}
+.ams-shell .ams-drawer-body form label.block:has(> :is(input,select,textarea)) > :is(input,select,textarea) {margin:0;}
+.ams-modal-body > form {display:grid;gap:16px;}
+@media(prefers-reduced-motion:no-preference) {
+  .ams-modal-backdrop > [aria-hidden="true"] {animation:ams-overlay-fade-in 160ms ease-out both;}
+  .ams-modal-backdrop > .ams-modal {animation:ams-dialog-enter 200ms cubic-bezier(.2,.7,.2,1) both;}
+  [data-ams-popover-ready="true"],.ams-sidebar-profile-menu,.ams-account-menu-mobile {animation:ams-overlay-fade-in 140ms ease-out both;}
+  .ams-shell details[open] > :not(summary) {animation:ams-overlay-fade-in 140ms ease-out both;}
+  @keyframes ams-overlay-fade-in {from {opacity:0} to {opacity:1}}
+  @keyframes ams-dialog-enter {from {opacity:0;transform:translateY(6px)} to {opacity:1;transform:translateY(0)}}
+}
+@media(prefers-reduced-motion:reduce) {
+  .ams-shell .animate-pulse,.ams-portal-root .animate-pulse {animation:none;}
+}
+
+/* Sales and Inbox share the same compact toolbar/search geometry. */
+.ams-shell .ams-register-search-field {display:flex;align-items:center;gap:8px;min-width:0;min-height:40px;padding:0 12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-control);color:var(--muted);}
+.ams-shell .ams-register-search-field>svg {flex:none;}
+.ams-shell .ams-register-search-field>input {width:100%;min-width:0;min-height:38px;background:transparent;border:0;box-shadow:none;color:var(--text);font-size:13px;padding:0;outline:none;}
+.ams-shell .ams-register-search-field:focus-within {border-color:var(--muted);}
+.ams-shell .ams-register-search-field>input:focus-visible {outline-offset:-2px;}
+.ams-shell .ams-sales-register-toolbar {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);}
+.ams-shell .ams-sales-register-filters,.ams-shell .ams-inbox-follow-up-toolbar {display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0;flex:1 1 auto;}
+.ams-shell :is(.ams-sales-register-filters,.ams-inbox-follow-up-toolbar)>.ams-register-search-field {flex:1 1 240px;max-width:360px;}
+.ams-shell .ams-sales-register-filters>.ams-stable-select {flex:none;min-width:132px;}
+.ams-shell .ams-register-pending-cell{height:128px;vertical-align:middle;}
+.ams-shell .ams-sales-kpi-strip {display:flex;flex-wrap:wrap;gap:12px;}
+.ams-shell .ams-sales-kpi-strip>* {flex:1 1 170px;min-width:0;}
+.ams-shell.ams-v2 .ams-sales-kpi-strip .ams-taskly-metric-card {min-height:116px;padding:12px;}
+.ams-shell .ams-sales-target-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.ams-shell .ams-sales-target-actions .ams-sales-target-month {width:184px;max-width:100%;min-width:0;flex:0 1 184px;}
+.ams-shell .ams-sales-target-actions>button,.ams-shell .ams-sales-target-actions .ams-sales-target-month>button {box-sizing:border-box;height:36px;min-height:36px;}
+@media(max-width:599px){.ams-shell .ams-sales-target-actions .ams-sales-target-month {flex:1 1 160px;}.ams-shell .ams-sales-target-actions>button,.ams-shell .ams-sales-target-actions .ams-sales-target-month>button{height:44px;min-height:44px;}}
+.ams-shell .ams-sales-target-panel .ams-admin-panel-header {align-items:center;}
+.ams-shell .ams-sales-editor label.block {display:grid;gap:8px;min-width:0;}
+.ams-shell .ams-sales-editor label.block>.relative.inline-block,.ams-shell .ams-sales-editor label.block>.relative.inline-block>button[aria-haspopup="listbox"]{width:100%;min-width:0;justify-content:space-between;}
+@media(min-width:1280px){.ams-shell .ams-sales-kpi-strip>*{flex:1 1 0;}}
+@media(max-width:599px){.ams-shell .ams-sales-kpi-strip>*{flex:1 1 140px;}.ams-shell :is(.ams-sales-register-filters,.ams-inbox-follow-up-toolbar)>.ams-register-search-field{max-width:none;}.ams-shell :is(.ams-sales-register-filters,.ams-inbox-follow-up-toolbar)>.ams-register-search-field{flex-basis:100%;}.ams-shell .ams-sales-target-actions>button{margin-inline-start:auto;}}
+
+.ams-shell .ams-client-compact-table :is(th,td){padding:8px 10px;vertical-align:middle;}
+.ams-shell .ams-client-compact-table .ams-register-actions-cell{width:1%;white-space:nowrap;}
+.ams-shell .ams-client-compact-table .ams-register-actions-cell>div{flex-wrap:nowrap;gap:4px;}
+.ams-shell .ams-client-compact-channels{white-space:nowrap;overflow-wrap:normal;}
+.ams-shell.ams-v2 .ams-v2-team-workspace .ams-team-compact-roster :is(th,td){padding:8px 10px;vertical-align:middle;}
+.ams-shell.ams-v2 .ams-v2-team-workspace .ams-team-compact-roster .ams-v2-team-recorded-time{display:flex;align-items:center;flex-wrap:wrap;gap:6px;}
+.ams-shell.ams-v2 .ams-v2-team-workspace .ams-team-compact-roster .ams-register-actions-cell{width:1%;white-space:nowrap;padding-inline:8px;}
+
+/* Chart markers use screen-space geometry, not the stretched SVG viewport. */
+.ams-chart-marker{position:absolute;transform:translate(-50%,-50%);width:10px;height:10px;border:2px solid;border-radius:50%;box-sizing:border-box;}
+.ams-chart-marker[data-ams-chart-marker="0"] {width:12px;height:12px;}
+.ams-chart-legend-line{display:inline-block;width:18px;border-top:2px solid;border-radius:0;flex:none;}
+.ams-chart-legend-line--dash{border-top-style:dashed;}
+.ams-chart-legend-line--dot{border-top-style:dotted;}
+.ams-trend-tooltip{max-width:calc(100% - 12px);pointer-events:none;}
+
+.ams-kpi-comparison{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 6px;margin-top:6px;font-size:10px;line-height:15px;min-width:0;}
+.ams-kpi-comparison>span{font-weight:600;font-variant-numeric:tabular-nums;}
+.ams-kpi-comparison>small{font-size:10px;font-weight:400;color:var(--muted);overflow-wrap:anywhere;}
+.ams-sales-kpi-strip .ams-kpi-comparison{display:grid;grid-template-rows:auto auto;align-items:start;gap:4px;}
+.ams-sales-kpi-strip .ams-kpi-chart-caption{min-height:15px;}
+.ams-glance-snapshot{display:block;font-size:10px;line-height:14px;color:var(--muted);}
+.ams-dashboard-glance-card.is-emphasized .ams-glance-snapshot{color:currentColor;opacity:1;}
+
+
+/* One connected, non-interactive step rail. The current label doubles as the
+   focusable section heading; no duplicate heading or per-step card chrome. */
+.ams-guided-flow-header{display:grid;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--panel);min-width:0;}
+.ams-guided-flow-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;line-height:16px;}
+.ams-guided-flow-steps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:start;gap:0;min-width:0;list-style:none;margin:0;padding:0;}
+.ams-guided-flow-step{position:relative;display:grid;grid-template-rows:28px auto;justify-items:center;align-items:start;gap:6px;min-width:0;padding:0 4px;text-align:center;font-size:11px;line-height:15px;color:var(--muted);overflow-wrap:anywhere;}
+.ams-guided-flow-step:not(:last-child)::after{content:"";position:absolute;left:50%;right:-50%;top:13px;height:1px;background:var(--line);}
+.ams-guided-flow-step[data-state=complete]::after{background:color-mix(in srgb,var(--success) 45%,var(--line));}
+.ams-guided-flow-step-index{position:relative;z-index:1;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-variant-numeric:tabular-nums;font-size:11px;font-weight:600;line-height:1;}
+.ams-guided-flow-step[data-state=complete] .ams-guided-flow-step-index{color:var(--badge-success-text);border-color:color-mix(in srgb,var(--success) 50%,var(--line));background:color-mix(in srgb,var(--success) 8%,var(--panel));}
+.ams-guided-flow-step[data-state=current] .ams-guided-flow-step-index{background:var(--panel-hover);color:var(--text);border-color:var(--text);}
+.ams-guided-flow-step-label,.ams-guided-flow-current{max-width:100%;min-width:0;overflow-wrap:anywhere;line-height:15px;font-size:11px;}
+.ams-guided-flow-current{font-weight:650;color:var(--text);outline-offset:3px;margin:0;}
+.ams-guided-project-form{display:grid;gap:var(--ams-space-16);min-width:0;}
+.ams-guided-flow-fields{display:grid;gap:var(--ams-space-12);min-width:0;}
+.ams-guided-field-with-help{display:grid;gap:var(--ams-space-4);min-width:0;}
+.ams-guided-review-summary{padding:16px;border:1px solid var(--line);border-radius:var(--radius-card);display:grid;gap:12px;background:var(--panel);}
+.ams-guided-review-summary dl{display:grid;gap:8px;}
+.ams-guided-review-summary dl>div{display:grid;grid-template-columns:minmax(100px,1fr) minmax(0,2fr);gap:12px;border-bottom:1px solid var(--line);padding-bottom:8px;}
+.ams-guided-review-summary dt{color:var(--muted);font-size:12px;}.ams-guided-review-summary dd{min-width:0;overflow-wrap:anywhere;}
+.ams-shell :is(.ams-guided-project-form,.ams-inline-task-time) label.block{display:grid;gap:6px;min-width:0;}
+.ams-shell :is(.ams-guided-project-form,.ams-inline-task-time) label.block>.relative.inline-block,.ams-shell :is(.ams-guided-project-form,.ams-inline-task-time) label.block>.relative.inline-block>button[aria-haspopup="listbox"]{width:100%;min-width:0;}
+
+/* Page-size values must never collapse when an open sidebar reduces content width. */
+.ams-shell .ams-table-pagination .ams-pagination-layout,.ams-shell .ams-table-pagination .ams-pagination-controls{flex-wrap:wrap;}
+.ams-shell .ams-table-pagination .ams-pagination-page-size{flex:0 0 auto;}
+.ams-shell .ams-table-pagination .ams-pagination-page-size>.relative.inline-block{flex:0 0 auto;min-inline-size:72px;}
+.ams-shell .ams-table-pagination .ams-pagination-page-size button[aria-haspopup="listbox"]{min-inline-size:72px;}
+
+/* Compact shared register controls and consistent cell hover. */
+.ams-shell.ams-v2 .ams-filter-toolbar-controls .ams-component-period-control--match-desktop {width:184px;max-width:100%;min-width:0;}
+.ams-shell.ams-v2 .ams-filter-toolbar-controls .ams-component-period-control--match-desktop>button {min-height:44px;height:auto;padding-block:7px;}
+.ams-shell.ams-v2 .ams-filter-toolbar-controls .ams-v2-component-period-value {gap:2px;line-height:15px;}
+.ams-shell.ams-v2 .ams-filter-toolbar-row>.ams-filter-toolbar-search {max-width:100%;border-radius:var(--radius-control);}
+.ams-shell.ams-v2 .ams-filter-toolbar-row {align-items:center;}
+.ams-shell.ams-v2 .ams-client-compact-table tbody tr.ams-client-compact-row:hover>:is(th,td) {background:color-mix(in srgb,var(--text) 4%,var(--panel));}
+.ams-shell.ams-v2 .ams-client-compact-table tbody tr.ams-client-compact-row:not(:hover)>:is(th,td) {background:var(--panel);}
+.ams-shell .ams-sales-action-icon {width:36px;min-width:36px;min-height:36px;padding:0;flex-shrink:0;}
+.ams-shell .ams-projects-overview-help>.ams-supplementary-disclosure-trigger {display:flex;width:100%;min-height:36px;list-style:none;}
+.ams-shell .ams-projects-overview-help>.ams-supplementary-disclosure-trigger::-webkit-details-marker {display:none;}
+.ams-drawer-body .ams-finance-approval-review {gap:20px;}
+.ams-drawer-body .ams-finance-approval-review .ams-approval-summary {padding:16px;}
+.ams-drawer-body .ams-finance-approval-review .ams-approval-summary-grid {gap:14px 16px;margin-top:16px;}
+.ams-drawer-body .ams-finance-approval-review .ams-approval-summary-grid dt {font-size:11px;line-height:16px;}
+.ams-drawer-body .ams-finance-approval-review .ams-approval-summary-grid dd {line-height:18px;}
+.ams-drawer-body .ams-finance-approval-review .ams-approval-detail {padding:16px;gap:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+.ams-drawer-body .ams-finance-approval-review .ams-approval-detail-pair {min-width:0;display:grid;gap:4px;}
+.ams-drawer-body .ams-finance-approval-review .ams-approval-detail-pair dd {text-align:left;overflow-wrap:anywhere;line-height:18px;}
+.ams-drawer-body .ams-finance-approval-review .ams-approval-field {gap:8px;line-height:18px;}
+.ams-drawer-body .ams-finance-approval-review .ams-approval-field :is(input,textarea) {padding:10px 12px;min-height:42px;line-height:20px;}
+@media(max-width:599px){.ams-shell.ams-v2 .ams-filter-toolbar-controls .ams-component-period-control--match-desktop {width:min(100%,184px);}}
+.ams-shell.ams-v2 .ams-filter-toolbar-controls {--ams-v2-calendar-width:11.5rem;}
+.ams-shell.ams-v2 .ams-filter-toolbar-controls .ams-component-period-control.ams-component-period-control--match-desktop>button {min-height:44px;height:auto;padding-block:7px;}
+/* Compact trigger, independently sized calendar dialog. Matched toolbar baselines. */
+.ams-shell.ams-v2 .ams-filter-toolbar-row>.ams-filter-toolbar-search,
+.ams-shell.ams-v2 .ams-filter-toolbar-row>.ams-filter-toolbar-search input {min-height:44px;}
+.ams-shell.ams-v2 .ams-filter-toolbar-controls>button,
+.ams-shell.ams-v2 .ams-filter-toolbar-controls>div>button {min-height:44px;}
+.ams-shell.ams-v2 .ams-client-compact-table {width:100%;table-layout:fixed;}
+.ams-shell.ams-v2 .ams-client-compact-table :is(th,td) {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ams-shell.ams-v2 .ams-client-compact-table :is(th,td):nth-child(1){width:19%;}
+.ams-shell.ams-v2 .ams-client-compact-table :is(th,td):nth-child(2){width:19%;}
+.ams-shell.ams-v2 .ams-client-compact-table :is(th,td):nth-child(3){width:13%;}
+.ams-shell.ams-v2 .ams-client-compact-table :is(th,td):nth-child(4){width:11%;}
+.ams-shell.ams-v2 .ams-client-compact-table :is(th,td):nth-child(5){width:19%;}
+.ams-shell.ams-v2 .ams-client-compact-table :is(th,td):nth-child(6){width:10%;}
+.ams-shell.ams-v2 .ams-client-compact-table :is(th,td):last-child {width:9%;}
+.ams-shell.ams-v2 .ams-client-compact-table :is(th,td)>* {max-width:100%;}
+.ams-shell.ams-v2 .ams-client-compact-table .ams-register-actions-cell {padding-inline:4px;}
+.ams-shell.ams-v2 .ams-component-period-control.ams-component-period-control--match-desktop {width:min(100%,220px);}
+.ams-shell.ams-v2 .ams-filter-toolbar-controls .ams-component-period-control.ams-component-period-control--match-desktop {width:min(100%,184px);}
+@supports selector(::-webkit-scrollbar) {
+ .ams-shell>main,.ams-shell .overflow-x-auto,.ams-shell .ams-topnav-scroll,.ams-shell .ams-kanban-scroll,.ams-drawer-body,.ams-component-period-popover {
+   scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 35%,transparent) transparent;
+ }
+ .ams-shell>main::-webkit-scrollbar,.ams-shell .overflow-x-auto::-webkit-scrollbar,.ams-shell .ams-topnav-scroll::-webkit-scrollbar,.ams-shell .ams-kanban-scroll::-webkit-scrollbar,.ams-drawer-body::-webkit-scrollbar,.ams-component-period-popover::-webkit-scrollbar {width:6px;height:4px;}
+ .ams-shell>main::-webkit-scrollbar-button,.ams-shell .overflow-x-auto::-webkit-scrollbar-button,.ams-shell .ams-topnav-scroll::-webkit-scrollbar-button,.ams-shell .ams-kanban-scroll::-webkit-scrollbar-button,.ams-drawer-body::-webkit-scrollbar-button,.ams-component-period-popover::-webkit-scrollbar-button {display:none;width:0;height:0;}
+}
+/* Onboarding keeps its actionable document/kickoff workflow and column count. */
+.ams-shell.ams-v2 .ams-client-compact-table.ams-client-onboarding-table {table-layout:auto;}
+.ams-shell.ams-v2 .ams-client-compact-table.ams-client-onboarding-table :is(th,td):nth-child(n){width:auto;white-space:normal;}
+.ams-shell.ams-v2 .ams-client-onboarding-table .ams-register-actions-cell {width:1%;overflow:visible;white-space:nowrap;}
+/* Sales overview shares the compact, row-aligned summary contract. */
+.ams-shell.ams-v2 .ams-sales-overview-grid {align-items:stretch;}
+.ams-shell.ams-v2 .ams-sales-overview-grid>.ams-shared-panel {min-width:0;display:flex;flex-direction:column;}
+.ams-shell.ams-v2 .ams-sales-overview-grid>.ams-shared-panel>.ams-admin-panel-header {padding:16px;min-height:56px;align-items:center;}
+.ams-shell.ams-v2 .ams-sales-overview-grid .ams-sales-pipeline-body {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start;}
+.ams-shell.ams-v2 .ams-sales-overview-grid .ams-sales-stage-tile {border:1px solid var(--line);border-radius:var(--radius-control);padding:10px 12px;min-width:0;background:var(--bg);}
+.ams-shell.ams-v2 .ams-sales-overview-grid .ams-sales-stage-tile>div:first-child {gap:8px;align-items:center;}
+.ams-shell.ams-v2 .ams-sales-overview-grid .ams-sales-stage-tile>div:first-child>span:last-child {font-weight:650;font-variant-numeric:tabular-nums;}
+.ams-shell.ams-v2 .ams-sales-overview-grid .ams-sales-stage-tile>div:last-child {background:var(--line);}
+.ams-shell.ams-v2 .ams-sales-overview-grid .ams-sales-followup-body {min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:12px;flex:1;}
+.ams-shell.ams-v2 .ams-sales-overview-grid .ams-sales-followup-body>.ams-dashboard-empty {width:100%;min-height:90px;}
+.ams-shell.ams-v2 .ams-sales-overview-grid .ams-sales-followup-body>.ams-dashboard-control {border:1px solid var(--line);background:var(--panel);border-radius:var(--radius-control);margin-top:0;}
+.ams-shell.ams-v2 .ams-sales-overview-grid .ams-sales-followup-body>.ams-dashboard-control:hover {border-color:var(--muted);background:var(--panel-hover);}
+@media(max-width:599px){.ams-shell.ams-v2 .ams-sales-overview-grid .ams-sales-pipeline-body {grid-template-columns:minmax(0,1fr);}}
+
+/* Shared workflow and compact chart geometry: no arbitrary per-form styles. */
+.ams-donut-chart__ring {container-type:inline-size;}
+.ams-donut-chart__center {inset:22%;gap:2px;min-width:0;overflow:hidden;}
+.ams-donut-chart__center-value {font-size:clamp(14px,17cqi,24px);line-height:1.1;max-width:100%;}
+.ams-donut-chart__center-label {font-size:clamp(10px,9cqi,12px);line-height:1.15;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ams-shell .ams-dashboard-control__icon,.ams-shell .ams-dashboard-control__trailing-icon {flex-shrink:0;}
+.ams-shell .ams-dashboard-control__icon>svg,.ams-shell .ams-dashboard-control__trailing-icon>svg {flex-shrink:0;aspect-ratio:1;max-width:100%;max-height:100%;}
+/* Populated Sales follow-up rows retain full-width alignment. */
+.ams-shell.ams-v2 .ams-sales-overview-grid .ams-sales-followup-body>div.flex {align-self:stretch;width:100%;}
+
+/* Thin horizontal worksheet scrollers, including Settings and Kanban.
+   Resting thumb is subdued; hover and keyboard focus remain unmistakable. */
+.ams-shell .ams-topnav-scroll:focus-visible,.ams-shell .overflow-x-auto:focus-visible {scrollbar-color:var(--muted) transparent;}
+@supports selector(::-webkit-scrollbar){
+ .ams-shell .ams-topnav-scroll::-webkit-scrollbar-thumb {border:0;background:color-mix(in srgb,var(--muted) 35%,transparent);}
+ .ams-shell .ams-topnav-scroll::-webkit-scrollbar-thumb:hover,.ams-shell .ams-topnav-scroll:focus-visible::-webkit-scrollbar-thumb {background:var(--muted);}
+ .ams-shell .ams-topnav-scroll::-webkit-scrollbar-thumb:active {background:var(--text);}
+ .ams-shell .ams-topnav-scroll::-webkit-scrollbar-track {background:transparent;}
+}
+
+/* The shared form gap owns spacing below workflow headers. */
+.ams-shell .ams-drawer-body form:has(>.ams-guided-flow-header)>.ams-guided-flow-header {margin-block-end:0;}
+.ams-shell .ams-drawer-body form:has(>.ams-guided-flow-header)>.ams-guided-flow-header+* {margin-block-start:0;}
+
+/* Chromium uses native scrollbar controls if scrollbar-color is not auto.
+   Retain shared 4px/6px custom geometry on AMS scroll owners. */
+@supports selector(::-webkit-scrollbar) {
+  .ams-shell.ams-v2 nav.ams-section-tabs.ams-section-tabs--scroll,
+  .ams-shell.ams-v2 :is(.custom-scrollbar,.overflow-x-auto,.ams-topnav-scroll,.ams-kanban-scroll),
+  .ams-shell.ams-v2 :is(.overflow-x-auto,.ams-topnav-scroll):focus-visible,
+  .ams-shell.ams-v2>main,.ams-drawer-body,.ams-component-period-popover {
+    scrollbar-width:auto;scrollbar-color:auto;
+  }
+  .ams-shell.ams-v2 :is(.custom-scrollbar,.overflow-x-auto,.ams-topnav-scroll,.ams-kanban-scroll)::-webkit-scrollbar,
+  .ams-shell.ams-v2>main::-webkit-scrollbar,.ams-drawer-body::-webkit-scrollbar {width:6px;height:4px;}
+  .ams-shell.ams-v2 :is(.custom-scrollbar,.overflow-x-auto,.ams-topnav-scroll,.ams-kanban-scroll)::-webkit-scrollbar-button,
+  .ams-shell.ams-v2>main::-webkit-scrollbar-button,.ams-drawer-body::-webkit-scrollbar-button {display:none;width:0;height:0;}
+  .ams-shell.ams-v2 :is(.custom-scrollbar,.overflow-x-auto,.ams-topnav-scroll,.ams-kanban-scroll)::-webkit-scrollbar-thumb,
+  .ams-shell.ams-v2>main::-webkit-scrollbar-thumb,.ams-drawer-body::-webkit-scrollbar-thumb {background:color-mix(in srgb,var(--muted) 35%,transparent);border:0;border-radius:999px;}
+  .ams-shell.ams-v2 :is(.custom-scrollbar,.overflow-x-auto,.ams-topnav-scroll,.ams-kanban-scroll)::-webkit-scrollbar-thumb:hover,
+  .ams-shell.ams-v2>main::-webkit-scrollbar-thumb:hover,.ams-drawer-body::-webkit-scrollbar-thumb:hover {background:var(--muted);}
+}
+/* Shared overlay field contract: scopes only real form controls, not previews,
+   checkbox rows, compact action controls or content-only details. */
+:is(.ams-drawer-body,.ams-modal-body) label:has(> :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="color"]),textarea,select,.ams-stable-select,.ams-stable-date-picker,div:has(>button[role="combobox"]),div:has(>button[aria-haspopup="dialog"][data-ams-focus-control="field"]))):not([data-ams-drawer-preview] *){
+  display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:6px;min-width:0;
+}
+:is(.ams-drawer-body,.ams-modal-body) label:has(> :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="color"]),textarea,select,.ams-stable-select,.ams-stable-date-picker,div:has(>button[role="combobox"]),div:has(>button[aria-haspopup="dialog"][data-ams-focus-control="field"]))):not([data-ams-drawer-preview] *)>span:first-child{
+  margin:0;font-size:12px;line-height:16px;font-weight:500;color:var(--muted);
+}
+:is(.ams-drawer-body,.ams-modal-body) :is(label,.ams-accounting-field,.ams-drawer-field-grid>div,.ams-settings-form-field)>:is(.ams-stable-select,.ams-stable-date-picker,div:has(>button[role="combobox"]),div:has(>button[aria-haspopup="dialog"][data-ams-focus-control="field"])):not([data-ams-drawer-preview] *){
+  width:100%;min-width:0;max-width:100%;justify-self:stretch;align-self:stretch;
+}
+:is(.ams-drawer-body,.ams-modal-body) :is(label,.ams-accounting-field,.ams-drawer-field-grid>div,.ams-settings-form-field)>:is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="color"]),textarea,select):not([data-ams-drawer-preview] *){
+  width:100%;min-width:0;max-width:100%;margin:0;
+}
+:is(.ams-drawer-body,.ams-modal-body) :is(label,.ams-accounting-field,.ams-drawer-field-grid>div,.ams-settings-form-field) button:is([role="combobox"],[aria-haspopup="dialog"][data-ams-focus-control="field"]):not([data-ams-drawer-preview] *){
+  width:100%;max-width:100%;min-width:0;height:40px;min-height:40px;font-size:13px;line-height:18px;
+}
+:is(.ams-drawer-body,.ams-modal-body) :is(div,section):is(.space-y-2,.space-y-3,.space-y-4,.space-y-5,.space-y-6):has(>label:has(> :is(input,textarea,select,.ams-stable-select,.ams-stable-date-picker))):not(.grid):not([data-ams-drawer-preview] *){
+  display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;
+}
+:is(.ams-drawer-body,.ams-modal-body) :is(div,section):is(.space-y-2,.space-y-3,.space-y-4,.space-y-5,.space-y-6):has(>label:has(> :is(input,textarea,select,.ams-stable-select,.ams-stable-date-picker))):not(.grid):not([data-ams-drawer-preview] *)>*{margin-block:0;}
+.ams-drawer-body form:is(.space-y-2,.space-y-3,.space-y-4,.space-y-5,.space-y-6)>*{margin-block:0;}
+@container ams-drawer (max-width:519px){
+  .ams-drawer-body .grid:is([class*="grid-cols-2"],[class*="grid-cols-3"],[class*="grid-cols-4"]):has(>label:has(> :is(input,textarea,select,.ams-stable-select,.ams-stable-date-picker))):not([data-ams-drawer-layout="sections"]):not([data-ams-drawer-preview] *){grid-template-columns:minmax(0,1fr);}
+  .ams-drawer-body .grid:has(>label:has(> :is(input,textarea,select,.ams-stable-select,.ams-stable-date-picker))):not([data-ams-drawer-preview] *)>[class*="col-span-"]{grid-column:auto;}
+}
+/* Explicit affordance for all overlay close buttons and stable footer actions. */
+:is(.ams-drawer,.ams-modal) :is(.ams-drawer-close,.ams-modal-close){border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:var(--radius-control,8px);}
+:is(.ams-drawer,.ams-modal) :is(.ams-drawer-close,.ams-modal-close):hover:not(:disabled){background:var(--panel-hover);color:var(--text);}
+:is(.ams-drawer-footer,.ams-modal-footer)>:is(button,a){height:auto;min-height:36px;white-space:normal;text-align:center;overflow-wrap:anywhere;}
+@media(max-width:639px),(pointer:coarse){:is(.ams-drawer-footer,.ams-modal-footer)>:is(button,a){min-height:40px;}}
+.ams-modal-body,.ams-drawer-body{overflow-x:hidden;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 35%,transparent) transparent;}
+:is(.ams-drawer,.ams-portal-root,.ams-modal) .ams-stable-select-popover .ams-dropdown-item .ams-select-option-label{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;}
+:is(.ams-drawer,.ams-portal-root,.ams-modal) :is(.ams-stable-select-popover,.ams-stable-date-popover){scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 35%,transparent) transparent;}
+.ams-calendar-action{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;border:1px solid var(--line);border-radius:var(--radius-control,8px);background:var(--panel);color:var(--text);padding-inline:10px;white-space:nowrap;}
+.ams-calendar-action:hover:not(:disabled){background:var(--panel-hover);color:var(--text);}
+.ams-calendar-action:disabled{opacity:.45;cursor:not-allowed;}
+.ams-schedule-editor{display:grid;gap:20px;min-width:0;}
+.ams-schedule-editor-section{display:grid;gap:12px;min-width:0;}
+.ams-schedule-editor-section+.ams-schedule-editor-section{border-top:1px solid var(--line);padding-top:16px;}
+.ams-schedule-editor .ams-drawer-field-grid>label:last-child{grid-column:1/-1;}
+.ams-schedule-history{display:grid;gap:8px;}
+.ams-schedule-history-row{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px;border:1px solid var(--line);border-radius:var(--radius-control,8px);background:var(--bg);}
+
+
+/* Avoid double rhythm when Tailwind space-y and an explicit flex gap coexist. */
+.ams-shell .ams-drawer-body form.ams-sales-editor.space-y-4>*{margin-block-start:0;margin-block-end:0;}
+.ams-shell .ams-drawer-body form:is(.space-y-2,.space-y-3,.space-y-4,.space-y-5,.space-y-6)>*{margin-block-start:0;margin-block-end:0;}
+.ams-drawer-footer>[data-ams-button-variant="ghost"],.ams-modal-footer>[data-ams-button-variant="ghost"]{border:1px solid var(--line);background:var(--panel);color:var(--muted);}
+.ams-component-period-popover button[aria-label="Close reporting period"],.ams-component-period-popover button[aria-label="Tutup periode laporan"],.ams-component-period-popover button[data-ams-button-variant="ghost"]{border:1px solid var(--line);background:var(--panel);}
+.ams-component-period-popover [data-ams-slug="component-reporting-period-picker"]>div:first-child>label:nth-child(3){grid-column:1/-1;}
+.ams-component-period-popover [data-ams-slug="component-reporting-period-picker"]>div:nth-child(2)>button{flex:1 1 0;justify-content:center;min-height:36px;}
+.ams-component-period-popover [data-ams-slug="component-reporting-period-picker"] :is(button[role="combobox"],button[aria-haspopup="dialog"]){min-height:40px;height:40px;}
+.ams-drawer-body .ams-sales-time-fields{display:grid;gap:12px;min-width:0;}
+.ams-drawer-body .ams-sales-time-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0;}
+.ams-drawer-body .ams-sales-time-grid>label{margin:0;}
+@media(max-width:340px){.ams-drawer-body .ams-sales-time-grid{grid-template-columns:minmax(0,1fr);}}
+
+/* Native numeric controls inherit the correct theme instead of a bright OS spinner. */
+:root[data-theme="dark"] :is(.ams-drawer-body,.ams-modal-body) input[type="number"]{color-scheme:dark;}
+
+/* Named section stacks own gap; utility margin stacks must not add another gap. */
+.ams-shell .ams-drawer-body :is(.ams-drawer-sections,.ams-accounting-editor,.ams-accounting-inspection):is(.space-y-2,.space-y-3,.space-y-4,.space-y-5,.space-y-6)>*{margin-block-start:0;margin-block-end:0;}
+
+
+/* KPI cards: one full-width line chart plot, never progress or completion bars. */
+.ams-shell .ams-kpi-mini-chart{display:flex;flex-direction:column;justify-content:flex-end;gap:7px;min-width:0;margin-top:12px;width:100%;}
+.ams-shell .ams-kpi-sparkline,.ams-shell .ams-kpi-chart-unavailable,.ams-shell .ams-kpi-chart-unavailable>svg{display:block;width:100%;height:44px;min-width:0;max-width:none;overflow:visible;}
+.ams-shell .ams-kpi-chart-caption{display:flex;align-items:baseline;gap:6px;min-height:16px;color:var(--muted);font-size:11px;line-height:16px;}
+.ams-shell .ams-taskly-metric-card,.ams-shell .ams-dashboard-glance-card:not(.ams-v2-skeleton-card){display:flex;min-width:0;flex-direction:column;}
+.ams-shell .ams-taskly-metric-card>.ams-kpi-mini-chart,.ams-shell .ams-dashboard-glance-card>.ams-kpi-mini-chart{margin-top:auto;padding-top:12px;}
+.ams-shell .ams-dashboard-glance-card>.ams-kpi-mini-chart{padding-top:5px;}
+.ams-shell .ams-dashboard-glance-card.is-emphasized .ams-kpi-chart-caption{color:inherit;}
+.ams-shell .ams-dashboard-glance-card.is-emphasized .ams-kpi-sparkline path[fill="none"],.ams-shell .ams-dashboard-glance-card.is-emphasized .ams-kpi-sparkline circle{stroke:currentColor;}
+.ams-shell .ams-dashboard-glance-card.is-emphasized .ams-kpi-sparkline circle{fill:transparent;}
+.ams-shell .ams-dashboard-glance-card.is-emphasized .ams-kpi-sparkline stop{stop-color:currentColor;}
+.ams-shell .ams-dashboard-glance-card.is-emphasized .ams-kpi-sparkline line,.ams-shell .ams-dashboard-glance-card.is-emphasized .ams-kpi-chart-unavailable path{stroke:currentColor;opacity:.25;}
+@media(max-width:599px){.ams-shell .ams-kpi-chart-caption{min-height:32px;}}
+
+/* A single visible information-disclosure affordance, with native summary semantics. */
+.ams-shell details>summary.ams-info-disclosure-summary{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px;list-style:none;cursor:pointer;font-size:12px;line-height:18px;font-weight:600;color:var(--text);}
+.ams-shell details>summary.ams-info-disclosure-summary::marker{content:"";}
+.ams-shell details>summary.ams-info-disclosure-summary::-webkit-details-marker{display:none;}
+.ams-shell .ams-info-disclosure-title{display:block;min-width:0;flex:1;overflow-wrap:anywhere;}
+.ams-shell .ams-info-disclosure-title-stack{display:grid;gap:2px;}
+.ams-shell .ams-info-disclosure-title-stack small{font-weight:400;line-height:16px;text-align:left;color:var(--muted);}
+.ams-shell details>summary.ams-info-disclosure-summary .ams-info-disclosure-action{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;gap:6px;min-height:28px;padding:4px 8px;border:1px solid var(--line);border-radius:var(--radius-control);background:var(--panel);font-size:11px;line-height:16px;font-weight:500;color:var(--muted);white-space:nowrap;}
+.ams-shell details>summary.ams-info-disclosure-summary:hover .ams-info-disclosure-action{color:var(--text);background:var(--panel-hover);}
+.ams-shell details>summary.ams-info-disclosure-summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--radius-control);}
+.ams-shell details>summary.ams-info-disclosure-summary .ams-info-disclosure-hide{display:none;}
+.ams-shell details[open]>summary.ams-info-disclosure-summary .ams-info-disclosure-show{display:none;}
+.ams-shell details[open]>summary.ams-info-disclosure-summary .ams-info-disclosure-hide{display:inline;}
+.ams-shell details[open]>summary.ams-info-disclosure-summary .ams-info-disclosure-action>svg{transform:rotate(180deg);}
+.ams-shell details>summary.ams-info-disclosure-summary--compact{font-weight:500;min-height:32px;}
+@media(max-width:599px){.ams-shell details>summary.ams-info-disclosure-summary{gap:8px;min-height:40px;}.ams-shell details>summary.ams-info-disclosure-summary .ams-info-disclosure-action{min-height:32px;}}
+
+/* Preserve navigation structure through authorized route verification without showing stale data. */
+.ams-shell .ams-module-transition-frame .ams-workspace-loading{margin-top:16px;}
+.ams-shell>main{scrollbar-gutter:stable;}
+@media(max-width:599px){.ams-shell>main{scrollbar-gutter:auto;}}
+
+/* Step labels share actual font metrics despite legacy drawer heading rules. */
+.ams-guided-flow-steps{align-items:stretch;}
+.ams-guided-flow-step{grid-template-rows:28px minmax(30px,auto);align-content:start;}
+.ams-shell .ams-drawer-body .ams-guided-flow-step .ams-guided-flow-current,
+.ams-shell .ams-drawer-body .ams-guided-flow-step .ams-guided-flow-step-label{font-size:11px;line-height:15px;margin:0;padding:0;text-align:center;}
+.ams-shell .ams-drawer-body .ams-guided-flow-step .ams-guided-flow-current{font-weight:650;}
+
+/* Register toolbar: same desktop baseline for search, Filters, sort, dates and view.
+   Larger touch targets are preserved for mobile, and drawer fields stay unchanged. */
+@media(min-width:600px){
+ .ams-shell.ams-v2 .ams-filter-toolbar-row>.ams-filter-toolbar-search{box-sizing:border-box;height:36px;min-height:36px;}
+ .ams-shell.ams-v2 .ams-filter-toolbar-row>.ams-filter-toolbar-search input{height:34px;min-height:0;padding-block:0;}
+ .ams-shell.ams-v2 .ams-filter-toolbar-row>.ams-filter-toolbar-controls{align-items:center;}
+ .ams-shell.ams-v2 .ams-filter-toolbar-controls>button,.ams-shell.ams-v2 .ams-filter-toolbar-controls>div>button,
+ .ams-shell.ams-v2 .ams-filter-toolbar-controls .ams-component-period-control.ams-component-period-control--match-desktop>button,
+ .ams-shell.ams-v2 .ams-filter-toolbar-controls .ams-component-period-control button[data-ams-feature-slug="component-reporting-period-trigger"]{
+   box-sizing:border-box;height:36px;min-height:36px;max-height:36px;padding-block:3px;
+ }
+ .ams-shell.ams-v2 .ams-filter-toolbar-controls .ams-v2-component-period-value{gap:0;line-height:14px;}
+ .ams-shell.ams-v2 .ams-filter-toolbar-controls .ams-v2-component-period-value>span{line-height:13px;}
+ .ams-shell.ams-v2 .ams-filter-toolbar-controls>.ams-dashboard-filter-group{height:36px;min-height:36px;padding:2px;}
+ .ams-shell.ams-v2 .ams-filter-toolbar-controls>.ams-dashboard-filter-group .ams-dashboard-control{height:30px;min-height:30px;--ams-dashboard-instance-padding:3px 8px;}
+}
+
+/* Filter choices remain visible instead of forming horizontal scroll strips. */
+.ams-shell.ams-v2 .ams-dashboard-filter-group.ams-dashboard-filter-group--compact:not(.ams-insight-editor-tabs){flex-wrap:wrap;max-width:100%;overflow:visible;height:auto;}
+@media(min-width:600px){.ams-shell.ams-v2 .ams-filter-toolbar-controls>.ams-dashboard-filter-group{height:auto;min-height:36px;}}
+
+/* Legacy module-specific 44px search-field rules must not defeat the desktop baseline. */
+@media(min-width:600px){.ams-shell.ams-v2 .ams-filter-toolbar-row>.ams-filter-toolbar-search{min-height:36px!important;height:36px!important;max-height:36px!important;}.ams-shell.ams-v2 .ams-filter-toolbar-row>.ams-filter-toolbar-search input{min-height:0!important;height:34px!important;max-height:34px!important;}}
+/* Long status sets must wrap, not clip or create a horizontal page scrollbar. */
+.ams-shell.ams-v2 .ams-cms-module .ams-cms-scope-group{min-width:0;max-width:100%;overflow:visible;}
+.ams-shell.ams-v2 .ams-cms-module .ams-cms-scope-group .ams-dashboard-filter-group{display:flex!important;flex-wrap:wrap!important;width:fit-content!important;max-width:100%!important;min-width:0!important;height:auto!important;overflow:visible!important;}
+.ams-shell.ams-v2 .ams-cms-module .ams-v2-cms-register-scope[data-dense="true"] .ams-cms-scope-group .ams-dashboard-filter-group{width:100%!important;}
+
+/* Static, line-height-matched route skeleton: no intermediate font glyph swap. */
+.ams-shell .ams-module-transition-frame .ams-transition-header-line{display:inline-block;background:color-mix(in srgb,var(--line) 76%,var(--panel));border-radius:var(--radius-control);vertical-align:middle;max-width:100%;}
+.ams-shell .ams-module-transition-frame .ams-transition-header-line--breadcrumb{width:12rem;height:10px;margin-block:3px;}
+.ams-shell .ams-module-transition-frame .ams-transition-header-line--title{width:10rem;height:20px;}
+.ams-shell .ams-module-transition-frame .ams-transition-header-line--description{width:20rem;height:11px;}
+.ams-shell .ams-module-transition-frame h1,.ams-shell .ams-module-transition-frame .ams-module-header-description{min-height:1em;}
+
+/* Standalone information disclosures share the same surface, inset and one native action. */
+.ams-shell.ams-v2 details.ams-info-disclosure-card {
+  box-sizing:border-box; min-width:0; padding:0; border:1px solid var(--line);
+  border-radius:var(--radius-card); background:var(--panel); color:var(--muted);
+}
+.ams-shell.ams-v2 details.ams-info-disclosure-card>summary.ams-info-disclosure-summary {
+  box-sizing:border-box; width:100%; min-height:52px; padding:12px 16px; font-weight:600;
+}
+.ams-shell.ams-v2 details.ams-info-disclosure-card>summary.ams-info-disclosure-summary::after {content:none;}
+.ams-shell.ams-v2 details.ams-info-disclosure-card[open]>summary {border-bottom:1px solid var(--line);}
+.ams-shell.ams-v2 details.ams-info-disclosure-card>:not(summary) {
+  margin:0; padding:12px 16px 16px; font-size:12px; line-height:18px; max-width:100%;
+}
+
+/* Assigned-member list is a bounded scroll surface, including portals outside the shell. */
+:is(.ams-portal-root,.ams-shell) .ams-popover-surface.ams-avatar-group-popover {overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:var(--panel);scrollbar-gutter:stable;}
+
+/* The comparison is a borderless annotation beside the trend, not a separate card. */
+.ams-shell .ams-kpi-mini-chart:has(>.ams-kpi-chart-indicator) {
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,43%);grid-template-rows:minmax(44px,auto) auto;
+ align-items:end;column-gap:10px;row-gap:5px;
+}
+.ams-shell .ams-kpi-mini-chart:has(>.ams-kpi-chart-indicator)>:is(.ams-kpi-sparkline,.ams-kpi-chart-unavailable) {grid-column:1;grid-row:1;}
+.ams-shell .ams-kpi-mini-chart:has(>.ams-kpi-chart-indicator)>.ams-kpi-chart-caption {grid-column:1/-1;grid-row:2;}
+.ams-shell .ams-kpi-chart-indicator {display:flex;grid-column:2;grid-row:1;align-items:flex-end;justify-content:flex-end;min-width:0;padding-bottom:4px;}
+.ams-shell .ams-kpi-comparison.ams-kpi-comparison--embedded {display:flex;flex-flow:column nowrap;align-items:flex-end;gap:2px;margin:0;width:100%;min-width:0;text-align:right;}
+.ams-shell .ams-kpi-comparison-badge {display:block;max-width:100%;padding:0;border:0;border-radius:0;background:none;font-size:10px;line-height:15px;font-weight:650;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;}
+.ams-shell .ams-kpi-comparison--embedded>small{font-size:10px;line-height:13px;overflow-wrap:anywhere;}
+
+/* Compact executive metric: value and comparison at left, trend at right. */
+.ams-shell .ams-kpi-card-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,40%);grid-template-rows:auto 1fr;column-gap:10px;row-gap:4px;align-items:end;flex:1;min-width:0;margin-top:12px;}
+.ams-shell .ams-kpi-card-body>.ams-kpi-card-value{grid-column:1;grid-row:1;margin:0;align-self:start;}
+.ams-shell .ams-kpi-card-body>.ams-kpi-card-summary{grid-column:1;grid-row:2;align-self:end;min-width:0;display:flex;flex-direction:column;gap:4px;}
+.ams-shell .ams-kpi-card-body>.ams-kpi-mini-chart{grid-column:2;grid-row:1/3;margin:0;padding:0;align-self:end;min-width:0;gap:4px;}
+.ams-shell .ams-kpi-card-body.is-wide-value>.ams-kpi-card-value{grid-column:1/-1;}
+.ams-shell .ams-kpi-card-body.is-wide-value>.ams-kpi-mini-chart{grid-row:2;}
+.ams-shell .ams-kpi-card-summary .ams-kpi-chart-indicator{display:block;min-width:0;padding:0;}
+.ams-shell .ams-kpi-card-summary .ams-kpi-comparison.ams-kpi-comparison--embedded{flex-flow:row wrap;align-items:baseline;justify-content:flex-start;text-align:left;gap:1px 5px;width:100%;}
+.ams-shell .ams-kpi-card-summary .ams-kpi-comparison-badge{font-size:11px;line-height:15px;white-space:normal;overflow:visible;overflow-wrap:normal;border:0;background:none;padding:0;}
+.ams-shell .ams-kpi-card-summary .ams-kpi-comparison--embedded>small{font-size:10px;line-height:13px;}
+.ams-shell .ams-kpi-card-summary .ams-taskly-metric-detail{margin:0;min-height:0;gap:2px;}
+.ams-shell .ams-kpi-card-body>.ams-kpi-mini-chart .ams-kpi-chart-caption{font-size:10px;line-height:13px;min-height:26px;overflow-wrap:anywhere;}
+.ams-shell .ams-kpi-card-body>.ams-kpi-mini-chart>:is(.ams-kpi-sparkline,.ams-kpi-chart-unavailable){height:50px;}
+@media(max-width:599px){
+ .ams-shell .ams-kpi-card-body{column-gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,38%);}
+ .ams-shell .ams-kpi-card-body>.ams-kpi-card-value{grid-column:1/-1;}
+ .ams-shell .ams-kpi-card-body>.ams-kpi-mini-chart{grid-row:2;}
+}
+
+/* Long status or monetary values retain the full card width; detail text wraps. */
+.ams-shell .ams-kpi-card-body .ams-v2-metric-value{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;}
+.ams-shell .ams-kpi-card-summary .ams-taskly-metric-detail>span{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;flex-shrink:1;}
+
+/* 02 Jan 2027 — Untitled UI-compatible component anatomy, using AMS theme tokens.
+   Existing workflow, access and data semantics are unchanged. */
+/* Divider-line tables: neutral header, one separator, quiet row hover. */
+.ams-shell .ams-data-table-shell table thead th,
+.ams-shell .ams-data-table:not(.ams-dashboard-activity-table) thead th {
+ background:var(--bg);color:var(--muted);font-size:12px;font-weight:600;line-height:16px;vertical-align:middle;
+}
+.ams-shell .ams-data-table-shell table tbody td {vertical-align:middle;font-size:13px;line-height:18px;}
+.ams-shell .ams-data-table-shell table tbody tr:hover{background:var(--panel-hover);}
+.ams-shell .ams-data-table-shell table tbody tr:focus-within{background:var(--panel-hover);}
+.ams-shell .ams-data-table-shell:not(.ams-data-table-shell--embedded){border:1px solid var(--line);border-radius:var(--radius-card);}
+.ams-shell .ams-table-pagination{background:var(--panel);}
+.ams-shell .ams-table-pagination button[aria-current="page"]{background:var(--panel-hover);color:var(--text);font-weight:650;border-color:var(--line);}
+.ams-shell .ams-table-pagination button:not(:disabled):hover{background:var(--panel-hover);}
+.ams-shell .ams-table-pagination :is(button,a):focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+/* Filter bar: matched controls, clear focus, visually grouped applied options. */
+.ams-shell .ams-filter-toolbar-row{gap:8px;}
+.ams-shell .ams-filter-toolbar-search{background:var(--panel);border-color:var(--line);border-radius:var(--radius-control);min-height:36px;}
+.ams-shell .ams-filter-toolbar-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 13%,transparent);}
+.ams-shell .ams-filter-toolbar-controls{gap:8px;}
+.ams-shell .ams-filter-toolbar-panel{padding:12px;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--panel);gap:12px;}
+.ams-shell .ams-filter-toolbar-footer{gap:8px;flex-wrap:wrap;align-items:center;}
+.ams-shell .ams-filter-toolbar-field>span:first-child{color:var(--text);font-size:12px;font-weight:550;margin-bottom:6px;}
+.ams-shell .ams-filter-toolbar-applied{gap:6px;min-height:28px;}
+.ams-shell .ams-filter-toolbar-applied-count{display:inline-flex;align-items:center;gap:5px;min-height:25px;border-radius:var(--radius-control);border:1px solid var(--line);background:var(--panel);padding:3px 8px;color:var(--text);font-weight:550;}
+.ams-shell .ams-filter-toolbar-applied button{font-weight:550;text-decoration:none;}
+.ams-shell .ams-filter-toolbar-applied button:hover{text-decoration:underline;}
+/* Date picker: consistent leading calendar, clean navigation and selected cell. */
+.ams-reference-date-trigger{justify-content:flex-start!important;gap:8px!important;}
+.ams-reference-date-trigger>span{flex:1;min-width:0;}
+:is(.ams-shell,.ams-portal-root) .ams-reference-date-popover{border:1px solid var(--line);border-radius:var(--radius-card);background:var(--panel);box-shadow:0 8px 24px color-mix(in srgb,var(--text) 10%,transparent);}
+.ams-reference-date-popover [role="dialog"]>div:first-child>button{border-color:transparent;background:transparent;}
+.ams-reference-date-popover [role="dialog"]>div:first-child>button:hover{background:var(--panel-hover);border-color:var(--line);}
+.ams-reference-date-popover [role="group"]>button:not([disabled])[aria-pressed="true"]{border-color:var(--line);background:var(--panel-hover);color:var(--text);font-weight:650;box-shadow:inset 0 0 0 1px var(--muted);}
+.ams-reference-date-popover [role="group"]>button:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+/* Source-backed analytics: concise legends and readable tooltip surface. */
+.ams-shell .ams-trend-chart__legend{gap:8px 16px;font-size:12px;line-height:18px;}
+.ams-shell .ams-chart-legend-line{border-radius:2px;}
+.ams-shell .ams-trend-tooltip{border:1px solid var(--line);border-radius:var(--radius-control);padding:10px 12px;background:var(--panel);box-shadow:0 6px 18px color-mix(in srgb,var(--text) 9%,transparent);font-variant-numeric:tabular-nums;}
+.ams-shell .ams-trend-chart__data-toggle{color:var(--muted);}
+.ams-shell .ams-donut-chart__center-label{font-size:12px;line-height:16px;}
+/* Drawers: one surface with consistent heading, close and footer controls. */
+.ams-drawer{background:var(--panel);box-shadow:-8px 0 32px color-mix(in srgb,var(--text) 11%,transparent);}
+.ams-drawer-header{padding:20px var(--ams-drawer-gutter);gap:12px;}
+.ams-drawer-header h2{font-size:18px;line-height:24px;font-weight:650;}
+.ams-drawer-header p{font-size:13px;line-height:18px;max-width:62ch;overflow-wrap:anywhere;}
+.ams-drawer-close{border:1px solid var(--line);border-radius:var(--radius-control);background:var(--panel);color:var(--muted);}
+.ams-drawer-close:hover{background:var(--panel-hover);color:var(--text);}
+.ams-drawer-footer{padding-block:12px;gap:8px;}
+/* Progress steps: quiet upcoming circles, neutral current, green completed. */
+.ams-guided-flow-step-index{border:1px solid var(--line);border-radius:50%;font-weight:650;background:var(--panel);}
+.ams-guided-flow-step[data-state=current] .ams-guided-flow-step-index{border:1px solid var(--muted);background:var(--panel-hover);box-shadow:0 0 0 3px color-mix(in srgb,var(--muted) 13%,transparent);color:var(--text);}
+.ams-guided-flow-step[data-state=complete] .ams-guided-flow-step-index{border-color:color-mix(in srgb,var(--success) 50%,var(--line));background:color-mix(in srgb,var(--success) 10%,var(--panel));color:var(--badge-success-text);}
+.ams-guided-flow-step[data-state=complete]::after{background:color-mix(in srgb,var(--success) 55%,var(--line));}
+.ams-shell .ams-onboarding-step{border-radius:50%;background:var(--panel);font-weight:650;}
+/* Actual history entries use the same compact activity feed (no invented actors). */
+.ams-activity-feed{display:flex;flex-direction:column;list-style:none;margin:8px 0 0;padding:0;min-width:0;}
+.ams-activity-feed__event{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;position:relative;padding:0 0 14px;min-width:0;}
+.ams-activity-feed__event:last-child{padding-bottom:0;}
+.ams-activity-feed__event:not(:last-child)::after{content:"";position:absolute;left:11px;top:24px;bottom:0;width:1px;background:var(--line);}
+.ams-activity-feed__marker{position:relative;z-index:1;display:grid;place-items:center;width:24px;height:24px;border:1px solid var(--line);border-radius:50%;background:var(--panel);color:var(--muted);}
+.ams-activity-feed__title{font-size:12px;line-height:17px;font-weight:650;color:var(--text);overflow-wrap:anywhere;}
+.ams-activity-feed__time,.ams-activity-feed__description{font-size:12px;line-height:17px;color:var(--muted);overflow-wrap:anywhere;}
+.ams-activity-feed__description{margin-top:3px;}
+/* Empty states: featured icon + title + supporting text; roomy states center. */
+.ams-shell .ams-dashboard-empty__icon{border:1px solid var(--line);border-radius:var(--radius-control);background:var(--panel-hover);}
+.ams-shell .ams-dashboard-empty:not(.ams-dashboard-empty--compact){display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 16px;gap:12px;}
+.ams-shell .ams-dashboard-empty:not(.ams-dashboard-empty--compact) .ams-dashboard-empty__content{display:flex;align-items:center;flex-direction:column;gap:5px;}
+.ams-shell .ams-dashboard-empty:not(.ams-dashboard-empty--compact) .ams-dashboard-empty__action{margin-top:8px;justify-content:center;}
+@media(max-width:599px){
+ .ams-shell .ams-filter-toolbar-panel{padding:10px;}
+ .ams-drawer-header{padding:16px var(--ams-drawer-gutter);}
+ .ams-drawer-header h2{font-size:17px;line-height:22px;}
+}
+
+.ams-shell .ams-kpi-card-body .ams-dashboard-glance-card__value{margin:0;white-space:normal;overflow-wrap:anywhere;}
+.ams-shell .ams-kpi-card-summary .ams-dashboard-glance-card__detail{margin:0;overflow-wrap:anywhere;}
+.ams-shell .ams-dashboard-glance-card.is-emphasized .ams-kpi-card-body .ams-kpi-chart-caption{color:inherit;}
+
+/* Preserve column-defined monetary alignment and align the mini-chart baselines. */
+.ams-shell .ams-data-table-shell table thead th.text-right{ text-align:right; }
+.ams-shell .ams-data-table-shell table thead th.text-center{ text-align:center; }
+.ams-shell .ams-kpi-card-body>.ams-kpi-mini-chart .ams-kpi-chart-caption{min-height:26px;}
+
+/* Sales registers reuse the same filter component, not a parallel toolbar. */
+.ams-shell .ams-sales-register-toolbar>.ams-sales-register-shared-filter{flex:1 1 min(540px,100%);min-width:0;padding:0;}
+.ams-shell .ams-sales-register-toolbar:has(.ams-filter-toolbar-panel){align-items:flex-start;}
+
+/* A KPI indicator is always visible; context dots are not fabricated changes. */
+.ams-shell .ams-kpi-card-summary .ams-kpi-comparison-badge:has(.ams-kpi-indicator-dot){display:inline-flex;align-items:baseline;gap:5px;}
+.ams-kpi-indicator-dot{display:inline-block;width:6px;height:6px;flex:0 0 6px;align-self:center;border-radius:50%;background:currentColor;}
+.ams-shell .ams-dashboard-glance-card.is-emphasized .ams-kpi-card-summary :is(.ams-kpi-comparison-badge,.ams-kpi-comparison--embedded>small){color:white;}
+/* Inset and embedded table headers retain rounded endpoints, not sharp cutoffs. */
+.ams-shell .ams-data-table-shell--embedded table thead tr:first-child>th:first-child,
+.ams-shell .ams-data-table thead tr:first-child>th:first-child{border-top-left-radius:var(--radius-control);}
+.ams-shell .ams-data-table-shell--embedded table thead tr:first-child>th:last-child,
+.ams-shell .ams-data-table thead tr:first-child>th:last-child{border-top-right-radius:var(--radius-control);}
+.ams-shell .ams-approval-register.ams-data-table-shell--embedded{border-radius:var(--radius-control);overflow:hidden;}
+/* Distinguishable page navigation in both themes, with accessible neutral selection. */
+.ams-shell .ams-table-pagination [aria-label="Page navigation"]{gap:6px;}
+.ams-shell .ams-table-pagination [aria-label="Page navigation"]>button{
+ color:var(--text);background:var(--panel);border:1px solid var(--line);font-size:12px;font-weight:550;min-height:36px;border-radius:var(--radius-control);
+}
+.ams-shell .ams-table-pagination [aria-label="Page navigation"]>button[aria-current="page"],
+.ams-shell .ams-table-pagination [aria-label="Page navigation"]>button[aria-current="page"]:hover{
+ background:var(--text);color:var(--panel);border-color:var(--text);font-weight:700;
+}
+.ams-shell .ams-table-pagination [aria-label="Page navigation"]>button:disabled{opacity:1;color:var(--muted);background:var(--bg);border-color:var(--line);cursor:not-allowed;}
+.ams-shell .ams-table-pagination [aria-label="Page navigation"]>button:not(:disabled):not([aria-current="page"]):hover{background:var(--panel-hover);border-color:var(--muted);}
+@media(max-width:639px){.ams-shell .ams-table-pagination [aria-label="Page navigation"]>button{min-height:40px;min-width:40px;}}
+
+/* Untitled UI Metrics Chart 01 anatomy: title, large figure and change at
+   left; a small actual area chart at right. Icon 01 has no dummy chart. */
+.ams-shell [data-ams-kpi-variant="chart-01"] :is(.ams-taskly-metric-heading,.ams-dashboard-glance-card__heading){min-height:20px;align-items:center;}
+.ams-shell [data-ams-kpi-variant="chart-01"] .ams-dashboard-glance-card__icon{display:none;}
+.ams-shell [data-ams-kpi-variant="chart-01"] .ams-taskly-metric-heading>div>span,
+.ams-shell [data-ams-kpi-variant="chart-01"] .ams-dashboard-glance-card__heading>span:not(.ams-dashboard-glance-card__icon){font-size:14px;line-height:20px;font-weight:600;color:inherit;}
+.ams-shell [data-ams-kpi-variant="chart-01"] .ams-taskly-metric-heading{color:var(--text);}
+.ams-shell [data-ams-kpi-variant="chart-01"] .ams-kpi-card-body{grid-template-columns:minmax(0,1fr) minmax(0,40%);row-gap:8px;column-gap:12px;align-content:end;}
+.ams-shell [data-ams-kpi-variant="chart-01"] .ams-kpi-card-body>.ams-kpi-mini-chart{max-width:112px;justify-self:end;width:100%;align-self:end;}
+.ams-shell [data-ams-kpi-variant="chart-01"] .ams-kpi-mini-chart .ams-kpi-chart-caption{position:absolute;width:1px;height:1px;min-height:0;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0;white-space:nowrap;}
+.ams-shell [data-ams-kpi-variant="chart-01"] .ams-kpi-mini-chart .ams-kpi-sparkline{height:54px;}
+.ams-shell [data-ams-kpi-variant] .ams-kpi-card-summary .ams-kpi-comparison.ams-kpi-comparison--embedded{gap:2px 6px;align-items:baseline;}
+.ams-shell [data-ams-kpi-variant] .ams-kpi-card-summary .ams-kpi-comparison-badge{font-size:12px;line-height:17px;font-weight:650;}
+.ams-shell [data-ams-kpi-variant] .ams-kpi-card-summary .ams-kpi-comparison--embedded>small{font-size:11px;line-height:15px;}
+.ams-shell [data-ams-kpi-variant="icon-01"] .ams-kpi-card-body{grid-template-columns:minmax(0,1fr);}
+.ams-shell [data-ams-kpi-variant="icon-01"] .ams-kpi-card-body>.ams-kpi-card-value,
+.ams-shell [data-ams-kpi-variant="icon-01"] .ams-kpi-card-body>.ams-kpi-card-summary{grid-column:1;}
+/* Untitled UI Pagination Button Group, neutral selected item and connected edges. */
+.ams-shell .ams-table-pagination [aria-label="Page navigation"]{gap:0;flex-wrap:nowrap;border:1px solid var(--line);border-radius:8px;width:max-content;max-width:100%;background:var(--panel);}
+.ams-shell .ams-table-pagination [aria-label="Page navigation"]>button{border:0;border-right:1px solid var(--line);border-radius:0;background:var(--panel);color:var(--text);padding-inline:12px;min-height:36px;font-size:14px;line-height:20px;}
+.ams-shell .ams-table-pagination [aria-label="Page navigation"]>button:first-child{border-top-left-radius:8px;border-bottom-left-radius:8px;}
+.ams-shell .ams-table-pagination [aria-label="Page navigation"]>button:last-child{border:0;border-top-right-radius:8px;border-bottom-right-radius:8px;}
+.ams-shell .ams-table-pagination [aria-label="Page navigation"]>button[aria-current="page"],
+.ams-shell .ams-table-pagination [aria-label="Page navigation"]>button[aria-current="page"]:hover{background:color-mix(in srgb,var(--text) 11%,var(--panel));color:var(--text);font-weight:700;border-color:var(--line);}
+.ams-shell .ams-table-pagination [aria-label="Page navigation"]>button:disabled{opacity:1;color:var(--muted);background:var(--bg);}
+.ams-shell .ams-pagination-mobile-status{display:none;}
+@media(max-width:639px){
+ .ams-shell [data-ams-kpi-variant="chart-01"] .ams-kpi-card-body{column-gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,38%);}
+ .ams-shell [data-ams-kpi-variant="chart-01"] .ams-kpi-mini-chart .ams-kpi-sparkline{height:44px;}
+ .ams-shell .ams-table-pagination [aria-label="Page navigation"]>button[data-ams-page-number],
+ .ams-shell .ams-table-pagination [aria-label="Page navigation"]>span[aria-hidden="true"]{display:none;}
+ .ams-shell .ams-pagination-mobile-status{display:flex;align-items:center;justify-content:center;min-height:40px;padding:0 12px;color:var(--text);font-size:12px;white-space:nowrap;border-right:1px solid var(--line);}
+}
+
+/* Compact KPI comparison: existing Untitled UI trend icons, no extra badge. */
+.ams-shell .ams-kpi-comparison-badge:has(.ams-kpi-trend-icon){display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
+.ams-kpi-trend-icon{flex:0 0 14px;width:14px;height:14px;}
+
+/* Pagination is one connected control. No individual surface or rounded utility
+   on inner segments; the wrapper owns the outline and the outer corners. */
+.ams-shell.ams-v2 .ams-table-pagination .ams-page-button-group{display:inline-flex;align-items:stretch;gap:0;flex-wrap:nowrap;overflow:hidden;isolation:isolate;border:1px solid var(--line);border-radius:8px;background:var(--panel);width:max-content;max-width:100%;padding:0;}
+.ams-shell.ams-v2 .ams-table-pagination .ams-page-button-group>button.ams-page-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:0 0 auto;min-width:36px;height:36px;min-height:36px;padding:0 12px;margin:0;border:0;border-radius:0!important;box-shadow:none;outline-offset:-3px;border-right:1px solid var(--line);color:var(--text);background:var(--panel);font-size:12px;font-weight:550;line-height:16px;white-space:nowrap;}
+.ams-shell.ams-v2 .ams-table-pagination .ams-page-button-group>:is(button.ams-page-button--number,span.ams-page-ellipsis){box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px;min-width:36px;height:36px;min-height:36px;padding:0;margin:0;border-right:1px solid var(--line);font-variant-numeric:tabular-nums;font-size:14px;line-height:16px;font-weight:550;}
+.ams-shell.ams-v2 .ams-table-pagination .ams-page-button-group>button.ams-page-button:last-child{border-right:0;}
+.ams-shell.ams-v2 .ams-table-pagination .ams-page-button-group>button.ams-page-button[aria-current="page"]{background:color-mix(in srgb,var(--text) 11%,var(--panel));color:var(--text);font-weight:700;}
+.ams-shell.ams-v2 .ams-table-pagination .ams-page-button-group>button.ams-page-button:disabled{opacity:1;color:var(--muted);background:var(--bg);}
+.ams-shell.ams-v2 .ams-table-pagination .ams-page-button-group>button.ams-page-button:not(:disabled):not([aria-current="page"]):hover{background:var(--panel-hover);border-color:var(--line);}
+.ams-shell.ams-v2 .ams-table-pagination .ams-page-button-group>button.ams-page-button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;}
+.ams-shell.ams-v2 .ams-table-pagination .ams-page-button-group>span.ams-page-ellipsis{color:var(--muted);background:var(--panel);cursor:default;}
+@media(max-width:639px){
+ .ams-shell.ams-v2 .ams-table-pagination .ams-page-button-group>button.ams-page-button{height:40px;min-height:40px;min-width:40px;}
+ .ams-shell.ams-v2 .ams-table-pagination .ams-page-button-group>button.ams-page-button--number,.ams-shell.ams-v2 .ams-table-pagination .ams-page-button-group>span.ams-page-ellipsis{display:none;}
+}
+/* Matching overlay detail hierarchy, shared close hit area and aligned gutters. */
+.ams-modal-header{padding-block:20px;gap:12px;}
+.ams-modal-header h2{font-size:18px;line-height:24px;font-weight:650;overflow-wrap:anywhere;}
+.ams-modal-header p{font-size:13px;line-height:18px;max-width:62ch;overflow-wrap:anywhere;}
+.ams-modal-footer{padding-block:12px;gap:8px;}
+:is(.ams-drawer,.ams-modal) :is(.ams-drawer-close,.ams-modal-close){display:inline-flex;align-items:center;justify-content:center;width:36px;min-width:36px;height:36px;min-height:36px;flex-shrink:0;}
+:is(.ams-drawer,.ams-modal) [data-ams-popover-ready="true"]{overscroll-behavior:contain;}
+@media(max-width:639px){
+ .ams-modal-header{padding-block:16px;}
+ .ams-modal-header h2{font-size:17px;line-height:22px;}
+ :is(.ams-drawer,.ams-modal) :is(.ams-drawer-close,.ams-modal-close){width:40px;min-width:40px;height:40px;min-height:40px;}
+ :is(.ams-drawer-footer,.ams-modal-footer){padding-bottom:max(16px,env(safe-area-inset-bottom));}
 }

@@ -30,6 +30,10 @@ const AMS_PORTAL_TOKENS = [
   '--warning',
   '--danger',
   '--info',
+  '--badge-success-text',
+  '--badge-warning-text',
+  '--badge-danger-text',
+  '--badge-info-text',
   '--radius-card',
   '--radius-control',
   '--radius-badge'
@@ -80,7 +84,7 @@ export const DropdownPortal: React.FC<DropdownPortalProps> = ({
 
         const rect = anchor.getBoundingClientRect();
         const viewportPadding = 8;
-        const drawer = withinDrawer ? anchor.closest('.ams-drawer') as HTMLElement | null : null;
+        const drawer = anchor.closest('.ams-drawer, .ams-modal') as HTMLElement | null;
         const drawerRect = drawer?.getBoundingClientRect();
         const viewport = window.visualViewport;
         const bounds = getDropdownBounds({
@@ -90,6 +94,7 @@ export const DropdownPortal: React.FC<DropdownPortalProps> = ({
           offsetTop: viewport?.offsetTop ?? 0
         }, viewportPadding, drawerRect);
         const availableWidth = Math.max(0, bounds.right - bounds.left);
+        menu.style.maxWidth = availableWidth + 'px';
         // Match the control before measuring scroll height. Drawer-owned menus
         // use the drawer's full horizontal geometry, not a zoomed viewport width.
         if (stableGeometry && matchAnchorWidth) {
@@ -103,7 +108,7 @@ export const DropdownPortal: React.FC<DropdownPortalProps> = ({
         const availableAbove = Math.max(0, rect.top - bounds.top - offset);
         const canOpenUp = availableBelow < naturalHeight && availableAbove > availableBelow;
         const availableHeight = Math.max(0, canOpenUp ? availableAbove : availableBelow);
-        const maxHeight = stableGeometry ? Math.min(maxMenuHeight ?? Infinity, availableHeight) : Math.max(120, availableHeight);
+        const maxHeight = stableGeometry ? Math.min(maxMenuHeight ?? Infinity, availableHeight) : availableHeight;
         const constrainedHeight = Math.min(naturalHeight, maxHeight);
         const top = canOpenUp
           ? Math.max(bounds.top, rect.top - constrainedHeight - offset)
@@ -179,10 +184,10 @@ export const DropdownPortal: React.FC<DropdownPortalProps> = ({
 
   if (!open) return null;
 
-  // Opt-in for keyboard-interactive popovers inside a drawer focus boundary.
-  const portalRoot = (withinDrawer ? anchorRef.current?.closest('.ams-drawer') as HTMLElement | null : null) || getPortalRoot();
+  // Popups inside a drawer or modal stay inside the nearest focus boundary.
+  const portalRoot = (anchorRef.current?.closest('.ams-drawer, .ams-modal') as HTMLElement | null) || getPortalRoot();
   return createPortal(
-    <div ref={menuRef} style={style} className={className} data-ams-stable-popover={stableGeometry ? true : undefined}>
+    <div ref={menuRef} style={style} className={className} data-ams-popover-ready={style.visibility === 'visible' ? true : undefined} data-ams-stable-popover={stableGeometry ? true : undefined}>
       {children}
     </div>,
     portalRoot

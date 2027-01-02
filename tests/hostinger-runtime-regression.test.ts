@@ -17,7 +17,8 @@ test('Hostinger runtime keeps the HTTP shell bootable while PostgreSQL recovers'
   assert.match(source, /retryTimer\.unref\(\)/);
   assert.match(source, /DATABASE_STARTING/);
   assert.match(source, /Retry-After.*10/);
-  assert.match(source, /app\.listen\(PORT, '0\.0\.0\.0'/);
+  assert.match(source, /process\.env\.NODE_ENV==='test'\?'127\.0\.0\.1':'0\.0\.0\.0'/);
+  assert.match(source, /app\.listen\(PORT, bindHost/);
 });
 
 test('Production configuration failure does not call process.exit during startup', async () => {

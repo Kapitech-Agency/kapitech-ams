@@ -28,7 +28,7 @@ test('Dashboard Overview keeps finance and portfolio as distinct decision cards 
   assert.ok(overview.slice(context,finance).includes('dashboard-attention-center'));
   assert.ok(overview.slice(context,finance).includes('dashboard-project-progress'));
   assert.ok(overview.slice(context,finance).includes('</aside>'));
-  assert.ok(overview.slice(context,projects).includes('dashboard-portfolio-disclosure'));
+  assert.ok(overview.slice(projects,finance).includes('title="Project portfolio insights"'));
   assert.match(overview, /min-\[1100px\]:col-span-7/);
   assert.match(overview, /min-\[1100px\]:col-span-5/);
   assert.ok(overview.includes('Financial movement'));
@@ -204,7 +204,7 @@ const inbox = readInboxPresentation();
   assert.match(inbox, /aria-pressed=\{Boolean\(item.starred\)\}/);
   assert.match(inbox, /Inbox data unavailable/);
   assert.match(inbox, /The last successfully loaded records remain visible/);
-  assert.match(inbox, /case 'client':[\s\S]*?return submissions.filter\(\(item\) => !item.type \|\| item.type === 'inquiry'\)/);
+  assert.match(inbox, /case 'client':[\s\S]*?return submissions.filter\(\(item\) => \(!item.type \|\| item.type === 'inquiry'\)&&!serviceRows.some/);
   assert.match(inbox, /case 'messages': return submissions;/);
   assert.match(inbox, /case 'starred': return submissions.filter\(\(item\) => !!item.starred\)/);
   assert.match(inbox, /if \(isUnavailableCategory\) return;/);
@@ -250,29 +250,15 @@ test('Clients surface account health after the directory and keep data gaps expl
 
 });
 
-test('Client Retainers keeps the source-backed register primary and distinguishes missing usage data from zero', async () => {
-  const retainers = await read('src/pages/admin/AdminClientRetainers.tsx');
-  const header = retainers.indexOf('<AdminModuleHeader');
-  const sourceBoundary = retainers.indexOf('data-ams-slug="retainer-time-log-reconciliation-state"');
-  const filters = retainers.indexOf('slug="client-retainers-filters"');
-  const directory = retainers.indexOf('slug="retainers-directory"');
-  const directoryEnd = retainers.indexOf('</AdminPanel>', directory);
-  const metrics = retainers.indexOf('data-ams-feature-slug="retainers-kpis"');
-  const secondarySummary = retainers.indexOf('data-ams-feature-slug="retainers-summary"');
-  assert.ok(header >= 0 && sourceBoundary > header && directory > sourceBoundary && filters > directory && directoryEnd > filters && metrics > directoryEnd);
-  assert.equal(secondarySummary, -1, 'Do not duplicate burn/health summary cards below the source-backed register.');
-  assert.match(retainers, /monthlyValueRecorded: boolean/);
-  assert.match(retainers, /committedHoursRecorded: boolean/);
-  assert.match(retainers, /usedHoursRecorded: boolean/);
-  assert.match(retainers, /const getRetainerUsage = \(item: Retainer\): number \| null =>/);
-  assert.match(retainers, /usage === null/);
-  assert.match(retainers, /Usage unavailable/);
-  assert.match(retainers, /Remaining .* hrs/);
-  assert.match(retainers, /Not recorded/);
-  assert.match(retainers, /At least one active retainer has no recorded monthly value/);
-  assert.match(retainers, /of .*active retainers have valid renewal dates/);
-  assert.match(retainers, /Hours used currently reflect the saved Client Directory field/);
-  assert.match(retainers, /api\.clients\.update\(targetClient\.id/);
+test('Client Retainers keeps verified cycles primary and distinguishes legacy usage from actual recorded time', async()=>{
+ const page=await read('src/pages/admin/AdminClientRetainers.tsx'),controls=await read('src/components/admin/clients/ClientServiceControls.tsx');
+ assert.ok(page.indexOf('<AdminModuleHeader')<page.indexOf('<RetainerCycleRegister')&&page.indexOf('<RetainerCycleRegister')<page.indexOf('slug="retainers-directory"'));
+ assert.match(page,/const usedHoursRecorded = false/);
+ assert.doesNotMatch(page,/api\.clients\.update\(targetClient\.id/);
+ assert.match(controls,/api\.clients\.retainerCycles/);
+ assert.match(controls,/used_minutes/);
+ assert.match(controls,/No overage charge or invoice is generated/);
+ assert.ok(controls.indexOf('slug="retainer-cycle-register"')<controls.indexOf('slug="retainer-cycle-metrics"'));
 });
 
 test('Finance exposes one current worksheet and explicit unavailable source context', async () => {
@@ -304,7 +290,7 @@ test('Finance exposes one current worksheet and explicit unavailable source cont
   assert.match(finance, /Previously loaded records remain visible where available/);
 });
 
-test('Time tracking uses the shared drawer for multi-field entry while keeping the ledger as the primary workspace', async () => {
+test('Time tracking keeps the ledger primary and directs normal time entry to Tasks & Execution', async () => {
   const timeLogs = await read('src/pages/admin/AdminTimeLogs.tsx');
   const header = timeLogs.indexOf('<AdminModuleHeader slug="time-tracking-header"');
   const drawer = timeLogs.indexOf('<Drawer', header);
@@ -312,7 +298,10 @@ test('Time tracking uses the shared drawer for multi-field entry while keeping t
   const ledger = timeLogs.indexOf('data-ams-feature-slug="time-tracking-ledger"');
   assert.ok(header >= 0 && drawer > header && form > drawer);
   assert.ok(ledger > form, 'ledger remains after the header and the form uses the shared drawer');
-  assert.match(timeLogs, /onClick=\{\(\) => setFormOpen\(true\)\}/);
+  assert.doesNotMatch(timeLogs, /onClick=\{\(\) => setFormOpen\(true\)\}/);
+  assert.match(timeLogs,/to="\/admin\/tasks\?taskscope=my"/);
+  const inline=await read('src/components/admin/tasks/InlineTaskTime.tsx');
+  assert.match(inline,/Record & continue/);
   assert.match(timeLogs, /closeOnEscape=\{!saving\}/);
   assert.match(timeLogs, /setFormOpen\(false\);\s*showStatus\('Time entry saved\.'/);
 });
@@ -449,21 +438,19 @@ test('Careers jobs/applicants tabs follow compact AMS geometry and retain tab se
 
 test('Case Study publish feedback confirms saved CMS state, not unverified live visibility', async () => {
   const projects = await read('src/pages/admin/AdminCmsProjects.tsx');
-  assert.match(projects, /CMS status saved as Published\. Verify the public \/work page to confirm visibility\./);
-  assert.match(projects, /CMS status saved as Draft\. Verify the public \/work page to confirm visibility changes\./);
   assert.doesNotMatch(projects, /Case study published successfully to live site!|Case study published successfully\.|Case study unpublished from the public site\./,
     'A successful CMS write is not an independent check that public output is visible or hidden.');
-  assert.match(projects, /api\.cms\.updateProject\(project\.id, \{ isPublished: nextPublished \}\)/);
-  assert.match(projects, /payload\.isPublished/);
+  assert.match(projects, /<CmsEditorialDrawer kind="project"/);
+  assert.doesNotMatch(projects, /isPublished: nextPublished/);
+  assert.match(projects, /isPublished: false/);
 });
 
 test('Testimonial publish feedback confirms saved CMS state, not unverified public visibility', async () => {
   const testimonials = await read('src/pages/admin/AdminCmsTestimonials.tsx');
-  assert.match(testimonials, /CMS status saved as Published\. Verify the public Testimonials page to confirm visibility\./);
-  assert.match(testimonials, /CMS status saved as Draft\. Verify the public Testimonials page to confirm visibility changes\./);
   assert.doesNotMatch(testimonials, /Testimonial published successfully to the website|Testimonial published successfully\.|Testimonial unpublished from the public site\./,
     'A successful CMS write is not an independent check that public output is visible or hidden.');
-  assert.match(testimonials, /api\.cms\.updateTestimonial\(item\.id, \{ isPublished: nextPublished \}\)/);
+  assert.match(testimonials, /<CmsEditorialDrawer kind="testimonial"/);
+  assert.doesNotMatch(testimonials, /isPublished: nextPublished/);
   assert.match(testimonials, /await loadData\(\)/);
 });
 
@@ -490,25 +477,22 @@ test('Testimonials directory filters publication state before the canonical regi
 
 test('Careers publish feedback confirms saved CMS state, not unverified public visibility', async () => {
   const careers = await read('src/pages/admin/AdminCmsCareers.tsx');
-  assert.match(careers, /CMS status saved as Published\. Verify the public Careers page to confirm visibility\./);
-  assert.match(careers, /CMS status saved as Draft\. Verify the public Careers page to confirm visibility changes\./);
   assert.match(careers, /This job record will be deleted from the CMS\. Existing applications will be retained\. Verify the public Careers page after deletion to confirm visibility changes\./);
   assert.doesNotMatch(careers, /Job is now live on the public site\.|This opening will be removed from the public site\.|Lowongan sekarang tampil di public site\.|Lowongan akan dihapus dari public site\./,
     'A saved CMS flag or deleted CMS record is not independent verification of deployed public output.');
-  assert.match(careers, /api\.cms\.updateCareer\(position\.id, \{ isPublished: !position\.isPublished \}\)/);
+  assert.match(careers, /<CmsEditorialDrawer kind="career"/);
+  assert.doesNotMatch(careers, /isPublished: nextPublished/);
   assert.match(careers, /api\.cms\.deleteCareer\(target\.id\)/);
   assert.match(careers, /Existing applications will be retained/);
 });
 
 test('Insights save feedback confirms CMS publication state and keeps public visibility unverified', async () => {
   const insights = await read('src/pages/admin/AdminCmsInsights.tsx');
-  assert.match(insights, /const wasPreviouslyPublished = Boolean\(editing\.id && items\.some\(item => item\.id === editing\.id && item\.status === 'published'\)\)/);
-  assert.match(insights, /CMS status saved as Published\. Verify the public Insights page to confirm visibility\./);
-  assert.match(insights, /CMS status saved as Draft\. Verify the public Insights page to confirm visibility changes\./);
-  assert.match(insights, /Insight updated in the CMS as a draft\./);
-  assert.match(insights, /Insight created as a draft in the CMS\./);
+  assert.match(insights, /Insight saved as a draft\. Open Editorial workflow to request review\./);
   assert.doesNotMatch(insights, /Insight published successfully to the public site|Insight is now live on the public site/,
     'A saved status is not independent verification that a public page/cache has updated.');
+  assert.match(insights, /<CmsEditorialDrawer kind="insight"/);
+  assert.doesNotMatch(insights, /isPublished: nextPublished/);
   assert.match(insights, /api\.cms\.updateInsight\(editing\.id, body\)/);
   assert.match(insights, /await load\(\)/);
   assert.match(insights, /https:\/\/kapitech\.id\/insights\//);
@@ -728,7 +712,7 @@ test('Projects keep the page title clean and expose data availability in the eye
   const projects = await read('src/pages/admin/AdminProjects.tsx');
   assert.match(projects, /AdminWorkspaceBreadcrumb items=\{projectBreadcrumb\}/);
   assert.match(projects, /Retry projects/);
-  assert.match(projects, /setInterval\(refreshVisibleProjects, 30000\)/);
+  assert.match(projects, /useLiveRefresh\(\['projects','tasks','people'\]/);
   assert.match(projects, /title=\{view === 'overview' \? 'Project Overview' : view === 'planning-delivery' \? 'Planning & Delivery' : view === 'resources' \? 'Project Resources' : view === 'all'/);
   assert.match(projects, /\? 'Project Registry'/);
   assert.ok(projects.includes("activeKey={view === 'archived' ? 'archived' : registryStatusView || 'all'}"));
@@ -805,7 +789,7 @@ test('Projects Overview summary follows canonical responsive breakpoints', async
 test('Shared metric strips use canonical breakpoints and match their metric count', async () => {
   const primitives = await read('src/components/admin/AdminModulePrimitives.tsx');
   const clients = await read('src/pages/admin/AdminClients.tsx');
-  const retainers = await read('src/pages/admin/AdminClientRetainers.tsx');
+  const retainers = await read('src/components/admin/clients/ClientServiceControls.tsx');
   assert.ok(primitives.includes("if (metricCount <= 1) return 'grid-cols-1';"));
   assert.ok(primitives.includes("if (metricCount === 2) return 'grid-cols-1 min-[600px]:grid-cols-2';"));
   assert.ok(primitives.includes("if (metricCount === 3) return 'grid-cols-1 min-[600px]:grid-cols-2 min-[900px]:grid-cols-3';"));
@@ -821,7 +805,7 @@ test('Shared metric strips use canonical breakpoints and match their metric coun
   const retainerMetricEnd = retainers.indexOf('metrics={[', retainerMetricStart);
   assert.ok(retainerMetricStart >= 0 && retainerMetricEnd > retainerMetricStart);
   assert.equal(retainers.slice(retainerMetricStart, retainerMetricEnd).includes('md:grid-cols-3 lg:grid-cols-3'), false);
-  const retainerMetricPropsEnd = retainers.indexOf('\n        />', retainerMetricStart);
+  const retainerMetricPropsEnd = retainers.indexOf(']}/>', retainerMetricStart);
   assert.ok(retainerMetricPropsEnd > retainerMetricEnd);
   const retainerMetrics = retainers.slice(retainerMetricStart, retainerMetricPropsEnd);
   assert.equal((retainerMetrics.match(/\{ id: '/g) || []).length, 3,
@@ -882,7 +866,7 @@ test('Inbox does not invent unsupported follow-up timing or actions', async () =
   const inbox = readInboxPresentation();
   assert.doesNotMatch(inbox, /Follow-ups due|Next follow-up|dueDate:.*ContactSubmission/);
   assert.ok(inbox.includes('data-ams-feature-slug="inbox-message-list"'));
-  assert.match(inbox, /setInterval\(\(\) => void refreshInbox\(true\), 30000\)/);
+  assert.match(inbox, /useLiveRefresh\(\['inbox','sales','clients'\],\(\)=>refreshInbox\(true\)/);
 });
 
 
@@ -921,7 +905,7 @@ test('Client Onboarding actions and new-record defaults follow the Lead scope', 
   assert.match(clients, /statusScope === 'lead' \? 'New lead' : 'New client'/);
   assert.match(clients, /title=\{editingClient \? 'Edit client' : statusScope === 'lead' \? 'Add lead' : 'Add client'\}/);
   assert.match(clients, /statusScope === 'lead'[\s\S]{0,120}'Add a prospective client to the Lead queue for onboarding review\.'/);
-  assert.match(clients, /\{editingClient \? 'Save changes' : statusScope === 'lead' \? 'Create lead' : 'Create client'\}/);
+  assert.match(clients, /saveLabel=\{editingClient\?'Save changes':statusScope==='lead'\?'Create lead':'Create client'\}/);
 });
 
 test('Client profile relationship action is not duplicated inside the timeline header', async () => {

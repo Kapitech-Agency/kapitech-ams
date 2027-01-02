@@ -14,7 +14,7 @@
 .ams-shell .ams-projects-overview-record-end { display:flex; align-items:flex-end; flex-direction:column; flex:0 0 auto; max-width:38%; gap:5px; color:var(--muted); font-size:10px; line-height:14px; text-align:right; }
 .ams-shell .ams-projects-overview-signals { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; }
 .ams-shell .ams-projects-overview-signals > span,
-.ams-shell .ams-projects-overview-tag { padding:2px 6px; border-radius:5px; background:color-mix(in srgb,var(--warning) 9%,var(--panel)); color:var(--muted); font-size:10px; line-height:14px; }
+.ams-shell .ams-projects-overview-tag { padding:2px 6px; border-radius:5px; background:color-mix(in srgb,var(--warning) 9%,var(--panel)); color:var(--badge-warning-text); border:1px solid color-mix(in srgb,var(--warning) 25%,var(--line)); font-size:10px; line-height:14px; }
 .ams-shell .ams-projects-overview-footnote { margin-top:auto; padding:10px 16px 14px; color:var(--muted); font-size:10px; line-height:15px; }
 .ams-shell .ams-projects-overview-status-summary { display:grid; gap:12px; padding:4px 16px 8px; color:var(--muted); font-size:11px; line-height:16px; }
 .ams-shell .ams-projects-overview-status-summary strong { margin-right:5px; color:var(--text); font-size:22px; line-height:28px; font-weight:650; font-variant-numeric:tabular-nums; }
@@ -26,7 +26,7 @@
 .ams-shell .ams-projects-overview-status-row strong { color:var(--text); font-size:12px; font-weight:600; font-variant-numeric:tabular-nums; }
 .ams-shell .ams-project-status-dot { width:7px; height:7px; flex:0 0 7px; border-radius:50%; }
 .ams-shell .ams-project-status-fill--planning { background:var(--muted); }
-.ams-shell .ams-project-status-fill--active { background:var(--accent); }
+.ams-shell .ams-project-status-fill--active { background:var(--info); }
 .ams-shell .ams-project-status-fill--on-hold { background:var(--warning); }
 .ams-shell .ams-project-status-fill--completed { background:var(--success); }
 .ams-shell .ams-projects-overview-summary > article { min-width:0; padding:13px 16px; border:1px solid var(--line); border-radius:12px; background:var(--panel); }
@@ -34,8 +34,12 @@
 .ams-shell .ams-projects-overview-summary strong { color:var(--text); font-size:18px; line-height:24px; font-weight:650; font-variant-numeric:tabular-nums; }
 .ams-shell .ams-projects-overview-summary p { margin:4px 0 0; color:var(--muted); font-size:10px; line-height:15px; }
 .ams-shell .ams-projects-overview-help { color:var(--muted); font-size:11px; line-height:16px; }
-.ams-shell .ams-projects-overview-help summary { display:list-item; width:fit-content; cursor:pointer; padding:6px 0; }
-.ams-shell .ams-projects-overview-help p { max-width:96ch; margin:4px 0 0; }
+.ams-shell .ams-projects-overview-help summary { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:36px; cursor:pointer; padding:8px 12px; list-style:none; }
+.ams-shell .ams-projects-overview-help {border:1px solid var(--line);border-radius:var(--radius-card);background:var(--panel);}
+.ams-shell .ams-projects-overview-help summary::-webkit-details-marker{display:none;}
+.ams-shell .ams-projects-overview-help .ams-supplementary-disclosure-action{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+.ams-shell .ams-projects-overview-help[open] summary{border-bottom:1px solid var(--line);}
+.ams-shell .ams-projects-overview-help p { max-width:96ch; margin:0; padding:12px; }
 @media(min-width:1100px) {
   .ams-shell .ams-projects-overview-grid { grid-auto-rows:auto; }
   .ams-shell .ams-projects-overview-list { max-height:280px; }
@@ -86,9 +90,44 @@
 .ams-shell.ams-v2 .ams-projects-portfolio-scope h2{font-size:var(--ams-type-title);line-height:1.5;font-weight:650;}
 .ams-shell.ams-v2 .ams-projects-portfolio-scope p{font-size:var(--ams-type-label);line-height:1.5;color:var(--muted);margin-top:var(--ams-space-4);}
 .ams-shell.ams-v2 .ams-projects-overview-grid,.ams-shell.ams-v2 .ams-projects-overview-lane{gap:var(--ams-v2-grid-gap);}
-.ams-shell.ams-v2 .ams-projects-overview-list{gap:var(--ams-space-8);padding:0 var(--ams-v2-panel-inset) var(--ams-v2-panel-inset);}
+.ams-shell.ams-v2 .ams-projects-overview-list{gap:var(--ams-space-12);padding:0 var(--ams-v2-panel-inset) var(--ams-v2-panel-inset);}
 .ams-shell.ams-v2 .ams-projects-overview-record{border:1px solid transparent;position:relative;padding:var(--ams-space-8) var(--ams-space-12);}
 .ams-shell.ams-v2 .ams-projects-overview-record:hover{background:var(--panel-hover);border-color:var(--line);}
-.ams-shell.ams-v2 .ams-projects-overview-record:not(:last-child)::after{content:"";position:absolute;inset-inline:var(--ams-space-8);bottom:-5px;border-bottom:1px solid var(--line);pointer-events:none;}
+/* Individual bordered records have their own separation; never add a second divider. */
 .ams-shell.ams-v2 .ams-projects-overview-record-title{font-size:var(--ams-type-body);line-height:1.5;}
 .ams-shell.ams-v2 .ams-projects-overview-record-meta,.ams-shell.ams-v2 .ams-projects-overview-record-end,.ams-shell.ams-v2 .ams-projects-overview-footnote{font-size:var(--ams-type-label);line-height:1.5;}
+
+/* A clear trailing disclosure affordance, never an isolated arrow beneath a date. */
+.ams-shell .ams-projects-overview-record-end{flex-direction:row;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;max-width:44%;}
+.ams-shell .ams-projects-overview-record-end>svg,.ams-shell .ams-v2-delivery-due>svg{flex:none;}
+
+/* Pair related delivery and portfolio surfaces into actual grid rows.
+   Each row shares its natural maximum height, without a fixed panel size. */
+@media(min-width:1100px){
+  .ams-shell.ams-v2 .ams-projects-overview-grid {grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:stretch;grid-auto-flow:row;}
+  .ams-shell.ams-v2 .ams-projects-overview-grid>.ams-projects-overview-lane {display:contents;}
+  .ams-shell.ams-v2 .ams-projects-overview-grid>.ams-projects-overview-lane:first-child>.ams-projects-overview-panel {grid-column:1;}
+  .ams-shell.ams-v2 .ams-projects-overview-grid>.ams-projects-overview-lane:last-child>.ams-projects-overview-panel {grid-column:2;}
+  .ams-shell.ams-v2 .ams-projects-overview-grid>.ams-projects-overview-lane>.ams-projects-overview-panel:first-child {grid-row:1;}
+  .ams-shell.ams-v2 .ams-projects-overview-grid>.ams-projects-overview-lane>.ams-projects-overview-panel:nth-child(2) {grid-row:2;}
+  .ams-shell.ams-v2 .ams-projects-overview-grid .ams-projects-overview-panel {height:auto;align-self:stretch;display:flex;flex-direction:column;}
+  .ams-shell.ams-v2 .ams-projects-overview-grid .ams-projects-overview-panel>.ams-admin-panel-header {min-height:56px;align-items:center;}
+  .ams-shell.ams-v2 .ams-projects-overview-grid .ams-projects-overview-body {flex:1;min-width:0;}
+}
+
+/* Project summary actions have a visible target. Status choices form
+   a compact grid to avoid inflating the neighbouring delivery panel. */
+.ams-shell.ams-v2 .ams-projects-overview-grid .ams-projects-overview-panel .ams-projects-overview-record {border:1px solid var(--line);padding:12px;background:var(--panel);border-radius:var(--radius-control);}
+.ams-shell.ams-v2 .ams-projects-overview-grid .ams-projects-overview-panel .ams-projects-overview-record:hover {background:var(--panel-hover);border-color:var(--muted);}
+.ams-shell.ams-v2 .ams-projects-overview-grid .ams-projects-overview-record-end>svg {box-sizing:border-box;width:32px;height:32px;padding:8px;border:1px solid var(--line);border-radius:var(--radius-control);flex:0 0 32px;}
+.ams-shell.ams-v2 .ams-projects-overview-grid .ams-projects-overview-footnote {margin-top:0;padding:0 16px 16px;}
+.ams-shell.ams-v2 .ams-projects-overview-grid .ams-projects-overview-status-list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:4px 16px 12px;}
+.ams-shell.ams-v2 .ams-projects-overview-grid .ams-projects-overview-status-row {
+  border:1px solid var(--line);background:var(--panel);border-radius:var(--radius-control);padding:8px 10px;min-height:40px;gap:8px;
+}
+.ams-shell.ams-v2 .ams-projects-overview-grid .ams-projects-overview-status-row:hover {background:var(--panel-hover);border-color:var(--muted);}
+.ams-shell.ams-v2 .ams-projects-overview-grid .ams-projects-overview-status-row>span {min-width:0;gap:6px;}
+@media(max-width:600px){.ams-shell.ams-v2 .ams-projects-overview-grid .ams-projects-overview-status-list {grid-template-columns:minmax(0,1fr);}}
+
+.ams-shell.ams-v2 .ams-projects-overview-status-row>span:last-child {display:grid;grid-template-columns:minmax(16px,max-content) 14px;gap:6px;justify-content:end;align-items:center;flex-shrink:0;text-align:right;}
+.ams-shell.ams-v2 .ams-projects-overview-status-row>span:last-child>svg {width:12px;height:12px;flex-shrink:0;aspect-ratio:1;}

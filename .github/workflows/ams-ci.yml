@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 10
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: kapitech_ams_test
@@ -30,39 +30,58 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
         with:
-          bun-version: 1.4.2
+          node-version: 22
+          cache: npm
 
       - name: Install dependencies
-        run: bun install
+        run: npm ci --no-audit --no-fund
 
       - name: Type check
-        run: bun run lint
+        run: npm run lint
 
       - name: Apply PostgreSQL migrations
         env:
           KAPITECH_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/kapitech_ams_test
           KAPITECH_POSTGRES_SSL: disable
-        run: bun run db:migrate
+        run: npm run db:migrate
 
       - name: Security regression tests
+        env:
+          KAPITECH_DATA_DIR: ${{ runner.temp }}/ams-ci-regression-data
         run: node --import tsx --test tests/**/*.test.ts
 
       - name: PostgreSQL integration tests
         env:
+          KAPITECH_DATA_DIR: ${{ runner.temp }}/ams-ci-integration-data
           KAPITECH_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/kapitech_ams_test
           KAPITECH_POSTGRES_SSL: disable
-        run: node --import tsx --test tests/postgres-integration.test.ts
+        run: node --import tsx --test --test-concurrency=1 tests/postgres-integration.test.ts tests/reconstruction-stage7a-integration.test.ts tests/native-reconciliation-api-integration.test.ts tests/stage13-production-shaped-upgrade.test.ts
 
       - name: Dependency audit
-        run: bun audit --audit-level=high
+        run: npm audit --audit-level=moderate
 
       - name: Production build
         env:
           RAYON_NUM_THREADS: 1
-        run: bun run build
+        run: npm run build
+
+      - name: Public site CORS against isolated AMS runtime
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+          KAPITECH_DATA_DIR: ${{ runner.temp }}/ams-cors-runtime-data
+          NODE_ENV: test
+          KAPITECH_DATA_SOURCE: postgres
+          KAPITECH_POSTGRES_URL: postgresql://postgres:postgres@127.0.0.1:5432/ams_public_cors_test
+          KAPITECH_POSTGRES_SSL: disable
+          KAPITECH_DATA_ENCRYPTION_KEY: 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff
+          MANDIRI_ENABLED: 'false'
+          MANDIRI_ENVIRONMENT: disabled
+        run: |
+          docker exec -u postgres "$POSTGRES_CONTAINER" psql -d postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE ams_public_cors_test'
+          node --import tsx --test tests/public-api-cors-runtime-integration.test.ts
 
       - name: Verify packaged PostgreSQL migrations
         run: |
@@ -72,14 +91,41 @@ jobs:
           test "$source_count" -gt 0
           test "$source_count" = "$packaged_count"
 
+      - name: Configure verified TLS for compiled runtime smoke
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          TLS_DIR="$RUNNER_TEMP/ams-ci-pg-tls"
+          mkdir -m 700 "$TLS_DIR"
+          openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 2 -subj '/CN=AMS isolated CI CA' -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' -keyout "$TLS_DIR/ca.key" -out "$TLS_DIR/ca.crt"
+          openssl req -newkey rsa:2048 -nodes -sha256 -subj '/CN=localhost' -keyout "$TLS_DIR/server.key" -out "$TLS_DIR/server.csr"
+          printf 'subjectAltName=DNS:localhost,IP:127.0.0.1\nkeyUsage=digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\n' > "$TLS_DIR/server.ext"
+          openssl x509 -req -in "$TLS_DIR/server.csr" -CA "$TLS_DIR/ca.crt" -CAkey "$TLS_DIR/ca.key" -CAcreateserial -days 2 -sha256 -extfile "$TLS_DIR/server.ext" -out "$TLS_DIR/server.crt"
+          docker cp "$TLS_DIR/server.crt" "$POSTGRES_CONTAINER:/var/lib/postgresql/data/server.crt"
+          docker cp "$TLS_DIR/server.key" "$POSTGRES_CONTAINER:/var/lib/postgresql/data/server.key"
+          docker exec -u root "$POSTGRES_CONTAINER" sh -c 'chown postgres:postgres "$PGDATA/server.crt" "$PGDATA/server.key" && chmod 600 "$PGDATA/server.key"'
+          docker exec -u postgres "$POSTGRES_CONTAINER" psql -d postgres -v ON_ERROR_STOP=1 -c "ALTER SYSTEM SET ssl = 'on'"
+          docker restart "$POSTGRES_CONTAINER"
+          for attempt in $(seq 1 30); do
+            if docker exec "$POSTGRES_CONTAINER" pg_isready -U postgres -d kapitech_ams_test >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          docker exec -u postgres "$POSTGRES_CONTAINER" psql -d postgres -At -v ON_ERROR_STOP=1 -c 'SHOW ssl' | grep -Fx on
+          echo "NODE_EXTRA_CA_CERTS=$TLS_DIR/ca.crt" >> "$GITHUB_ENV"
+
       - name: Production HTTP smoke test
         env:
+          KAPITECH_DATA_DIR: ${{ runner.temp }}/ams-ci-smoke-data
           NODE_ENV: production
           PORT: 4173
           APP_URL: https://example.invalid
           KAPITECH_DATA_SOURCE: postgres
           KAPITECH_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/kapitech_ams_test
-          KAPITECH_POSTGRES_SSL: disable
+          KAPITECH_POSTGRES_SSL: require
+          KAPITECH_POSTGRES_SSL_REJECT_UNAUTHORIZED: 'true'
           KAPITECH_DATA_ENCRYPTION_KEY: 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff
           ADMIN_INITIAL_USERNAME: admin
           ADMIN_INITIAL_PASSWORD: smoke-test-password-123456
@@ -107,8 +153,19 @@ jobs:
           fi
           test "$ready" = "1"
           test -s /tmp/health-ready.json
+          # Actual compiled runtime connections must all use TLS.
+          docker exec -u postgres "${{ job.services.postgres.id }}" psql -d kapitech_ams_test -At -v ON_ERROR_STOP=1 -c "SELECT count(*)>0 AND bool_and(s.ssl) FROM pg_stat_activity a JOIN pg_stat_ssl s ON s.pid=a.pid WHERE a.application_name='kapitech-ams' AND a.datname=current_database()" | grep -Fx t
           node -e "const fs=require('fs'); const x=JSON.parse(fs.readFileSync('/tmp/health-ready.json','utf8')); if(x.status!=='ok'||x.services?.dataSource!=='postgres') process.exit(1)"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/api/health)" = "200"
+
+          # Server-side build artifacts must never be exposed by the public static handler.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/server.cjs)" = "404"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/%73erver.cjs)" = "404"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/db/postgres/022_audit_sequence.sql)" = "404"
+          test "$(curl -s -I -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/db/postgres/022_audit_sequence.sql)" = "404"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/white.png)" = "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/fonts/DM-Sans-Regular.ttf)" = "200"
+
 
           # Verify that the production runtime migrated the verified case studies and exposes them publicly.
           curl -fsS http://127.0.0.1:4173/api/cms/projects >/tmp/cms-projects.json

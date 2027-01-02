@@ -1,3 +1,4 @@
+import {useLiveRefresh} from '../../lib/liveWorkspace';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AlertCircle, ArrowUpRight, Bell, BellOff, Check, CheckCheck, ClipboardCheck, CircleDollarSign, FolderKanban, Inbox, RefreshCw, X } from '../../lib/untitled-ui-icon-bridge';
@@ -26,6 +27,8 @@ export const AdminNotificationCenter: React.FC = () => {
   const [open,setOpen] = useState(false);
   const [filter,setFilter] = useState<NotificationFilter>('all');
   const [limit,setLimit] = useState(PAGE_SIZE);
+  const [counts,setCounts]=useState<{total:number;unread:number;priority:number}|null>(null);
+  const [nextCursor,setNextCursor]=useState<string|null>(null);
   const [expanded,setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [hasLoaded,setHasLoaded] = useState(false);
   const [loading,setLoading] = useState(true);
@@ -55,6 +58,8 @@ export const AdminNotificationCenter: React.FC = () => {
         return;
       }
       setItems(normalizeNotifications(res.data.notifications));
+      setCounts(typeof res.data.total==='number'&&typeof res.data.unread==='number'&&typeof res.data.priority==='number'?{total:res.data.total,unread:res.data.unread,priority:res.data.priority}:null);
+      setNextCursor(res.data.nextCursor||null);
       setHasLoaded(true);
       setError(null);
     } catch {
@@ -67,22 +72,21 @@ export const AdminNotificationCenter: React.FC = () => {
     }
   },[userId,t]);
 
+  useLiveRefresh(['notifications'],()=>refresh(true),{allowDialogs:true,allowHidden:true,defer:()=>readingRef.current||writingRef.current,minInterval:800});
   useEffect(() => {
     mountedRef.current = true;
     ++lifecycleRef.current;
-    setItems([]);setHasLoaded(false);setLoading(true);setError(null);setPending(null);setActionMessage(null);
+    setItems([]);setCounts(null);setNextCursor(null);setHasLoaded(false);setLoading(true);setError(null);setPending(null);setActionMessage(null);
     setFilter('all');setLimit(PAGE_SIZE);setExpanded(new Set());
     void refresh();
-    const timer = window.setInterval(() => {
-      if (document.visibilityState !== 'hidden') void refresh(true);
-    },30000);
+
     return () => {
       mountedRef.current = false;
       ++lifecycleRef.current;
       ++requestRef.current;
       readingRef.current = false;
       writingRef.current = false;
-      window.clearInterval(timer);
+
     };
   },[refresh]);
 
@@ -100,8 +104,8 @@ export const AdminNotificationCenter: React.FC = () => {
     return () => { cancelAnimationFrame(frame);cancelAnimationFrame(secondFrame); };
   },[open,refresh]);
 
-  const unread = useMemo(() => items.filter(item=>!item.isRead).length,[items]);
-  const priority = useMemo(() => items.filter(isPriorityNotification).length,[items]);
+  const unread = counts?.unread??items.filter(item=>!item.isRead).length;
+  const priority = counts?.priority??items.filter(isPriorityNotification).length;
   const filtered = useMemo(() => filterNotifications(items,filter),[items,filter]);
   const visible = filtered.slice(0,limit);
   const now = new Date();
@@ -113,7 +117,7 @@ export const AdminNotificationCenter: React.FC = () => {
   async function performRead(ids: string[], kind: PendingRead, operation: () => Promise<{success:boolean}>) {
     // Only server-acknowledged writes update the read indicator. Ignore any
     // earlier polling response and reconcile once from the authoritative API.
-    if (!ids.length || writeDisabled || writingRef.current || !userId) return;
+    if ((!ids.length&&kind.kind!=='all') || writeDisabled || writingRef.current || !userId) return;
     writingRef.current = true;
     ++requestRef.current;
     readingRef.current = false;
@@ -123,7 +127,7 @@ export const AdminNotificationCenter: React.FC = () => {
     try {
       const result = await operation();
       if (!current()) return;
-      if (result.success) setItems(previous=>markConfirmedNotificationsRead(previous,ids));
+      if (result.success) {setItems(previous=>markConfirmedNotificationsRead(previous,ids));setCounts(previous=>previous?{...previous,unread:kind.kind==='all'?0:Math.max(0,previous.unread-ids.length)}:null);}
       else setActionMessage(t('Read status could not be confirmed. Review the refreshed list before retrying.','Status baca belum terkonfirmasi. Periksa daftar setelah dimuat ulang.'));
     } catch {
       if (current()) setActionMessage(t('Read status could not be confirmed. Review the refreshed list before retrying.','Status baca belum terkonfirmasi. Periksa daftar setelah dimuat ulang.'));
@@ -136,6 +140,22 @@ export const AdminNotificationCenter: React.FC = () => {
     }
   }
 
+  async function loadMore(){
+    if(visible.length<filtered.length){setLimit(value=>value+PAGE_SIZE);return;}
+    if(!nextCursor||readingRef.current||writingRef.current||!userId)return;
+    readingRef.current=true;setLoading(true);const request=++requestRef.current;
+    const current=()=>mountedRef.current&&requestRef.current===request;
+    try{
+      const res=await api.notifications.getAll(nextCursor);
+      if(!current())return;
+      if(!res.success||!res.data?.notifications){setError(t('Notifications could not be loaded.','Notifikasi tidak dapat dimuat.'));return;}
+      const next=normalizeNotifications(res.data.notifications);
+      setItems(previous=>{const ids=new Set(previous.map(n=>n.id));return [...previous,...next.filter(n=>!ids.has(n.id))];});
+      setNextCursor(res.data.nextCursor||null);setLimit(value=>value+PAGE_SIZE);setError(null);
+      if(typeof res.data.total==='number'&&typeof res.data.unread==='number'&&typeof res.data.priority==='number')setCounts({total:res.data.total,unread:res.data.unread,priority:res.data.priority});
+    }catch{if(current())setError(t('Notifications could not be loaded.','Notifikasi tidak dapat dimuat.'));}
+    finally{if(current()){readingRef.current=false;setLoading(false);}}
+  }
   const markRead = async (id: string) => {
     if (!items.some(item=>item.id===id && !item.isRead)) return;
     await performRead([id],{kind:'one',id},()=>api.notifications.markRead(encodeURIComponent(id)));
@@ -145,7 +165,7 @@ export const AdminNotificationCenter: React.FC = () => {
   };
 
   const filterOptions: {key:NotificationFilter;label:string;count:number}[] = [
-    {key:'all',label:t('All','Semua'),count:items.length},
+    {key:'all',label:t('All','Semua'),count:counts?.total??items.length},
     {key:'unread',label:t('Unread','Belum dibaca'),count:unread},
     {key:'priority',label:t('Priority','Prioritas'),count:priority}
   ];
@@ -158,7 +178,7 @@ export const AdminNotificationCenter: React.FC = () => {
   })[severity];
   const titleOf = (item:NotificationItem) => item.title || t('Notification','Notifikasi');
   const emptyTitle = error ? t('No matching notifications in the last loaded feed','Tidak ada notifikasi yang sesuai di daftar terakhir') : filter==='unread' ? t('You’re all caught up','Semua sudah dibaca') : filter==='priority' ? t('No priority notifications','Tidak ada notifikasi prioritas') : t('No notifications.','Belum ada notifikasi.');
-  const emptyDescription = error ? t('Refresh to check current updates.','Muat ulang untuk memeriksa pembaruan terbaru.') : filter==='unread' ? t('No unread notifications in your loaded feed.','Tidak ada notifikasi belum dibaca dalam daftar ini.') : filter==='priority' ? t('Warnings and urgent updates will appear here.','Peringatan dan pembaruan mendesak akan muncul di sini.') : t('Updates sent to your workspace will appear here.','Pembaruan untuk workspace Anda akan muncul di sini.');
+  const emptyDescription = error ? t('Reconnecting automatically to current updates.','Menyambungkan ulang secara otomatis.') : filter==='unread' ? t('No unread notifications in your loaded feed.','Tidak ada notifikasi belum dibaca dalam daftar ini.') : filter==='priority' ? t('Warnings and urgent updates will appear here.','Peringatan dan pembaruan mendesak akan muncul di sini.') : t('Updates sent to your workspace will appear here.','Pembaruan untuk workspace Anda akan muncul di sini.');
 
   return <div className="ams-notification-trigger-wrap">
     <Button ref={triggerRef} type="button" variant="ghost" onClick={()=>setOpen(value=>!value)}
@@ -187,7 +207,6 @@ export const AdminNotificationCenter: React.FC = () => {
               <span>{option.label}</span>{hasLoaded && !error && option.key!=='all' && option.count>0 && <span className="ams-notification-tab-count">{option.count}</span>}
             </button>)}
           </div>
-          <Button type="button" variant="ghost" icon={<RefreshCw size={15}/>} className="ams-notification-icon-action" title={t('Refresh notifications','Muat ulang notifikasi')} aria-label={t('Refresh notifications','Muat ulang notifikasi')} disabled={loading || Boolean(pending)} onClick={()=>void refresh()}/>
           <Button type="button" variant="ghost" icon={<CheckCheck size={16}/>} className="ams-notification-mark-all" title={t('Mark all accessible notifications as read','Tandai semua notifikasi yang dapat diakses sebagai dibaca')} aria-label={t('Mark all read','Tandai semua dibaca')} loading={pending?.kind==='all'} disabled={writeDisabled || unread===0} onClick={()=>void markAllRead()}>{t('Mark all read','Tandai semua')}</Button>
         </div>
 
@@ -203,7 +222,6 @@ export const AdminNotificationCenter: React.FC = () => {
             <div className="ams-notification-state" role="status">
               <span className="ams-notification-state-icon is-error"><AlertCircle size={21}/></span>
               <h3>{error}</h3><p>{t('Retry to retrieve your notifications.','Coba lagi untuk memuat notifikasi Anda.')}</p>
-              <Button type="button" variant="secondary" icon={<RefreshCw size={14}/>} onClick={()=>void refresh()}>{t('Retry','Coba lagi')}</Button>
             </div>
           ) : filtered.length===0 ? (
             <div className="ams-notification-state" role="status">
@@ -247,7 +265,7 @@ export const AdminNotificationCenter: React.FC = () => {
 
         {hasLoaded && <footer className="ams-notification-footer">
           <span>{error?t('Last loaded feed','Daftar terakhir'):visible.length+' / '+filtered.length+' '+t('loaded','dimuat')} · WIB</span>
-          {visible.length<filtered.length && <Button type="button" variant="secondary" className="ams-notification-load-more" onClick={()=>setLimit(value=>value+PAGE_SIZE)}>{t('Load more','Muat lagi')}</Button>}
+          {(visible.length<filtered.length||nextCursor) && <Button type="button" variant="secondary" className="ams-notification-load-more" disabled={loading||Boolean(pending)} onClick={()=>void loadMore()}>{t('Load more','Muat lagi')}</Button>}
         </footer>}
       </section>
     </DropdownPortal>

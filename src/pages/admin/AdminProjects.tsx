@@ -1,3 +1,9 @@
+import {InfoDisclosureSummary} from '../../components/ui/InfoDisclosureSummary';
+import {useLiveRefresh} from '../../lib/liveWorkspace';
+import {InlineTaskTime,needsInlineTaskTime,type InlineTaskPrompt} from '../../components/admin/tasks/InlineTaskTime';
+import {GuidedProjectCreation} from '../../components/admin/projects/GuidedProjectCreation';
+import {taskStageAllowed} from '../../components/admin/tasks/TaskExecutionViews';
+import {TaskDependencyFields} from '../../components/admin/tasks/TaskDependencyFields';
 import { AdminComponentPeriodControl } from '../../components/admin/AdminReportingPeriodBar';
 import React, { useMemo, useState } from 'react';
 import { useReportingPeriod } from '../../lib/ReportingPeriodContext';
@@ -37,7 +43,9 @@ import {
   TaskStatus,
 } from '../../lib/projectStore';
 import { useLanguage } from '../../lib/LanguageContext';
-import { matchesProjectDeadlineFilter, type ProjectDeadlineFilter } from '../../lib/projectDeadlineFilters';
+import {recentKpiSeries} from '../../lib/kpiComparison';
+import {buildProjectTimelineScale} from '../../lib/projectTimelineScale';
+import { matchesProjectDeadlineFilter, calendarDaysUntil, type ProjectDeadlineFilter } from '../../lib/projectDeadlineFilters';
 import { AgencyClient } from '../../lib/clientStore';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import { CustomCombobox } from '../../components/ui/CustomCombobox';
@@ -129,11 +137,7 @@ const formatDate = (value: string) => {
   return parsed.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
 };
 
-const daysUntil = (value: string) => {
-  if (!value) return null;
-  const due = new Date(value + 'T23:59:59');
-  return Math.ceil((due.getTime() - Date.now()) / 86400000);
-};
+const daysUntil = (value: string) => calendarDaysUntil(value);
 
 const isOverdue = (value: string) => {
   const days = daysUntil(value);
@@ -159,6 +163,7 @@ const normalizeTask = (task: any): ProjectTask => ({
   priority: (['low', 'medium', 'high', 'urgent'].includes(String(task?.priority)) ? task.priority : 'medium') as TaskPriority,
   assignedTo: String(task?.assignedTo ?? task?.assignee ?? ''),
   dueDate: String(task?.dueDate || ''),
+  updatedAt:String(task?.updatedAt||''),assigneeUserId:task?.assigneeUserId||null,dependencyIds:Array.isArray(task?.dependencyIds)?task.dependencyIds:[],milestoneId:String(task?.milestoneId||''),executionVersion:Number(task?.executionVersion||0),dependencyBlocked:Boolean(task?.dependencyBlocked),
   createdAt: String(task?.createdAt || new Date().toISOString()),
   subtasks: Array.isArray(task?.subtasks) ? task.subtasks : undefined,
   tags: Array.isArray(task?.tags) ? task.tags.map(String) : undefined,
@@ -205,7 +210,7 @@ const PROJECT_TIMELINE_TONES: Record<ProjectStatus, { bar: string; dot: string }
 };
 
 const parseTimelineDate = (value?: string | null): number | null => {
-  if (!value) return null;
+  if (!value || !validDeliveryDate(String(value).slice(0,10))) return null;
   const parsed = Date.parse(String(value).slice(0, 10) + 'T00:00:00Z');
   return Number.isFinite(parsed) ? parsed : null;
 };
@@ -264,120 +269,56 @@ const ProjectTimeline: React.FC<ProjectTimelineProps> = ({
     </section>
   );
 
-  const rangeStart = Math.floor(Math.min(...scheduledRows.map((row) => row.startMs)) / dayMs) * dayMs - 7 * dayMs;
-  const rangeEnd = Math.floor(Math.max(...scheduledRows.map((row) => row.endMs)) / dayMs) * dayMs + 8 * dayMs;
-  const rangeDays = Math.max(1, Math.ceil((rangeEnd - rangeStart) / dayMs));
-  const rangeWidth = Math.max(900, Math.min(2400, rangeDays * 16));
-  const weekStep = Math.max(1, (rangeWidth / rangeDays) * 7);
-  const todayPosition = ((todayMs - rangeStart) / (rangeEnd - rangeStart)) * 100;
-  const monthTicks: Array<{ key: string; left: number; label: string }> = [];
-  const monthCursor = new Date(rangeStart);
-  monthCursor.setUTCDate(1);
-  monthCursor.setUTCHours(0, 0, 0, 0);
-  while (monthCursor.getTime() < rangeEnd) {
-    const timestamp = monthCursor.getTime();
-    monthTicks.push({
-      key: monthCursor.toISOString().slice(0, 7),
-      left: Math.max(0, ((timestamp - rangeStart) / (rangeEnd - rangeStart)) * 100),
-      label: monthCursor.toLocaleDateString(undefined, { month: 'short', year: '2-digit', timeZone: 'UTC' }),
-    });
-    monthCursor.setUTCMonth(monthCursor.getUTCMonth() + 1);
-  }
-
+  const scale=buildProjectTimelineScale(scheduledRows)!;
+  const todayPosition=scale.position(todayMs);
+  const todayInRange=todayPosition>=0&&todayPosition<100;
+  const gridLines=()=>scale.ticks.filter(tick=>tick.left>0).map(tick=><span key={tick.key} className="ams-project-timeline-gridline" style={{left:tick.left+'%'}} aria-hidden="true"/>);
   return (
-    <section className="min-w-0" aria-label="Project Gantt timeline" data-ams-feature-slug="projects-gantt-timeline" data-ams-slug="projects-gantt-timeline">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2.5 text-[11px] text-muted sm:px-4">
-        <span>Schedule range: {new Date(rangeStart).toLocaleDateString(undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' })} – {new Date(rangeEnd).toLocaleDateString(undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' })}</span>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-info" /> Planning</span>
-          <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-accent" /> In progress</span>
-          <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-warning" /> Review</span>
-          <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-success" /> Completed</span>
-          <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-danger" /> On hold</span>
+    <section className="ams-project-timeline" aria-label="Project Gantt timeline" data-ams-feature-slug="projects-gantt-timeline" data-ams-slug="projects-gantt-timeline">
+      <div className="ams-project-timeline-toolbar">
+        <div className="ams-project-timeline-range"><CalendarDays size={16} aria-hidden="true"/><div><strong>{scale.rangeLabel}</strong><span>{scale.unit} scale · {scheduledRows.length} scheduled {scheduledRows.length===1?'project':'projects'}</span></div></div>
+        <div className="ams-project-timeline-legend">
+          {PROJECT_STATUSES.map(status=><span key={status.value}><i className={PROJECT_TIMELINE_TONES[status.value].dot} aria-hidden="true"/>{status.label}</span>)}
         </div>
       </div>
-
-      <div className="overflow-x-auto custom-scrollbar" tabIndex={0} role="region" aria-label="Scrollable project schedule">
-        <div className="min-w-max">
-          <div className="flex border-b border-line bg-panel">
-            <div className="sticky left-0 z-30 flex h-11 w-[260px] shrink-0 items-center border-r border-line bg-panel px-3.5 text-[11px] font-medium text-muted">
-              Project / owner
-            </div>
-            <div className="relative h-11 shrink-0" style={{ width: rangeWidth }}>
-              {monthTicks.map((tick) => (
-                <div key={tick.key} className="absolute inset-y-0 border-l border-line/80 pl-2 pt-3 text-[10px] font-medium text-muted" style={{ left: tick.left + '%' }}>
-                  <span className="whitespace-nowrap">{tick.label}</span>
-                </div>
-              ))}
-              {todayPosition >= 0 && todayPosition <= 100 && (
-                <div className="absolute inset-y-0 z-10 border-l border-dashed border-warning" style={{ left: todayPosition + '%' }}>
-                  <span className="absolute left-1 top-0.5 whitespace-nowrap rounded-badge border border-warning/30 bg-panel px-1 py-0.5 text-[10px] font-semibold text-warning">Today</span>
-                </div>
-              )}
+      <div className="ams-project-timeline-scroll custom-scrollbar" tabIndex={0} role="region" aria-label="Scrollable project schedule">
+        <div className="ams-project-timeline-grid" style={{'--ams-timeline-track-min':scale.minTrack+'px'} as React.CSSProperties}>
+          <div className="ams-project-timeline-row ams-project-timeline-header">
+            <div className="ams-project-timeline-sticky ams-project-timeline-heading">Project &amp; schedule</div>
+            <div className="ams-project-timeline-axis">
+              {scale.ticks.map(tick=><div key={tick.key} className="ams-project-timeline-tick" style={{left:tick.left+'%'}}><span>{tick.label}</span></div>)}
+              {todayInRange&&<div className="ams-project-timeline-today ams-project-timeline-today-axis" style={{left:todayPosition+'%'}}><span>Today</span></div>}
             </div>
           </div>
-
-          {rows.map((row) => {
-            const tone = PROJECT_TIMELINE_TONES[row.project.status];
-            const statusLabel = PROJECT_STATUSES.find((item) => item.value === row.project.status)?.label || row.project.status;
-            const left = ((row.startMs - rangeStart) / (rangeEnd - rangeStart)) * 100;
-            const width = ((row.endMs + dayMs - row.startMs) / (rangeEnd - rangeStart)) * 100;
-            const overdue = !row.datesNeedReview && row.project.status !== 'completed' && row.endMs < todayMs;
-            const title = row.project.name + ': ' + formatDate(row.project.startDate || '') + ' to ' + formatDate(row.project.targetEndDate || '');
-            return (
-              <div key={row.project.id} className="group flex border-b border-line/70 hover:bg-panel-hover/40">
-                <button
-                  type="button"
-                  onClick={() => onOpenProject(row.project)}
-                  className="sticky left-0 z-20 flex min-h-[62px] w-[260px] shrink-0 items-center gap-2.5 border-r border-line bg-panel px-3.5 text-left transition-colors hover:bg-panel-hover focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
-                  aria-label={'Open project ' + row.project.name}
-                >
-                  <span className={'h-2 w-2 shrink-0 rounded-full ' + tone.dot} aria-hidden="true" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs font-semibold text-fg">{row.project.name}</span>
-                    <span className="mt-1 block truncate text-[10px] text-muted">
-                      {row.project.teamLead || 'Owner unassigned'} · {statusLabel} · {row.project.progressPercent}%
-                    </span>
-                    <span className={'mt-0.5 block truncate text-[10px] ' + (overdue ? 'text-danger' : 'text-muted')}>
-                      {row.project.startDate ? formatDate(row.project.startDate) : 'Start date not set'} → {row.project.targetEndDate ? formatDate(row.project.targetEndDate) : 'Deadline not set'}
-                      {row.datesNeedReview ? ' · date range needs review' : ''}
-                    </span>
-                  </span>
-                  <ArrowUpRight size={13} className="shrink-0 text-muted opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
-                </button>
-
-                <div
-                  className="relative min-h-[62px] shrink-0 border-b border-line/40"
-                  style={{
-                    width: rangeWidth,
-                    backgroundImage: 'repeating-linear-gradient(to right, var(--line) 0, var(--line) 1px, transparent 1px, transparent ' + weekStep + 'px)',
-                  }}
-                >
-                  {todayPosition >= 0 && todayPosition <= 100 && (
-                    <div className="pointer-events-none absolute inset-y-0 z-10 border-l border-dashed border-warning/50" style={{ left: todayPosition + '%' }} aria-hidden="true" />
-                  )}
-                  {row.datesNeedReview ? <span className="absolute left-3 top-5 text-[11px] text-muted">Date range needs review</span> : (
-                  <button
-                    type="button"
-                    onClick={() => onOpenProject(row.project)}
-                    title={title}
-                    aria-label={'Open ' + title}
-                    className={'absolute top-[17px] z-20 flex h-7 min-w-[30px] items-center gap-1.5 overflow-hidden rounded-control border px-2 text-[10px] font-semibold shadow-none transition-[filter] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ' + tone.bar}
-                    style={{ left: left + '%', width: Math.max(1.5, width) + '%' }}
-                  >
-                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />
-                    <span className="truncate tabular-nums">{row.project.progressPercent}%</span>
-                  </button>
-                  )}
-                </div>
+          {rows.map(row=>{
+            const tone=PROJECT_TIMELINE_TONES[row.project.status];
+            const statusLabel=PROJECT_STATUSES.find(item=>item.value===row.project.status)?.label||row.project.status;
+            const overdue=!row.datesNeedReview&&row.project.status!=='completed'&&row.endMs<todayMs;
+            const title=row.project.name+': '+formatDate(row.project.startDate||'')+' to '+formatDate(row.project.targetEndDate||'');
+            const bar=row.datesNeedReview?null:scale.bar(row.startMs,row.endMs);
+            const dayCount=bar?Math.round((row.endMs-row.startMs)/dayMs)+1:0;
+            const showBarLabel=!!bar&&scale.minTrack*bar.width/100>46;
+            const progress=Number.isFinite(row.project.progressPercent)?row.project.progressPercent+'%':'Not recorded';
+            return <div key={row.project.id} className="ams-project-timeline-row">
+              <button type="button" onClick={()=>onOpenProject(row.project)} className="ams-project-timeline-sticky ams-project-timeline-project" aria-label={'Open project '+row.project.name} title={row.project.name}>
+                <span className={'ams-project-timeline-status '+tone.dot} aria-hidden="true"/>
+                <span className="ams-project-timeline-project-copy">
+                  <strong>{row.project.name}</strong>
+                  <span className="ams-project-timeline-meta">{row.project.teamLead||'Owner unassigned'} · {statusLabel} · {progress}</span>
+                  <span className={'ams-project-timeline-dates '+(overdue?'text-danger':'')}>{row.project.startDate?formatDate(row.project.startDate):'Start date not set'} → {row.project.targetEndDate?formatDate(row.project.targetEndDate):'Deadline not set'}</span>
+                </span>
+                <ArrowUpRight size={14} className="ams-project-timeline-open" aria-hidden="true"/>
+              </button>
+              <div className="ams-project-timeline-track">
+                {gridLines()}
+                {todayInRange&&<span className="ams-project-timeline-today" style={{left:todayPosition+'%'}} aria-hidden="true"/>}
+                {bar?<button type="button" onClick={()=>onOpenProject(row.project)} title={title+' · '+dayCount+' '+(dayCount===1?'day':'days')+' · '+progress} aria-label={'Open '+title+' · '+dayCount+' '+(dayCount===1?'day':'days')+' · '+progress} className={'ams-project-timeline-bar '+tone.bar+(showBarLabel?'':' ams-project-timeline-bar--narrow')} style={{left:bar.left+'%',width:bar.width+'%'}}>{showBarLabel&&<span>{progress}</span>}</button>:<button type="button" className="ams-project-timeline-missing" onClick={()=>onOpenProject(row.project)} aria-label={'Review dates for '+row.project.name}>Date range needs review <ArrowUpRight size={12} aria-hidden="true"/></button>}
               </div>
-            );
+            </div>;
           })}
         </div>
       </div>
-      <p className="border-t border-line px-3 py-2.5 text-[10px] leading-4 text-muted sm:px-4">
-        Select a project row or timeline bar to open its existing detail view. Drag-and-drop status changes remain available in Kanban.
-      </p>
+      <p className="ams-project-timeline-footer">Select a project row or timeline bar to open its existing detail view. Drag-and-drop status changes remain available in Kanban.</p>
     </section>
   );
 };
@@ -444,6 +385,7 @@ export const AdminProjects: React.FC = () => {
   const canManageProjects = hasAdminPermission('canManageProjects');
   const canReadClients = hasAdminPermission('canManageClients') || hasAdminPermission('canManageCrm');
   const currentAmsRole = getAmsRole(getAdminSession()?.user);
+  const canCreatePortfolioProject=canManageProjects&&['Admin','OperationsAdmin','PM'].includes(currentAmsRole);
   const canAccessDocuments = canAccessAmsRoute(currentAmsRole, '/admin/documents');
   const canManageKanbanTasks = hasAdminPermission('canManageKanbanTasks');
   const canManageTasks = canManageKanbanTasks;
@@ -494,7 +436,6 @@ export const AdminProjects: React.FC = () => {
 
   const [draggingProjectId, setDraggingProjectId] = useState<string | null>(null);
   const [dragOverProjectStatus, setDragOverProjectStatus] = useState<ProjectStatus | null>(null);
-  const [dragOverProjectId, setDragOverProjectId] = useState<string | null>(null);
   const [movingProjectId, setMovingProjectId] = useState<string | null>(null);
   const [movingTaskId, setMovingTaskId] = useState<string | null>(null);
   const [updatingSubtaskId, setUpdatingSubtaskId] = useState<string | null>(null);
@@ -509,6 +450,9 @@ export const AdminProjects: React.FC = () => {
   const [selectedTask, setSelectedTask] = useState<ProjectTask | null>(null);
   const [pendingReviewTask, setPendingReviewTask] = useState<{ projectId: string; taskId: string } | null>(null);
   const [projectDrawerOpen, setProjectDrawerOpen] = useState(false);
+  const [guidedProjectOpen,setGuidedProjectOpen]=useState(false);
+  const [inlineTimePrompt,setInlineTimePrompt]=useState<InlineTaskPrompt|null>(null);
+  const [inlineTimeRevision,setInlineTimeRevision]=useState(0);
   const createProjectRequestHandled = React.useRef(false);
   const [requestedCreateClientId,setRequestedCreateClientId]=useState('');
   const [taskDrawerOpen, setTaskDrawerOpen] = useState(false);
@@ -523,7 +467,7 @@ export const AdminProjects: React.FC = () => {
   const projectLastReadAt = React.useRef(0);
   const projectMounted = React.useRef(false);
   const projectBusy = React.useRef(false);
-  projectBusy.current = saving || Boolean(movingProjectId || movingTaskId || updatingSubtaskId || draggingProjectId || draggingTaskId || deletingProjectRecord || deletingTaskRecord || projectDrawerOpen || taskDrawerOpen || deleteProject || deleteTask || selectedProject || selectedTask);
+  projectBusy.current = saving || Boolean(movingProjectId || movingTaskId || updatingSubtaskId || draggingProjectId || draggingTaskId || deletingProjectRecord || deletingTaskRecord || projectDrawerOpen || guidedProjectOpen || inlineTimePrompt || taskDrawerOpen || deleteProject || deleteTask || selectedProject || selectedTask);
 
 
   const requestedView = searchParams.get('projects');
@@ -622,7 +566,9 @@ export const AdminProjects: React.FC = () => {
     health: 'Good' as ProjectHealth,
   });
 
-  const [taskAssignees, setTaskAssignees] = useState<Array<{ id: string; name: string; username: string; role: string; division: string }>>([]);
+  const [planMilestones,setPlanMilestones]=useState<AgencyProject['milestones']>([]);
+  const taskRequestId=React.useRef('');
+  const [taskAssignees, setTaskAssignees] = useState<Array<{ id: string; name: string; username: string; role: string; division: string; imageUrl?:string }>>([]);
 
   const [taskForm, setTaskForm] = useState({
     title: '',
@@ -633,7 +579,7 @@ export const AdminProjects: React.FC = () => {
     status: 'todo' as TaskStatus,
     dueDate: todayIso(),
     tags: '',
-    subtasks: '',
+    subtasks: '', dependencyIds:[] as string[],milestoneId:'',
   });
 
   const loadProjectClients = React.useCallback(async () => {
@@ -704,20 +650,12 @@ export const AdminProjects: React.FC = () => {
     }
   };
 
+  useLiveRefresh(['projects','tasks','people'],()=>syncProjects(false,true),{defer:()=>projectBusy.current||projectReadsInFlight.current>0});
   React.useEffect(() => {
     projectMounted.current = true;
     void syncProjects();
-    const refreshVisibleProjects = () => {
-      if (document.visibilityState === 'visible' && !projectBusy.current && projectReadsInFlight.current === 0 && Date.now() - projectLastReadAt.current > 1000) void syncProjects(false, true);
-    };
-    const refreshTimer = window.setInterval(refreshVisibleProjects, 30000);
-    window.addEventListener('focus', refreshVisibleProjects);
-    document.addEventListener('visibilitychange', refreshVisibleProjects);
     return () => {
       projectMounted.current = false;
-      window.clearInterval(refreshTimer);
-      window.removeEventListener('focus', refreshVisibleProjects);
-      document.removeEventListener('visibilitychange', refreshVisibleProjects);
       if (toastTimeoutRef.current !== null) window.clearTimeout(toastTimeoutRef.current);
     };
   }, []);
@@ -759,6 +697,8 @@ export const AdminProjects: React.FC = () => {
       mounted = false;
     };
   }, [canManageKanbanTasks]);
+
+  useLiveRefresh(['profile'],async()=>{if(!canManageKanbanTasks)return;const response=await api.auth.getTaskAssignees();if(!projectMounted.current)return;if(response.success&&Array.isArray(response.data?.assignees))setTaskAssignees(response.data.assignees);else setTaskAssignees(rows=>rows.map(({imageUrl,...rest})=>rest));},{defer:()=>projectBusy.current||projectReadsInFlight.current>0});
 
   const activeProjects = useMemo(
     () => projects.filter(project => project.status !== 'completed' && matchesInterval(project.startDate, project.targetEndDate, project.createdAt)),
@@ -1104,33 +1044,9 @@ export const AdminProjects: React.FC = () => {
     setSearchParams(next, { replace: true });
   };
 
-  const openNewProject = (status: ProjectStatus = 'planning') => {
-    if (!canManageProjects || saving) return;
-    setEditingProject(null);
-    setRequestedCreateClientId('');
-    setProjectForm({
-      name: '',
-      clientId: '',
-      clientName: '',
-      clientCompany: '',
-      clientEmail: '',
-      serviceCategory: '',
-      budget: '',
-      progressPercent: '0',
-      startDate: todayIso(),
-      targetEndDate: todayIso(),
-      teamLead: '',
-      teamMembers: '',
-      techStack: '',
-      repositoryUrl: '',
-      figmaUrl: '',
-      liveStagingUrl: '',
-      notes: '',
-      status,
-      health: 'Good',
-    });
-    setProjectDrawerOpen(true);
-    void loadProjectClients();
+  const openNewProject = (_status: ProjectStatus = 'planning') => {
+    if(!canCreatePortfolioProject||saving)return;
+    setRequestedCreateClientId('');setGuidedProjectOpen(true);void loadProjectClients();
   };
 
   React.useEffect(() => {
@@ -1148,8 +1064,8 @@ export const AdminProjects: React.FC = () => {
     next.delete('clientId');
     setSearchParams(next, { replace: true });
 
-    if (canManageProjects) { openNewProject(); if(canReadClients && clientId) setRequestedCreateClientId(clientId); }
-  }, [searchParams, setSearchParams, canManageProjects]);
+    if (canCreatePortfolioProject) { openNewProject(); if(canReadClients && clientId) setRequestedCreateClientId(clientId); }
+  }, [searchParams, setSearchParams, canCreatePortfolioProject]);
 
   // Prefill only a canonical client returned from the existing authorized source.
   // A URL never creates a client, changes a record or overrides manual edits.
@@ -1164,7 +1080,8 @@ export const AdminProjects: React.FC = () => {
 
   const openEditProject = (project: ProjectRecord) => {
     if (!canManageProjects || saving) return;
-    setEditingProject(project);
+    if((project.executionPlanVersion||project.sourceContractId)&&['review','completed'].includes(project.status)){showToast('This project is locked for delivery review or closure. Open Project Controls to continue.');return;}
+    setEditingProject(project);setPlanMilestones(project.milestones.map(m=>({...m})));
     setProjectForm({
       name: project.name,
       clientId: project.clientId || '',
@@ -1225,6 +1142,7 @@ export const AdminProjects: React.FC = () => {
       startDate: projectForm.startDate,
       targetEndDate: projectForm.targetEndDate,
       teamLead: projectForm.teamLead.trim(),
+      teamLeadUserId:taskAssignees.filter(u=>u.name===projectForm.teamLead.trim()).length===1?taskAssignees.find(u=>u.name===projectForm.teamLead.trim())!.id:editingProject?.teamLead===projectForm.teamLead?editingProject?.teamLeadUserId:undefined,
       teamMembers: projectForm.teamMembers.split(',').map(item => item.trim()).filter(Boolean),
       techStack: projectForm.techStack.split(',').map(item => item.trim()).filter(Boolean),
       repositoryUrl: projectForm.repositoryUrl.trim() || undefined,
@@ -1237,7 +1155,7 @@ export const AdminProjects: React.FC = () => {
       // Preserve the server timestamp as the optimistic-concurrency token on edits.
       // The server will issue the new updatedAt value after a successful write.
       updatedAt: editingProject?.updatedAt || now,
-      milestones: editingProject?.milestones || [],
+      milestones:planMilestones,
       tasks: editingProject?.tasks || [],
       slug,
     });
@@ -1245,7 +1163,7 @@ export const AdminProjects: React.FC = () => {
     setSaving(true);
     let savedToData = false;
     try {
-      const payload = { ...projectDraft, id: editingProject?.id || '' };
+      const {tasks:existingTasks,...payload}=projectDraft;
       const response = editingProject
         ? await api.projects.update(editingProject.id, payload)
         : await api.projects.create(payload);
@@ -1294,17 +1212,17 @@ export const AdminProjects: React.FC = () => {
       showToast('Completed projects cannot receive new tasks.');
       return;
     }
-    setEditingTask(null);
+    setEditingTask(null);taskRequestId.current=crypto.randomUUID();
     setTaskForm({
       title: '',
       description: '',
       projectId: selectedSprintProject.id,
       assignee: selectedSprintProject.teamLead || '',
       priority: 'medium',
-      status,
-      dueDate: todayIso(),
+      status:'todo',
+      dueDate: selectedSprintProject.startDate>todayIso()?selectedSprintProject.startDate:todayIso(),
       tags: '',
-      subtasks: '',
+      subtasks: '',dependencyIds:[],milestoneId:'',
     });
     setTaskDrawerOpen(true);
   };
@@ -1321,7 +1239,7 @@ export const AdminProjects: React.FC = () => {
       status: task.status,
       dueDate: task.dueDate,
       tags: (task.tags || []).join(', '),
-      subtasks: (task.subtasks || []).map(item => item.title).join('\n'),
+      subtasks: (task.subtasks || []).map(item => item.title).join('\n'),dependencyIds:task.dependencyIds||[],milestoneId:task.milestoneId||'',
     });
     setTaskDrawerOpen(true);
   };
@@ -1330,8 +1248,8 @@ export const AdminProjects: React.FC = () => {
     event.preventDefault();
     if (!canManageKanbanTasks || saving || movingTaskId || updatingSubtaskId) return;
     const project = projects.find(item => item.id === taskForm.projectId);
-    if (!project || !taskForm.title.trim()) {
-      showToast('Task title and project are required.');
+    if (!project || !taskForm.title.trim() || !taskForm.dueDate) {
+      showToast('Task title, project and due date are required.');
       return;
     }
 
@@ -1358,6 +1276,8 @@ export const AdminProjects: React.FC = () => {
       tags: taskForm.tags.split(',').map(item => item.trim()).filter(Boolean),
     };
 
+    const timeHandoffStatus=editingTask&&needsInlineTaskTime({...editingTask,projectId:taskForm.projectId},taskForm.status,getAdminSession()?.user)?taskForm.status:null;
+    if(timeHandoffStatus&&editingTask&&!taskStageAllowed(editingTask,timeHandoffStatus)){showToast('Complete prerequisites and move through the task stages in order.');return;}
     setSaving(true);
     let savedToData = false;
     try {
@@ -1368,10 +1288,10 @@ export const AdminProjects: React.FC = () => {
         projectName: project.name,
         assignee: taskDraft.assignedTo,
         priority: taskDraft.priority,
-        status: taskDraft.status,
+        status: timeHandoffStatus&&editingTask?editingTask.status:taskDraft.status,
         dueDate: taskDraft.dueDate,
         tags: taskDraft.tags || [],
-        subtasks: taskDraft.subtasks || [],
+        subtasks: taskDraft.subtasks || [],dependencyIds:taskForm.dependencyIds,milestoneId:taskForm.milestoneId,updatedAt:editingTask?.updatedAt,requestId:editingTask?undefined:taskRequestId.current,
       };
       const response = editingTask
         ? await api.tasks.update(editingTask.id, payload)
@@ -1403,7 +1323,12 @@ export const AdminProjects: React.FC = () => {
         return { ...item, tasks, updatedAt: new Date().toISOString() };
       }));
       await syncProjects(false);
-      showToast(language === 'id' ? 'Tugas berhasil disimpan.' : 'Task saved.');
+      if(timeHandoffStatus&&needsInlineTaskTime({...persistedTask,projectId:project.id},timeHandoffStatus,getAdminSession()?.user)){
+        setTaskDrawerOpen(false);
+        setInlineTimePrompt({id:persistedTask.id,title:persistedTask.title,projectName:project.name,updatedAt:persistedTask.updatedAt,nextStatus:timeHandoffStatus});
+        showToast('Task details saved. Record or defer actual time to finish the requested stage change.');
+      }else if(timeHandoffStatus){showToast('Task details saved. Assignment changed; the assigned employee must record actual time before the stage transition.');}
+      else showToast(language === 'id' ? 'Tugas berhasil disimpan.' : 'Task saved.');
       savedToData = true;
     } catch (error) {
       showToast(error instanceof Error
@@ -1437,7 +1362,9 @@ export const AdminProjects: React.FC = () => {
       return;
     }
 
+    if(!taskStageAllowed(task,status)){setDraggingTaskId(null);setDragOverTaskStatus(null);setDragOverTaskId(null);showToast('Complete prerequisites and move through the task stages in order.');return;}
     const projectId = selectedSprintProject.id;
+    if(needsInlineTaskTime({...task,projectId},status,getAdminSession()?.user)){setDraggingTaskId(null);setDragOverTaskStatus(null);setDragOverTaskId(null);setSelectedTask(null);setInlineTimePrompt({id:task.id,title:task.title,projectName:selectedSprintProject.name,updatedAt:task.updatedAt,nextStatus:status});return;}
     setDraggingTaskId(null);
     setDragOverTaskStatus(null);
     setDragOverTaskId(null);
@@ -1454,7 +1381,7 @@ export const AdminProjects: React.FC = () => {
       setSelectedTask(current => current?.id === task.id ? { ...current, status: task.status } : current);
     };
     try {
-      const response = await api.tasks.update(task.id, { status });
+      const response = await api.tasks.update(task.id, { status,updatedAt:task.updatedAt });
       if (!response.success) {
         if (isUnknownMutationOutcome(response)) {
           const refreshed = await syncProjects(false);
@@ -1491,7 +1418,7 @@ export const AdminProjects: React.FC = () => {
 
     setDraggingProjectId(project.id);
     setDragOverProjectStatus(project.status);
-    setDragOverProjectId(null);
+
     event.dataTransfer.effectAllowed = 'move';
     event.dataTransfer.setData('text/project-id', project.id);
     event.dataTransfer.setData('text/plain', project.id);
@@ -1533,13 +1460,16 @@ export const AdminProjects: React.FC = () => {
     if (!canManageProjects || project.status === status || movingProjectId) {
       setDraggingProjectId(null);
       setDragOverProjectStatus(null);
-      setDragOverProjectId(null);
+
       return;
+    }
+    if((project.executionPlanVersion||project.sourceContractId)&&(project.status==='review'||project.status==='completed'||status==='completed')){
+      setDraggingProjectId(null);setDragOverProjectStatus(null);showToast('Use Project Controls → Handover to record review, revisions and formal closure.');return;
     }
     if (!serverModeRef.current) {
       setDraggingProjectId(null);
       setDragOverProjectStatus(null);
-      setDragOverProjectId(null);
+
       showToast('Project service is unavailable. Refresh before changing project status.');
       return;
     }
@@ -1550,14 +1480,14 @@ export const AdminProjects: React.FC = () => {
     setSelectedProject(current => current?.id === project.id ? updatedProject : current);
     setDraggingProjectId(null);
     setDragOverProjectStatus(null);
-    setDragOverProjectId(null);
+
 
     const rollback = () => {
       setProjects(current => current.map(item => item.id === project.id ? previousProject : item));
       setSelectedProject(current => current?.id === project.id ? previousProject : current);
     };
     try {
-      const response = await api.projects.update(project.id, { status });
+      const response = await api.projects.update(project.id, { status,updatedAt:project.updatedAt });
       if (!response.success) {
         if (isUnknownMutationOutcome(response)) {
           const refreshed = await syncProjects(false);
@@ -1566,7 +1496,7 @@ export const AdminProjects: React.FC = () => {
           return;
         }
         rollback();
-        showToast(response.error || (language === 'id' ? 'Status proyek gagal diperbarui dan dikembalikan.' : 'Project status could not be saved and was reverted.'));
+        showToast(response.error==='PROJECT_PLAN_REQUIRED' ? (language==='id'?'Lengkapi rencana proyek: klien, tanggal mulai dan selesai, serta catatan scope sebelum mengubah status.':'Complete the project plan: client, start and end dates, and scope notes before changing status.') : response.error || (language === 'id' ? 'Status proyek gagal diperbarui dan dikembalikan.' : 'Project status could not be saved and was reverted.'));
         return;
       }
       setServerConnected(true);
@@ -1606,7 +1536,7 @@ export const AdminProjects: React.FC = () => {
     setUpdatingSubtaskId(subtaskId);
     applySubtasks(nextSubtasks);
     try {
-      const response = await api.tasks.update(task.id, { subtasks: nextSubtasks });
+      const response = await api.tasks.update(task.id, { subtasks: nextSubtasks,updatedAt:task.updatedAt });
       if (!response.success) {
         if (isUnknownMutationOutcome(response)) {
           const refreshed = await syncProjects(false);
@@ -2101,7 +2031,7 @@ export const AdminProjects: React.FC = () => {
                     key={column.id}
                     type="button"
                     onClick={() => void updateTaskStatus(selectedTask, column.id)}
-                    disabled={!canManageKanbanTasks || Boolean(movingTaskId) || updatingSubtaskId !== null || selectedTask.status === column.id}
+                    disabled={!canManageKanbanTasks || Boolean(movingTaskId) || updatingSubtaskId !== null || selectedTask.status === column.id||!taskStageAllowed(selectedTask,column.id)}
                     className={'min-h-10 rounded-control border px-3 text-xs font-medium transition-colors ' + (selectedTask.status === column.id ? 'border-accent/30 bg-accent/10 text-accent' : 'border-line bg-bg text-muted hover:text-fg') + ((!canManageKanbanTasks || movingTaskId || selectedTask.status === column.id) ? ' cursor-not-allowed opacity-50' : '')}
                   >
                     {column.label}
@@ -2183,13 +2113,14 @@ export const AdminProjects: React.FC = () => {
             )}
             {view !== 'overview' && view !== 'all' && view !== 'archived' && view !== 'planning-delivery' && view !== 'resources' && view !== 'content-campaigns' && view !== 'controls' && <Button variant="secondary" icon={<Download size={14} />} onClick={exportProjects}>Export</Button>}
             {view === 'overview' || view === 'all' || view === 'archived' ? <>
-              {canManageProjects && view !== 'archived' && <DashboardControl variant="primary" icon={<Plus size={14} />} onClick={() => openNewProject()}>New project</DashboardControl>}
+              {canCreatePortfolioProject && view !== 'archived' && <DashboardControl variant="primary" icon={<Plus size={14} />} onClick={() => openNewProject()}>New project</DashboardControl>}
               {view === 'overview' ? <DashboardControl variant="action" icon={<Briefcase size={14} />} onClick={() => openView('all')}>Project Registry</DashboardControl> : <DashboardControl variant="action" icon={<Download size={14} />} onClick={exportProjects} disabled={!serverMode || (view === 'archived' ? filteredArchivedProjects.length === 0 : filteredProjects.length === 0)}>Export projects</DashboardControl>}
-            </> : ['planning-delivery','resources','content-campaigns','controls'].includes(view) ? null : canManageProjects && <Button icon={<Plus size={14} />} onClick={openNewProject}>New Project</Button>}
+            </> : ['planning-delivery','resources','content-campaigns','controls'].includes(view) ? null : canCreatePortfolioProject && <Button icon={<Plus size={14} />} onClick={openNewProject}>New Project</Button>}
           </>
         )}
       />
 
+      <InlineTaskTime prompt={inlineTimePrompt} onClose={()=>setInlineTimePrompt(null)} onSaved={()=>{setInlineTimeRevision(n=>n+1);void syncProjects(false);showToast('Task time and status saved.');}} revision={inlineTimeRevision} showPending={view==='sprint'}/>
       {(view === 'all' || view === 'archived') && (
         <AdminSectionTabs
           ariaLabel="Project Registry views"
@@ -2231,13 +2162,13 @@ export const AdminProjects: React.FC = () => {
           <section data-ams-feature-slug="projects-overview-supporting-metrics" aria-label="Project delivery summary">
             {((serverMode && projects.length > 0) || reportPeriodEnabled) && <div className="ams-projects-portfolio-scope"><div><h2>Delivery summary</h2><p>Open projects within the selected portfolio dates.</p></div><AdminComponentPeriodControl scopeLabel="Portfolio dates" matchDesktopWidth /></div>}
             <AdminMetricStrip metrics={[
-              { id:'open-projects', slug:'projects-overview-metric-open-projects', label:'Open projects', value:serverMode ? String(activeProjects.length) : '—', context:serverMode?'Not completed · reporting scope':loading?'Loading records':'Project data unavailable', icon:<FolderKanban size={16}/>, toneClassName:'text-info', href:canAccessAmsRoute(currentAmsRole,'/admin/projects','?projects=all')?'/admin/projects?projects=all':undefined },
-              { id:'open-tasks', slug:'projects-overview-metric-open-tasks', label:'Open tasks', value:serverMode ? String(metrics.openTasks) : '—', context:serverMode?'Not marked Done · open projects':loading?'Loading records':'Project data unavailable', icon:<CheckCircle2 size={16}/>, toneClassName:'text-success', href:canAccessAmsRoute(currentAmsRole,'/admin/tasks','')?'/admin/tasks':undefined },
-              { id:'review-tasks', slug:'projects-overview-metric-review-tasks', label:'Tasks in review', value:serverMode ? String(overviewReviewTasks.length) : '—', context:serverMode?'Review stage · not client approval':loading?'Loading records':'Project data unavailable', icon:<Clock size={16}/>, toneClassName:'text-warning', href:canAccessAmsRoute(currentAmsRole,'/admin/tasks','?taskscope=review')?'/admin/tasks?taskscope=review':undefined },
-              { id:'overdue-milestones', slug:'projects-overview-metric-overdue-milestones', label:'Overdue milestones', value:serverMode ? String(metrics.milestonesAtRisk) : '—', context:serverMode?'Uncompleted · past due':loading?'Loading records':'Project data unavailable', icon:<CalendarDays size={16}/>, toneClassName:serverMode&&metrics.milestonesAtRisk>0?'text-danger':'text-muted', href:canAccessAmsRoute(currentAmsRole,'/admin/projects','?projects=planning-delivery&planningView=milestones')?planningWorksheetHref('milestones'):undefined },
+              { id:'open-projects', slug:'projects-overview-metric-open-projects', label:'Open projects', sparkline:recentKpiSeries<ProjectRecord>(serverMode?activeProjects:null,p=>p.createdAt),sparklineLabel:'30d · open project creation', value:serverMode ? String(activeProjects.length) : '—', context:serverMode?'Not completed · reporting scope':loading?'Loading records':'Project data unavailable', icon:<FolderKanban size={16}/>, toneClassName:'text-info', href:canAccessAmsRoute(currentAmsRole,'/admin/projects','?projects=all')?'/admin/projects?projects=all':undefined },
+              { id:'open-tasks', slug:'projects-overview-metric-open-tasks', label:'Open tasks', sparkline:recentKpiSeries<ProjectTask>(serverMode?activeProjects.flatMap(p=>p.tasks.filter(t=>t.status!=='done')):null,t=>t.dueDate),sparklineLabel:'30d · open task due dates', value:serverMode ? String(metrics.openTasks) : '—', context:serverMode?'Not marked Done · open projects':loading?'Loading records':'Project data unavailable', icon:<CheckCircle2 size={16}/>, toneClassName:'text-success', href:canAccessAmsRoute(currentAmsRole,'/admin/tasks','')?'/admin/tasks':undefined },
+              { id:'review-tasks', slug:'projects-overview-metric-review-tasks', label:'Tasks in review', sparkline:recentKpiSeries<{project:ProjectRecord;task:ProjectTask}>(serverMode?overviewReviewTasks:null,t=>t.task.dueDate),sparklineLabel:'30d · review task due dates', value:serverMode ? String(overviewReviewTasks.length) : '—', context:serverMode?'Review stage · not client approval':loading?'Loading records':'Project data unavailable', icon:<Clock size={16}/>, toneClassName:'text-warning', href:canAccessAmsRoute(currentAmsRole,'/admin/tasks','?taskscope=review')?'/admin/tasks?taskscope=review':undefined },
+              { id:'overdue-milestones', slug:'projects-overview-metric-overdue-milestones', label:'Overdue milestones', sparkline:recentKpiSeries<ProjectRecord['milestones'][number]>(serverMode?activeProjects.flatMap(p=>p.milestones.filter(m=>!m.completed&&isOverdue(m.dueDate))):null,m=>m.dueDate),sparklineLabel:'30d · overdue milestone dates', value:serverMode ? String(metrics.milestonesAtRisk) : '—', context:serverMode?'Uncompleted · past due':loading?'Loading records':'Project data unavailable', icon:<CalendarDays size={16}/>, toneClassName:serverMode&&metrics.milestonesAtRisk>0?'text-danger':'text-muted', href:canAccessAmsRoute(currentAmsRole,'/admin/projects','?projects=planning-delivery&planningView=milestones')?planningWorksheetHref('milestones'):undefined },
             ]} />
           </section>
-          {serverMode && !loading && projects.length === 0 ? <ProjectStartWorkspace canCreate={canManageProjects} onCreate={openNewProject}
+          {serverMode && !loading && projects.length === 0 ? <ProjectStartWorkspace canCreate={canCreatePortfolioProject} onCreate={openNewProject}
             canAccess={href=>{const target=new URL(href,'https://ams.kapitech.local');return canAccessAmsRoute(currentAmsRole,target.pathname,target.search);}}/> : <>
           <section className="ams-projects-overview-grid" data-ams-feature-slug="projects-overview-primary" aria-label="Project delivery and attention">
             <div className="ams-projects-overview-lane" aria-label="Delivery work">
@@ -2252,7 +2183,7 @@ export const AdminProjects: React.FC = () => {
               ) : overviewAttentionProjects.length === 0 ? (
                 activeProjects.length ? <div className="ams-v2-open-delivery" aria-label="Open delivery projects">
                   {activeProjects.slice().sort((left,right)=>(left.targetEndDate || '9999-12-31').localeCompare(right.targetEndDate || '9999-12-31')).slice(0,4).map(project=><button type="button" key={project.id} onClick={()=>openProjectDetail(project)} className="ams-v2-delivery-row">
-                    <span><strong>{project.name}</strong><small>{project.clientCompany || project.clientName || 'Client not linked'} · {project.serviceCategory || 'Service not specified'}</small></span>
+                    <span><strong>{project.name}</strong><small>{project.clientCompany || project.clientName || (project.clientId?'Linked client · name unavailable':'Client not linked')} · {project.serviceCategory || 'Service not specified'}</small></span>
                     <span className="ams-v2-delivery-progress"><span>{Number.isFinite(project.progressPercent) ? project.progressPercent+'%' : 'Not recorded'}</span>{Number.isFinite(project.progressPercent) && <span className="ams-v2-delivery-progress-track"><i style={{width:Math.max(0,Math.min(100,project.progressPercent))+'%'}}/></span>}</span>
                     <span className="ams-v2-delivery-due">{project.targetEndDate ? formatDate(project.targetEndDate) : 'No deadline'}<ArrowUpRight size={14}/></span>
                   </button>)}
@@ -2265,7 +2196,7 @@ export const AdminProjects: React.FC = () => {
                       <button key={project.id} type="button" onClick={() => openProjectDetail(project)} className="ams-projects-overview-record" data-ams-slug={'projects-overview-exception-' + project.slug}>
                         <span className="ams-projects-overview-record-main">
                           <span className="ams-projects-overview-record-title">{project.name}</span>
-                          <span className="ams-projects-overview-record-meta">{project.clientCompany || project.clientName || 'Client not linked'} &middot; {project.teamLead || 'Owner not assigned'}</span>
+                          <span className="ams-projects-overview-record-meta">{project.clientCompany || project.clientName || (project.clientId?'Linked client · name unavailable':'Client not linked')} &middot; {taskAssignees.find(person=>person.id===project.teamLeadUserId)?.name || project.teamLead || (project.teamLeadUserId?'Owner identity unavailable':'Owner not assigned')}</span>
                           <span className="ams-projects-overview-record-meta">{project.serviceCategory || 'Service not specified'} &middot; {PROJECT_STATUSES.find(status => status.value === project.status)?.label || project.status}</span>
                           <span className="ams-projects-overview-signals">{issues.map(issue => <span key={issue}>{issue}</span>)}</span>
                         </span>
@@ -2291,7 +2222,7 @@ export const AdminProjects: React.FC = () => {
                   <div className="ams-projects-overview-list" role="region" aria-label="Next and overdue project milestones" tabIndex={0}>
                     {overviewMilestoneQueue.slice(0,5).map(({ project, milestone }) => (
                       <button type="button" key={project.id + ':' + milestone.id} onClick={() => openProjectDetail(project)} className="ams-projects-overview-record">
-                        <span className="ams-projects-overview-record-main"><span className="ams-projects-overview-record-title">{milestone.title}</span><span className="ams-projects-overview-record-meta">{project.name} &middot; {project.clientCompany || project.clientName || 'Client not linked'}</span><span className="ams-projects-overview-record-meta">Project lead: {project.teamLead || 'Not assigned'}</span></span>
+                        <span className="ams-projects-overview-record-main"><span className="ams-projects-overview-record-title">{milestone.title}</span><span className="ams-projects-overview-record-meta">{project.name} &middot; {project.clientCompany || project.clientName || (project.clientId?'Linked client · name unavailable':'Client not linked')}</span><span className="ams-projects-overview-record-meta">Project lead: {project.teamLead || 'Not assigned'}</span></span>
                         <span className="ams-projects-overview-record-end"><span className={isOverdue(milestone.dueDate) ? 'text-danger' : 'text-fg'}>{formatDate(milestone.dueDate)}</span><span className="ams-projects-overview-tag">{isOverdue(milestone.dueDate) ? 'Overdue' : 'Upcoming'}</span><ArrowUpRight size={13} aria-hidden="true" /></span>
                       </button>
                     ))}
@@ -2311,7 +2242,7 @@ export const AdminProjects: React.FC = () => {
                 <div className="ams-projects-overview-state"><DashboardEmptyState eyebrow="Portfolio status" title="Status counts unavailable" description="Retry the project source to load current status." icon={<BarChart3 size={17} />} /></div>
               ) : (
                 <>
-                  <div className="ams-projects-overview-status-summary"><span><strong>{projects.length}</strong> projects across the portfolio</span>
+                  <div className="ams-projects-overview-status-summary"><span><strong>{projects.length}</strong> {projects.length===1?"project":"projects"} across the portfolio</span>
                     {projects.length > 0 && <span className="ams-projects-overview-status-bar" aria-hidden="true">{projectOverviewStatuses.filter(status => status.count > 0).map(status => <span key={status.key} className={'ams-project-status-fill--' + status.key} style={{width: (status.count / projects.length * 100) + '%'}} />)}</span>}
                   </div>
                   <div className="ams-projects-overview-status-list">
@@ -2339,7 +2270,7 @@ export const AdminProjects: React.FC = () => {
                 <div className="ams-projects-overview-list" role="region" aria-label="Tasks awaiting review" tabIndex={0}>
                   {overviewReviewTasks.map(({ project, task }) => (
                     <button type="button" key={project.id + ':' + task.id} onClick={() => { setPendingReviewTask({ projectId: project.id, taskId: task.id }); goToSprint(project); }} className="ams-projects-overview-record">
-                      <span className="ams-projects-overview-record-main"><span className="ams-projects-overview-record-title">{task.title}</span><span className="ams-projects-overview-record-meta">{project.name} &middot; {project.clientCompany || project.clientName || 'Client not linked'}</span><span className="ams-projects-overview-record-meta">Assignee: {task.assignedTo || 'Not assigned'}</span></span>
+                      <span className="ams-projects-overview-record-main"><span className="ams-projects-overview-record-title">{task.title}</span><span className="ams-projects-overview-record-meta">{project.name} &middot; {project.clientCompany || project.clientName || (project.clientId?'Linked client · name unavailable':'Client not linked')}</span><span className="ams-projects-overview-record-meta">Assignee: {task.assignedTo || 'Not assigned'}</span></span>
                       <span className="ams-projects-overview-record-end"><span>{task.dueDate ? formatDate(task.dueDate) : 'No due date'}</span><span className="ams-projects-overview-tag">Review</span><ArrowUpRight size={13} aria-hidden="true" /></span>
                     </button>
                   ))}
@@ -2349,13 +2280,13 @@ export const AdminProjects: React.FC = () => {
             </AdminPanel>
             </aside>
           </section>
-          <details className="ams-projects-overview-help"><summary>About delivery signals</summary><p>Health flags use project status, progress and dates. Milestones are overdue only when uncompleted and past due. Separate blocker reasons, client approval history and verified capacity conflicts are not available in this overview.</p></details>
+          <details className="ams-projects-overview-help ams-info-disclosure-card"><InfoDisclosureSummary compact>About delivery signals</InfoDisclosureSummary><p>Health flags use project status, progress and dates. Milestones are overdue only when uncompleted and past due. Separate blocker reasons, client approval history and verified capacity conflicts are not available in this overview.</p></details>
           </>}
         </div>
       )}
 
       {(['planning-delivery','content-campaigns','resources','controls'] as string[]).includes(view) && (
-        <ProjectDeliveryWorkspaces workspace={view as DeliveryWorkspace} projects={projects} loading={loading} available={serverMode}
+        <ProjectDeliveryWorkspaces workspace={view as DeliveryWorkspace} projects={projects} directory={taskAssignees} loading={loading} available={serverMode}
           onRefresh={() => void syncProjects()} onOpen={project => openProjectDetail(project as ProjectRecord)}
           onEdit={canManageProjects ? project => openEditProject(project as ProjectRecord) : undefined}
           canAccess={href => { const target = new URL(href, 'https://ams.kapitech.local'); return canAccessAmsRoute(currentAmsRole, target.pathname, target.search); }} recordedCost={getRecordedExpense}
@@ -2432,7 +2363,7 @@ export const AdminProjects: React.FC = () => {
             </AdminFilterToolbar>
             <div className="ams-registry-result-context" role="status"><span>{serverMode ? filteredProjects.length + ' of ' + projects.length + ' projects' : loading ? 'Loading project records' : 'Project records unavailable'}</span><span>{registryStatusView === 'planning' ? 'Prepare ownership, scope and milestone dates before delivery.' : registryStatusView === 'active' ? 'In progress and Review project stages.' : registryStatusView === 'on-hold' ? 'Paused delivery. Inspect the project before resuming work.' : registryStatusView === 'completed' ? 'Completed status does not confirm client acceptance or full task completion.' : 'Creative and technology delivery in one canonical register.'}</span></div>
             {loading || !serverMode || filteredProjects.length === 0 ? (
-              <ProjectRegistryRecords layout={projectLayout === 'grid' ? 'grid' : 'table'} showCreateTile={!registryStatusView && !activeProjectFilters} onCreate={canManageProjects ? openNewProject : undefined} rows={pagedProjectTableRows} available={serverMode} loading={loading} hasRecords={projects.length > 0}
+              <ProjectRegistryRecords directory={taskAssignees} layout={projectLayout === 'grid' ? 'grid' : 'table'} showCreateTile={!registryStatusView && !activeProjectFilters} onCreate={canCreatePortfolioProject ? openNewProject : undefined} rows={pagedProjectTableRows} available={serverMode} loading={loading} hasRecords={projects.length > 0}
                 hasFilters={activeProjectFilters > 0} onReset={clearProjectFilters} onRetry={()=>void syncProjects()} getRecordedCost={getRecordedExpense}
                 formatDate={formatDate} formatMoney={value => formatNativeAmount(value, currency)} isOverdue={isOverdue}
                 onOpen={openProjectDetail} onDelivery={goToSprint} onEdit={canManageProjects ? openEditProject : undefined} />
@@ -2450,9 +2381,50 @@ export const AdminProjects: React.FC = () => {
                         className={[
                           'ams-project-kanban-lane flex w-[314px] shrink-0 self-start flex-col overflow-visible rounded-card border transition-[border-color,background-color] duration-150 sm:w-[326px] lg:w-[334px]',
                           isDropTarget
-                            ? 'border-accent/50 bg-accent/5'
+                            ? 'border-line bg-panel-hover'
                             : 'border-line/80',
                         ].join(' ')}
+                          onDragEnter={event => {
+                            if (!canManageProjects || (!draggingProjectId && !event.dataTransfer.types.includes('text/project-id'))) return;
+                            event.preventDefault();
+                            setDragOverProjectStatus(column.id);
+
+                          }}
+                          onDragOver={event => {
+                            if (!canManageProjects || (!draggingProjectId && !event.dataTransfer.types.includes('text/project-id'))) return;
+                            event.preventDefault();
+                            event.dataTransfer.dropEffect = 'move';
+                            setDragOverProjectStatus(column.id);
+
+                          }}
+                          onDragLeave={event => {
+                            const nextTarget = event.relatedTarget as Node | null;
+                            if (!nextTarget || !event.currentTarget.contains(nextTarget)) {
+                              setDragOverProjectStatus(current => current === column.id ? null : current);
+
+                            }
+                          }}
+                          onDrop={event => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            if (!canManageProjects || (!draggingProjectId && !event.dataTransfer.types.includes('text/project-id'))) {
+                              setDraggingProjectId(null);
+                              setDragOverProjectStatus(null);
+
+                              return;
+                            }
+                            const projectId =
+                              event.dataTransfer.getData('text/project-id') ||
+                              draggingProjectId;
+                            const project = projects.find(item => item.id === projectId);
+                            if (project && project.status !== column.id) {
+                              void updateProjectStatus(project, column.id);
+                            } else {
+                              setDraggingProjectId(null);
+                              setDragOverProjectStatus(null);
+
+                            }
+                          }}
                         data-drop-target={isDropTarget ? 'true' : 'false'}
                       >
                         <div className="shrink-0 border-b border-line bg-panel px-3.5 py-3">
@@ -2465,7 +2437,7 @@ export const AdminProjects: React.FC = () => {
                               </div>
                               <p className="mt-1 hidden text-[10px] leading-4 text-muted sm:block">{column.description}</p>
                             </div>
-                            {canManageProjects && (
+                            {canCreatePortfolioProject && (
                               <DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" icon={<Plus size={12} />} onClick={() => openNewProject(column.id)} ariaLabel={'Add project to ' + column.label}>Add</DashboardControl>
                             )}
                           </div>
@@ -2476,49 +2448,7 @@ export const AdminProjects: React.FC = () => {
                         </div>
 
                         <div
-                          onDragEnter={event => {
-                            if (!canManageProjects) return;
-                            event.preventDefault();
-                            setDragOverProjectStatus(column.id);
-                            setDragOverProjectId(null);
-                          }}
-                          onDragOver={event => {
-                            if (!canManageProjects) return;
-                            event.preventDefault();
-                            event.dataTransfer.dropEffect = 'move';
-                            setDragOverProjectStatus(column.id);
-                            setDragOverProjectId(null);
-                          }}
-                          onDragLeave={event => {
-                            const nextTarget = event.relatedTarget as Node | null;
-                            if (!nextTarget || !event.currentTarget.contains(nextTarget)) {
-                              setDragOverProjectStatus(current => current === column.id ? null : current);
-                              setDragOverProjectId(null);
-                            }
-                          }}
-                          onDrop={event => {
-                            event.preventDefault();
-                            event.stopPropagation();
-                            if (!canManageProjects) {
-                              setDraggingProjectId(null);
-                              setDragOverProjectStatus(null);
-                              setDragOverProjectId(null);
-                              return;
-                            }
-                            const projectId =
-                              event.dataTransfer.getData('text/project-id') ||
-                              event.dataTransfer.getData('text/plain') ||
-                              draggingProjectId;
-                            const project = projects.find(item => item.id === projectId);
-                            if (project && project.status !== column.id) {
-                              void updateProjectStatus(project, column.id);
-                            } else {
-                              setDraggingProjectId(null);
-                              setDragOverProjectStatus(null);
-                              setDragOverProjectId(null);
-                            }
-                          }}
-                          className={'ams-project-kanban-stack flex flex-col gap-2 overflow-visible p-2.5 transition-colors ' + (isDropTarget ? 'bg-accent/5' : '')}>
+                          className={'ams-project-kanban-stack flex flex-col gap-2 overflow-visible p-2.5 transition-colors ' + (isDropTarget ? 'bg-panel-hover' : '')}>
                           {items.length === 0 ? (
                             <DashboardEmptyState eyebrow={column.label} title={canManageProjects && isDropTarget ? 'Drop project here' : 'No projects in this stage'} description={canManageProjects ? 'Move a project here using its drag handle, or add a project to this stage.' : 'Projects at this delivery stage will appear here.'} icon={<FolderKanban size={17} />} />
                           ) : (
@@ -2527,24 +2457,14 @@ export const AdminProjects: React.FC = () => {
 
                               return (
                                 <React.Fragment key={project.id}>
-                                  {dragOverProjectStatus === column.id && dragOverProjectId === project.id && draggingProjectId !== project.id && (
-                                    <div className="h-2 rounded-badge border border-dashed border-accent/50 bg-accent/10" aria-hidden="true" />
-                                  )}
                                 <article
                                   key={project.id}
                                   aria-grabbed={isDragging}
-                                  onDragOver={canManageProjects ? (event => {
-                                    event.preventDefault();
-                                    event.stopPropagation();
-                                    event.dataTransfer.dropEffect = 'move';
-                                    setDragOverProjectStatus(column.id);
-                                    setDragOverProjectId(project.id);
-                                  }) : undefined}
-                                  className={'ams-project-kanban-card group cursor-default select-none rounded-card border border-line p-3.5 transition-[transform,opacity,border-color,background-color] duration-150 hover:-translate-y-px ' + (
-                                    isDragging ? 'rotate-[1deg] scale-[0.98] border-accent/50 opacity-70' : movingProjectId === project.id ? 'border-accent/35 opacity-80' : ''
+                                  className={'ams-project-kanban-card group cursor-default select-none rounded-card border border-line p-3.5 transition-[transform,opacity,border-color,background-color] duration-150 ' + (
+                                    isDragging ? 'border-muted opacity-70' : movingProjectId === project.id ? 'border-muted opacity-80' : ''
                                   )}
                                 >
-                                  <ProjectRegistryCard project={project} recordedCost={getRecordedExpense(project.id)}
+                                  <ProjectRegistryCard directory={taskAssignees} project={project} recordedCost={getRecordedExpense(project.id)}
                                     formatDate={formatDate} formatMoney={value => formatNativeAmount(value, currency)} isOverdue={isOverdue}
                 onOpen={openProjectDetail} onDelivery={goToSprint} onEdit={canManageProjects ? openEditProject : undefined}
                                     dragHandle={(
@@ -2555,7 +2475,7 @@ export const AdminProjects: React.FC = () => {
                                         onDragEnd={() => {
                                           setDraggingProjectId(null);
                                           setDragOverProjectStatus(null);
-                                          setDragOverProjectId(null);
+
                                         }}
                                         onClick={() => openProjectDetail(project)}
                                         onKeyDown={event => {
@@ -2578,7 +2498,7 @@ export const AdminProjects: React.FC = () => {
                                         className={[
                                           'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-line bg-bg text-muted transition-[background-color,border-color,color] select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
                                           canManageProjects && !movingProjectId
-                                            ? 'cursor-grab hover:border-accent/35 hover:bg-panel-hover hover:text-fg active:cursor-grabbing'
+                                            ? 'cursor-grab hover:border-muted hover:bg-panel-hover hover:text-fg active:cursor-grabbing'
                                             : 'cursor-default opacity-70',
                                         ].join(' ')}
                                         title={canManageProjects ? 'Drag to move; use left/right arrows or press Enter for details' : 'Open project details'}
@@ -2605,7 +2525,7 @@ export const AdminProjects: React.FC = () => {
                 onOpenProject={openProjectDetail}
               />
             ) : (
-              <ProjectRegistryRecords layout={projectLayout === 'grid' ? 'grid' : 'table'} showCreateTile={!registryStatusView && !activeProjectFilters} onCreate={canManageProjects ? openNewProject : undefined} rows={pagedProjectTableRows} available={serverMode} loading={loading} hasRecords={projects.length > 0}
+              <ProjectRegistryRecords directory={taskAssignees} layout={projectLayout === 'grid' ? 'grid' : 'table'} showCreateTile={!registryStatusView && !activeProjectFilters} onCreate={canCreatePortfolioProject ? openNewProject : undefined} rows={pagedProjectTableRows} available={serverMode} loading={loading} hasRecords={projects.length > 0}
                 hasFilters={activeProjectFilters > 0} onReset={clearProjectFilters} onRetry={()=>void syncProjects()} getRecordedCost={getRecordedExpense}
                 formatDate={formatDate} formatMoney={value => formatNativeAmount(value, currency)} isOverdue={isOverdue}
                 onOpen={openProjectDetail} onDelivery={goToSprint} onEdit={canManageProjects ? openEditProject : undefined} />
@@ -2617,7 +2537,7 @@ export const AdminProjects: React.FC = () => {
 
           {serverMode && projects.length > 0 ? (
           <details className="ams-v2-project-portfolio-context" data-ams-feature-slug="projects-kpis" data-ams-slug="projects-kpis" aria-label="Projects key performance indicators">
-            <summary>Portfolio context <ChevronDown size={15}/></summary><p className="ams-v2-context-note">All open projects in the reporting period. Lifecycle and search filters do not change these totals.</p>
+            <InfoDisclosureSummary>Portfolio context</InfoDisclosureSummary><p className="ams-v2-context-note">All open projects in the reporting period. Lifecycle and search filters do not change these totals.</p>
             <AdminMetricStrip
               className="sm:grid-cols-2 lg:grid-cols-4"
               metrics={[
@@ -3249,7 +3169,7 @@ export const AdminProjects: React.FC = () => {
               <AdminFilterField label="Health"><CustomSelect stable fitMenuWidth value={archiveHealthFilter} onChange={setArchiveHealthFilter} options={[{ value: '', label: 'All health' }, ...(['Good', 'At Risk', 'Delayed', 'Blocked'] as ProjectHealth[]).map(value => ({ value, label: value }))]} aria-label="Filter archived projects by health" /></AdminFilterField>
             </AdminFilterToolbar>
             <div className="ams-registry-result-context" role="status"><span>{serverMode ? filteredArchivedProjects.length + ' of ' + archivedProjects.length + ' completed records' : loading ? 'Loading project history' : 'Project history unavailable'}</span><span>Target deadlines are planned dates, not completion timestamps.</span></div>
-            <ProjectRegistryRecords archived rows={pagedArchiveTableRows} layout={projectLayout === 'table' ? 'table' : 'grid'} available={serverMode} loading={loading} hasRecords={projects.some(project => project.status === 'completed')}
+            <ProjectRegistryRecords directory={taskAssignees} archived rows={pagedArchiveTableRows} layout={projectLayout === 'table' ? 'table' : 'grid'} available={serverMode} loading={loading} hasRecords={projects.some(project => project.status === 'completed')}
                 onRetry={()=>void syncProjects()} hasFilters={Boolean(archiveSearch || archiveHealthFilter || reportPeriodEnabled)} onReset={() => { clearProjectPeriod(); setArchiveSearch(''); setArchiveHealthFilter(''); }} getRecordedCost={getRecordedExpense}
                 formatDate={formatDate} formatMoney={value => formatNativeAmount(value, currency)} isOverdue={isOverdue}
                 onOpen={openProjectDetail} onDelivery={goToSprint} onEdit={canManageProjects ? openEditProject : undefined} />
@@ -3313,6 +3233,7 @@ export const AdminProjects: React.FC = () => {
         </div>
       )}
 
+      <GuidedProjectCreation open={guidedProjectOpen} initialClientId={requestedCreateClientId} clients={clientOptions} members={taskAssignees} canDirect={['CEO','Executive Project'].includes(String(getAdminSession()?.user.businessRole||''))} onClose={()=>setGuidedProjectOpen(false)} onCreated={(project,directiveId)=>{setProjects(old=>[normalizeProject(project),...old.filter(x=>x.id!==project.id)]);void syncProjects(false);showToast(directiveId?'Planning project created; People Officer directive issued.':'Planning project created.');}}/>
       <Drawer
         open={projectDrawerOpen}
         onClose={() => !saving && setProjectDrawerOpen(false)}
@@ -3386,12 +3307,17 @@ export const AdminProjects: React.FC = () => {
             </div>
           </section>
           <section className="ams-drawer-form-section border-t border-line pt-5" data-ams-drawer-layout="sections">
+            <div><h3>Delivery milestones</h3><p className="mt-1 text-muted">Milestones establish dated checkpoints. Completion follows linked tasks.</p></div>
+            <div className="space-y-3">{planMilestones.map((m,index)=><div key={m.id} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] items-end"><label className="ams-project-form-field"><span>Milestone {index+1}</span><input required value={m.title} onChange={event=>setPlanMilestones(prev=>prev.map(item=>item.id===m.id?{...item,title:event.target.value}:item))} className={fieldClass}/></label><label className="ams-project-form-field"><span>Due date</span><CustomDatePicker stableDrawer aria-label={'Milestone '+(index+1)+' due date'} value={m.dueDate} min={projectForm.startDate} max={projectForm.targetEndDate} onChange={value=>setPlanMilestones(prev=>prev.map(item=>item.id===m.id?{...item,dueDate:value}:item))}/></label><DashboardControl variant="quiet" onClick={()=>setPlanMilestones(prev=>prev.filter(item=>item.id!==m.id))} disabled={m.completed||Boolean(editingProject?.tasks.some(t=>t.milestoneId===m.id))}>Remove</DashboardControl></div>)}
+            <DashboardControl variant="action" onClick={()=>setPlanMilestones(prev=>[...prev,{id:'milestone_'+crypto.randomUUID(),title:'',dueDate:projectForm.targetEndDate,completed:false}])}>Add milestone</DashboardControl></div>
+          </section>
+          <section className="ams-drawer-form-section border-t border-line pt-5" data-ams-drawer-layout="sections">
             <div><h3>Operational baseline</h3><p className="mt-1 text-muted">Existing project status, health, budget and progress values.</p></div>
             <div className="ams-drawer-field-grid">
-            <div className="ams-project-form-field"><label htmlFor="project-status-control">Status</label><CustomSelect stable id="project-status-control" value={projectForm.status} onChange={value => setProjectForm({ ...projectForm, status: value as ProjectStatus })} options={PROJECT_STATUSES} className="w-full" /></div>
+            <div className="ams-project-form-field"><label htmlFor="project-status-control">Status</label><CustomSelect stable id="project-status-control" value={projectForm.status} onChange={value => setProjectForm({ ...projectForm, status: value as ProjectStatus })} options={PROJECT_STATUSES.map(option=>({...option,disabled:!editingProject&&option.value!=='planning'||Boolean(editingProject&&(editingProject.sourceContractId||editingProject.executionPlanVersion)&&option.value==='completed'&&editingProject.status!=='completed')}))} className="w-full" /></div>
             <div className="ams-project-form-field"><label htmlFor="project-health-control">Health</label><CustomSelect stable id="project-health-control" value={projectForm.health} onChange={value => setProjectForm({ ...projectForm, health: value as ProjectHealth })} options={['Good', 'At Risk', 'Delayed', 'Blocked'].map(value => ({ value, label: value }))} className="w-full" /></div>
             <label className="ams-project-form-field"><span>Budget</span><input type="number" min="0" value={projectForm.budget} onChange={event => setProjectForm({ ...projectForm, budget: event.target.value })} className={fieldClass} /></label>
-            <label className="ams-project-form-field"><span>Progress %</span><input type="number" min="0" max="100" value={projectForm.progressPercent} onChange={event => setProjectForm({ ...projectForm, progressPercent: event.target.value })} className={fieldClass} /></label>
+            <label className="ams-project-form-field"><span>Progress %</span><input disabled={!editingProject||Boolean(editingProject.sourceContractId||editingProject.executionPlanVersion)} type="number" min="0" max="100" value={projectForm.progressPercent} onChange={event => setProjectForm({ ...projectForm, progressPercent: event.target.value })} className={fieldClass} /></label>
             </div>
           </section>
           <section className="ams-drawer-form-section border-t border-line pt-5" data-ams-drawer-layout="sections">
@@ -3422,7 +3348,7 @@ export const AdminProjects: React.FC = () => {
         <form id="projects-task-form" data-ams-feature-slug="projects-task-form" data-ams-slug="projects-task-form" onSubmit={saveTask} className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="text-xs text-muted sm:col-span-2">Task title<input required value={taskForm.title} onChange={event => setTaskForm({ ...taskForm, title: event.target.value })} className={fieldClass} /></label>
-            <div><label className="text-xs text-muted">Project</label><CustomSelect stable value={taskForm.projectId} onChange={value => setTaskForm({ ...taskForm, projectId: value })} options={projects.filter(project => project.status !== 'completed' || project.id === taskForm.projectId).map(project => ({ value: project.id, label: project.name + (project.status === 'completed' ? ' (Completed)' : '') }))} className="mt-1 w-full" /></div>
+            <div><label className="text-xs text-muted">Project</label><CustomSelect stable value={taskForm.projectId} disabled={Boolean(editingTask)} onChange={value => setTaskForm({ ...taskForm, projectId: value, dependencyIds:[],milestoneId:'' })} options={projects.filter(project => project.status !== 'completed' || project.id === taskForm.projectId).map(project => ({ value: project.id, label: project.name + (project.status === 'completed' ? ' (Completed)' : '') }))} className="mt-1 w-full" /></div>
             <div><label htmlFor="project-task-assignee">Assignee</label>
               <CustomCombobox id="project-task-assignee" label="Assignee" describedBy="project-task-assignee-hint" value={taskForm.assignee}
                 onChange={value=>setTaskForm(current=>({...current,assignee:value}))}
@@ -3432,9 +3358,10 @@ export const AdminProjects: React.FC = () => {
                 Active AMS users are loaded from the server directory.
               </span>
             </div>
-            <div><label className="text-xs text-muted">Status</label><CustomSelect stable value={taskForm.status} onChange={value => setTaskForm({ ...taskForm, status: value as TaskStatus })} options={TASK_COLUMNS.map(item => ({ value: item.id, label: item.label }))} className="mt-1 w-full" /></div>
+            <div><label className="text-xs text-muted">Status</label><CustomSelect stable value={taskForm.status} onChange={value => setTaskForm({ ...taskForm, status: value as TaskStatus })} options={TASK_COLUMNS.map(item => ({ value: item.id, label: item.label,disabled:!editingTask?item.id!=='todo':item.id!==editingTask.status&&!({todo:['in_progress'],in_progress:['todo','review'],review:['in_progress','done'],done:[]} as Record<string,string[]>)[editingTask.status]?.includes(item.id) }))} className="mt-1 w-full" /></div>
             <div><label className="text-xs text-muted">Priority</label><CustomSelect stable value={taskForm.priority} onChange={value => setTaskForm({ ...taskForm, priority: value as TaskPriority })} options={TASK_PRIORITIES} className="mt-1 w-full" /></div>
-            <label className="text-xs text-muted">Due date<input required type="date" value={taskForm.dueDate} onChange={event => setTaskForm({ ...taskForm, dueDate: event.target.value })} className={fieldClass} /></label>
+            <label className="text-xs text-muted">Due date<CustomDatePicker stableDrawer required aria-label="Due date" value={taskForm.dueDate} onChange={value => setTaskForm({ ...taskForm, dueDate: value })} className="w-full" triggerClassName="h-10 min-h-10" /></label>
+            <div className="sm:col-span-2"><TaskDependencyFields tasks={projects.find(p=>p.id===taskForm.projectId)?.tasks||[]} milestones={projects.find(p=>p.id===taskForm.projectId)?.milestones||[]} taskId={editingTask?.id} dependencyIds={taskForm.dependencyIds} milestoneId={taskForm.milestoneId} onDependencies={dependencyIds=>setTaskForm(current=>({...current,dependencyIds}))} onMilestone={milestoneId=>setTaskForm(current=>({...current,milestoneId}))}/></div>
             <label className="text-xs text-muted sm:col-span-2">Tags, comma separated<input value={taskForm.tags} onChange={event => setTaskForm({ ...taskForm, tags: event.target.value })} className={fieldClass} /></label>
             <label className="text-xs text-muted sm:col-span-2">Description<textarea value={taskForm.description} onChange={event => setTaskForm({ ...taskForm, description: event.target.value })} className={fieldClass + ' min-h-24 py-2'} /></label>
             <label className="text-xs text-muted sm:col-span-2">Checklist, one item per line<textarea value={taskForm.subtasks} onChange={event => setTaskForm({ ...taskForm, subtasks: event.target.value })} className={fieldClass + ' min-h-24 py-2'} /></label>

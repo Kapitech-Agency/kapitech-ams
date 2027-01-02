@@ -1,3 +1,9 @@
+import {InfoDisclosureSummary} from '../ui/InfoDisclosureSummary';
+import {calendarDaysUntil} from '../../lib/projectDeadlineFilters';
+import {useLiveRefresh} from '../../lib/liveWorkspace';
+import {recentKpiSeries} from '../../lib/kpiComparison';
+import {InlineTaskTime,needsInlineTaskTime,type InlineTaskPrompt} from './tasks/InlineTaskTime';
+import {TaskDependencyFields} from './tasks/TaskDependencyFields';
 import { AdminComponentPeriodControl } from './AdminReportingPeriodBar';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useReportingPeriod } from '../../lib/ReportingPeriodContext';
@@ -20,7 +26,7 @@ import {
 } from 'lucide-react';
 import { DashboardControl } from './DashboardControls';
 import { DashboardEmptyState } from './DashboardEmptyState';
-import { TaskExecutionCard, TaskExecutionList, TaskProjectQueues, TaskBlockedWork, type TaskExecutionRecord } from './tasks/TaskExecutionViews';
+import { taskStageAllowed,TaskExecutionCard, TaskExecutionList, TaskProjectQueues, TaskBlockedWork, type TaskExecutionRecord } from './tasks/TaskExecutionViews';
 import { resolveTaskExecutionLayout, buildTaskExecutionLayoutHref, type TaskExecutionLayout } from '../../lib/taskExecutionNavigation';
 import { carryProjectWorkspaceContext } from '../../lib/projectsWorkspaceNavigation';
 import { getAmsWorkspaceNavigationModule } from '../../lib/amsModuleSubnavigation';
@@ -28,6 +34,7 @@ import './tasks/TaskExecution.css';
 import { AdminFilterToolbar, AdminFilterField } from './AdminFilterToolbar';
 import { AdminStatusBadge, AdminMetricStrip, AdminModuleHeader, AdminPageShell, AdminPanel, AdminSectionTabs, AdminTablePagination, AdminWorkspaceBreadcrumb } from './AdminModulePrimitives';
 import { CustomSelect } from '../ui/CustomSelect';
+import { CustomDatePicker } from '../ui/CustomDatePicker';
 import { Modal } from '../ui/Modal';
 import { Drawer } from '../ui/Drawer';
 import { ProfileIdentity } from './ProfileIdentity';
@@ -40,7 +47,7 @@ type TaskStatus = 'todo' | 'in_progress' | 'review' | 'done';
 type TaskPriority = 'low' | 'medium' | 'high' | 'urgent';
 type TaskSortKey = 'title' | 'projectName' | 'assignee' | 'priority' | 'status' | 'dueDate' | 'createdAt';
 
-type TaskProject = { id: string; slug?: string; name: string; clientName: string };
+type TaskProject = { id: string; slug?: string; name: string; clientName: string;milestones?:Array<{id:string;title:string;dueDate:string}>;startDate?:string;targetEndDate?:string;teamMemberUserIds?:string[];teamLeadUserId?:string };
 
 type TaskRecord = TaskExecutionRecord;
 
@@ -117,9 +124,10 @@ function formatTaskDue(value: string) {
 function taskDueState(task: TaskRecord) {
   if (task.status === 'done') return 'completed';
   if (!task.dueDate) return 'none';
-  const due = new Date(task.dueDate + 'T23:59:59');
-  const days = Math.ceil((due.getTime() - Date.now()) / 86400000);
+  const days = calendarDaysUntil(task.dueDate);
+  if (days === null) return 'invalid';
   if (days < 0) return 'overdue';
+  if (days === 0) return 'due-today';
   if (days <= 2) return 'due-soon';
   if (days <= 7) return 'this-week';
   return 'scheduled';
@@ -128,6 +136,8 @@ function taskDueState(task: TaskRecord) {
 function taskDueLabel(task: TaskRecord) {
   const state = taskDueState(task);
   if (state === 'overdue') return 'Overdue';
+  if (state === 'due-today') return 'Due today';
+  if (state === 'invalid') return 'Date needs review';
   if (state === 'due-soon') return 'Due soon';
   if (state === 'this-week') return 'This week';
   if (state === 'completed') return 'Completed';
@@ -135,7 +145,7 @@ function taskDueLabel(task: TaskRecord) {
 }
 
 function isTaskBlocked(task: any) {
-  return Boolean(task?.blocked) ||
+  return Boolean(task?.blocked||task?.dependencyBlocked) ||
     (Array.isArray(task?.tags) && task.tags.some((tag: unknown) =>
       ['blocked', 'blocker', 'blocked-by', 'waiting'].includes(String(tag).trim().toLowerCase())
     ));
@@ -160,6 +170,8 @@ export const TasksWorkspace: React.FC = () => {
   const isSupportedTaskLayout = requestedLayout === null || supportedTaskLayouts.includes(requestedLayout);
   const layout = resolveTaskExecutionLayout(requestedLayout);
   const currentUser = getAdminSession()?.user;
+  const [inlineTimePrompt,setInlineTimePrompt]=useState<InlineTaskPrompt|null>(null);
+  const [inlineTimeRevision,setInlineTimeRevision]=useState(0);
   const currentRole = getAmsRole(currentUser);
   const projectsTaskWorkspace = getAmsWorkspaceNavigationModule('/admin/tasks', searchParams.toString(), currentRole) === 'projects';
   const canManageTasks = hasAdminPermission('canManageKanbanTasks');
@@ -202,7 +214,7 @@ export const TasksWorkspace: React.FC = () => {
   const [records, setRecords] = useState<TaskRecord[]>([]);
   const [projects, setProjects] = useState<TaskProject[]>([]);
   const [projectSourceAvailable, setProjectSourceAvailable] = useState(false);
-  const [assignees, setAssignees] = useState<Array<{ id: string; name: string; username: string }>>([]);
+  const [assignees, setAssignees] = useState<Array<{ id: string; name: string; username: string; imageUrl?:string }>>([]);
   const [loading, setLoading] = useState(true);
   const [taskSourceEverLoaded, setTaskSourceEverLoaded] = useState(false);
   const [taskReadFailed, setTaskReadFailed] = useState(false);
@@ -220,6 +232,7 @@ export const TasksWorkspace: React.FC = () => {
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedTask, setSelectedTask] = useState<TaskRecord | null>(null);
+  const [focusInspector,setFocusInspector]=useState(false);
   // A docked inspector is a presentation of the same canonical selection.
   // Keep a single detail body; narrow screens and non-List views retain the existing Drawer.
   const [wideTaskList, setWideTaskList] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1120px)').matches);
@@ -245,6 +258,7 @@ export const TasksWorkspace: React.FC = () => {
   const [bulkUpdating, setBulkUpdating] = useState(false);
   const [taskFormOpen, setTaskFormOpen] = useState(false);
   const createTaskRequestHandled = React.useRef(false);
+  const taskRequestId=React.useRef('');
   const [savingTask, setSavingTask] = useState(false);
   const [savingEditTask, setSavingEditTask] = useState(false);
   const [taskForm, setTaskForm] = useState({
@@ -255,7 +269,7 @@ export const TasksWorkspace: React.FC = () => {
     priority: 'medium' as TaskPriority,
     dueDate: formatLocalDateInputValue(),
     tags: '',
-    subtasks: '',
+    subtasks: '',dependencyIds:[] as string[],milestoneId:'',
   });
   const [taskEditForm, setTaskEditForm] = useState({
     title: '',
@@ -264,7 +278,7 @@ export const TasksWorkspace: React.FC = () => {
     priority: 'medium' as TaskPriority,
     dueDate: '',
     tags: '',
-    subtasks: '',
+    subtasks: '',dependencyIds:[] as string[],milestoneId:'',
   });
 
   const currentUserNames = useMemo(() => new Set(
@@ -300,7 +314,7 @@ export const TasksWorkspace: React.FC = () => {
           id: String(project?.id || ''),
           slug: String(project?.slug || ''),
           name: String(project?.name || project?.title || 'Untitled project'),
-          clientName: String(project?.clientCompany || project?.clientName || ''),
+          clientName: String(project?.clientCompany || project?.clientName || (project?.clientId?'Linked client · name unavailable':'')),milestones:Array.isArray(project?.milestones)?project.milestones:[],startDate:project?.startDate,targetEndDate:project?.targetEndDate,teamMemberUserIds:project?.teamMemberUserIds,teamLeadUserId:project?.teamLeadUserId,
         })).filter((project: TaskProject) => project.id);
         setProjects(normalizedProjects);
         setProjectSourceAvailable(true);
@@ -309,7 +323,7 @@ export const TasksWorkspace: React.FC = () => {
       const projectById = new Map<string, TaskProject>(
         normalizedProjects.map((project): [string, TaskProject] => [project.id, project])
       );
-      let assigneeMap = new Map<string, { id: string; name: string; username: string }>();
+      let assigneeMap = new Map<string, { id: string; name: string; username: string; imageUrl?:string }>();
       assignees.forEach((item) => {
         assigneeMap.set(item.id, item);
         if (item.username) assigneeMap.set(item.username, item);
@@ -320,15 +334,16 @@ export const TasksWorkspace: React.FC = () => {
           id: String(item?.id || ''),
           name: String(item?.name || item?.username || ''),
           username: String(item?.username || ''),
-        })).filter((item: { id: string; name: string; username: string }) => item.id);
-        assigneeMap = new Map<string, { id: string; name: string; username: string }>();
-        normalizedAssignees.forEach((item: { id: string; name: string; username: string }) => {
+          imageUrl:typeof item?.imageUrl==='string'?item.imageUrl:undefined,
+        })).filter((item: { id: string; name: string; username: string; imageUrl?:string }) => item.id);
+        assigneeMap = new Map<string, { id: string; name: string; username: string; imageUrl?:string }>();
+        normalizedAssignees.forEach((item: { id: string; name: string; username: string; imageUrl?:string }) => {
           assigneeMap.set(item.id, item);
           if (item.username) assigneeMap.set(item.username, item);
           if (item.name) assigneeMap.set(item.name, item);
         });
         setAssignees(normalizedAssignees);
-      }
+      }else{setAssignees(previous=>previous.map(({imageUrl,...safe})=>safe));assigneeMap=new Map([...assigneeMap.entries()].map(([key,{imageUrl,...safe}])=>[key,safe]));}
 
       if (taskRes.success && Array.isArray(taskRes.data?.tasks)) {
         const normalized: TaskRecord[] = taskRes.data.tasks.map((task: any): TaskRecord => {
@@ -350,6 +365,7 @@ export const TasksWorkspace: React.FC = () => {
             clientName,
             assigneeId: resolved?.id || assignedTo,
             assignee: resolved?.name || String(task?.assignee || task?.assignedTo || assignedTo || 'Unassigned'),
+            assignedMembers:task?.assigneeUserId&&resolved?.id===task.assigneeUserId?[{id:resolved.id,name:resolved.name,imageUrl:resolved.imageUrl}]:undefined,
             priority: ['low', 'medium', 'high', 'urgent'].includes(String(task?.priority)) ? task.priority : 'medium',
             status: ['todo', 'in_progress', 'review', 'done'].includes(String(task?.status)) ? task.status : 'todo',
             dueDate: String(task?.dueDate || task?.due_date || ''),
@@ -357,7 +373,7 @@ export const TasksWorkspace: React.FC = () => {
             blocked: isTaskBlocked(task),
             slug: String(task?.slug || 'task-' + slugify(title) + '-' + slugify(id)),
             createdAt: String(task?.createdAt || task?.created_at || ''),
-            updatedAt: String(task?.updatedAt || task?.updated_at || ''),
+            updatedAt: String(task?.updatedAt || task?.updated_at || ''),dependencyIds:Array.isArray(task?.dependencyIds)?task.dependencyIds:[],milestoneId:String(task?.milestoneId||''),executionVersion:Number(task?.executionVersion||0),dependencyBlocked:Boolean(task?.dependencyBlocked),
             subtasks: Array.isArray(task?.subtasks)
               ? task.subtasks.map((item: any, index: number) => ({
                   id: String(item?.id || id + '-subtask-' + index),
@@ -406,21 +422,9 @@ export const TasksWorkspace: React.FC = () => {
     void latestTaskLoad.current(true, () => mounted);
     return () => { mounted = false; taskMounted.current = false; };
   }, []);
-  useEffect(() => {
-    if (!projectsTaskWorkspace) return;
-    const refreshVisibleTasks = () => {
-      if (document.visibilityState === 'visible' && !taskBusy.current && taskReadsInFlight.current === 0 && Date.now() - taskLastReadAt.current > 1000)
-        void latestTaskLoad.current(false, () => taskMounted.current, true);
-    };
-    const timer = window.setInterval(refreshVisibleTasks, 30000);
-    window.addEventListener('focus', refreshVisibleTasks);
-    document.addEventListener('visibilitychange', refreshVisibleTasks);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener('focus', refreshVisibleTasks);
-      document.removeEventListener('visibilitychange', refreshVisibleTasks);
-    };
-  }, [projectsTaskWorkspace]);
+  useLiveRefresh(['tasks','projects','people','profile'],()=>latestTaskLoad.current(false,()=>taskMounted.current,true),{defer:()=>taskBusy.current||taskReadsInFlight.current>0});
+
+
 
   const resolvedProjectFilter = projects.find(project => project.id === projectFilter || project.slug === projectFilter)?.id || projectFilter;
   const projectContextAvailable = projectFilter === 'all' || projects.some(project => project.id === resolvedProjectFilter);
@@ -431,6 +435,8 @@ export const TasksWorkspace: React.FC = () => {
 
   const updateTaskStatus = async (task: TaskRecord, nextStatus: TaskStatus) => {
     if (!canManageTasks || task.status === nextStatus || updatingTaskId !== null || updatingSubtaskId !== null || bulkUpdating) return;
+    if(!taskStageAllowed(task,nextStatus)){setNotice('Complete prerequisites and move through the task stages in order.');return;}
+    if(needsInlineTaskTime(task,nextStatus,currentUser)){setSelectedTask(null);setInlineTimePrompt({id:task.id,title:task.title,projectName:task.projectName,updatedAt:task.updatedAt,nextStatus});return;}
     const previousTask = records.find(item => item.id === task.id) || task;
     setUpdatingTaskId(task.id);
     setRecords(current => current.map(item => item.id === task.id ? {
@@ -445,7 +451,7 @@ export const TasksWorkspace: React.FC = () => {
     };
 
     try {
-      const response = await api.tasks.update(task.id, { status: nextStatus });
+      const response = await api.tasks.update(task.id, { status: nextStatus,updatedAt:task.updatedAt });
       if (!response.success) {
         if (isUnknownMutationOutcome(response)) {
           const refreshed = await loadTasks(false);
@@ -490,8 +496,8 @@ export const TasksWorkspace: React.FC = () => {
   const saveNewTask = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!canManageTasks) return;
-    if (!taskForm.title.trim() || !taskForm.projectId) {
-      setNotice('Task title and project are required.');
+    if (!taskForm.title.trim() || !taskForm.projectId || !taskForm.dueDate) {
+      setNotice('Task title, project and due date are required.');
       return;
     }
 
@@ -517,6 +523,7 @@ export const TasksWorkspace: React.FC = () => {
       projectSlug: slugify(project[1]),
       clientName: projects.find(item => item.id === project[0])?.clientName || '',
       assigneeId: taskForm.assignee,
+      assignedMembers:assignees.filter(item=>item.id===taskForm.assignee).map(item=>({id:item.id,name:item.name,imageUrl:item.imageUrl})),
       assignee: assignees.find(item => item.id === taskForm.assignee)?.name || taskForm.assignee || 'Unassigned',
       priority: taskForm.priority,
       status: 'todo',
@@ -543,7 +550,7 @@ export const TasksWorkspace: React.FC = () => {
         status: localTask.status,
         dueDate: localTask.dueDate,
         tags,
-        subtasks: localTask.subtasks,
+        subtasks: localTask.subtasks,requestId:taskRequestId.current,dependencyIds:taskForm.dependencyIds,milestoneId:taskForm.milestoneId,
       });
 
       const persistedTask = response.data?.task;
@@ -577,6 +584,7 @@ export const TasksWorkspace: React.FC = () => {
         projectName: String(persistedTask.projectName || localTask.projectName),
         projectSlug: slugify(String(persistedTask.projectName || localTask.projectName)),
         assigneeId: persistedAssigneeId,
+        assignedMembers:persistedAssignee?[{id:persistedAssignee.id,name:persistedAssignee.name,imageUrl:persistedAssignee.imageUrl}]:undefined,
         assignee: persistedAssignee?.name || String(persistedTask.assignee || localTask.assignee),
         priority: ['low', 'medium', 'high', 'urgent'].includes(String(persistedTask.priority))
           ? persistedTask.priority as TaskPriority
@@ -588,7 +596,7 @@ export const TasksWorkspace: React.FC = () => {
         tags: Array.isArray(persistedTask.tags) ? persistedTask.tags.map(String) : tags,
         blocked: isTaskBlocked(persistedTask),
         slug: 'task-' + slugify(String(persistedTask.title || localTask.title)) + '-' + slugify(persistedId),
-        createdAt: String(persistedTask.createdAt || localTask.createdAt),
+        createdAt: String(persistedTask.createdAt || localTask.createdAt),updatedAt:String(persistedTask.updatedAt||''),dependencyIds:Array.isArray(persistedTask.dependencyIds)?persistedTask.dependencyIds:[],milestoneId:String(persistedTask.milestoneId||''),executionVersion:Number(persistedTask.executionVersion||0),
         subtasks: Array.isArray(persistedTask.subtasks)
           ? persistedTask.subtasks.map((item: any, index: number) => ({
               id: String(item?.id || persistedId + '-subtask-' + index),
@@ -623,7 +631,7 @@ export const TasksWorkspace: React.FC = () => {
       return currentUserNames.has(task.assignee.trim().toLowerCase()) ||
         currentUserNames.has(task.assigneeId.trim().toLowerCase());
     }
-    if (taskScope === 'due') return ['overdue', 'due-soon', 'this-week'].includes(taskDueState(task));
+    if (taskScope === 'due') return ['overdue', 'due-today', 'due-soon', 'this-week'].includes(taskDueState(task));
     if (taskScope === 'review') return task.status === 'review';
     if (taskScope === 'blocked') return task.blocked;
     if (taskScope === 'completed') return task.status === 'done';
@@ -684,7 +692,7 @@ export const TasksWorkspace: React.FC = () => {
   const allVisibleSelected = pagedRecords.length > 0 && pagedRecords.every(task => selectedIds.includes(task.id));
 
   const inlineTaskList = wideTaskList && layout === 'list';
-  const inlineTaskInspector = inlineTaskList && !loading && taskSourceEverLoaded && Boolean(selectedTask && pagedRecords.some(task => task.id === selectedTask.id));
+  const inlineTaskInspector = inlineTaskList && !focusInspector && !loading && taskSourceEverLoaded && Boolean(selectedTask && pagedRecords.some(task => task.id === selectedTask.id));
   const inlineTaskId = inlineTaskInspector ? selectedTask?.id : undefined;
   useEffect(() => {
     if (inlineTaskId) {
@@ -733,18 +741,21 @@ export const TasksWorkspace: React.FC = () => {
   }, [layout, taskScope, query, projectFilter, priorityFilter, statusFilter, assigneeFilter, sortKey, sortDirection, page, pageSize, reportPeriodValue, reportPeriodEnabled]);
 
   useEffect(() => {
-    if (!inlineTaskList || loading || !selectedTask || updatingTaskId !== null || updatingSubtaskId !== null || bulkUpdating) return;
+    if (!inlineTaskList || focusInspector || loading || !selectedTask || updatingTaskId !== null || updatingSubtaskId !== null || bulkUpdating) return;
     if (!pagedRecords.some(task => task.id === selectedTask.id)) setSelectedTask(null);
-  }, [inlineTaskList, loading, selectedTask?.id, pagedRecords, updatingTaskId, updatingSubtaskId, bulkUpdating]);
+  }, [inlineTaskList, focusInspector, loading, selectedTask?.id, pagedRecords, updatingTaskId, updatingSubtaskId, bulkUpdating]);
 
   useEffect(() => {
     if (page > totalPages) setPage(totalPages);
   }, [page, totalPages]);
 
+  const focusTaskId=searchParams.get('focusTask');
+  useEffect(()=>{if(!focusTaskId||loading||!taskSourceEverLoaded)return;const found=scopedRecords.find(t=>t.id===focusTaskId);if(found){setFocusInspector(true);setSelectedTask(found);}setSearchParams(current=>{const next=new URLSearchParams(current);next.delete('focusTask');return next;},{replace:true});},[focusTaskId,loading,taskSourceEverLoaded,scopedRecords,setSearchParams]);
+  useEffect(()=>{if(!selectedTask)setFocusInspector(false);},[selectedTask]);
   const metrics = useMemo(() => ({
     total: scopedRecords.length,
     open: scopedRecords.filter(task => task.status !== 'done').length,
-    dueSoon: scopedRecords.filter(task => ['overdue', 'due-soon'].includes(taskDueState(task))).length,
+    dueSoon: scopedRecords.filter(task => ['overdue', 'due-today', 'due-soon'].includes(taskDueState(task))).length,
     review: scopedRecords.filter(task => task.status === 'review').length,
     blocked: scopedRecords.filter(task => task.blocked).length,
     highPriority: scopedRecords.filter(task => ['high', 'urgent'].includes(task.priority)).length,
@@ -850,8 +861,9 @@ export const TasksWorkspace: React.FC = () => {
 
   const bulkUpdateStatus = async (nextStatus: TaskStatus) => {
     if (!canManageTasks || !selectedIds.length || bulkUpdating || updatingTaskId !== null || updatingSubtaskId !== null) return;
-    setBulkUpdating(true);
     const selectedTasks = records.filter(task => selectedIds.includes(task.id));
+    if(selectedTasks.some(task=>needsInlineTaskTime(task,nextStatus,currentUser))){setNotice('Move each assigned task individually to review so actual time can be recorded or deferred.');return;}
+    setBulkUpdating(true);
     const previousRecords = records;
     setRecords(current => current.map(task => selectedIds.includes(task.id)
       ? { ...task, status: nextStatus, blocked: nextStatus === 'done' ? false : task.blocked }
@@ -862,7 +874,7 @@ export const TasksWorkspace: React.FC = () => {
     let hasUnknownOutcome = false;
     for (const task of selectedTasks) {
       try {
-        const response = await api.tasks.update(task.id, { status: nextStatus });
+        const response = await api.tasks.update(task.id, { status: nextStatus,updatedAt:task.updatedAt });
         const confirmedTask = response.data?.task;
         if (response.success && confirmedTask && String(confirmedTask.id || '') === task.id) succeeded += 1;
         else {
@@ -904,6 +916,7 @@ export const TasksWorkspace: React.FC = () => {
 
   const openNewTask = () => {
     if (!canManageTasks || !projectSourceAvailable || !projectContextAvailable || !projects.length) return;
+    taskRequestId.current=crypto.randomUUID();
     setTaskForm({
       title: '',
       description: '',
@@ -912,7 +925,7 @@ export const TasksWorkspace: React.FC = () => {
       priority: 'medium',
       dueDate: formatLocalDateInputValue(),
       tags: '',
-      subtasks: '',
+      subtasks: '',dependencyIds:[],milestoneId:'',
     });
     setTaskFormOpen(true);
   };
@@ -943,14 +956,14 @@ export const TasksWorkspace: React.FC = () => {
       priority: task.priority,
       dueDate: task.dueDate,
       tags: task.tags.join(', '),
-      subtasks: task.subtasks.map(item => item.title).join('\n'),
+      subtasks: task.subtasks.map(item => item.title).join('\n'),dependencyIds:task.dependencyIds||[],milestoneId:task.milestoneId||'',
     });
   };
 
   const saveTaskEdit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!canManageTasks || !editingTask || !taskEditForm.title.trim()) {
-      setNotice('Task title is required.');
+    if (!canManageTasks || !editingTask || !taskEditForm.title.trim() || !taskEditForm.dueDate) {
+      setNotice('Task title and due date are required.');
       return;
     }
 
@@ -975,11 +988,12 @@ export const TasksWorkspace: React.FC = () => {
       title: taskEditForm.title.trim(),
       description: taskEditForm.description.trim(),
       assigneeId: taskEditForm.assignee,
+      assignedMembers:assignees.filter(item=>item.id===taskEditForm.assignee).map(item=>({id:item.id,name:item.name,imageUrl:item.imageUrl})),
       assignee: assignees.find(item => item.id === taskEditForm.assignee)?.name || taskEditForm.assignee || 'Unassigned',
       priority: taskEditForm.priority,
       dueDate: taskEditForm.dueDate,
       tags,
-      subtasks,
+      subtasks,dependencyIds:taskEditForm.dependencyIds,milestoneId:taskEditForm.milestoneId,
       slug: 'task-' + slugify(taskEditForm.title) + '-' + slugify(editingTask.id),
     };
 
@@ -1004,7 +1018,7 @@ export const TasksWorkspace: React.FC = () => {
         status: nextTask.status,
         dueDate: nextTask.dueDate,
         tags: nextTask.tags,
-        subtasks: nextTask.subtasks,
+        subtasks: nextTask.subtasks,updatedAt:previousTask.updatedAt,dependencyIds:taskEditForm.dependencyIds,milestoneId:taskEditForm.milestoneId,
       });
       if (!response.success) {
         if (isUnknownMutationOutcome(response)) {
@@ -1237,7 +1251,7 @@ export const TasksWorkspace: React.FC = () => {
                 Delete task
               </button>
             )}
-            {selectedTask && canManageTasks && selectedTask.status !== 'done' && (
+            {selectedTask && canManageTasks && selectedTask.status !== 'done' && taskStageAllowed(selectedTask,'done') && (
               <Button type="button" variant="primary" icon={<CheckCircle2 size={14} />} onClick={() => void updateTaskStatus(selectedTask, 'done')} data-ams-slug="task-detail-done">
                 Mark done
               </Button>
@@ -1291,7 +1305,7 @@ export const TasksWorkspace: React.FC = () => {
                   <button
                     key={status}
                     type="button"
-                    disabled={!canManageTasks || updatingTaskId !== null || updatingSubtaskId !== null || bulkUpdating}
+                    disabled={!canManageTasks || updatingTaskId !== null || updatingSubtaskId !== null || bulkUpdating||!taskStageAllowed(selectedTask,status)}
                     onClick={() => void updateTaskStatus(selectedTask, status)}
                     data-ams-slug={selectedTask.slug + '-flow-' + status}
                     className={'min-h-9 rounded-control border px-2 text-[10px] font-semibold transition-colors ' + (selectedTask.status === status ? taskStatusClass[status] : 'border-line bg-panel text-muted hover:text-fg') + ((!canManageTasks || updatingTaskId === selectedTask.id) ? ' opacity-50' : '')}
@@ -1362,10 +1376,11 @@ export const TasksWorkspace: React.FC = () => {
           title={getAmsWorkspaceNavigationModule('/admin/tasks', searchParams.toString(), currentRole) === 'projects' ? 'Tasks & Execution' : 'My Tasks'}
           eyebrow={projectsTaskWorkspace ? <AdminWorkspaceBreadcrumb items={['Kapitech Agency','Projects','Tasks & Execution',taskWorkspaceLabel,...(taskScope!=='all'?[scopeLabel]:[])]}/> : <><span>My Work / Tasks</span><AdminStatusBadge tone={loading ? 'info' : taskSourceEverLoaded ? 'success' : 'warning'}>{loading ? 'Loading task records' : taskSourceEverLoaded ? 'Task records loaded' : 'Task data unavailable'}</AdminStatusBadge></>}
           description={projectsTaskWorkspace ? "Coordinate creative and development delivery, from brief to completion." : "Manage daily delivery work, due tasks, reviews, blockers, and completed work from one task workspace."}
-          actions={<>{canManageTasks && <DashboardControl variant="primary" size="standard" icon={<Plus size={14} />} onClick={openNewTask} disabled={loading || !taskSourceEverLoaded || !projectSourceAvailable || !projectContextAvailable || projects.length === 0 || bulkUpdating || updatingTaskId !== null} title={!projectSourceAvailable ? 'Project records are unavailable' : !projectContextAvailable ? 'Select an accessible project first' : projects.length ? 'Create a task in an existing project' : 'Create or receive access to a project before creating a task'}>New task</DashboardControl>}{!projectsTaskWorkspace && <DashboardControl variant="action" size="standard" icon={<RefreshCw size={14} />} onClick={() => void loadTasks(true)} disabled={loading} ariaLabel="Refresh task records">Refresh</DashboardControl>}</>}
+          actions={<>{canManageTasks && <DashboardControl variant="primary" size="standard" icon={<Plus size={14} />} onClick={openNewTask} disabled={loading || !taskSourceEverLoaded || !projectSourceAvailable || !projectContextAvailable || projects.length === 0 || bulkUpdating || updatingTaskId !== null} title={!projectSourceAvailable ? 'Project records are unavailable' : !projectContextAvailable ? 'Select an accessible project first' : projects.length ? 'Create a task in an existing project' : 'Create or receive access to a project before creating a task'}>New task</DashboardControl>}</>}
         />
       </div>
 
+      <InlineTaskTime prompt={inlineTimePrompt} onClose={()=>setInlineTimePrompt(null)} onSaved={()=>{setInlineTimeRevision(n=>n+1);void loadTasks(false);setNotice('Task time and status saved.');}} revision={inlineTimeRevision}/>
       <div className="min-w-0" data-ams-slug="tasks-workspace-tabs">
         <AdminSectionTabs
           ariaLabel="Task execution worksheets"
@@ -1496,7 +1511,7 @@ export const TasksWorkspace: React.FC = () => {
                                   <GripVertical size={15} />
                                 </button>
                               ) : undefined}
-                              stageActions={canManageTasks && columnIndex < boardColumns.length - 1 ? <DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" disabled={updatingTaskId !== null || bulkUpdating} onClick={() => void updateTaskStatus(task, boardColumns[columnIndex + 1].status)} ariaLabel={'Move ' + task.title + ' to ' + boardColumns[columnIndex + 1].label}>{task.status === 'todo' ? 'Start' : task.status === 'in_progress' ? 'Send to review' : 'Mark done'}</DashboardControl> : undefined}
+                              stageActions={canManageTasks && columnIndex < boardColumns.length - 1 ? <DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" disabled={updatingTaskId !== null || bulkUpdating||!taskStageAllowed(task,boardColumns[columnIndex+1].status)} onClick={() => void updateTaskStatus(task, boardColumns[columnIndex + 1].status)} ariaLabel={'Move ' + task.title + ' to ' + boardColumns[columnIndex + 1].label}>{task.status === 'todo' ? 'Start' : task.status === 'in_progress' ? 'Send to review' : 'Mark done'}</DashboardControl> : undefined}
                             />
                           </article>
                         );
@@ -1542,7 +1557,7 @@ export const TasksWorkspace: React.FC = () => {
       </AdminPanel>
 
       {taskSourceEverLoaded && records.length > 0 ? (
-      <details className="ams-v2-task-context" data-ams-feature-slug="tasks-kpis"><summary>Queue context</summary><p className="ams-task-summary-label">Queue context: {scopeLabel}. Totals use the underlying queue before worksheet, text and field filters. Signals may overlap.</p>
+      <details className="ams-v2-task-context" data-ams-feature-slug="tasks-kpis"><InfoDisclosureSummary>Queue context</InfoDisclosureSummary><p className="ams-task-summary-label">Queue context: {scopeLabel}. Totals use the underlying queue before worksheet, text and field filters. Signals may overlap.</p>
         <AdminMetricStrip slug="tasks-kpis"
           className="sm:grid-cols-2 lg:grid-cols-4"
           metrics={[
@@ -1550,6 +1565,7 @@ export const TasksWorkspace: React.FC = () => {
               id: 'tasks-scope',
               slug: 'tasks-kpi-scope',
               label: scopeLabel,
+              sparkline:recentKpiSeries<TaskRecord>(taskSourceEverLoaded?scopedRecords:null,t=>t.dueDate),sparklineLabel:'30d · task due dates',
               value: metrics.total,
               context: taskScope === 'all' ? 'Across project delivery work' : 'Tasks currently in this queue',
 
@@ -1559,6 +1575,7 @@ export const TasksWorkspace: React.FC = () => {
               id: 'tasks-open',
               slug: 'tasks-kpi-open',
               label: 'Open Work',
+              sparkline:recentKpiSeries<TaskRecord>(taskSourceEverLoaded?scopedRecords.filter(t=>t.status!=='done'):null,t=>t.dueDate),sparklineLabel:'30d · open task due dates',
               value: metrics.open,
               context: metrics.highPriority + ' high / urgent',
 
@@ -1569,6 +1586,7 @@ export const TasksWorkspace: React.FC = () => {
               id: 'tasks-review',
               slug: 'tasks-kpi-review',
               label: 'Review Queue',
+              sparkline:recentKpiSeries<TaskRecord>(taskSourceEverLoaded?scopedRecords.filter(t=>t.status==='review'):null,t=>t.dueDate),sparklineLabel:'30d · review task due dates',
               value: metrics.review,
               context: 'Awaiting review or QA',
 
@@ -1659,13 +1677,14 @@ export const TasksWorkspace: React.FC = () => {
             <input id="task-title" required value={taskForm.title} onChange={event => setTaskForm(current => ({ ...current, title: event.target.value }))} className="mt-1 h-9 w-full rounded-control border border-line bg-bg px-3 text-xs text-fg outline-none focus:border-accent" placeholder="e.g. Finalize homepage responsive states" />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div data-ams-slug="task-create-project"><label className="text-[11px] font-medium text-muted">Project</label><CustomSelect aria-label="Project" value={taskForm.projectId} onChange={value => setTaskForm(current => ({ ...current, projectId: value }))} options={projectOptions.map(([value, label]) => ({ value, label }))} triggerClassName="mt-1 h-9 min-h-9 w-full" /></div>
+            <div data-ams-slug="task-create-project"><label className="text-[11px] font-medium text-muted">Project</label><CustomSelect aria-label="Project" value={taskForm.projectId} onChange={value => setTaskForm(current => ({ ...current, projectId: value,dependencyIds:[],milestoneId:'' }))} options={projectOptions.map(([value, label]) => ({ value, label }))} triggerClassName="mt-1 h-9 min-h-9 w-full" /></div>
             <div data-ams-slug="task-create-assignee"><label className="text-[11px] font-medium text-muted">Assignee</label><CustomSelect aria-label="Assignee" value={taskForm.assignee} onChange={value => setTaskForm(current => ({ ...current, assignee: value }))} options={[{ value: '', label: 'Unassigned' }, ...assignees.map(item => ({ value: item.id, label: item.name }))]} triggerClassName="mt-1 h-9 min-h-9 w-full" /></div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div data-ams-slug="task-create-priority"><label className="text-[11px] font-medium text-muted">Priority</label><CustomSelect aria-label="Priority" value={taskForm.priority} onChange={value => setTaskForm(current => ({ ...current, priority: value as TaskPriority }))} options={Object.entries(taskPriorityLabel).map(([value, label]) => ({ value, label }))} triggerClassName="mt-1 h-9 min-h-9 w-full" /></div>
-            <div data-ams-slug="task-create-due"><label htmlFor="task-due" className="text-[11px] font-medium text-muted">Due date</label><input id="task-due" type="date" required value={taskForm.dueDate} onChange={event => setTaskForm(current => ({ ...current, dueDate: event.target.value }))} className="mt-1 h-9 w-full rounded-control border border-line bg-bg px-3 text-xs text-fg outline-none focus:border-accent" /></div>
+            <div data-ams-slug="task-create-due"><label htmlFor="task-due" className="text-[11px] font-medium text-muted">Due date</label><CustomDatePicker id="task-due" aria-label="Due date" stableDrawer required value={taskForm.dueDate} onChange={value => setTaskForm(current => ({ ...current, dueDate: value }))} className="mt-1 w-full" triggerClassName="h-10 min-h-10" /></div>
           </div>
+          <TaskDependencyFields tasks={records.filter(row=>row.projectId===taskForm.projectId)} milestones={projects.find(row=>row.id===taskForm.projectId)?.milestones||[]} dependencyIds={taskForm.dependencyIds} milestoneId={taskForm.milestoneId} onDependencies={dependencyIds=>setTaskForm(current=>({...current,dependencyIds}))} onMilestone={milestoneId=>setTaskForm(current=>({...current,milestoneId}))}/>
           <div data-ams-slug="task-create-tags">
             <label htmlFor="task-tags" className="text-[11px] font-medium text-muted">Tags</label>
             <div className="relative mt-1">
@@ -1686,8 +1705,8 @@ export const TasksWorkspace: React.FC = () => {
       </Drawer>
 
       <Drawer slug="task-detail-modal"
-        open={Boolean(selectedTask) && !inlineTaskList}
-        onClose={() => setSelectedTask(null)}
+        open={Boolean(selectedTask) && (!inlineTaskList||focusInspector)}
+        onClose={() => {setSelectedTask(null);setFocusInspector(false);}}
         size="xl"
         title={selectedTask?.title || 'Task details'}
         description={selectedTask ? selectedTask.projectName : undefined}
@@ -1749,7 +1768,7 @@ export const TasksWorkspace: React.FC = () => {
           <div className="grid gap-3 sm:grid-cols-2">
             <div data-ams-slug="task-edit-due">
               <label htmlFor="task-edit-due-input" className="text-[11px] font-medium text-muted">Due date</label>
-              <input id="task-edit-due-input" type="date" required value={taskEditForm.dueDate} onChange={event => setTaskEditForm(current => ({ ...current, dueDate: event.target.value }))} className="mt-1 h-9 w-full rounded-control border border-line bg-bg px-3 text-xs text-fg outline-none focus:border-accent" />
+              <CustomDatePicker id="task-edit-due-input" aria-label="Due date" stableDrawer required value={taskEditForm.dueDate} onChange={value => setTaskEditForm(current => ({ ...current, dueDate: value }))} className="mt-1 w-full" triggerClassName="h-10 min-h-10" />
             </div>
             <div data-ams-slug="task-edit-tags">
               <label htmlFor="task-edit-tags-input" className="text-[11px] font-medium text-muted">Tags</label>
@@ -1761,6 +1780,7 @@ export const TasksWorkspace: React.FC = () => {
             <textarea id="task-edit-subtasks-input" value={taskEditForm.subtasks} onChange={event => setTaskEditForm(current => ({ ...current, subtasks: event.target.value }))} rows={4} className="mt-1 w-full resize-none rounded-control border border-line bg-bg px-3 py-2 text-xs leading-5 text-fg outline-none focus:border-accent" placeholder="One subtask per line" />
           </div>
           <div data-ams-slug="task-edit-description">
+            <TaskDependencyFields tasks={records.filter(row=>row.projectId===editingTask?.projectId)} milestones={projects.find(row=>row.id===editingTask?.projectId)?.milestones||[]} taskId={editingTask?.id} dependencyIds={taskEditForm.dependencyIds} milestoneId={taskEditForm.milestoneId} onDependencies={dependencyIds=>setTaskEditForm(current=>({...current,dependencyIds}))} onMilestone={milestoneId=>setTaskEditForm(current=>({...current,milestoneId}))}/>
             <label htmlFor="task-edit-description-input" className="text-[11px] font-medium text-muted">Description</label>
             <textarea id="task-edit-description-input" value={taskEditForm.description} onChange={event => setTaskEditForm(current => ({ ...current, description: event.target.value }))} rows={5} className="mt-1 w-full resize-none rounded-control border border-line bg-bg px-3 py-2 text-xs leading-5 text-fg outline-none focus:border-accent" placeholder="Task context, acceptance note, or handoff details." />
           </div>

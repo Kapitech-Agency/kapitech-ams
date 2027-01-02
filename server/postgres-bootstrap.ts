@@ -19,7 +19,7 @@ function buildInitialAdmin(): StoredUser {
   const salt = generateSalt();
   return {
     id: 'usr_root_admin',
-    name: 'Executive Master Admin',
+    name: 'AMS Administration',
     username, email,
     passwordHash: hashPassword(password, salt, 'scrypt-v1'),
     salt, passwordAlgorithm: 'scrypt-v1',

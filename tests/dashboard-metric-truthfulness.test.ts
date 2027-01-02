@@ -95,7 +95,7 @@ test('Dashboard Analytics uses issued invoice rules and excludes invalid expense
   assert.ok(trend.includes('dateKey(getInvoiceDate(invoice))'));
   assert.ok(trend.includes('!isIssuedInvoice(invoice)'));
   assert.ok(trend.includes('!isDashboardExpenseEligible(expense)'));
-  assert.ok(dashboard.includes("return !['voided', 'cancelled', 'canceled', 'deleted'].includes(status)"));
+  assert.ok(dashboard.includes("return !['draft','pending','pending_review','rejected','voided', 'cancelled', 'canceled', 'deleted'].includes(status)"));
   assert.ok(analytics.includes('const inCurrencyIssuedInvoices = inCurrencyInvoices.filter(isIssuedInvoice)'));
   assert.ok(analytics.includes('const inCurrencyExpenses = inCurrencyExpenseRows.filter(isDashboardExpenseEligible)'));
   assert.ok(analytics.includes('financialRecordsReturned = inCurrencyIssuedInvoices.length > 0 || inCurrencyExpenses.length > 0'));

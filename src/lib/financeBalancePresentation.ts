@@ -6,18 +6,19 @@ export function getLatestMatchedCashEvidence(accountCode: string, statements: re
   if (unavailable) return null;
   const latest = statements.filter(record => record.status !== 'archived' && String(record.payload.accountCode) === accountCode)
     .sort((a, b) => String(b.payload.statementDate).localeCompare(String(a.payload.statementDate)))[0];
-  if (!latest) return null;
+  if (!latest || latest.status !== 'verified' || latest.payload.verificationState !== 'verified') return null;
   const asOf = String(latest.payload.statementDate ?? '').slice(0, 10);
   const raw = latest.payload.statementBalance;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf) || raw === null || raw === undefined || raw === '' || !Number.isFinite(Number(raw)) || !String(latest.payload.statementReference ?? '').trim()) return null;
   let ledger = 0;
+  let matchingLines=0;
   for (const journal of journals) {
     const date = String(journal.payload.date ?? '').slice(0, 10);
     if (journal.status !== 'posted' || !date || date > asOf || !Array.isArray(journal.payload.lines)) continue;
     for (const line of journal.payload.lines) {
-      if (String(line.accountCode ?? '') === accountCode) ledger += (Number(line.debit) || 0) - (Number(line.credit) || 0);
+      if (String(line.accountCode ?? '') === accountCode) {matchingLines++;ledger += Math.round((Number(line.debit) || 0)*100)-Math.round((Number(line.credit) || 0)*100);}
     }
   }
   const amount = Number(raw);
-  return Math.abs(Math.round((Math.round(ledger * 100) / 100 - amount) * 100) / 100) <= 0.01 ? { amount, asOf } : null;
+  return matchingLines>0 && ledger===Math.round(amount*100) ? { amount, asOf } : null;
 }

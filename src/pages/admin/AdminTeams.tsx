@@ -1,3 +1,5 @@
+import {useLiveRefresh} from '../../lib/liveWorkspace';
+import {AllocationDirectiveWorkspace} from '../../components/admin/team/AllocationDirectiveWorkspace';
 import { AdminComponentPeriodControl } from '../../components/admin/AdminReportingPeriodBar';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useReportingPeriod } from '../../lib/ReportingPeriodContext';
@@ -46,7 +48,7 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { Drawer } from '../../components/ui/Drawer';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Button from '../../components/ui/Button';
-import { api } from '../../lib/apiClient';
+import { api,apiRequest } from '../../lib/apiClient';
 import { getAdminSession, hasAdminPermission } from '../../lib/adminAuth';
 import { canAccessAmsRoute, getAmsRole } from '../../lib/amsNavigationAccess';
 import { AgencyVendor, VendorStatus, VendorType } from '../../lib/vendorStore';
@@ -124,6 +126,7 @@ type ProjectRecord = {
   clientName?: string;
   clientCompany?: string;
   resourceAllocations?: ResourceAllocationPlan[];
+  updatedAt?:string;
 };
 
 type TimeLog = {
@@ -296,6 +299,7 @@ export const AdminTeams: React.FC = () => {
     timeLogs: null,
   });
   const currentViewDataUnavailable = TEAM_VIEW_DATA_SOURCES[currentView]
+    .filter(source=>navigationRole!=='People'||source==='members')
     .some((source) => sourceAvailability[source] !== true);
 
   // Skill Matrix combines two independent sources; failure of one should not hide the other.
@@ -381,9 +385,9 @@ export const AdminTeams: React.FC = () => {
     try {
       const [memberRes, vendorRes, projectRes, timeRes] = await Promise.all([
         api.auth.getTaskAssignees(),
-        api.vendors.getAll(),
-        api.projects.getAll(),
-        api.timeLogs.getAll()
+        navigationRole==='People'?Promise.resolve({success:false,data:undefined,error:undefined}):api.vendors.getAll(),
+        navigationRole==='People'?Promise.resolve({success:false,data:undefined,error:undefined}):api.projects.getAll(),
+        navigationRole==='People'?Promise.resolve({success:false,data:undefined,error:undefined}):api.timeLogs.getAll()
       ]);
 
       let nextMembers: TeamMember[] = [];
@@ -451,7 +455,7 @@ export const AdminTeams: React.FC = () => {
                   { label: 'Capacity allocation', available: availableSources.projects, error: projectRes.error },
                   { label: 'Time logs', available: availableSources.timeLogs, error: timeRes.error },
                 ]
-              : currentView === 'roles-departments'
+              : currentView === 'roles-departments'||navigationRole==='People'
                 ? [{ label: 'Team directory', available: availableSources.members, error: memberRes.error }]
                 : [
                   { label: 'Team directory', available: availableSources.members, error: memberRes.error },
@@ -481,15 +485,10 @@ export const AdminTeams: React.FC = () => {
     }
   };
 
+  useLiveRefresh(['people','projects','finance'],()=>loadData(true),{defer:()=>loading||refreshing||Boolean(memberDetail||allocationTarget||allocationSavingProjectId||vendorFormOpen||vendorDetail||timeFormOpen||savingVendor||savingTime)});
   useEffect(() => {
     void loadData();
   }, []);
-  useEffect(()=>{
-    if(loading||refreshing||memberDetail||allocationTarget||allocationSavingProjectId||vendorFormOpen||vendorDetail||vendorDeleteTarget||savingVendor||timeFormOpen||savingTime||timeDeleteTarget)return;
-    const refresh=()=>{if(document.visibilityState==='visible')void loadData(true);};
-    const timer=window.setInterval(refresh,60_000);document.addEventListener('visibilitychange',refresh);
-    return()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',refresh);};
-  },[currentView,loading,refreshing,memberDetail,allocationTarget,allocationSavingProjectId,vendorFormOpen,vendorDetail,vendorDeleteTarget,savingVendor,timeFormOpen,savingTime,timeDeleteTarget,members,vendors,projects,logs]);
   useEffect(()=>{setAssignmentSearch('');},[allocationTarget?.id]);
 
   useEffect(() => { setTeamPage(1); }, [teamSearch, teamDepartment, teamPod, teamStatus, teamDisplay]);
@@ -529,7 +528,7 @@ export const AdminTeams: React.FC = () => {
     const timeLogsAvailable = sourceAvailability.timeLogs === true;
     if (!timeLogsAvailable) {
       return {
-        label: status.includes('leave') ? 'On Leave' : sourceAvailability.timeLogs === false ? 'Time data unavailable' : 'Loading time data',
+        label: status.includes('leave') ? 'On Leave' : navigationRole==='People'?'See workload':sourceAvailability.timeLogs === false ? 'Time data unavailable' : 'Loading time data',
         tone: status.includes('leave') ? 'warning' : 'neutral',
         percent: null, minutes: null
       };
@@ -578,7 +577,7 @@ export const AdminTeams: React.FC = () => {
     setAllocationSavingProjectId(project.id);
     setNotice(null);
     try {
-      const response = await api.projects.update(project.id, { teamMembers: nextMembers, resourceAllocations: nextPlans });
+      const response = await api.projects.update(project.id, { teamMembers: nextMembers, resourceAllocations: nextPlans,updatedAt:project.updatedAt });
       if (!response.success || !response.data?.project) {
         setNotice({ tone: 'danger', message: response.error || 'The project assignment could not be saved.' });
         return;
@@ -640,7 +639,7 @@ export const AdminTeams: React.FC = () => {
     setAllocationSavingProjectId(project.id);
     setNotice(null);
     try {
-      const response = await api.projects.update(project.id, { resourceAllocations: nextPlans });
+      const response = await api.projects.update(project.id, { resourceAllocations: nextPlans,updatedAt:project.updatedAt });
       if (!response.success || !response.data?.project) {
         setNotice({ tone: 'danger', message: response.error || 'The resource plan could not be saved.' });
         return;
@@ -892,28 +891,6 @@ export const AdminTeams: React.FC = () => {
     });
   }, []);
 
-  const futureCapacityRows = useMemo(() => members.map((member) => ({
-    member,
-    weeks: futureCapacityWeeks.map((week) => {
-      const weekEnd = new Date(week.end);
-      weekEnd.setDate(weekEnd.getDate() - 1);
-      const firstDay = dateKey(week.start);
-      const lastDay = dateKey(weekEnd);
-      const plans = projects
-        .filter((project) => !['completed', 'on_hold'].includes(String(project.status || '')))
-        .flatMap((project) => (project.resourceAllocations || []).filter((plan) =>
-          String(plan.memberId) === String(member.id)
-          && plan.startDate <= lastDay
-          && plan.endDate >= firstDay
-        ));
-      const allocationPercent = plans.reduce((sum, plan) => sum + Number(plan.allocationPercent || 0), 0);
-      return {
-        allocationPercent,
-        plannedHours: allocationPercent * 0.4,
-        projectCount: plans.length
-      };
-    })
-  })), [members, projects, futureCapacityWeeks]);
   const allocationWindow = useMemo(() => {
     if (!futureCapacityWeeks.length) return null;
     const firstDay = dateKey(futureCapacityWeeks[0].start);
@@ -921,6 +898,24 @@ export const AdminTeams: React.FC = () => {
     lastWeekEnd.setDate(lastWeekEnd.getDate() - 1);
     return { startDate: firstDay, endDate: dateKey(lastWeekEnd) };
   }, [futureCapacityWeeks]);
+
+  const [capacitySource,setCapacitySource]=useState<Array<{memberId:string;date:string;workMinutes:number|null;allocationPercent:number;projects:{id:string;percent:number}[]}>|null>(null);
+  useEffect(()=>{
+    let active=true;setCapacitySource(null);
+    if(currentView!=='capacity-allocation'||!allocationWindow)return;
+    void apiRequest<any>('/api/resources/capacity?start='+allocationWindow.startDate+'&end='+allocationWindow.endDate).then(r=>{if(active&&r.success&&Array.isArray(r.data?.rows))setCapacitySource(r.data.rows);});
+    return()=>{active=false;};
+  },[currentView,allocationWindow,projects]);
+  const futureCapacityRows = useMemo(()=>members.map(member=>({member,weeks:futureCapacityWeeks.map(week=>{
+    const rows=(capacitySource||[]).filter(r=>r.memberId===member.id&&r.date>=dateKey(week.start)&&r.date<dateKey(week.end));
+    return {allocationPercent:rows.length?Math.max(...rows.map(r=>r.allocationPercent)):0,projectCount:new Set(rows.flatMap(r=>r.projects.map(p=>p.id))).size};
+  })})),[members,capacitySource,futureCapacityWeeks]);
+  const plannedWindowHours=(plan:ResourceAllocationPlan)=>{
+    if(!capacitySource||!allocationWindow)return null;
+    const days=capacitySource.filter(r=>r.memberId===plan.memberId&&r.date>=plan.startDate&&r.date<=plan.endDate);
+    if(!days.length||days.some(r=>r.workMinutes===null))return null;
+    return days.reduce((total,r)=>total+(r.workMinutes||0)*plan.allocationPercent/100,0)/60;
+  };
 
   const allocationRegisterRows = useMemo(() => {
     if (!allocationWindow) return [];
@@ -1179,7 +1174,7 @@ export const AdminTeams: React.FC = () => {
     if(currentViewDataUnavailable)return;
     downloadCsv('kapitech-capacity-allocation.csv',[
       ['Slug','Member','Role',...weeklyCapacity.map(week=>week.label+' ('+week.rangeLabel+') tracked time vs 40h reference'),'Current tracked hours',...futureCapacityWeeks.map(week=>week.label+' ('+week.rangeLabel+') planned allocation')],
-      ...capacityRows.map(row=>[row.member.slug,row.member.name,row.member.role,...row.weeks.map((week) => sourceAvailability.timeLogs === true ? week.referencePercent + '% of 40h reference' : 'Unavailable'),formatHours(row.weeks[row.weeks.length-1]?.minutes??0),...(futureCapacityRows.find(item=>item.member.id===row.member.id)?.weeks||[]).map((week) => sourceAvailability.projects === true ? (week.projectCount ? week.allocationPercent + '%' : 'No plan') : 'Unavailable')])
+      ...capacityRows.map(row=>[row.member.slug,row.member.name,row.member.role,...row.weeks.map((week) => sourceAvailability.timeLogs === true ? week.referencePercent + '% of 40h reference' : 'Unavailable'),formatHours(row.weeks[row.weeks.length-1]?.minutes??0),...(futureCapacityRows.find(item=>item.member.id===row.member.id)?.weeks||[]).map((week) => capacitySource !== null ? (week.projectCount ? week.allocationPercent + '% peak day' : 'No plan') : 'Unavailable')])
     ]);
     setNotice({tone:'success',message:'Capacity comparison CSV exported.'});
   };
@@ -1257,7 +1252,7 @@ export const AdminTeams: React.FC = () => {
     <AdminPageShell featureSlug="team-module" className="ams-v2-team-workspace">
       <AdminModuleHeader
         className="mb-0"
-        eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency','Team & Resources',currentView==='skill-matrix'||currentView==='vendor-directory'?'Vendors & Freelancers':currentView==='time-logs'?'Time Tracking':'Team & Capacity',pageCopy[currentView].title]}/>}
+        eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency','Team & Resources',currentView==='skill-matrix'||currentView==='vendor-directory'?'Vendors & Freelancers':'Team & Capacity',pageCopy[currentView].title]}/>}
         title={currentView === 'team-directory' ? 'Team Directory' : pageCopy[currentView].title}
         description={pageCopy[currentView].description}
         actions={
@@ -1271,6 +1266,9 @@ export const AdminTeams: React.FC = () => {
               <Button type="button" variant="primary" icon={<Plus size={15} />} onClick={() => setTimeFormOpen(true)}>
                 Add Time Entry
               </Button>
+            )}
+            {currentView === 'team-directory' && canAccessAmsRoute(navigationRole, '/admin/time-logs', '?timeView=time-logs') && (
+              <DashboardControl to="/admin/time-logs?timeView=time-logs" variant="action">View recorded time</DashboardControl>
             )}
             {currentView === 'team-directory' && canManageAdminAccounts && (
               <DashboardControl to="/admin/settings?tab=rbac" variant="primary" icon={<UserPlus size={14}/>}>Invite member</DashboardControl>
@@ -1318,6 +1316,7 @@ export const AdminTeams: React.FC = () => {
       )}
 
       <div className="ams-team-body">
+      {navigationRole==='People'&&currentView==='team-directory'&&<AllocationDirectiveWorkspace/>}
       {notice && (
         <div className="flex items-start gap-3 rounded-card border border-line bg-panel p-3 text-xs" role="status">
           <span className={notice.tone === 'success' ? 'mt-0.5 text-success' : 'mt-0.5 text-danger'}>
@@ -1369,31 +1368,31 @@ export const AdminTeams: React.FC = () => {
                 ]} />
             </AdminFilterField>
           </AdminFilterToolbar>
-          <AdminPanel title="Team roster" description={currentViewDataUnavailable?'Directory or linked source unavailable; previously loaded records may be stale.':teamRows.length+' matching members · current directory and recorded delivery context.'} className="ams-operational-panel ams-overview-panel overflow-hidden" bodyClassName="p-0">
+          <AdminPanel title="Team roster" description={currentViewDataUnavailable?'Directory or linked source unavailable; previously loaded records may be stale.':teamRows.length+' matching members · '+(navigationRole==='People'?'use Availability & Workload for authorized capacity and time records.':'current directory and recorded delivery context.')} className="ams-operational-panel ams-overview-panel overflow-hidden" bodyClassName="p-0">
             {pagedTeamRows.length === 0 ? (
               <DashboardEmptyState inset eyebrow="Team directory" icon={<UsersRound size={17} />}
                 title={currentViewDataUnavailable ? 'Team data unavailable' : 'No team members found'}
                 description={currentViewDataUnavailable
-                  ? 'The live data source did not return all records needed for this view. Use Refresh to retry.'
+                  ? 'The live data source did not return all records needed for this view. Try again if the source remains unavailable.'
                   : (teamSearch || teamDepartment !== 'all' || teamPod !== 'all' || teamStatus !== 'all')
                     ? 'No team members match the selected filters.'
                     : 'No team members are recorded in the current directory.'}
                 action={currentViewDataUnavailable
-                  ? <Button type="button" variant="secondary" onClick={() => void loadData(true)}>Refresh</Button>
+                  ? <Button type="button" variant="secondary" onClick={() => void loadData(true)}>Retry</Button>
                   : (teamSearch || teamDepartment !== 'all' || teamPod !== 'all' || teamStatus !== 'all')
                     ? <Button type="button" variant="secondary" onClick={() => { setTeamSearch(''); setTeamDepartment('all'); setTeamPod('all'); setTeamStatus('all'); }}>Clear filters</Button>
                     : undefined}
               />
             ) : teamDisplay === 'table' && !isCompactViewport ? (
               <div className="overflow-x-auto custom-scrollbar" tabIndex={0} role="region" aria-label="Scrollable team directory table">
-                  <table className="ams-teams-table ams-team-directory-table w-full min-w-[960px] table-fixed">
+                  <table className="ams-teams-table ams-team-directory-table ams-team-compact-roster w-full min-w-[960px]">
                     <thead><tr>
                       <th className="w-[22%]">Team member</th>
                       <th className="w-[18%]">Department / role</th>
                       <th className="w-[10%]">Active projects</th>
                       <th className="w-[16%]">Recorded time this week</th>
                       <th className="w-[22%]">Role focus / project technologies</th>
-                      <th className="w-[12%] text-right ams-register-actions-cell">Actions</th>
+                      <th className={(canManageProjects?"w-[94px]":"w-[54px]")+" text-right ams-register-actions-cell"}>Actions</th>
                     </tr></thead>
                     <tbody>
                       {pagedTeamRows.map((member) => {
@@ -1411,24 +1410,24 @@ export const AdminTeams: React.FC = () => {
                             </td>
                             <td>
                               <p className="font-semibold tabular-nums text-fg">{sourceAvailability.projects === true ? projectsForMember.length : '—'}</p>
-                              <p className="mt-1 text-[10px] text-muted">{sourceAvailability.projects === true ? (projectsForMember.length === 1 ? 'Linked project' : 'Linked projects') : sourceAvailability.projects === false ? 'Project data unavailable' : 'Loading project data'}</p>
+                              <span className="sr-only">{sourceAvailability.projects === true ? 'Linked projects' : navigationRole==='People'?'See Availability & Workload':sourceAvailability.projects === false ? 'Project data unavailable' : 'Loading project data'}</span>
                             </td>
                             <td>
                               <div className="ams-v2-team-recorded-time">
                                 <strong>{allocation.minutes===null ? '—' : formatHours(allocation.minutes)}</strong>
                                 <span className={allocation.tone==='warning' ? 'text-warning' : 'text-muted'}>{allocation.label}</span>
-                                {allocation.percent!==null && allocation.percent>0 && <><span>{allocation.percent}% of 40h baseline</span><div className="ams-v2-team-reference"><span style={{width:Math.min(100,allocation.percent)+'%'}}/></div></>}
+                                {allocation.percent!==null && allocation.percent>0 && <span title={allocation.percent+'% of 40h baseline'}>{allocation.percent}% of 40h</span>}
                               </div>
                             </td>
                             <td>
                               <div className="flex max-w-[260px] flex-wrap gap-1.5">
-                                {skills.slice(0, 2).map((skill) => <span key={skill} className="max-w-full break-words rounded-badge border border-line bg-bg px-2 py-0.5 text-[10px] font-medium text-fg">{skill}</span>)}{skills.length>2 && <span className="text-[10px] text-muted">+{skills.length-2} more · View profile</span>}
+                                {skills.slice(0, 2).map((skill) => <span key={skill} className="max-w-full break-words rounded-badge border border-line bg-bg px-2 py-0.5 text-[10px] font-medium text-fg">{skill}</span>)}{skills.length>2 && <span className="text-[10px] text-muted" title="View full skill list in profile">+{skills.length-2}</span>}
                               </div>
                             </td>
                             <td className="ams-register-actions-cell">
                               <div className="ams-table-actions">
                                 <Button type="button" variant="secondary" className="ams-table-action h-8 w-8 px-0" icon={<Eye size={14} />} title="View Profile" aria-label={'View profile for ' + member.name} onClick={() => setMemberDetail(member)} />
-                                <Button type="button" variant="secondary" className="ams-table-action h-8 w-8 px-0" icon={<UserPlus size={14} />} title="Allocate" aria-label={'Allocate ' + member.name} onClick={() => setAllocationTarget(member)} />
+                                {canManageProjects&&<Button type="button" variant="secondary" className="ams-table-action h-8 w-8 px-0" icon={<UserPlus size={14} />} title="Allocate" aria-label={'Allocate ' + member.name} onClick={() => setAllocationTarget(member)} />}
                               </div>
                             </td>
                           </tr>
@@ -1450,7 +1449,7 @@ export const AdminTeams: React.FC = () => {
                     </div>
                     <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
                       <div><p className="text-muted">Department / role</p><p className="mt-1 font-medium text-fg">{member.division || 'Department not recorded'}</p><p className="mt-1 text-[10px] text-muted">{member.role || 'Role not recorded'}</p></div>
-                      <div><p className="text-muted">Active projects</p><p className="mt-1 font-semibold tabular-nums text-fg">{sourceAvailability.projects === true ? projectsForMember.length : '—'}</p><p className="mt-1 text-[10px] text-muted">{sourceAvailability.projects === true ? (projectsForMember.length === 1 ? 'Linked project' : 'Linked projects') : sourceAvailability.projects === false ? 'Project data unavailable' : 'Loading project data'}</p></div>
+                      <div><p className="text-muted">Active projects</p><p className="mt-1 font-semibold tabular-nums text-fg">{sourceAvailability.projects === true ? projectsForMember.length : '—'}</p><span className="sr-only">{sourceAvailability.projects === true ? 'Linked projects' : navigationRole==='People'?'See Availability & Workload':sourceAvailability.projects === false ? 'Project data unavailable' : 'Loading project data'}</span></div>
                     </div>
                     <div className="mt-4 border-t border-line pt-3">
                       <div className="ams-v2-team-recorded-time"><span>Time logged this week</span><strong>{allocation.minutes===null ? '—' : formatHours(allocation.minutes)}</strong><span className={allocation.tone==='warning' ? 'text-warning' : 'text-muted'}>{allocation.label}</span>{allocation.percent!==null && allocation.percent>0 && <><span>{allocation.percent}% of 40h baseline</span><div className="ams-v2-team-reference"><span style={{width:Math.min(100,allocation.percent)+'%'}}/></div></>}</div>
@@ -1463,7 +1462,7 @@ export const AdminTeams: React.FC = () => {
                     </div>
                     <div className="mt-4 flex justify-end gap-2">
                       <Button type="button" variant="secondary" className="h-8 w-8 px-0" icon={<Eye size={14} />} title="View Profile" aria-label={'View profile for ' + member.name} onClick={() => setMemberDetail(member)} />
-                      <Button type="button" variant="primary" className="h-8 w-8 px-0" icon={<UserPlus size={14} />} title="Allocate" aria-label={'Allocate ' + member.name} onClick={() => setAllocationTarget(member)} />
+                      {canManageProjects&&<Button type="button" variant="primary" className="h-8 w-8 px-0" icon={<UserPlus size={14} />} title="Allocate" aria-label={'Allocate ' + member.name} onClick={() => setAllocationTarget(member)} />}
                     </div>
                   </article>
                 );
@@ -1561,7 +1560,7 @@ export const AdminTeams: React.FC = () => {
                 <div className="min-h-[180px] px-5 py-10 text-center">
                   <Users size={22} className="mx-auto text-muted" />
                   <p className="mt-3 text-sm font-medium text-fg">{currentViewDataUnavailable ? 'Vendor data unavailable' : 'No vendors found'}</p>
-                  <p className="mt-1 text-xs text-muted">{currentViewDataUnavailable ? 'The live vendor or project source did not return the records needed for this view. Use Refresh to retry.' : 'Adjust search, tier, category, or agreement filters.'}</p>
+                  <p className="mt-1 text-xs text-muted">{currentViewDataUnavailable ? 'The live vendor or project source did not return the records needed for this view. Try again if the source remains unavailable.' : 'Adjust search, tier, category, or agreement filters.'}</p>
                 </div>
               ) : (
                 <table className="ams-teams-table ams-team-directory-table w-full min-w-[1020px] table-fixed">
@@ -1571,7 +1570,7 @@ export const AdminTeams: React.FC = () => {
                     <th className="w-[16%] text-right">Rate / Retainer</th>
                     <th className="w-[16%]">Current Projects</th>
                     <th className="w-[14%]">NDA & Contract</th>
-                    <th className="w-[15%] text-right ams-register-actions-cell">Actions</th>
+                    <th className="w-[108px] text-right ams-register-actions-cell">Actions</th>
                   </tr></thead>
                   <tbody>
                     {pagedVendorRows.map((vendor, index) => {
@@ -1720,7 +1719,7 @@ export const AdminTeams: React.FC = () => {
             slug="capacity-allocation-register"
             title="Planned resource allocations"
             description={allocationWindow
-              ? 'Saved project-member plans overlapping ' + formatDate(allocationWindow.startDate) + ' to ' + formatDate(allocationWindow.endDate) + '. Planned hours use a 40h/week reference, not actual availability.'
+              ? 'Saved project-member plans overlapping ' + formatDate(allocationWindow.startDate) + ' to ' + formatDate(allocationWindow.endDate) + '. Planned hours use recorded work schedules; missing schedules stay unknown.'
               : 'The upcoming allocation window is not available.'}
             className="overflow-hidden"
             actions={<DashboardControl variant="action" size="compact" icon={<Download size={14}/>} disabled={currentViewDataUnavailable} onClick={exportCapacityComparison}>Export comparison</DashboardControl>}
@@ -1733,7 +1732,7 @@ export const AdminTeams: React.FC = () => {
                     <th className="w-[25%]">Resource & role</th>
                     <th className="w-[27%]">Project</th>
                     <th className="w-[14%] text-right">Allocation %</th>
-                    <th className="w-[16%] text-right">Planned hours / week</th>
+                    <th className="w-[16%] text-right">Planned hours in period</th>
                     <th className="w-[18%]">Planned date range</th>
                   </tr>
                 </thead>
@@ -1758,9 +1757,7 @@ export const AdminTeams: React.FC = () => {
                           : '—'}
                       </td>
                       <td className="text-right tabular-nums text-fg">
-                        {typeof row.plan.allocationPercent === 'number' && Number.isFinite(row.plan.allocationPercent)
-                          ? (row.plan.allocationPercent * 0.4).toFixed(1) + 'h / week'
-                          : '—'}
+                        {plannedWindowHours(row.plan)!==null ? plannedWindowHours(row.plan)!.toFixed(1)+'h' : 'Schedule unknown'}
                       </td>
                       <td className="tabular-nums text-muted">
                         <p>{formatDate(row.plan.startDate)}</p>
@@ -2007,7 +2004,7 @@ export const AdminTeams: React.FC = () => {
                 <div className="min-h-[180px] px-5 py-10 text-center">
                   <Timer size={22} className="mx-auto text-muted" />
                   <p className="mt-3 text-sm font-medium text-fg">{currentViewDataUnavailable ? 'Time log data unavailable' : 'No time logs found'}</p>
-                  <p className="mt-1 text-xs text-muted">{currentViewDataUnavailable ? 'The live time log or project source did not return the records needed for this view. Use Refresh to retry.' : 'Adjust the filters or add a time entry.'}</p>
+                  <p className="mt-1 text-xs text-muted">{currentViewDataUnavailable ? 'The live time log or project source did not return the records needed for this view. Try again if the source remains unavailable.' : 'Adjust the filters or add a time entry.'}</p>
                 </div>
               ) : (
                 <table className="ams-teams-table min-w-[1040px] table-fixed">
@@ -2079,8 +2076,8 @@ export const AdminTeams: React.FC = () => {
         size="lg"
         footer={(
           <div className="flex justify-end gap-2">
-            <Link to="/admin/projects" className="inline-flex min-h-9 items-center rounded-control border border-line bg-panel px-3 text-xs font-medium text-fg hover:bg-bg">Open Projects</Link>
-            <Button type="button" variant="primary" onClick={() => { const member = memberDetail; setMemberDetail(null); setAllocationTarget(member); }}>Allocate</Button>
+            {canManageProjects&&<Link to="/admin/projects" className="inline-flex min-h-9 items-center rounded-control border border-line bg-panel px-3 text-xs font-medium text-fg hover:bg-bg">Open Projects</Link>}
+            {canManageProjects&&<Button type="button" variant="primary" onClick={() => { const member = memberDetail; setMemberDetail(null); setAllocationTarget(member); }}>Allocate</Button>}
           </div>
         )}
       >

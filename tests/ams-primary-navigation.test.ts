@@ -13,16 +13,16 @@ const items = (role: Parameters<typeof getPrimaryNavigationForRole>[0]) => getPr
 const labels = (role: Parameters<typeof getPrimaryNavigationForRole>[0]) => items(role).map((item) => item.label);
 const key = (role: Parameters<typeof getPrimaryNavigationForRole>[0], target: string) => items(role).find((item) => item.key === target)!;
 
-test('primary modules appear in the exact approved order, with Settings ninth', () => {
+test('primary modules appear in the exact approved order, with Settings tenth', () => {
   assert.deepEqual(labels('Admin'), [
-    'Dashboard', 'Inbox', 'Projects', 'Clients', 'Finance', 'Team & Resources', 'Documents', 'Website CMS',
+    'Dashboard', 'Inbox', 'Sales & CRM', 'Projects', 'Clients', 'Finance', 'Team & Resources', 'Documents', 'Website CMS',
   ]);
   assert.equal(AMS_PRIMARY_SETTINGS_ITEM.label, 'Settings');
   assert.deepEqual(AMS_PRIMARY_SETTINGS_ITEM.allowedRoles, ['Admin']);
   assert.deepEqual([...labels('Admin'), AMS_PRIMARY_SETTINGS_ITEM.label], [
-    'Dashboard', 'Inbox', 'Projects', 'Clients', 'Finance', 'Team & Resources', 'Documents', 'Website CMS', 'Settings',
+    'Dashboard', 'Inbox', 'Sales & CRM', 'Projects', 'Clients', 'Finance', 'Team & Resources', 'Documents', 'Website CMS', 'Settings',
   ]);
-  assert.equal(items('Admin').length + 1, 9);
+  assert.equal(items('Admin').length + 1, 10);
 
   const forbiddenPrimaryLabels = ['CRM', 'Sales & Pipeline', 'Proposals', 'Approvals', 'Vendor Ledger', 'Time Tracking', 'Timesheet Control'];
   for (const label of forbiddenPrimaryLabels) assert.equal(labels('Admin').includes(label), false, label + ' must not be a primary item');
@@ -30,7 +30,7 @@ test('primary modules appear in the exact approved order, with Settings ninth', 
 
 test('role-specific module visibility follows the existing route policy', () => {
   assert.deepEqual(labels('Finance'), ['Dashboard', 'Inbox', 'Projects', 'Clients', 'Finance', 'Team & Resources']);
-  assert.deepEqual(labels('PM'), ['Dashboard', 'Inbox', 'Projects', 'Clients', 'Finance', 'Team & Resources', 'Website CMS']);
+  assert.deepEqual(labels('PM'), ['Dashboard', 'Inbox', 'Sales & CRM', 'Projects', 'Clients', 'Finance', 'Team & Resources', 'Website CMS']);
   assert.deepEqual(labels('Creative'), ['My Hub', 'Projects', 'Website CMS']);
   assert.deepEqual(labels('Freelancer'), ['My Hub', 'Assigned Tasks']);
 
@@ -44,7 +44,7 @@ test('role-specific module visibility follows the existing route policy', () => 
 
 test('removed module paths are not offered as primary entries and legacy routes remain policy-guarded', () => {
   const primaryLabels = labels('Admin').join('|');
-  assert.doesNotMatch(primaryLabels, /CRM|Proposal|Approval|Vendor Ledger|Time Tracking/i);
+  assert.doesNotMatch(primaryLabels, /Proposal|Approval|Vendor Ledger|Time Tracking/i);
   assert.equal(canAccessAmsRoute('Finance', '/admin/finance/quotations'), true);
   assert.equal(canAccessAmsRoute('PM', '/admin/finance/quotations'), false);
   assert.equal(canAccessAmsRoute('Finance', '/admin/settings'), false);

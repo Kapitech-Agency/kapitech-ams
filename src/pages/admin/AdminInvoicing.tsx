@@ -1,3 +1,8 @@
+import {useLiveRefresh} from '../../lib/liveWorkspace';
+import {FinanceGuideHeader,FinanceGuideButtons,FinanceStep,useFinanceGuide} from '../../components/admin/finance/FinanceGuide';
+import {FinanceInputDraftShelf,useFinanceInputDraft} from '../../components/admin/finance/FinanceInputDraftShelf';
+import {isRecordedExpense} from '../../lib/issuedInvoiceMetrics';
+import {getAdminSession} from '../../lib/adminAuth';
 import { useReferenceCurrency } from '../../components/admin/ReferenceCurrencyControls';
 import { appendReferenceEquivalent } from '../../lib/displayExchangeRates';
 import { AdminComponentPeriodControl } from '../../components/admin/AdminReportingPeriodBar';
@@ -5,7 +10,7 @@ import { TrendChart } from '../../components/charts/DashboardCharts';
 import { DropdownPortal } from '../../components/ui/DropdownPortal';
 import { FinanceWorksheetSections } from '../../components/admin/finance/FinanceWorksheetSections';
 import React, { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AlertCircle, ArrowDown, Check, CheckCircle2, Copy, BadgeCheck, BarChart3, Clock3, Download, Edit3, Eye, FileText, Hourglass, Plus, Receipt, RefreshCw, Send, MoreHorizontal, ShieldCheck, Trash2, TrendingUp, WalletCards, X } from 'lucide-react';
 import { AgencyExpense, AgencyInvoice, InvoiceLineItem, InvoiceStatus, computeInvoiceTotals, computeFinancialMetrics, getMonthlyCashFlowSeries, slugifyFinance } from '../../lib/financeStore';
 import { AgencyVendor } from '../../lib/vendorStore';
@@ -17,7 +22,7 @@ import { Drawer } from '../../components/ui/Drawer';
 import { Modal } from '../../components/ui/Modal';
 import { InvoiceStatusDropdown } from '../../components/ui/InvoiceStatusDropdown';
 import { hasAdminPermission } from '../../lib/adminAuth';
-import { api } from '../../lib/apiClient';
+import { api,apiRequest } from '../../lib/apiClient';
 import { AdminMetricCard, AdminTablePagination } from '../../components/admin/AdminModulePrimitives';
 import { AdminDataTableShell, AdminModuleNotice, AdminPanel } from '../../components/admin/AdminModulePrimitives';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
@@ -52,6 +57,9 @@ type FinanceExpense = AgencyExpense & {
   projectId?: string;
   status?: string;
   version?: number;
+  recordedByUserId?: string;
+  evidenceReference?: string;
+  reviewReturned?:boolean;
 };
 
 type VendorPaymentStatus = 'scheduled' | 'partial' | 'paid' | 'overdue';
@@ -318,6 +326,7 @@ type FinanceQuotation = {
   createdAt: string;
   owner: string;
   invoiceId?: string;
+  clientId?:string;sourceLeadId?:string;workflowVersion:number;workflowCreatedBy?:string;recordedSentReference?:string;customerOutcomeReference?:string;workflowReviewedBy?:string;
   items?: InvoiceLineItem[];
   discountPercent?: number;
   taxPercent?: number;
@@ -358,6 +367,7 @@ const normalizeFinanceQuotation = (raw: any): FinanceQuotation => ({
   createdAt: String(raw?.createdAt || raw?.createdDate || ''),
   owner: String(raw?.owner || 'Finance'),
   invoiceId: raw?.invoiceId || raw?.invoice?.id || undefined,
+  clientId:raw?.clientId||'',sourceLeadId:raw?.sourceLeadId||'',workflowVersion:Number(raw?.workflowVersion||0),workflowCreatedBy:raw?.workflowCreatedBy,recordedSentReference:raw?.recordedSentReference,customerOutcomeReference:raw?.customerOutcomeReference,workflowReviewedBy:raw?.workflowReviewedBy,
   items: Array.isArray(raw?.items) ? raw.items.map((item: any, index: number) => ({
     id: String(item?.id || 'quotation-item-' + index),
     slug: slugifyFinance(item?.slug || String(raw?.slug || raw?.quotationNumber || 'quotation') + '-' + String(item?.description || item?.id || index)),
@@ -579,8 +589,8 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
   const { language } = useLanguage();
   const isProposalWorkspace = embeddedView === 'quotations';
   const canManageInvoices = hasAdminPermission('canManageInvoices');
-  const canManageProposals = hasAdminPermission('canManageCrm') || canManageInvoices;
-  const canApproveProposals = hasAdminPermission('canApproveBudgets');
+  const canManageProposals = getAdminSession()?.user.accessLevel!=='Admin' && (hasAdminPermission('canManageCrm') || canManageInvoices);
+  const canApproveProposals = getAdminSession()?.user.financeApprovalOwner===true;
   const canViewFinancials = hasAdminPermission('canViewFinancials') || (isProposalWorkspace && canManageProposals);
   const canCreateInvoice = canManageInvoices;
   const canDeleteInvoice = canManageInvoices;
@@ -709,14 +719,21 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
   const [expenseDescription, setExpenseDescription] = useState('');
   const [expenseAmount, setExpenseAmount] = useState(0);
   const [expenseDate, setExpenseDate] = useState(getDateInputValue());
-  const [expensePaymentStatus, setExpensePaymentStatus] = useState<'unpaid' | 'paid'>('unpaid');
-  const [expensePaidDate, setExpensePaidDate] = useState(getDateInputValue());
-  const [expensePaymentMethod, setExpensePaymentMethod] = useState<'bank_transfer' | 'credit_card' | 'cash' | 'other'>('bank_transfer');
-  const [expensePaymentAccountCode, setExpensePaymentAccountCode] = useState<'1000' | '1100' | '1200'>('1000');
   const [expenseProjectId, setExpenseProjectId] = useState('');
   const [expenseRecurringInterval, setExpenseRecurringInterval] = useState<AgencyExpense['recurringInterval']>('none');
   const [expenseReceiptUrl, setExpenseReceiptUrl] = useState('');
   const [expenseIdempotencyKey, setExpenseIdempotencyKey] = useState('');
+  const invoiceGuide=useFinanceGuide(invoiceModalOpen,editingInvoice?.id||'new');
+  const expenseGuide=useFinanceGuide(expenseModalOpen);
+  const invoiceGuideSteps=['Invoice & client','Billable scope','Review terms'];
+  const expenseGuideSteps=['Expense details','Review & submit'];
+  const invoiceInputDraft=useFinanceInputDraft(invoiceModalOpen,'invoice',Boolean(editingInvoice));
+  const expenseInputDraft=useFinanceInputDraft(expenseModalOpen,'expense',false);
+  const rawInvoiceInput=()=>({invoiceNumber,clientId,clientName,clientCompany,clientEmail,clientPhone,projectId,items:invoiceItems,discountPercent,taxPercent,currency:invoiceCurrency,status:'draft',issueDate,dueDate,paymentTerms,notes:invoiceNotes});
+  const rawExpenseInput=()=>({type:expenseType,category:expenseCategory,description:expenseDescription,amount:expenseAmount,date:expenseDate,projectId:expenseProjectId,currency,recurringInterval:expenseRecurringInterval,receiptUrl:expenseReceiptUrl,paymentStatus:'unpaid',idempotencyKey:expenseIdempotencyKey});
+  const restoreInvoiceInput=(p:Record<string,any>)=>{setInvoiceNumber(String(p.invoiceNumber||''));setClientId(String(p.clientId||''));setClientName(String(p.clientName||''));setClientCompany(String(p.clientCompany||''));setClientEmail(String(p.clientEmail||''));setClientPhone(String(p.clientPhone||''));setProjectId(String(p.projectId||''));setInvoiceCurrency(p.currency==='USD'?'USD':'IDR');setInvoiceItems(Array.isArray(p.items)&&p.items.length?p.items:[emptyLineItem()]);setDiscountPercent(Number(p.discountPercent)||0);setTaxPercent(Number(p.taxPercent)||0);setInvoiceStatus('draft');setIssueDate(String(p.issueDate||''));setDueDate(String(p.dueDate||''));setPaymentTerms(String(p.paymentTerms||''));setInvoiceNotes(String(p.notes||''));setInvoiceDirty(false);};
+  const restoreExpenseInput=(p:Record<string,any>)=>{setExpenseType(['OpEx','CapEx','Rentals'].includes(p.type)?p.type:'OpEx');setExpenseCategory(p.category||'Software & Cloud');setExpenseDescription(String(p.description||''));setExpenseAmount(Number(p.amount)||0);setExpenseDate(String(p.date||getDateInputValue()));setExpenseProjectId(String(p.projectId||''));setCurrency(p.currency==='USD'?'USD':'IDR');setExpenseRecurringInterval(p.recurringInterval||'none');setExpenseReceiptUrl(String(p.receiptUrl||''));setExpenseIdempotencyKey(String(p.idempotencyKey||''));setExpenseDirty(false);};
+
 
   const [paymentInvoice, setPaymentInvoice] = useState<AgencyInvoice | null>(null);
   const [paymentAmount, setPaymentAmount] = useState(0);
@@ -727,6 +744,9 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
   const [paymentNotes, setPaymentNotes] = useState('');
   const [paymentIdempotencyKey, setPaymentIdempotencyKey] = useState('');
   const [savingPayment, setSavingPayment] = useState(false);
+  const paymentGuide=useFinanceGuide(Boolean(paymentInvoice),paymentInvoice?.id||'');
+  const expensePaymentGuide=useFinanceGuide(Boolean(expensePaymentDrawer),expensePaymentDrawer?.id||'');
+  const settlementGuideSteps=['Payment evidence','Review & record'];
   const [updatingInvoiceId, setUpdatingInvoiceId] = useState<string | null>(null);
 
   const [detailInvoice, setDetailInvoice] = useState<AgencyInvoice | null>(null);
@@ -769,6 +789,11 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
   const [quotationDirty, setQuotationDirty] = useState(false);
   const [quotationTitle, setQuotationTitle] = useState('');
   const [quotationClientName, setQuotationClientName] = useState('');
+  const [quotationClientId,setQuotationClientId]=useState('');
+  const [quotationSourceLeadId,setQuotationSourceLeadId]=useState('');
+  const [quotationEvidence,setQuotationEvidence]=useState('');
+  useEffect(()=>{setQuotationEvidence('');},[quotationDetail?.id]);
+  const quotationRequestKey=React.useRef('');
   const [quotationClientCompany, setQuotationClientCompany] = useState('');
   const [quotationCurrency, setQuotationCurrency] = useState<CurrencyCode>(currency);
   const [quotationItems, setQuotationItems] = useState<InvoiceLineItem[]>([emptyLineItem()]);
@@ -792,6 +817,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
   const [vendorPaymentReference, setVendorPaymentReference] = useState('');
   const [vendorPaymentNotes, setVendorPaymentNotes] = useState('');
   const [savingVendorPayment, setSavingVendorPayment] = useState(false);
+  const vendorPaymentGuide=useFinanceGuide(vendorPaymentModalOpen);
   const [vendorPaymentIdempotencyKey, setVendorPaymentIdempotencyKey] = useState('');
 
   const dismissNotice = () => {
@@ -868,7 +894,9 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
       setExpenses(nextExpenses);
 
       if (!metricsSourceAvailable && invoiceSourceAvailable && expenseSourceAvailable) {
-        const derived = computeFinancialMetrics(nextInvoices, nextExpenses);
+        const currencyScopedInvoices=nextInvoices.filter(invoice=>invoice.currency===currency);
+        const currencyScopedExpenses=nextExpenses.filter(expense=>(expense.currency||'IDR')===currency);
+        const derived = computeFinancialMetrics(currencyScopedInvoices, currencyScopedExpenses);
         setServerMetrics({
           currency,
           totalRevenueCollected: derived.totalPaidRevenue,
@@ -882,7 +910,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
           paidCount: derived.paidCount,
           partiallyPaidCount: derived.partiallyPaidCount,
           overdueCount: derived.overdueCount,
-          draftCount: nextInvoices.filter((invoice) => invoice.status === 'draft').length
+          draftCount: currencyScopedInvoices.filter((invoice) => invoice.status === 'draft').length
         });
       } else if (metricsRes.success && metricsRes.data?.metrics) {
         setServerMetrics(metricsRes.data.metrics as ServerMetrics);
@@ -969,28 +997,22 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
     return () => window.removeEventListener(CURRENCY_EVENT, handleCurrencyChange);
   }, [localRecordCurrency]);
 
-  useEffect(() => {
-    if (!localRecordCurrency || !canViewFinancials) return;
-    const refreshBilling = () => {
-      if (document.visibilityState !== 'visible' || quotationModalOpen || invoiceModalOpen || paymentInvoice || quotationDetail || detailInvoice || quotationActionMenu || confirmAction || discardPrompt || dunningOpen || reminderInvoice || quotationSaving || savingInvoice || savingPayment || refreshing || quotationLoading || loading || expenseModalOpen || expenseDetail || expensePaymentDrawer || vendorPaymentModalOpen || vendorPaymentDetail || savingExpense || savingExpensePayment || savingVendorPayment) return;
-      if (isProposalWorkspace) void loadQuotations(true);
-      else void loadData(true);
-    };
-    const interval = window.setInterval(refreshBilling, 60_000);
-    document.addEventListener('visibilitychange', refreshBilling);
-    return () => { window.clearInterval(interval); document.removeEventListener('visibilitychange', refreshBilling); };
-  }, [localRecordCurrency, canViewFinancials, isProposalWorkspace, currency, loading, expenseModalOpen, expenseDetail, expensePaymentDrawer, vendorPaymentModalOpen, vendorPaymentDetail, savingExpense, savingExpensePayment, savingVendorPayment, quotationModalOpen, invoiceModalOpen, paymentInvoice, quotationDetail, detailInvoice, quotationActionMenu, confirmAction, discardPrompt, dunningOpen, reminderInvoice, quotationSaving, savingInvoice, savingPayment, refreshing, quotationLoading]);
+  useLiveRefresh(['finance','sales','clients','projects'],()=>isProposalWorkspace?loadQuotations(true):loadData(true),{defer:()=>!canViewFinancials||Boolean(quotationModalOpen||invoiceModalOpen||paymentInvoice||quotationDetail||detailInvoice||expenseModalOpen||expenseDetail||expensePaymentDrawer||vendorPaymentModalOpen||vendorPaymentDetail||confirmAction||discardPrompt||loading||savingExpense),minInterval:2500});
+
 
   const currencyInvoices = useMemo(
     () => invoices.filter((invoice) => invoice.currency === currency),
     [invoices, currency]
   );
 
-  const currencyExpenses = useMemo(
+  const allCurrencyExpenses = useMemo(
     () => expenses.filter((expense) => (expense.currency || 'IDR') === currency),
     [expenses, currency]
   );
 
+  const currencyExpenses=useMemo(()=>allCurrencyExpenses.filter(isRecordedExpense),[allCurrencyExpenses]);
+  const [expenseApprovalEvidence,setExpenseApprovalEvidence]=useState('');
+  const [approvingExpense,setApprovingExpense]=useState(false);
   const projectsById = useMemo(
     () => new Map(projects.map((project) => [project.id, project])),
     [projects]
@@ -1008,7 +1030,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
           const meta = vendorPaymentExpenseMeta(expense);
           return meta?.vendorId === vendor.id && meta?.contractId === contract.id;
         });
-        const paidAmount = matchingExpenses.reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
+        const paidAmount = matchingExpenses.reduce((sum, expense) => sum + (expense.payments?.length?expense.payments.reduce((paid,p)=>paid+Number(p.amount||0),0):expense.paymentStatus==='paid'?Number(expense.amount||0):0), 0);
         const amount = Number(contract.rateAmount || 0);
         const dueDate = vendorPaymentDueDate(contract);
         const dueDays = getDaysUntilDue(dueDate);
@@ -1360,7 +1382,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
 
   const filteredExpenses = useMemo(() => {
     const query = expenseSearch.trim().toLowerCase();
-    const result = currencyExpenses.filter((expense) => {
+    const result = allCurrencyExpenses.filter((expense) => {
       const linkedVendor = vendors.find((vendor) => vendor.id === expense.vendorId);
       const searchable = [
         expense.description,
@@ -1396,7 +1418,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
       if (expenseSort === 'date_asc') return String(a.date || '').localeCompare(String(b.date || ''));
       return String(b.date || '').localeCompare(String(a.date || ''));
     });
-  }, [currencyExpenses, expenseSearch, expenseTypeFilter, expenseCategoryFilter, expensePeriodFilter, expenseSort, matchesDate]);
+  }, [allCurrencyExpenses, expenseSearch, expenseTypeFilter, expenseCategoryFilter, expensePeriodFilter, expenseSort, matchesDate]);
 
   const paginatedExpenses = useMemo(() => {
     const start = (expensePage - 1) * expensePageSize;
@@ -1593,10 +1615,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
     setExpenseDescription('');
     setExpenseAmount(0);
     setExpenseDate(getDateInputValue());
-    setExpensePaymentStatus('unpaid');
-    setExpensePaidDate(getDateInputValue());
-    setExpensePaymentMethod('bank_transfer');
-    setExpensePaymentAccountCode('1000');
+
     setExpenseProjectId('');
     setExpenseRecurringInterval('none');
     setExpenseReceiptUrl('');
@@ -1762,7 +1781,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
 
       const result = editingInvoice
         ? await api.finance.updateInvoice(editingInvoice.id, payload)
-        : await api.finance.createInvoice(payload);
+        : await (async()=>{const financeDraft=await invoiceInputDraft.save({...payload,status:'draft'},true);return api.finance.createInvoice({financeDraft});})();
 
       if (!result.success || !result.data?.invoice) {
         if (isUnknownFinanceMutationOutcome(result) || (result.success && !result.data?.invoice)) {
@@ -1857,6 +1876,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
       return;
     }
     if (!paymentInvoice || !canManageInvoices || savingPayment) return;
+    if(!paymentReference.trim()||paymentInvoice.status==='draft'||paymentDate<paymentInvoice.issueDate){showNotice('danger','Record the transaction reference and actual receipt date on or after issuance. Draft invoices cannot receive payments.');return;}
     const balance = Number(paymentInvoice.balanceDue ?? (paymentInvoice.total - (paymentInvoice.amountPaid || 0)));
     const amount = Number(paymentAmount);
     const normalizedPaymentDate = new Date(`${paymentDate}T00:00:00`);
@@ -1947,7 +1967,8 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
       return;
     }
     const remaining = Math.max(0, Number(expense.amount || 0) - getExpensePaidAmount(expense));
-    if (remaining <= 0.01 || !canManageInvoices) return;
+    if (remaining <= 0 || !canManageInvoices || !isRecordedExpense(expense)) return;
+    setExpenseDetail(null);
     setExpensePaymentDrawer(expense);
     setExpenseSettlementAmount(remaining);
     setExpenseSettlementDate(getDateInputValue());
@@ -1967,16 +1988,17 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
       return;
     }
     const expense = expensePaymentDrawer;
-    if (!expense || !canManageInvoices || savingExpensePayment) return;
+    if (!expense || !canManageInvoices || savingExpensePayment || !isRecordedExpense(expense)) return;
+    if(!expenseSettlementReference.trim()){showNotice('danger','Payment reference is required.');return;}
     const amount = Number(expenseSettlementAmount);
     const outstanding = Math.max(0, Number(expense.amount || 0) - getExpensePaidAmount(expense));
     const selectedDate = new Date(expenseSettlementDate + 'T00:00:00');
     const today = new Date(); today.setHours(23, 59, 59, 999);
-    if (!Number.isFinite(amount) || amount <= 0 || amount > outstanding + 0.01) {
+    if (!Number.isFinite(amount) || amount <= 0 || Math.round(amount*100) > Math.round(outstanding*100)) {
       showNotice('danger', language === 'id' ? 'Nominal pelunasan harus lebih dari 0 dan tidak boleh melebihi sisa kewajiban.' : 'Payment must be positive and cannot exceed the remaining expense balance.');
       return;
     }
-    if (!expenseSettlementDate || Number.isNaN(selectedDate.getTime()) || selectedDate > today) {
+    if (!expenseSettlementDate || Number.isNaN(selectedDate.getTime()) || selectedDate > today || expenseSettlementDate < expense.date) {
       showNotice('danger', language === 'id' ? 'Tanggal pelunasan harus valid dan tidak boleh di masa depan.' : 'Actual payment date must be valid and cannot be in the future.');
       return;
     }
@@ -2043,37 +2065,24 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
       showNotice('danger', language === 'id' ? 'Tanggal pengeluaran harus valid dan tidak boleh berada di masa depan.' : 'Expense date must be valid and cannot be in the future.');
       return;
     }
-    if (expensePaymentStatus === 'paid') {
-      const normalizedPaymentDate = new Date(`${expensePaidDate}T00:00:00`);
-      if (!expensePaidDate || Number.isNaN(normalizedPaymentDate.getTime()) || normalizedPaymentDate > today) {
-        showNotice('danger', language === 'id' ? 'Tanggal pembayaran harus valid dan tidak boleh berada di masa depan.' : 'Actual payment date must be valid and cannot be in the future.');
-        return;
-      }
-      if (expensePaymentMethod !== 'credit_card' && !expensePaymentAccountCode) {
-        showNotice('danger', language === 'id' ? 'Pilih akun kas atau bank yang benar-benar digunakan.' : 'Select the actual cash or bank account used for payment.');
-        return;
-      }
-    }
-
     setSavingExpense(true);
     try {
-      const result = await api.finance.createExpense({
+      const expensePayload={
         slug: slugifyFinance(expenseDescription.trim() + '-' + expenseDate),
         type: expenseType,
         category: expenseCategory,
         description: expenseDescription.trim(),
         amount,
         date: expenseDate,
-        paymentStatus: expensePaymentStatus,
-        paidDate: expensePaymentStatus === 'paid' ? expensePaidDate : undefined,
-        paymentMethod: expensePaymentMethod,
-        paymentAccountCode: expensePaymentStatus === 'paid' && expensePaymentMethod !== 'credit_card' ? expensePaymentAccountCode : undefined,
+        paymentStatus: 'unpaid',
         currency,
         projectId: expenseProjectId || undefined,
         recurringInterval: expenseRecurringInterval,
         receiptUrl: expenseReceiptUrl.trim(),
         idempotencyKey: expenseIdempotencyKey
-      });
+      };
+      const financeDraft=await expenseInputDraft.save(expensePayload,true);
+      const result=await api.finance.createExpense({financeDraft});
       if (!result.success) {
         if (isUnknownFinanceMutationOutcome(result)) {
           await loadData(true);
@@ -2375,7 +2384,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
       }
       setVendorPaymentModalOpen(false);
       setVendorPaymentIdempotencyKey('');
-      showNotice('success', language === 'id' ? 'Vendor payment berhasil dicatat.' : 'Vendor payment recorded successfully.');
+      showNotice('success', language === 'id' ? 'Biaya vendor diajukan untuk persetujuan independen.' : 'Vendor expense submitted for independent approval.');
       await loadData(true);
     } catch (err) {
       showNotice('danger', err instanceof Error ? err.message : 'Vendor payment could not be recorded.');
@@ -2405,30 +2414,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
     showNotice('success', language === 'id' ? 'Vendor payment CSV berhasil diekspor.' : 'Vendor payment CSV exported successfully.');
   };
 
-  const getQuotationStatusOptions = (status: FinanceQuotationStatus) => {
-    const options: Array<{ value: FinanceQuotationStatus; label: string }> = [
-      { value: status, label: quotationStatusLabel(status) }
-    ];
-    if (status === 'draft') options.push({ value: 'review', label: 'Internal Review' });
-    if (status === 'review') options.push(
-      { value: 'draft', label: 'Draft' },
-      { value: 'approved', label: 'Approved' },
-      { value: 'rejected', label: 'Rejected' }
-    );
-    if (status === 'approved') options.push(
-      { value: 'review', label: 'Internal Review' },
-      { value: 'sent', label: 'Sent' },
-      { value: 'rejected', label: 'Rejected' }
-    );
-    if (status === 'sent') options.push(
-      { value: 'approved', label: 'Approved' },
-      { value: 'accepted', label: 'Accepted' },
-      { value: 'rejected', label: 'Rejected' }
-    );
-    if (status === 'accepted') options.push({ value: 'sent', label: 'Sent' });
-    if (status === 'rejected') options.push({ value: 'review', label: 'Internal Review' });
-    return options;
-  };
+  const getQuotationStatusOptions = (status: FinanceQuotationStatus) => [{value:status,label:quotationStatusLabel(status)}];
 
   const quotationStatusLabel = (status: FinanceQuotationStatus) => {
     const labels: Record<FinanceQuotationStatus, string> = {
@@ -2496,6 +2482,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
     setQuotationTitle('');
     setQuotationClientName('');
     setQuotationClientCompany('');
+    setQuotationClientId('');setQuotationSourceLeadId('');quotationRequestKey.current='prop_'+crypto.randomUUID().replaceAll('-','');
     setQuotationCurrency(currency);
     setQuotationItems([emptyLineItem()]);
     setQuotationDiscountPercent(0);
@@ -2524,7 +2511,9 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
     if(createQuotationActionHandled.current || embeddedView!=='quotations' || !canManageProposals || loading || quotationLoading) return;
     createQuotationActionHandled.current=true;
     openCreateQuotation();
-    const next=new URLSearchParams(searchParams);next.delete('action');setSearchParams(next,{replace:true});
+    const linked=clients.find(c=>c.id===requestedClientId);if(linked){setQuotationClientId(linked.id);setQuotationClientName(linked.name);setQuotationClientCompany(linked.company);}
+    setQuotationSourceLeadId(searchParams.get('leadId')||'');
+    const next=new URLSearchParams(searchParams);next.delete('action');next.delete('leadId');setSearchParams(next,{replace:true});
   },[requestedInvoiceAction,embeddedView,canManageProposals,loading,quotationLoading,searchParams,setSearchParams]);
 
   const applyQuotationTemplate = () => {
@@ -2601,9 +2590,11 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
   };
 
   const openEditQuotation = (quotation: FinanceQuotation) => {
+    if(quotation.status!=='draft'||!quotation.workflowVersion){showNotice('danger','Only a current quotation draft can be edited.');return;}
     setQuotationDirty(false);
     setQuotationTemplateKey('blank');
     setEditingQuotation(quotation);
+    setQuotationClientId(quotation.clientId||'');setQuotationSourceLeadId(quotation.sourceLeadId||'');
     setQuotationTitle(quotation.title);
     setQuotationClientName(quotation.clientName);
     setQuotationClientCompany(quotation.clientCompany);
@@ -2626,7 +2617,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
       .map((item) => ({ ...item, description: item.description.trim(), quantity: Number(item.quantity) || 0, unitPrice: Number(item.unitPrice) || 0, amount: (Number(item.quantity) || 0) * (Number(item.unitPrice) || 0) }))
       .filter((item) => item.description && item.quantity > 0 && item.unitPrice > 0);
 
-    if (!quotationTitle.trim() || !quotationClientName.trim() || !quotationClientCompany.trim() || validQuotationItems.length === 0) {
+    if (!quotationTitle.trim() || !quotationClientId || validQuotationItems.length === 0) {
       showNotice('danger', language === 'id'
         ? 'Judul, klien, perusahaan, dan nominal quotation wajib diisi.'
         : 'Quotation title, client, company, and a valid amount are required.');
@@ -2642,6 +2633,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
     const quotationSlug = editingQuotation?.slug || slugifyFinance(quotationClientCompany.trim() + '-' + quotationTitle.trim());
     const payload = {
       slug: quotationSlug,
+      clientId:quotationClientId,sourceLeadId:quotationSourceLeadId||undefined,requestId:quotationRequestKey.current||undefined,expectedVersion:editingQuotation?.workflowVersion,
       title: quotationTitle.trim(),
       clientName: quotationClientName.trim(),
       company: quotationClientCompany.trim(),
@@ -2694,10 +2686,12 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
   };
 
   const updateQuotationStatus = async (quotation: FinanceQuotation, status: FinanceQuotationStatus) => {
-    if (!canManageProposals || quotation.status === status) return;
+    if (!canManageProposals || quotation.status === status || !quotation.workflowVersion) return;
+    const action=status==='review'?'submit':status==='approved'?'approve':status==='sent'?'record_sent':status==='accepted'?'accept':status==='rejected'?'reject':'return';
+    if(['record_sent','accept','reject','return'].includes(action)&&!quotationEvidence.trim()){showNotice('danger','Record a delivery, customer decision or review reason reference first.');return;}
 
     try {
-      const response = await api.proposals.update(quotation.id, { status: quotationStatusLabel(status) });
+      const response = await api.proposals.transition(quotation.id,{action,version:quotation.workflowVersion,reference:quotationEvidence.trim()});
       if (!response.success || !response.data?.proposal) {
         if (isUnknownFinanceMutationOutcome(response) || (response.success && !response.data?.proposal)) {
           await loadQuotations();
@@ -2709,10 +2703,16 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
       const normalized = normalizeFinanceQuotation(response.data.proposal);
       setQuotations((current) => current.map((item) => item.id === normalized.id ? normalized : item));
       setQuotationDetail((current) => current?.id === normalized.id ? normalized : current);
-      showNotice('success', 'Quotation status updated.');
+      setQuotationEvidence('');showNotice('success', 'Quotation status updated.');
     } catch (err) {
       showNotice('danger', err instanceof Error ? err.message : 'Quotation status could not be updated.');
     }
+  };
+
+  const createQuotationSow=async(quotation:FinanceQuotation)=>{
+    if(!canManageProposals||quotation.status!=='accepted'||!quotation.customerOutcomeReference)return;
+    try{const response=await api.contracts.fromQuotation(quotation.id);if(!response.success||!response.data?.contract){showNotice('danger',response.error||'SOW creation could not be confirmed. Review Contracts & Agreements before retrying.');return;}
+    showNotice('success','SOW '+response.data.contract.contractNumber+(response.data.replayed?' already linked.':' created. Review the agreement in Clients.'));}catch{showNotice('danger','SOW creation could not be confirmed. Review Contracts & Agreements before retrying.');}
   };
 
   const deleteQuotation = async (quotation: FinanceQuotation) => {
@@ -2737,7 +2737,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
   };
 
   const convertQuotationToInvoice = async (quotation: FinanceQuotation) => {
-    if (!canManageInvoices || quotation.invoiceId || quotation.status !== 'approved') return;
+    if (!canManageInvoices || quotation.invoiceId || quotation.status !== 'accepted' || !quotation.workflowVersion || !quotation.customerOutcomeReference) return;
 
     try {
       const response = await api.proposals.convertToInvoice(quotation.id);
@@ -3016,7 +3016,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
 <tbody>
 {paginatedQuotations.map((quotation)=>{
   const validityDays = getDaysUntilDue(quotation.validUntil);
-  const canConvert = canManageInvoices && quotation.status === "approved" && !quotation.invoiceId;
+  const canConvert = canManageInvoices && quotation.status === "accepted" && !quotation.invoiceId && Boolean(quotation.customerOutcomeReference);
   return <tr key={quotation.id}>
     <td>
       <button type="button" onClick={()=>setQuotationDetail(quotation)} className="font-semibold tabular-nums text-fg hover:text-accent-text">{quotation.quotationNumber}</button>
@@ -3046,9 +3046,9 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
         <button type="button" onClick={event=>{quotationActionAnchor.current=event.currentTarget;setQuotationActionMenu(current=>current===quotation.id?null:quotation.id);}} aria-expanded={quotationActionMenu===quotation.id} aria-haspopup="menu" className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-panel text-muted hover:bg-bg hover:text-fg" aria-label={"Quotation actions for " + quotation.quotationNumber} title="Quotation actions"><MoreHorizontal size={14}/></button>
         {quotationActionMenu===quotation.id&&<DropdownPortal open anchorRef={quotationActionAnchor} onClose={()=>setQuotationActionMenu(null)} align="right" stableGeometry className="w-48 rounded-card border border-line bg-panel p-1.5"><div role="menu">
           <button type="button" role="menuitem" onClick={()=>{setQuotationDetail(quotation);setQuotationActionMenu(null);}} className="flex w-full items-center gap-2 rounded-control px-3 py-2.5 text-left text-xs text-muted hover:bg-bg hover:text-fg"><Eye size={14}/>View quotation</button>
-          {canManageProposals&&<button type="button" role="menuitem" onClick={()=>{openEditQuotation(quotation);setQuotationActionMenu(null);}} className="flex w-full items-center gap-2 rounded-control px-3 py-2.5 text-left text-xs text-muted hover:bg-bg hover:text-fg"><Edit3 size={14}/>Edit quotation</button>}
+          {canManageProposals&&quotation.status==='draft'&&quotation.workflowVersion>0&&<button type="button" role="menuitem" onClick={()=>{openEditQuotation(quotation);setQuotationActionMenu(null);}} className="flex w-full items-center gap-2 rounded-control px-3 py-2.5 text-left text-xs text-muted hover:bg-bg hover:text-fg"><Edit3 size={14}/>Edit quotation</button>}
           {canConvert&&<button type="button" role="menuitem" onClick={()=>{void convertQuotationToInvoice(quotation);setQuotationActionMenu(null);}} className="flex w-full items-center gap-2 rounded-control px-3 py-2.5 text-left text-xs text-muted hover:bg-bg hover:text-fg"><Receipt size={14}/>Convert to invoice</button>}
-          {canManageProposals&&<button type="button" role="menuitem" onClick={()=>{void deleteQuotation(quotation);setQuotationActionMenu(null);}} className="flex w-full items-center gap-2 rounded-control px-3 py-2.5 text-left text-xs text-danger hover:bg-danger/10"><Trash2 size={14}/>Delete quotation</button>}
+          {canManageProposals&&quotation.status==='draft'&&<button type="button" role="menuitem" onClick={()=>{void deleteQuotation(quotation);setQuotationActionMenu(null);}} className="flex w-full items-center gap-2 rounded-control px-3 py-2.5 text-left text-xs text-danger hover:bg-danger/10"><Trash2 size={14}/>Delete quotation</button>}
         </div></DropdownPortal>}
       </div>
     </td>
@@ -3119,8 +3119,8 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
         {filteredExpenses.length === 0 ? (
           <DashboardEmptyState inset eyebrow="Finance" icon={<Receipt size={18}/>} title={loading ? 'Loading expenses…' : expenseSourceUnavailable ? 'Expense data unavailable' : currencyExpenses.length === 0 ? 'No expenses in ' + currency : 'No matching expenses'} description={loading ? 'Loading the latest expense records.' : expenseSourceUnavailable ? 'The expense source could not be loaded. Retry before relying on this list.' : currencyExpenses.length===0 ? 'Record direct operating or project expenses in their original currency.' : 'Adjust the search or filters.'}/>
         ) : (
-          <FinanceRecordSurface caption="Expense ledger"><table className="ams-finance-table min-w-[1360px] border-separate border-spacing-0 text-xs">
-            <thead><tr><th className="w-[20%]">Expense</th><th className="w-[16%]">Supplier</th><th className="w-[13%]">Category</th><th className="w-[13%]">Project</th><th className="w-[9%]">Date</th><th className="w-[10%] text-right">Amount</th><th className="w-[9%]">Schedule</th><th className="w-[10%]">Payment status</th><th className="w-[48px] text-right">Action</th></tr></thead>
+          <FinanceRecordSurface caption="Expense ledger"><table className="ams-finance-table ams-expense-priority-table min-w-[1080px] border-separate border-spacing-0 text-xs">
+            <thead><tr><th>Expense</th><th className="text-right">Amount</th><th>Date</th><th>Payment status</th><th>Supplier</th><th>Category</th><th>Project</th><th>Schedule</th><th className="w-[88px] text-right">Actions</th></tr></thead>
             <tbody>
               {paginatedExpenses.map((expense) => {
                 const vendor = expense.vendorId ? vendors.find((item) => item.id === expense.vendorId) : undefined;
@@ -3131,7 +3131,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
                     : vendorSourceBlocked
                       ? 'Vendor data unavailable'
                       : 'Linked vendor unavailable';
-                const paymentStatusLabel = expense.paymentStatus === 'paid'
+                const paymentStatusLabel = expense.status==='draft'?(expense.reviewReturned?'Returned for correction':'Pending approval'):expense.paymentStatus === 'paid'
                   ? 'Paid'
                   : expense.paymentStatus === 'partially_paid'
                     ? 'Partially paid'
@@ -3146,22 +3146,22 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
                 return (
                 <tr key={expense.id}>
                   <td>
-                    <button type="button" onClick={() => setExpenseDetail(expense)} className="text-left">
+                    <button type="button" onClick={() => {setExpenseApprovalEvidence(expense.evidenceReference||expense.receiptUrl||'');setExpenseDetail(expense);}} className="text-left">
                       <p className="max-w-[330px] truncate text-xs font-medium text-fg hover:text-accent-text">{expense.description}</p>
                       <p className="mt-1 text-[10px] text-muted">{expense.recordedBy || "Finance"} · {expense.type || "OpEx"}</p>
                     </button>
                   </td>
+                  <td className="text-right"><span className="text-xs font-semibold tabular-nums text-fg">{formatNativeAmount(expense.amount, expense.currency || currency, true)}</span></td>
+                  <td className="tabular-nums text-muted">{formatFinanceTableDate(expense.date)}</td>
+                  <td><span className={'inline-flex whitespace-nowrap rounded-badge border px-2 py-1 text-[10px] font-semibold ' + paymentStatusTone}>{paymentStatusLabel}</span></td>
                   <td>
                     <p className="max-w-[220px] truncate text-xs font-medium text-fg">{supplierLabel}</p>
                     <p className="mt-1 text-[10px] text-muted">{vendor ? (vendor.companyName && vendor.companyName !== vendor.name ? vendor.name : 'Supplier record') : expense.vendorId ? 'Saved vendor reference' : 'No supplier link recorded'}</p>
                   </td>
                   <td><p className="text-xs text-fg">{expense.category}</p><p className="mt-1 text-[10px] text-muted">{expense.receiptUrl ? "Receipt attached" : "No receipt"}</p></td>
                   <td><span className="text-xs text-fg">{projectsById.get(expense.projectId || "")?.name || "Unassigned"}</span></td>
-                  <td className="tabular-nums text-muted">{formatFinanceTableDate(expense.date)}</td>
-                  <td className="text-right"><span className="text-xs font-semibold tabular-nums text-fg">{formatNativeAmount(expense.amount, expense.currency || currency, true)}</span></td>
                   <td><p className="text-xs text-fg">{expense.recurringInterval && expense.recurringInterval !== "none" ? expense.recurringInterval : "One-time"}</p><p className="mt-1 text-[10px] text-muted">{expense.recurringInterval && expense.recurringInterval !== "none" ? "Recurring" : "Single charge"}</p></td>
-                  <td><span className={'inline-flex whitespace-nowrap rounded-badge border px-2 py-1 text-[10px] font-semibold ' + paymentStatusTone}>{paymentStatusLabel}</span></td>
-                  <td><div className="flex justify-end">{canManageInvoices&&<button type="button" onClick={() => setConfirmAction({ type: "expense", id: expense.id, label: expense.description })} className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-panel text-muted hover:border-danger/30 hover:bg-danger/10 hover:text-danger" aria-label="Void expense" title="Void expense"><Trash2 size={14}/></button>}</div></td>
+                  <td><div className="ams-table-actions"><button type="button" onClick={()=>{setExpenseApprovalEvidence(expense.evidenceReference||expense.receiptUrl||'');setExpenseDetail(expense);}} className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-panel text-muted hover:bg-panel-hover hover:text-fg" aria-label={'Open expense '+expense.description} title="Open expense"><Eye size={14}/></button>{canManageInvoices&&getExpensePaidAmount(expense)===0&&<button type="button" onClick={() => setConfirmAction({ type: "expense", id: expense.id, label: expense.description })} className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-panel text-muted hover:border-danger/30 hover:bg-danger/10 hover:text-danger" aria-label="Void expense" title="Void expense"><Trash2 size={14}/></button>}</div></td>
                 </tr>
                 );
               })}
@@ -3181,7 +3181,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
               <FinanceMetricCard label="Recurring expenses" value={currencyExpenses.filter((expense) => expense.recurringInterval && expense.recurringInterval !== 'none').length} context="Scheduled cadence recorded" icon={<RefreshCw size={15}/>} />
             </section>
           )) : (
-            <section className="grid grid-cols-2 gap-3 xl:grid-cols-4"><FinanceMetricCard label="Income YTD" value={formatFinanceCardAmount(ytdCollected,currency)} context={ytdCollectionRate.toFixed(1)+'% collected vs issued'} sparkline={financeChartData.map((point) => point.inflow)} icon={<WalletCards size={15} className="text-success"/>} toneClassName="text-success"/><FinanceMetricCard label="Invoiced YTD" value={formatFinanceCardAmount(ytdInvoiced,currency)} context="Issued billings" sparkline={financeChartData.map((point) => point.inflow + point.retainerTarget)} icon={<Receipt size={15}/>}/><FinanceMetricCard label="Expenses YTD" value={formatFinanceCardAmount(ytdExpenses,currency)} context={currencyExpenses.length+' expense records'} sparkline={financeChartData.map((point) => point.outflow)} icon={<ArrowDown size={15}/>}/><FinanceMetricCard label="Net cash YTD" value={formatFinanceCardAmount(ytdNetCash,currency)} context="Collected less expenses" sparkline={financeChartData.map((point) => point.net)} icon={<TrendingUp size={15}/>} toneClassName={ytdNetCash>=0?'text-success':'text-danger'}/></section>
+            <section className="grid grid-cols-2 gap-3 xl:grid-cols-4"><FinanceMetricCard label="Income YTD" value={formatFinanceCardAmount(ytdCollected,currency)} context={ytdCollectionRate.toFixed(1)+'% collected vs issued'} sparkline={hasTrendData?financeChartData.map((point) => point.inflow):undefined} sparklineLabel="Recorded monthly cash flow" icon={<WalletCards size={15} className="text-success"/>} toneClassName="text-success"/><FinanceMetricCard label="Invoiced YTD" value={formatFinanceCardAmount(ytdInvoiced,currency)} context="Issued billings"  icon={<Receipt size={15}/>}/><FinanceMetricCard label="Expenses YTD" value={formatFinanceCardAmount(ytdExpenses,currency)} context={currencyExpenses.length+' expense records'} sparkline={hasTrendData?financeChartData.map((point) => point.outflow):undefined} sparklineLabel="Recorded monthly expenses" icon={<ArrowDown size={15}/>}/><FinanceMetricCard label="Net cash YTD" value={formatFinanceCardAmount(ytdNetCash,currency)} context="Collected less expenses" sparkline={hasTrendData?financeChartData.map((point) => point.net):undefined} sparklineLabel="Recorded monthly net cash" icon={<TrendingUp size={15}/>} toneClassName={ytdNetCash>=0?'text-success':'text-danger'}/></section>
           )}
           </>
         </div>
@@ -3240,7 +3240,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
         </div>
       ) : financeView === 'tax-retainers' ? (
         <div className="space-y-5">
-          <section className="grid grid-cols-2 gap-3 xl:grid-cols-4"><FinanceMetricCard label="Tax provision" value={formatFinanceCardAmount(taxProvision,currency)} context="Tax across issued invoices" sparkline={[taxProvision, taxCollected, taxOutstanding, retainerBilled]} icon={<Receipt size={15}/>}/><FinanceMetricCard label="Tax collected" value={formatFinanceCardAmount(taxCollected,currency)} context={(taxProvision>0?((taxCollected/taxProvision)*100).toFixed(1):'0.0')+'% of provision'} sparkline={[taxProvision, taxCollected, taxOutstanding]} icon={<BadgeCheck size={15} className="text-success"/>} toneClassName="text-success"/><FinanceMetricCard label="Tax outstanding" value={formatFinanceCardAmount(taxOutstanding,currency)} context="Provision not collected" sparkline={[taxOutstanding, taxProvision, taxCollected]} icon={<Hourglass size={15} className="text-warning"/>} toneClassName="text-warning"/><FinanceMetricCard label="Retainer billed" value={formatFinanceCardAmount(retainerBilled,currency)} context={(retainerBilled>0?((retainerCollected/retainerBilled)*100).toFixed(1):'0.0')+'% collected'} sparkline={financeChartData.map((point) => point.retainerTarget)} icon={<TrendingUp size={15}/>}/></section>
+          <section className="grid grid-cols-2 gap-3 xl:grid-cols-4"><FinanceMetricCard label="Tax provision" value={formatFinanceCardAmount(taxProvision,currency)} context="Tax across issued invoices"  icon={<Receipt size={15}/>}/><FinanceMetricCard label="Tax collected" value={formatFinanceCardAmount(taxCollected,currency)} context={(taxProvision>0?((taxCollected/taxProvision)*100).toFixed(1):'0.0')+'% of provision'} icon={<BadgeCheck size={15} className="text-success"/>} toneClassName="text-success"/><FinanceMetricCard label="Tax outstanding" value={formatFinanceCardAmount(taxOutstanding,currency)} context="Provision not collected" icon={<Hourglass size={15} className="text-warning"/>} toneClassName="text-warning"/><FinanceMetricCard label="Retainer billed" value={formatFinanceCardAmount(retainerBilled,currency)} context={(retainerBilled>0?((retainerCollected/retainerBilled)*100).toFixed(1):'0.0')+'% collected'} sparkline={retainerInvoices.length?financeChartData.map((point) => point.retainerTarget):undefined} sparklineLabel="Recorded monthly retainers" icon={<TrendingUp size={15}/>}/></section>
           <section className="space-y-5"><section className="rounded-card border border-line bg-panel overflow-hidden"><div className="border-b border-line p-4"><div className="flex items-start justify-between gap-4"><div><h2 className="text-sm font-semibold text-fg">Retainer ledger</h2><p className="mt-1 text-xs text-muted">Billing and collected value for retainer invoices.</p></div></div></div><div className="overflow-hidden"><table className="ams-finance-table table-fixed border-separate border-spacing-0 text-xs">
 <thead><tr>
   <th className="w-[22%]">Invoice</th>
@@ -3270,7 +3270,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
         </div>
       ) : financeView === 'financial-reports' ? (
         <div className="space-y-5">
-          <section className="grid grid-cols-2 gap-3 xl:grid-cols-4"><FinanceMetricCard label="Net cash YTD" value={formatFinanceCardAmount(ytdNetCash,currency)} context="Collected less expenses" sparkline={financeChartData.map((point) => point.net)} icon={<TrendingUp size={15}/>} toneClassName={ytdNetCash>=0?'text-success':'text-danger'}/><FinanceMetricCard label="Collection rate" value={ytdCollectionRate.toFixed(1)+'%'} context="Collected vs issued" sparkline={financeChartData.map((point) => point.inflow > 0 ? (point.inflow / Math.max(point.inflow + point.retainerTarget, 1)) * 100 : 0)} icon={<BarChart3 size={15}/>}/><FinanceMetricCard label="Operating margin" value={(Number.isFinite(operatingMarginValue)?operatingMarginValue:quarterMargin).toFixed(1)+'%'} context="Target ≥ 35%" sparkline={financeChartData.map((point) => point.inflow > 0 ? (point.net / point.inflow) * 100 : 0)} icon={<TrendingUp size={15}/>}/><FinanceMetricCard label="Outstanding" value={formatFinanceCardAmount(derivedMetrics.totalOutstanding,currency)} context={pendingInvoiceCount+' invoices open'} sparkline={financeChartData.map((point) => point.outflow)} icon={<Hourglass size={15} className="text-warning"/>} toneClassName="text-warning"/></section>
+          <section className="grid grid-cols-2 gap-3 xl:grid-cols-4"><FinanceMetricCard label="Net cash YTD" value={formatFinanceCardAmount(ytdNetCash,currency)} context="Collected less expenses" sparkline={hasTrendData?financeChartData.map((point) => point.net):undefined} sparklineLabel="Recorded monthly net cash" icon={<TrendingUp size={15}/>} toneClassName={ytdNetCash>=0?'text-success':'text-danger'}/><FinanceMetricCard label="Collection rate" value={ytdCollectionRate.toFixed(1)+'%'} context="Collected vs issued" icon={<BarChart3 size={15}/>}/><FinanceMetricCard label="Operating margin" value={(Number.isFinite(operatingMarginValue)?operatingMarginValue:quarterMargin).toFixed(1)+'%'} context="Target ≥ 35%" sparkline={financeChartData.map((point) => point.inflow > 0 ? (point.net / point.inflow) * 100 : 0)} icon={<TrendingUp size={15}/>}/><FinanceMetricCard label="Outstanding" value={formatFinanceCardAmount(derivedMetrics.totalOutstanding,currency)} context={pendingInvoiceCount+' invoices open'} icon={<Hourglass size={15} className="text-warning"/>} toneClassName="text-warning"/></section>
           <section className="rounded-card border border-line bg-panel overflow-hidden"><div className="border-b border-line p-4"><div className="flex justify-between gap-3"><div><h2 className="text-sm font-semibold text-fg">Cash Flow vs Operating Burn</h2><p className="mt-1 text-xs text-muted">Actual collections versus recorded operating spend. Dotted line = net cash.</p></div><span className="rounded-badge border border-line bg-bg px-2 py-1 text-[10px] text-muted">{reportingQuarter?.label||'Current period'}</span></div></div><div className="p-4">{cashFlowChart}</div></section>
           <section className="grid gap-5 xl:grid-cols-3"><section className="rounded-card border border-line bg-panel overflow-hidden"><div className="border-b border-line p-4"><h2 className="text-sm font-semibold text-fg">Invoice status mix</h2><p className="mt-1 text-xs text-muted">Current reporting quarter.</p></div><div className="space-y-2 p-4">{quarterStatusRows.map((row)=><div key={row.status} className="flex justify-between rounded-control border border-line bg-bg px-3 py-2.5"><StatusBadge status={row.status}/><span className="text-xs font-semibold tabular-nums">{row.count}</span></div>)}</div></section><section className="rounded-card border border-line bg-panel overflow-hidden"><div className="border-b border-line p-4"><h2 className="text-sm font-semibold text-fg">Expense mix</h2><p className="mt-1 text-xs text-muted">Top categories by quarter spend.</p></div><div className="space-y-3 p-4">{quarterExpenseCategories.length===0?<EmptyState title="No expense categories" description="Actual expense records will appear here."/>:quarterExpenseCategories.slice(0,5).map(([category,amount])=><div key={category}><div className="flex justify-between gap-3 text-xs"><span className="truncate text-muted">{category}</span><span className="tabular-nums font-medium">{formatNativeAmount(amount,currency,true)}</span></div><div className="mt-1.5 h-1.5 rounded-full bg-bg overflow-hidden"><div className="h-full rounded-full bg-series-3" style={{width:(quarterExpenses>0?Math.min(100,amount/quarterExpenses*100):0)+'%'}}/></div></div>)}</div></section><section className="rounded-card border border-line bg-panel overflow-hidden"><div className="border-b border-line p-4"><h2 className="text-sm font-semibold text-fg">Report controls</h2><p className="mt-1 text-xs text-muted">Audit context and export.</p></div><div className="grid grid-cols-2 gap-2 p-4">{[['Period',reportingQuarter?.label||'—'],['Invoices',String(serverMetrics?serverMetrics.totalInvoicesCount:ledgerInvoices.length)],['Open',String(pendingInvoiceCount)],['Overdue',String(criticalOverdueCount)],['Retainer',formatFinanceCardAmount(retainerBilled,currency)],['Tax due',formatFinanceCardAmount(taxOutstanding,currency)]].map(([label,value])=><div key={label} className="rounded-control border border-line bg-bg p-3"><p className="text-[10px] text-muted">{label}</p><p className="mt-1 text-sm font-semibold tabular-nums">{value}</p></div>)}</div><div className="border-t border-line p-4"><button type="button" onClick={exportReportCsv} disabled={!financeChartData.length} className={actionClass+' w-full'}><Download size={14}/>Export financial report</button></div></section></section>
         </div>
@@ -3405,9 +3405,9 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
     {columnVisibility.actions&&<td className="px-5 py-4">
       <div className="flex items-center justify-end gap-1.5">
         {overdue&&<button type="button" onClick={()=>setReminderInvoice(invoice)} className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-panel text-muted hover:border-danger/30 hover:bg-danger/10 hover:text-danger" aria-label={'Send reminder for '+invoice.invoiceNumber} title="Send reminder"><Send size={13}/></button>}
-        {canManageInvoices&&invoice.status!=='paid'&&invoice.status!=='cancelled'&&balance>0&&<button type="button" onClick={()=>openPayment(invoice)} className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-panel text-muted hover:bg-bg hover:text-fg" aria-label={'Record payment for '+invoice.invoiceNumber} title="Record payment"><WalletCards size={13}/></button>}
+        {canManageInvoices&&!invoice.paymentLedgerReconciliationRequired&&invoice.status!=='draft'&&invoice.status!=='paid'&&invoice.status!=='cancelled'&&balance>0&&<button type="button" onClick={()=>openPayment(invoice)} className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-panel text-muted hover:bg-bg hover:text-fg" aria-label={'Record payment for '+invoice.invoiceNumber} title="Record payment"><WalletCards size={13}/></button>}
         <button type="button" onClick={()=>openPrintPreview(invoice)} className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-panel text-muted hover:bg-bg hover:text-fg" aria-label="View invoice" title="View invoice"><Eye size={13}/></button>
-        {canManageInvoices&&invoice.status!=='cancelled'&&<button type="button" onClick={()=>openEditInvoice(invoice)} className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-panel text-muted hover:bg-bg hover:text-fg" aria-label="Edit invoice" title="Edit invoice"><Edit3 size={13}/></button>}
+        {canManageInvoices&&invoice.status==='draft'&&<button type="button" onClick={()=>openEditInvoice(invoice)} className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-panel text-muted hover:bg-bg hover:text-fg" aria-label="Edit invoice" title="Edit invoice"><Edit3 size={13}/></button>}
         {canManageInvoices&&canDeleteInvoice&&!['cancelled','paid','partially_paid'].includes(invoice.status)&&<button type="button" onClick={()=>setConfirmAction({type:'invoice',id:invoice.id,label:invoice.invoiceNumber})} className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-panel text-muted hover:border-danger/30 hover:bg-danger/10 hover:text-danger" aria-label="Cancel invoice" title="Cancel invoice"><Trash2 size={13}/></button>}
       </div>
     </td>}
@@ -3812,13 +3812,9 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
               <label htmlFor="finance-quotation-title" className="mb-1.5 block text-xs font-medium text-muted">Quotation title *</label>
               <input id="finance-quotation-title" required maxLength={180} value={quotationTitle} onChange={(event) => setQuotationTitle(event.target.value)} className={fieldClass} placeholder="e.g. Enterprise website redesign" />
             </div>
-            <div>
-              <label htmlFor="finance-quotation-client" className="mb-1.5 block text-xs font-medium text-muted">Client name *</label>
-              <input id="finance-quotation-client" required maxLength={120} value={quotationClientName} onChange={(event) => setQuotationClientName(event.target.value)} className={fieldClass} placeholder="Contact name" />
-            </div>
-            <div>
-              <label htmlFor="finance-quotation-company" className="mb-1.5 block text-xs font-medium text-muted">Company *</label>
-              <input id="finance-quotation-company" required maxLength={160} value={quotationClientCompany} onChange={(event) => setQuotationClientCompany(event.target.value)} className={fieldClass} placeholder="Company / account" />
+            <div className="sm:col-span-2">
+              <label className="mb-1.5 block text-xs font-medium text-muted">Client account *</label>
+              <CustomSelect stable withinDrawer aria-label="Client account" value={quotationClientId} disabled={Boolean(editingQuotation)} options={clients.map(c=>({value:c.id,label:c.company+' · '+c.name}))} placeholder="Select existing client account" onChange={value=>{const c=clients.find(x=>x.id===value);setQuotationClientId(value);setQuotationClientName(c?.name||'');setQuotationClientCompany(c?.company||'');setQuotationSourceLeadId('');setQuotationDirty(true);}} className="w-full" triggerClassName="h-10 min-h-10 w-full"/>
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-medium text-muted">Quotation currency</label>
@@ -3891,22 +3887,23 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
         </form>
       </Drawer>
 
-      <Modal
+      <Drawer
         open={!!quotationDetail}
         onClose={() => setQuotationDetail(null)}
-        size="lg"
+        size="2xl"
         title={quotationDetail ? quotationDetail.quotationNumber : 'Quotation'}
         description={quotationDetail ? quotationDetail.clientCompany : undefined}
         footer={
           quotationDetail ? (
             <div className="flex w-full flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                {canManageProposals && <button type="button" onClick={() => openEditQuotation(quotationDetail)} className={actionClass}><Edit3 size={14} />Edit</button>}
+                {canManageProposals && quotationDetail.status==='draft'&&quotationDetail.workflowVersion>0&& <button type="button" onClick={() => openEditQuotation(quotationDetail)} className={actionClass}><Edit3 size={14} />Edit</button>}
                 <button type="button" onClick={() => printSavedQuotation(quotationDetail)} className={actionClass}><Download size={14} />Print / Save PDF</button>
                 <button type="button" onClick={() => exportQuotationsCsv()} className={actionClass}><Download size={14} />Export list</button>
               </div>
               <div className="flex items-center gap-2">
-                <button type="button" onClick={() => void convertQuotationToInvoice(quotationDetail)} disabled={!canManageInvoices || Boolean(quotationDetail.invoiceId) || quotationDetail.status !== 'approved'} className={primaryClass}>
+                {canManageProposals&&quotationDetail.status==='accepted'&&quotationDetail.customerOutcomeReference&&<button type="button" className={actionClass} onClick={()=>void createQuotationSow(quotationDetail)}>Create SOW</button>}
+                <button type="button" onClick={() => void convertQuotationToInvoice(quotationDetail)} disabled={!canManageInvoices || Boolean(quotationDetail.invoiceId) || quotationDetail.status !== 'accepted' || !quotationDetail.customerOutcomeReference} className={primaryClass}>
                   <Receipt size={14} />
                   {quotationDetail.invoiceId ? 'Invoice linked' : 'Convert to invoice'}
                 </button>
@@ -3950,39 +3947,35 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
             </div>
             <div className="rounded-card border border-line bg-panel p-4">
               <p className="text-xs font-semibold text-fg">Next actions</p>
-              <div className="mt-3 grid gap-2 sm:grid-cols-3">
-                {([
-                  ['review', 'Internal review'],
-                  ['approved', 'Approve'],
-                  ['sent', 'Mark sent']
-                ] as Array<[FinanceQuotationStatus, string]>).map(([status, label]) => (
-                  <button key={status} type="button" onClick={() => void updateQuotationStatus(quotationDetail, status)} className={actionClass + ' w-full'} disabled={!canManageProposals || (status === 'approved' && !canApproveProposals)}>
-                    {label}
-                  </button>
-                ))}
-              </div>
+              {quotationDetail.workflowVersion===0?<p className="mt-2 text-xs text-muted">Historical quotation. Review and create a new authorized draft before further processing.</p>:<>
+                {['approved','sent','review'].includes(quotationDetail.status)&&<label className="mt-3 block text-xs text-muted">Evidence reference / review reason<input className={fieldClass+' mt-1'} value={quotationEvidence} onChange={e=>setQuotationEvidence(e.target.value)} maxLength={500} placeholder="Recorded email, document or review reference"/></label>}
+                <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                {quotationDetail.status==='review'&&canApproveProposals&&<Link className={actionClass+' w-full'} to="/admin/dashboard">Approval Center</Link>}{([...(quotationDetail.status==='draft'?[['review','Submit for review']]:[]),...(quotationDetail.status==='approved'?[['sent','Record sent']]:[]),...(quotationDetail.status==='sent'?[['accepted','Record acceptance'],['rejected','Record rejection']]:[])] as Array<[FinanceQuotationStatus,string]>).map(([status,label])=><button key={status} type="button" onClick={()=>void updateQuotationStatus(quotationDetail,status)} className={actionClass+' w-full'} disabled={!canManageProposals||(quotationDetail.status==='review'&&(!canApproveProposals||quotationDetail.workflowCreatedBy===getAdminSession()?.user?.id))}>{label}</button>)}
+                </div>
+                {quotationDetail.recordedSentReference&&<p className="mt-2 text-xs text-muted">Sent evidence: {quotationDetail.recordedSentReference}</p>}
+                {quotationDetail.customerOutcomeReference&&<p className="mt-2 text-xs text-muted">Customer outcome: {quotationDetail.customerOutcomeReference}</p>}
+              </>}
             </div>
           </div>
         )}
-      </Modal>
+      </Drawer>
 
       <Drawer
         open={vendorPaymentModalOpen}
         onClose={() => !savingVendorPayment && setVendorPaymentModalOpen(false)}
         size="2xl"
-        title="Record vendor payment"
-        description="Record an existing contract payment in the expense ledger. This does not initiate a bank transfer or settle a supplier bill."
+        title="Record vendor expense"
+        description="Record an existing contract expense for independent approval. This does not initiate a bank transfer or settle a supplier bill."
         closeOnOutsideClick={!savingVendorPayment}
         footer={
           <>
             <button type="button" onClick={() => setVendorPaymentModalOpen(false)} className={actionClass} disabled={savingVendorPayment}>Cancel</button>
-            <button type="submit" form="vendor-payment-form" className={primaryClass} disabled={savingVendorPayment || !vendorPaymentVendorId || !vendorPaymentContractId}>
-              {savingVendorPayment ? 'Saving...' : 'Record payment'}
-            </button>
+            <FinanceGuideButtons guide={vendorPaymentGuide} steps={settlementGuideSteps} formId='vendor-payment-form' disabled={savingVendorPayment} saveLabel='Submit expense' validate={()=>!vendorPaymentVendorId||!vendorPaymentContractId||Number(vendorPaymentAmount)<=0?'Choose vendor, contract and positive amount.':''}/>
           </>
         }
       >
-        <form id="vendor-payment-form" data-ams-feature-slug="finance-vendor-payment-form" data-ams-slug="finance-vendor-payment-form" onSubmit={handleSaveVendorPayment} className="ams-billing-editor ams-finance-spend-editor">
+        <form id="vendor-payment-form" data-ams-feature-slug="finance-vendor-payment-form" data-ams-slug="finance-vendor-payment-form" noValidate onSubmit={event=>{if(vendorPaymentGuide.step===0){event.preventDefault();vendorPaymentGuide.next('vendor-payment-form');}else void handleSaveVendorPayment(event);}} className="ams-billing-editor ams-finance-spend-editor">
+<FinanceGuideHeader steps={settlementGuideSteps} step={vendorPaymentGuide.step} error={vendorPaymentGuide.error}/><FinanceStep index={0} step={vendorPaymentGuide.step}>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-xs font-medium text-muted">Vendor *</label>
@@ -4046,7 +4039,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
               </div>
             </div>
           )}
-        </form>
+        </FinanceStep><FinanceStep index={1} step={vendorPaymentGuide.step}><div className="rounded-control border border-line p-4 space-y-2 text-sm"><p className="font-semibold">Review contract expense</p><p>{formatNativeAmount(vendorPaymentAmount,currency)}</p><p>Vendor and contract will remain linked. Independent approval is required before recording payment; no transfer is initiated.</p></div></FinanceStep></form>
       </Drawer>
 
       <Modal
@@ -4099,11 +4092,14 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
             <button type="button" onClick={() => {
               requestCloseInvoice();
             }} className={actionClass} disabled={savingInvoice}>Cancel</button>
-            <button type="submit" form="finance-invoice-form" className={primaryClass} disabled={savingInvoice}>{savingInvoice ? 'Saving...' : 'Save invoice'}</button>
+            <FinanceGuideButtons guide={invoiceGuide} steps={invoiceGuideSteps} formId='finance-invoice-form' disabled={savingInvoice} saveLabel={editingInvoice?'Save changes':'Save invoice draft'} validate={()=>invoiceGuide.step===0&&(!clientName.trim()||!clientCompany.trim())?'Enter the client and company.':invoiceGuide.step===1&&!invoiceItems.some(item=>item.description.trim()&&item.quantity>0&&item.unitPrice>=0)?'Add at least one valid invoice item.':''}/>
           </>
         }
       >
-        <form id="finance-invoice-form" data-ams-feature-slug="finance-invoice-form" data-ams-slug="finance-invoice-form" onSubmit={handleSaveInvoice} onChange={() => setInvoiceDirty(true)} className="ams-billing-editor space-y-4">
+        <form id="finance-invoice-form" data-ams-feature-slug="finance-invoice-form" data-ams-slug="finance-invoice-form" noValidate onSubmit={e=>{if(invoiceGuide.step<2){e.preventDefault();invoiceGuide.next('finance-invoice-form');}else void handleSaveInvoice(e);}} onChange={() => setInvoiceDirty(true)} className="ams-billing-editor space-y-4">
+          {!editingInvoice&&<FinanceInputDraftShelf kind="invoice" session={invoiceInputDraft} payload={rawInvoiceInput()} onResume={restoreInvoiceInput} onSaved={()=>setInvoiceDirty(false)}/>}
+          <FinanceGuideHeader steps={invoiceGuideSteps} step={invoiceGuide.step} error={invoiceGuide.error}/>
+          <FinanceStep index={0} step={invoiceGuide.step}>
           {invoiceBillingLocked && (
             <div className="flex items-start gap-3 rounded-card border border-warning/30 bg-warning/10 px-5 py-3 text-xs text-fg" role="note">
               <ShieldCheck size={15} className="mt-0.5 shrink-0 text-warning" />
@@ -4174,6 +4170,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
             </div>
           </div>
 
+          </FinanceStep><FinanceStep index={1} step={invoiceGuide.step}>
           <section className="rounded-card border border-line bg-bg p-4" data-ams-feature-slug="finance-invoice-template-picker">
             <div className="grid gap-3 ams-v2-finance-template-layout">
               <div className="min-w-0 flex-1">
@@ -4205,6 +4202,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
             </div>
           </section>
 
+          </FinanceStep><FinanceStep index={2} step={invoiceGuide.step}>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
@@ -4234,7 +4232,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
                 <CustomSelect stable aria-label="Invoice status"
                   value={invoiceStatus}
                   onChange={(value) => { setInvoiceDirty(true); setInvoiceStatus(value as InvoiceStatus); }}
-                  options={[{ value: 'draft', label: 'Draft' }, { value: 'sent', label: 'Sent' }, { value: 'overdue', label: 'Overdue' }]}
+                  options={editingInvoice?[{ value: 'draft', label: 'Draft' }, { value: 'sent', label: 'Sent' }, { value: 'overdue', label: 'Overdue' }]:[{value:'draft',label:'Draft'}]}
                   className="w-full"
                   triggerClassName="h-10 min-h-10 w-full"
                 />
@@ -4242,6 +4240,8 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
             </div>
             </div>
           </div>
+          {!editingInvoice&&<AdminModuleNotice tone='info'>Creates a canonical draft. Issue the invoice separately after confirmation.</AdminModuleNotice>}
+          </FinanceStep>
         </form>
       </Drawer>
 
@@ -4259,12 +4259,14 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
             <button type="button" onClick={() => {
               requestCloseExpense();
             }} className={actionClass} disabled={savingExpense}>Cancel</button>
-            <button type="submit" form="finance-expense-form" className={primaryClass} disabled={savingExpense}>{savingExpense ? 'Saving...' : 'Save expense'}</button>
+            <FinanceGuideButtons guide={expenseGuide} steps={expenseGuideSteps} formId='finance-expense-form' disabled={savingExpense} saveLabel='Submit for approval' validate={()=>!expenseDescription.trim()||Number(expenseAmount)<=0||!expenseDate?'Record description, positive amount and date.':''}/>
           </>
         }
       >
-        <form id="finance-expense-form" data-ams-feature-slug="finance-expense-form" data-ams-slug="finance-expense-form" onSubmit={handleSaveExpense} onChange={() => setExpenseDirty(true)} className="ams-billing-editor ams-finance-spend-editor">
-          <h3 className="text-sm font-semibold text-fg">Expense details <span className="ml-2 text-xs font-medium text-muted">Record currency: {currency}</span></h3>
+        <form id="finance-expense-form" data-ams-feature-slug="finance-expense-form" data-ams-slug="finance-expense-form" noValidate onSubmit={e=>{if(expenseGuide.step===0){e.preventDefault();expenseGuide.next('finance-expense-form');}else void handleSaveExpense(e);}} onChange={() => setExpenseDirty(true)} className="ams-billing-editor ams-finance-spend-editor">
+          <FinanceInputDraftShelf kind="expense" session={expenseInputDraft} payload={rawExpenseInput()} onResume={restoreExpenseInput} onSaved={()=>setExpenseDirty(false)}/>
+          <FinanceGuideHeader steps={expenseGuideSteps} step={expenseGuide.step} error={expenseGuide.error}/>
+          <FinanceStep index={0} step={expenseGuide.step}><h3 className="text-sm font-semibold text-fg">Expense details <span className="ml-2 text-xs font-medium text-muted">Record currency: {currency}</span></h3>
           <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label className="mb-1.5 block text-xs font-medium text-muted">Expense type</label>
@@ -4290,27 +4292,17 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
             <div><label htmlFor="finance-expense-amount" className="mb-1.5 block text-xs font-medium text-muted">Amount ({currency}) *</label><input id="finance-expense-amount" required type="number" min="0.01" max="100000000000" step="0.01" value={expenseAmount} onChange={(event) => setExpenseAmount(Number(event.target.value))} className={fieldClass} /></div>
             <div><label htmlFor="finance-expense-date" className="mb-1.5 block text-xs font-medium text-muted">Expense date *</label><CustomDatePicker stableDrawer id="finance-expense-date" value={expenseDate} onChange={value => { setExpenseDirty(true); setExpenseDate(value); }} type="date" required max={getDateInputValue()} locale={language === 'id' ? 'id-ID' : 'en-US'} className="w-full" triggerClassName="h-10 min-h-10" aria-label="Expense date" /></div>
           </div>
-          <h3 className="border-t border-line pt-4 text-sm font-semibold text-fg">Payment details</h3>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-muted">Payment status *</label>
-            <CustomSelect stable aria-label="Expense payment status" value={expensePaymentStatus} onChange={(value) => { setExpenseDirty(true); setExpensePaymentStatus(value as 'unpaid' | 'paid'); }} options={[{ value: 'unpaid', label: 'Unpaid / pending payment' }, { value: 'paid', label: 'Paid / settled' }]} className="w-full" triggerClassName="h-10 min-h-10 w-full" />
-            {expensePaymentStatus === 'unpaid' && <p className="mt-1.5 text-[11px] leading-4 text-muted">Unpaid expenses stay in cost/commitment review but are not counted as cash outflow or posted cash-basis journal entries.</p>}
-          </div>
-          {expensePaymentStatus === 'paid' && <div className="space-y-3 rounded-card border border-line bg-panel p-3">
-            <p className="text-xs font-semibold text-fg">Settlement details</p>
-            <div className="grid grid-cols-2 gap-3">
-              <div><label htmlFor="finance-expense-paid-date" className="mb-1.5 block text-xs font-medium text-muted">Actual payment date *</label><CustomDatePicker stableDrawer id="finance-expense-paid-date" value={expensePaidDate} onChange={(value) => { setExpenseDirty(true); setExpensePaidDate(value); }} type="date" required max={getDateInputValue()} locale={language === 'id' ? 'id-ID' : 'en-US'} className="w-full" triggerClassName="h-10 min-h-10" aria-label="Actual payment date" /></div>
-              <div><label className="mb-1.5 block text-xs font-medium text-muted">Payment method *</label><CustomSelect stable aria-label="Expense payment method" value={expensePaymentMethod} onChange={(value) => { setExpenseDirty(true); setExpensePaymentMethod(value as 'bank_transfer' | 'credit_card' | 'cash' | 'other'); }} options={[{ value: 'bank_transfer', label: 'Bank transfer' }, { value: 'cash', label: 'Cash / petty cash' }, { value: 'credit_card', label: 'Credit card' }, { value: 'other', label: 'Other / needs mapping' }]} className="w-full" triggerClassName="h-10 min-h-10 w-full" /></div>
-            </div>
-            {expensePaymentMethod !== 'credit_card' && <div><label className="mb-1.5 block text-xs font-medium text-muted">Paid from account *</label><CustomSelect stable aria-label="Expense payment account" value={expensePaymentAccountCode} onChange={(value) => { setExpenseDirty(true); setExpensePaymentAccountCode(value as '1000' | '1100' | '1200'); }} options={[{ value: '1000', label: '1000 · Cash & Bank' }, { value: '1100', label: '1100 · Petty Cash Reserve' }, { value: '1200', label: '1200 · Emergency Fund' }]} className="w-full" triggerClassName="h-10 min-h-10 w-full" /></div>}
-            {expensePaymentMethod === 'other' && <p className="text-[11px] leading-4 text-muted">The source journal will stay in the review queue until an explicit settlement-account mapping is available.</p>}
-          </div>}
+          </FinanceStep><FinanceStep index={1} step={expenseGuide.step}><div className='rounded-control border border-line p-4 text-sm space-y-2'><p className='font-semibold'>{expenseDescription}</p><p>{expenseCategory} · {expenseDate}</p><p className='font-semibold'>{formatNativeAmount(Number(expenseAmount),currency)}</p><p className='text-muted text-xs'>Evidence: {expenseReceiptUrl||'Not recorded'}</p></div>
+          <div className="rounded-control border border-line p-3 text-xs text-muted">This expense will be submitted for independent approval. Record actual payment after approval. Attach supporting evidence or provide its reference when approving.</div>
+          </FinanceStep>
         </form>
       </Drawer>
 
-      <Modal
+      <Drawer
         open={!!expenseDetail}
-        onClose={() => setExpenseDetail(null)}
+        onClose={() => {if(!approvingExpense)setExpenseDetail(null);}}
+        closeOnOutsideClick={!approvingExpense}
+        closeOnEscape={!approvingExpense}
         size="md"
         title={expenseDetail?.description || 'Expense detail'}
         description={expenseDetail ? expenseDetail.category : undefined}
@@ -4341,10 +4333,11 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
                 ? <EmptyState title="No settlement recorded" description="Recorded settlements for this expense will appear here." />
                 : <div className="overflow-x-auto rounded-control border border-line"><table className="w-full text-xs"><thead><tr className="border-b border-line text-left text-muted"><th className="p-2">Date</th><th className="p-2">Method / reference</th><th className="p-2 text-right">Amount</th></tr></thead><tbody>{getExpensePayments(expenseDetail).map((payment) => <tr key={payment.id} className="border-b border-line last:border-0"><td className="p-2 tabular-nums">{payment.date}</td><td className="p-2"><p>{String(payment.method||'other').replace('_',' ')}</p><p className="mt-0.5 text-[10px] text-muted">{payment.reference || 'No reference'}</p></td><td className="p-2 text-right tabular-nums">{formatNativeAmount(payment.amount,expenseDetail.currency||currency,true)}</td></tr>)}</tbody></table></div>}
             </div>
-            {canManageInvoices && getExpensePaidAmount(expenseDetail) < Number(expenseDetail.amount||0) - 0.01 && <button type="button" onClick={() => openExpensePayment(expenseDetail)} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-control bg-accent px-3.5 text-xs font-semibold text-white"><Plus size={14}/>Record payment</button>}
+            {expenseDetail.status==='draft'&&<div className="space-y-2 rounded-control border border-line p-3 text-xs"><p>{expenseDetail.reviewReturned?'Returned for correction. Void this draft and record the corrected expense.':'Pending independent approval. Payment is unavailable until approved.'}</p>{canApproveProposals&&!expenseDetail.reviewReturned&&<Link to="/admin/dashboard" className={actionClass+' w-full'}>Approval Center</Link>}</div>}
+            {canManageInvoices && isRecordedExpense(expenseDetail) && getExpensePaidAmount(expenseDetail) < Number(expenseDetail.amount||0) && <button type="button" onClick={() => openExpensePayment(expenseDetail)} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-control bg-accent px-3.5 text-xs font-semibold text-white"><Plus size={14}/>Record payment</button>}
           </div>
         )}
-      </Modal>
+      </Drawer>
 
       <Drawer
         open={!!expensePaymentDrawer}
@@ -4355,10 +4348,11 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
         closeOnOutsideClick={!savingExpensePayment}
         footer={<>
           <button type="button" onClick={() => setExpensePaymentDrawer(null)} disabled={savingExpensePayment} className={actionClass}>Cancel</button>
-          <button type="submit" form="finance-expense-payment-form" disabled={savingExpensePayment} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-control bg-accent px-3.5 text-xs font-semibold text-white disabled:opacity-50"><Check size={14}/>{savingExpensePayment ? 'Saving…' : 'Record payment'}</button>
+          <FinanceGuideButtons guide={expensePaymentGuide} steps={settlementGuideSteps} formId='finance-expense-payment-form' disabled={savingExpensePayment} saveLabel='Record payment' validate={()=>!expenseSettlementReference.trim()||Number(expenseSettlementAmount)<=0||!expenseSettlementDate?'Enter actual amount, date and payment evidence.':''}/>
         </>}
       >
-        {expensePaymentDrawer && <form id="finance-expense-payment-form" onSubmit={handleExpensePayment} className="ams-billing-editor ams-finance-spend-editor">
+        {expensePaymentDrawer && <form id="finance-expense-payment-form" noValidate onSubmit={event=>{if(expensePaymentGuide.step===0){event.preventDefault();expensePaymentGuide.next('finance-expense-payment-form');}else void handleExpensePayment(event);}} className="ams-billing-editor ams-finance-spend-editor">
+<FinanceGuideHeader steps={settlementGuideSteps} step={expensePaymentGuide.step} error={expensePaymentGuide.error}/><FinanceStep index={0} step={expensePaymentGuide.step}>
           <div className="rounded-card border border-line bg-bg p-4 space-y-2">
             <div className="flex justify-between gap-3 text-xs"><span className="text-muted">Expense total</span><span className="tabular-nums text-fg">{formatNativeAmount(expensePaymentDrawer.amount,expensePaymentDrawer.currency||currency,true)}</span></div>
             <div className="flex justify-between gap-3 text-xs"><span className="text-muted">Previously paid</span><span className="tabular-nums text-success">{formatNativeAmount(getExpensePaidAmount(expensePaymentDrawer),expensePaymentDrawer.currency||currency,true)}</span></div>
@@ -4370,9 +4364,9 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
           {['bank_transfer','cash'].includes(expenseSettlementMethod) && <div><label className="mb-1.5 block text-xs font-medium text-muted">Paid from account *</label><CustomSelect stable aria-label="Expense settlement account" value={expenseSettlementAccount} onChange={(value)=>setExpenseSettlementAccount(value as '1000'|'1100'|'1200')} options={[{value:'1000',label:'1000 · Cash & Bank'},{value:'1100',label:'1100 · Petty Cash Reserve'},{value:'1200',label:'1200 · Emergency Fund'}]} className="w-full" triggerClassName="h-10 min-h-10 w-full"/></div>}
           {expenseSettlementMethod==='credit_card' && <p className="text-xs text-muted">The payment clears Accounts Payable to Credit Card Payable. The subsequent card statement settlement must be recorded separately.</p>}
           {expenseSettlementMethod==='other' && <p className="text-xs text-muted">This payment can be saved, but its journal will stay in the review queue until the settlement account is mapped.</p>}
-          <div><label htmlFor="finance-expense-settlement-reference" className="mb-1.5 block text-xs font-medium text-muted">Reference</label><input id="finance-expense-settlement-reference" value={expenseSettlementReference} onChange={(event)=>setExpenseSettlementReference(event.target.value)} className={fieldClass} maxLength={160} placeholder="Bank / card / transfer reference"/></div>
+          <div><label htmlFor="finance-expense-settlement-reference" className="mb-1.5 block text-xs font-medium text-muted">Reference *</label><input required id="finance-expense-settlement-reference" value={expenseSettlementReference} onChange={(event)=>setExpenseSettlementReference(event.target.value)} className={fieldClass} maxLength={160} placeholder="Bank / card / transfer reference"/></div>
           <div><label htmlFor="finance-expense-settlement-notes" className="mb-1.5 block text-xs font-medium text-muted">Notes</label><textarea id="finance-expense-settlement-notes" value={expenseSettlementNotes} onChange={(event)=>setExpenseSettlementNotes(event.target.value)} className={fieldClass} rows={3} maxLength={500}/></div>
-        </form>}
+        </FinanceStep><FinanceStep index={1} step={expensePaymentGuide.step}><div className="rounded-control border border-line p-4 space-y-2 text-sm"><p className="font-semibold">{expensePaymentDrawer.description}</p><p>{formatNativeAmount(expenseSettlementAmount,expensePaymentDrawer.currency)} · {expenseSettlementDate}</p><p>Method: {expenseSettlementMethod} · Reference: {expenseSettlementReference}</p><AdminModuleNotice tone="info">Record only an approved expense's actual payment. No bank transfer is initiated.</AdminModuleNotice></div></FinanceStep></form>}
       </Drawer>
 
       <Drawer
@@ -4389,12 +4383,13 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
             <button type="button" onClick={() => {
               requestClosePayment();
             }} className={actionClass} disabled={savingPayment}>Cancel</button>
-            <button type="submit" form="finance-payment-form" className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-control bg-success px-3.5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50" disabled={savingPayment}><Check size={14} />{savingPayment ? 'Saving...' : 'Record payment'}</button>
+            <FinanceGuideButtons guide={paymentGuide} steps={settlementGuideSteps} formId='finance-payment-form' disabled={savingPayment} saveLabel='Record payment' validate={()=>!paymentReference.trim()||Number(paymentAmount)<=0||!paymentDate?'Enter actual amount, date and payment evidence.':''}/>
           </>
         }
       >
         {paymentInvoice && (
-          <form id="finance-payment-form" data-ams-feature-slug="finance-payment-form" data-ams-slug="finance-payment-form" onSubmit={handlePayment} onChange={() => setPaymentDirty(true)} className="ams-billing-editor space-y-4">
+          <form id="finance-payment-form" data-ams-feature-slug="finance-payment-form" data-ams-slug="finance-payment-form" noValidate onSubmit={event=>{if(paymentGuide.step===0){event.preventDefault();paymentGuide.next('finance-payment-form');}else void handlePayment(event);}} onChange={() => setPaymentDirty(true)} className="ams-billing-editor space-y-4">
+<FinanceGuideHeader steps={settlementGuideSteps} step={paymentGuide.step} error={paymentGuide.error}/><FinanceStep index={0} step={paymentGuide.step}>
             <div className="rounded-card border border-line bg-bg p-4">
               <div className="flex justify-between gap-3 text-xs"><span className="text-muted">Invoice total</span><span className="tabular-nums text-fg">{formatNativeAmount(paymentInvoice.total, paymentInvoice.currency)}</span></div>
               <div className="mt-2 flex justify-between gap-3 text-xs"><span className="text-muted">Already paid</span><span className="tabular-nums text-success">{formatNativeAmount(paymentInvoice.amountPaid || 0, paymentInvoice.currency)}</span></div>
@@ -4418,9 +4413,9 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
               </div>}
               <div><label htmlFor="finance-payment-date" className="mb-1.5 block text-xs font-medium text-muted">Payment date</label><CustomDatePicker stableDrawer id="finance-payment-date" value={paymentDate} onChange={setPaymentDate} type="date" required max={getDateInputValue()} locale={language === 'id' ? 'id-ID' : 'en-US'} className="w-full" triggerClassName="h-10 min-h-10" aria-label="Invoice payment date" /></div>
             </div>
-            <div><label htmlFor="finance-payment-reference" className="mb-1.5 block text-xs font-medium text-muted">Reference</label><input id="finance-payment-reference" maxLength={160} value={paymentReference} onChange={(event) => setPaymentReference(event.target.value)} className={fieldClass} placeholder="Transaction reference" /></div>
+            <div><label htmlFor="finance-payment-reference" className="mb-1.5 block text-xs font-medium text-muted">Reference</label><input id="finance-payment-reference" required maxLength={160} value={paymentReference} onChange={(event) => setPaymentReference(event.target.value)} className={fieldClass} placeholder="Transaction reference" /></div>
             <div><label htmlFor="finance-payment-notes" className="mb-1.5 block text-xs font-medium text-muted">Notes</label><textarea id="finance-payment-notes" maxLength={1000} value={paymentNotes} onChange={(event) => setPaymentNotes(event.target.value)} rows={3} className={fieldClass + ' py-2.5'} /></div>
-          </form>
+          </FinanceStep><FinanceStep index={1} step={paymentGuide.step}><div className="rounded-control border border-line p-4 space-y-2 text-sm"><p className="font-semibold">{paymentInvoice.invoiceNumber}</p><p>{formatNativeAmount(paymentAmount,paymentInvoice.currency)} · {paymentDate}</p><p>Method: {paymentMethod} · Reference: {paymentReference||'Not recorded'}</p><AdminModuleNotice tone="info">Record only actual received funds. This does not initiate a bank operation.</AdminModuleNotice></div></FinanceStep></form>
         )}
       </Drawer>
 
@@ -4484,6 +4479,9 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
       >
         {detailInvoice && (
           <div className="ams-invoice-document space-y-5">
+            {detailInvoice.paymentLedgerReconciliationRequired&&<div className="rounded-control border border-warning/30 bg-warning/5 p-3 text-xs text-fg">Payment ledger requires reconciliation before recording new receipts or drafting journals.</div>}
+            {detailInvoice.projectReconciliationRequired&&<div className="rounded-control border border-warning/30 bg-warning/5 p-3 text-xs text-fg"><p>Project linkage requires reconciliation to the accepted quotation. Amounts and posted journals will not be changed.</p>{canManageInvoices&&<button type="button" className={actionClass+' mt-2'} onClick={async()=>{const r=await apiRequest<{invoice:AgencyInvoice}>('/api/finance/invoices/'+encodeURIComponent(detailInvoice.id)+'/reconcile-project',{method:'POST'});if(r.success&&r.data?.invoice){setDetailInvoice(r.data.invoice);await loadData(true);showNotice('success','Project linkage reconciled.');}else showNotice('danger',r.error||'Project reconciliation failed.');}}>Reconcile project</button>}</div>}
+
             <div className="flex flex-col gap-4 border-b border-line pb-4 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <p className="text-sm font-semibold text-fg">PT Kapitech Digital Indonesia</p>

@@ -1,3 +1,5 @@
+import {useLiveRefresh} from '../../lib/liveWorkspace';
+import {CmsEditorialDrawer,editorialLabel} from '../../components/admin/cms/CmsEditorialDrawer';
 import { CmsPublicationIcon } from '../../components/admin/cms/CmsPublicationIcon';
 import { RecruitmentHistoryPreview } from '../../components/admin/cms/RecruitmentHistoryPreview';
 import { CmsRegisterScope, cmsPublicationOptions } from '../../components/admin/cms/CmsRegisterScope';
@@ -12,6 +14,7 @@ import { useLanguage } from '../../lib/LanguageContext';
 import { getAdminSession } from '../../lib/adminAuth';
 import { canAccessAmsRoute, getAmsRole } from '../../lib/amsNavigationAccess';
 import { api } from '../../lib/apiClient';
+import { applicantTransitions, requiresApplicantReason } from '../../lib/applicantWorkflow';
 import Button from '../../components/ui/Button';
 import { Drawer } from '../../components/ui/Drawer';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
@@ -61,6 +64,7 @@ type Applicant = {
   source?: string;
   message?: string;
   internalNotes?: string;
+  decisionHistory?: {from:string;to:string;reviewerId:string;at:string;reason:string}[];
 };
 
 type WorkspaceTab = 'jobs' | 'applicants' | 'recruitment-history';
@@ -92,7 +96,7 @@ const emptyCareer = (): CareerPosition => ({
   requirementsId: [],
   compensation: '',
   compensationId: '',
-  isPublished: true,
+  isPublished: false,
   createdAt: '',
   updatedAt: ''
 });
@@ -204,14 +208,19 @@ export const AdminCmsCareers: React.FC = () => {
   const [applicantsPage, setApplicantsPage] = useState(1);
   const [applicantsPageSize, setApplicantsPageSize] = useState(10);
   const [updatingApplicantId, setUpdatingApplicantId] = useState<string | null>(null);
+  const [decisionTarget, setDecisionTarget] = useState<{ applicant: Applicant; status: string } | null>(null);
+  const [decisionReason, setDecisionReason] = useState('');
   const [deleteApplicantTarget, setDeleteApplicantTarget] = useState<Applicant | null>(null);
   const [deletingApplicant, setDeletingApplicant] = useState(false);
   const [selectedApplicant, setSelectedApplicant] = useState<Applicant | null>(null);
   const [internalNotesDraft, setInternalNotesDraft] = useState('');
   const [savingApplicantNotes, setSavingApplicantNotes] = useState(false);
 
-  const loadJobs = async () => {
-    setJobsLoading(true);
+  const jobsLoadInFlight=React.useRef(false);
+  const loadJobs = async (background=false) => {
+    if(jobsLoadInFlight.current)return;
+    jobsLoadInFlight.current=true;
+    if(!background||jobsError)setJobsLoading(true);
     setJobsError(null);
     try {
       const result = await api.cms.getCareers();
@@ -222,6 +231,7 @@ export const AdminCmsCareers: React.FC = () => {
     } catch (error) {
       setJobsError(error instanceof Error ? error.message : 'Career positions could not be loaded.');
     } finally {
+      jobsLoadInFlight.current=false;
       setJobsLoading(false);
     }
   };
@@ -229,10 +239,10 @@ export const AdminCmsCareers: React.FC = () => {
   const loadApplicants = async (force = false) => {
     if (!canViewApplicants || applicantLoadInFlight.current || (applicantsLoaded && !force)) return;
     applicantLoadInFlight.current=true;
-    setApplicantsLoading(true);
+    if(!applicantsLoaded||applicantsError)setApplicantsLoading(true);
     setApplicantsError(null);
     try {
-      const result = await api.leads.getAll();
+      const result = await api.applicants.getAll();
       if (!result.success || !Array.isArray(result.data?.leads)) {
         throw new Error(result.error || 'Job applications could not be loaded in the Careers workspace.');
       }
@@ -246,6 +256,7 @@ export const AdminCmsCareers: React.FC = () => {
     }
   };
 
+  useLiveRefresh(['cms','inbox'],async()=>{if(canManageJobs)await loadJobs(true);if(canViewApplicants)await loadApplicants(true);},{defer:()=>jobsLoadInFlight.current||applicantLoadInFlight.current||jobsLoading||applicantsLoading});
   useEffect(() => {
     if (canManageJobs) void loadJobs();
     else setJobsLoading(false);
@@ -360,7 +371,7 @@ export const AdminCmsCareers: React.FC = () => {
     setStatusMessage(null);
     try {
       const payload = {
-        ...draft,
+        ...draft,isPublished:false,
         slug: slugify(draft.slug || draft.title),
         updatedAt: new Date().toISOString()
       };
@@ -383,20 +394,8 @@ export const AdminCmsCareers: React.FC = () => {
     }
   };
 
-  const togglePublished = async (position: CareerPosition) => {
-    setStatusMessage(null);
-    try {
-      const result = await api.cms.updateCareer(position.id, { isPublished: !position.isPublished });
-      if (!result.success || !result.data?.position) throw new Error(result.error || 'Publication status could not be updated.');
-      const updated = normalizeCareer(result.data.position as CareerPosition);
-      setPositions(current => current.map(item => item.id === updated.id ? updated : item));
-      setStatusMessage({ text: updated.isPublished
-        ? (isId ? 'Status CMS tersimpan sebagai Dipublikasikan. Periksa halaman Careers publik untuk memastikan visibilitas.' : 'CMS status saved as Published. Verify the public Careers page to confirm visibility.')
-        : (isId ? 'Status CMS tersimpan sebagai Draf. Periksa halaman Careers publik untuk memastikan perubahan visibilitas.' : 'CMS status saved as Draft. Verify the public Careers page to confirm visibility changes.'), tone: 'success' });
-    } catch (error) {
-      setStatusMessage({ text: error instanceof Error ? error.message : 'Publication status could not be updated.', tone: 'danger' });
-    }
-  };
+  const [editorialId,setEditorialId]=useState<string|null>(null);
+  const togglePublished = async (position: CareerPosition) => { if(position.id)setEditorialId(position.id); };
 
   const confirmDeleteJob = async () => {
     if (!deleteJobTarget || deletingJob) return;
@@ -415,13 +414,19 @@ export const AdminCmsCareers: React.FC = () => {
     }
   };
 
-  const updateApplicantStatus = async (applicant: Applicant, status: string) => {
+  const updateApplicantStatus = async (applicant: Applicant, status: string, reason?: string) => {
+    if(status===applicant.status) return;
+    if(requiresApplicantReason(status)&&reason===undefined){setDecisionTarget({applicant,status});setDecisionReason('');return;}
     setUpdatingApplicantId(applicant.id);
     setStatusMessage(null);
     try {
-      const result = await api.leads.update(applicant.id, { status });
+      const result = await api.applicants.update(applicant.id, { status, expectedStatus:applicant.status, decisionReason:reason });
       if (!result.success) throw new Error(result.error || 'Applicant status could not be updated. Check applicant-management access.');
-      setApplicants(current => current.map(item => item.id === applicant.id ? { ...item, status } : item));
+      const updated=result.data?.lead as Applicant;
+      if(!updated)throw new Error('Applicant status response is missing. Refresh before retrying.');
+      setApplicants(current => current.map(item => item.id === applicant.id ? updated : item));
+      setSelectedApplicant(current=>current?.id===applicant.id?updated:current);
+      setDecisionTarget(null);
       setStatusMessage({ text: isId ? 'Status pelamar diperbarui.' : 'Applicant status updated.', tone: 'success' });
     } catch (error) {
       setStatusMessage({ text: error instanceof Error ? error.message : 'Applicant status could not be updated.', tone: 'danger' });
@@ -440,7 +445,7 @@ export const AdminCmsCareers: React.FC = () => {
     setSavingApplicantNotes(true);
     setStatusMessage(null);
     try {
-      const result = await api.leads.update(selectedApplicant.id, { internalNotes: internalNotesDraft });
+      const result = await api.applicants.update(selectedApplicant.id, { internalNotes: internalNotesDraft });
       if (!result.success) throw new Error(result.error || 'Applicant notes could not be saved.');
       const updated = { ...selectedApplicant, internalNotes: internalNotesDraft };
       setSelectedApplicant(updated);
@@ -458,7 +463,7 @@ export const AdminCmsCareers: React.FC = () => {
     const target = deleteApplicantTarget;
     setDeletingApplicant(true);
     try {
-      const result = await api.leads.delete(target.id);
+      const result = await api.applicants.delete(target.id);
       if (!result.success) throw new Error(result.error || 'Applicant record could not be deleted.');
       setApplicants(current => current.filter(item => item.id !== target.id));
       setStatusMessage({ text: isId ? 'Data pelamar dihapus.' : 'Applicant record deleted.', tone: 'success' });
@@ -612,7 +617,7 @@ export const AdminCmsCareers: React.FC = () => {
                         </div>
                         <span className={'inline-flex shrink-0 items-center gap-1 rounded-badge border px-2 py-1 text-[10px] font-semibold ' + (position.isPublished ? 'border-success/25 bg-success/10 text-success' : 'border-line bg-panel text-muted')}>
                           <span className={'h-1.5 w-1.5 rounded-full ' + (position.isPublished ? 'bg-success' : 'bg-muted')} />
-                          {position.isPublished ? (isId ? 'Live' : 'Published') : 'Draft'}
+                          {editorialLabel(position,position.isPublished)}
                         </span>
                       </div>
                       <div className="mt-3 grid grid-cols-2 gap-3 border-y border-line py-3">
@@ -622,8 +627,8 @@ export const AdminCmsCareers: React.FC = () => {
                         <div className="min-w-0"><p className="text-[10px] text-muted">{isId ? 'Kecocokan teks posisi' : 'Position text matches'}</p><p className="mt-1 text-xs font-medium tabular-nums text-fg">{applicantCount === null ? '—' : applicantCount}</p></div>
                       </div>
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                        <button type="button" onClick={() => void togglePublished(position)} className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] font-medium text-fg hover:bg-panel-hover" title={position.isPublished ? 'Unpublish' : 'Publish'}>
-                          {<CmsPublicationIcon published={position.isPublished} size={12}/>}{position.isPublished ? (isId ? 'Sembunyikan' : 'Unpublish') : 'Publish'}
+                        <button type="button" onClick={() => void togglePublished(position)} className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] font-medium text-fg hover:bg-panel-hover" title="Editorial workflow">
+                          <CmsPublicationIcon published={position.isPublished} size={12}/> Editorial
                         </button>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <button type="button" onClick={() => openEditEditor(position)} className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] font-medium text-fg hover:bg-panel-hover"><Pencil size={12} />{isId ? 'Edit' : 'Edit'}</button>
@@ -669,13 +674,13 @@ export const AdminCmsCareers: React.FC = () => {
                           <td className="px-4 py-3">
                             <span className={'inline-flex items-center gap-1.5 rounded-badge border px-2 py-1 text-[10px] font-medium ' + (position.isPublished ? 'border-success/25 bg-success/10 text-success' : 'border-line bg-bg text-muted')}>
                               <span className={'h-1.5 w-1.5 rounded-full ' + (position.isPublished ? 'bg-success' : 'bg-muted')} />
-                              {position.isPublished ? (isId ? 'Live' : 'Published') : 'Draft'}
+                              {editorialLabel(position,position.isPublished)}
                             </span>
                           </td>
                           <td className="ams-register-actions-cell ams-cms-actions-3 px-4 py-3">
                             <div className="ams-register-action-group">
                               <button type="button" onClick={() => openEditEditor(position)} className="ams-register-action" aria-label={'Edit ' + position.title} title="Edit opening"><Pencil size={15} /></button>
-                              <button type="button" onClick={() => void togglePublished(position)} className="ams-register-action" title={position.isPublished ? 'Unpublish' : 'Publish'} aria-label={(position.isPublished ? 'Unpublish ' : 'Publish ') + position.title}>
+                              <button type="button" onClick={() => void togglePublished(position)} className="ams-register-action" title="Editorial workflow" aria-label="Editorial workflow">
                                 {<CmsPublicationIcon published={position.isPublished} size={15}/>}
                               </button>
                               <button type="button" onClick={() => setDeleteJobTarget(position)} className="ams-register-action" aria-label={(isId ? 'Hapus ' : 'Delete ') + position.title} title="Delete opening" data-action-tone="danger"><Trash2 size={13} /></button>
@@ -709,7 +714,7 @@ export const AdminCmsCareers: React.FC = () => {
           <CmsRegisterScope slug="careers-applicant-status-filter" label={isId ? 'Tahap lamaran' : 'Application status'} ariaLabel={isId ? 'Status pelamar' : 'Applicant status'} value={applicantStatusFilter} onChange={setApplicantStatusFilter} options={[{value:'all',label:isId?'Semua':'All',count:applicantsLoaded&&!applicantsLoading&&!applicantsError?applicants.length:undefined},...statusOptions.map(option=>({...option,count:applicantsLoaded&&!applicantsLoading&&!applicantsError?applicants.filter(applicant=>applicant.status===option.value).length:undefined}))]} countsNote={applicantsLoaded&&!applicantsLoading&&!applicantsError}/>
           <AdminFilterToolbar compactFields slug="cms-careers-applicant-filters" searchValue={applicantSearch} onSearchChange={setApplicantSearch} searchLabel="Search applicants" searchPlaceholder={isId ? 'Cari nama, email, atau posisi...' : 'Search applicant, email, or position...'}
             activeFilterCount={0} onReset={() => { setApplicantSearch(''); setApplicantStatusFilter('all'); }}
-            actions={<button type="button" onClick={() => void loadApplicants(true)} disabled={applicantsLoading} className="inline-flex h-9 min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-control border border-line bg-bg px-3 text-xs text-muted hover:text-fg disabled:opacity-50"><RefreshCw size={13} className={applicantsLoading ? 'animate-spin' : ''} />{isId ? 'Refresh' : 'Refresh'}</button>}>
+            >
           </AdminFilterToolbar>
 
           {applicantsLoading && !applicantsLoaded ? (
@@ -786,7 +791,7 @@ export const AdminCmsCareers: React.FC = () => {
                             disabled={updatingApplicantId === applicant.id}
                             onChange={(value) => void updateApplicantStatus(applicant, value)}
                             options={[
-                              ...statusOptions,
+                              ...statusOptions.filter(option=>option.value===applicant.status||applicantTransitions[applicant.status]?.includes(option.value)),
                               ...(applicant.status && !statusOptions.some(option => option.value === applicant.status)
                                 ? [{ value: applicant.status, label: statusLabel(applicant.status) }]
                                 : [])
@@ -840,7 +845,7 @@ export const AdminCmsCareers: React.FC = () => {
                               disabled={updatingApplicantId === applicant.id}
                               onChange={(value) => void updateApplicantStatus(applicant, value)}
                               options={[
-                                ...statusOptions,
+                                ...statusOptions.filter(option=>option.value===applicant.status||applicantTransitions[applicant.status]?.includes(option.value)),
                                 ...(applicant.status && !statusOptions.some(option => option.value === applicant.status)
                                   ? [{ value: applicant.status, label: statusLabel(applicant.status) }]
                                   : [])
@@ -889,6 +894,14 @@ export const AdminCmsCareers: React.FC = () => {
         </section>
       )}
 
+      <Drawer open={!!decisionTarget} onClose={()=>!updatingApplicantId&&setDecisionTarget(null)} closeOnEscape={!updatingApplicantId}
+        title={isId?'Catat keputusan rekrutmen':'Record recruitment decision'} size="md" slug="cms-career-applicant-decision"
+        description={decisionTarget?`${statusLabel(decisionTarget.applicant.status)} → ${statusLabel(decisionTarget.status)}`:undefined}
+        footer={<><Button type="button" variant="secondary" disabled={!!updatingApplicantId} onClick={()=>setDecisionTarget(null)}>{isId?'Batal':'Cancel'}</Button><Button type="button" variant="primary" disabled={!!updatingApplicantId||!decisionReason.trim()} onClick={()=>decisionTarget&&void updateApplicantStatus(decisionTarget.applicant,decisionTarget.status,decisionReason)}>{isId?'Simpan keputusan':'Save decision'}</Button></>}>
+        {statusMessage?.tone==='danger'&&<AdminModuleNotice tone="danger" onDismiss={()=>setStatusMessage(null)}>{statusMessage.text}</AdminModuleNotice>}
+        <Field label={isId?'Alasan keputusan':'Decision reason'}><textarea className={textareaClass} value={decisionReason} maxLength={1000} onChange={e=>setDecisionReason(e.target.value)} required /></Field>
+        <p className="mt-2 text-xs text-muted">{isId?'Keputusan tersimpan secara internal, tanpa mengirim pesan ke kandidat.':'This records the decision internally without contacting the applicant.'}</p>
+      </Drawer>
       <Drawer
         open={!!selectedApplicant}
         onClose={() => !savingApplicantNotes && setSelectedApplicant(null)}
@@ -931,6 +944,7 @@ export const AdminCmsCareers: React.FC = () => {
                 </div>
               </div>
 
+              {!!selectedApplicant.decisionHistory?.length&&<section className="rounded-card border border-line bg-bg p-3.5"><h3 className="mb-2 text-xs font-semibold text-fg">{isId?'Riwayat keputusan':'Decision history'}</h3><ul className="space-y-2">{selectedApplicant.decisionHistory.map((item,index)=><li key={index} className="text-xs text-muted"><p className="font-medium text-fg">{statusLabel(item.from)} → {statusLabel(item.to)}</p><p>{new Date(item.at).toLocaleString(isId?'id-ID':'en-US')} · {item.reviewerId}</p>{item.reason&&<p className="whitespace-pre-wrap break-words">{item.reason}</p>}</li>)}</ul></section>}
               <section className="rounded-card border border-line bg-bg p-3.5">
                 <div className="mb-2 flex items-center justify-between gap-3">
                   <h3 className="text-xs font-semibold text-fg">{isId ? 'Cover letter / pesan kandidat' : 'Cover letter / applicant message'}</h3>
@@ -978,10 +992,10 @@ export const AdminCmsCareers: React.FC = () => {
               <input className={inputClass + ' font-mono'} value={draft.slug} onChange={event => updateDraft('slug', slugify(event.target.value))} placeholder="ui-ux-product-designer" required />
             </Field>
             <label className="flex min-h-10 items-center gap-3 rounded-control border border-line bg-bg px-3 py-2">
-              <input type="checkbox" checked={draft.isPublished} onChange={event => updateDraft('isPublished', event.target.checked)} className="h-4 w-4 accent-accent" />
+              <input type="checkbox" checked={false} disabled className="h-4 w-4 accent-accent" />
               <span>
-                <span className="block text-xs font-medium text-fg">{isId ? 'Publikasikan lowongan' : 'Publish opening'}</span>
-                <span className="block mt-0.5 text-[10px] text-muted">{draft.isPublished ? 'Publish on save' : 'Save as draft'}</span>
+                <span className="block text-xs font-medium text-fg">{isId ? 'Alur editorial' : 'Editorial workflow'}</span>
+                <span className="block mt-0.5 text-[10px] text-muted">Save as draft; publication requires editorial review.</span>
               </span>
             </label>
           </section>
@@ -1048,6 +1062,7 @@ export const AdminCmsCareers: React.FC = () => {
           </div>
         </form>
       </Drawer>
+    <CmsEditorialDrawer kind="career" id={editorialId} onClose={()=>setEditorialId(null)} onChanged={loadJobs}/>
     </AdminPageShell>
   );
 };

@@ -18,6 +18,7 @@ export function getAmsWorkspaceNavigationModule(pathname: string, search = '', r
   const path = pathname.replace(/\/+$/, '') || '/';
   if (path === '/admin/dashboard') return 'dashboard';
   if (path === '/admin/inbox') return 'inbox';
+  if (path === '/admin/sales' || path === '/admin/crm') return 'crm';
   if (path === '/admin/documents') return 'documents';
   if (path === '/admin/finance' || path.startsWith('/admin/finance/')) return 'finance';
   if (path === '/admin/projects') return 'projects';
@@ -44,7 +45,14 @@ const MODULE_SUBNAVIGATION: Record<AmsSidebarModuleKey, AmsSidebarSubnavigationI
     { key: 'follow-ups', label: 'Follow-ups', to: '/admin/inbox?view=follow-ups', slug: 'inbox-workspace-follow-ups' },
     { key: 'routing-templates', label: 'Routing & Templates', to: '/admin/inbox?view=routing-templates', slug: 'inbox-workspace-routing-templates' },
   ],
-  crm: [],
+  crm: [
+    { key: 'overview', label: 'Overview', to: '/admin/sales?view=overview', slug: 'sales-workspace-overview' },
+    { key: 'leads', label: 'Leads & Prospects', to: '/admin/sales?view=leads', slug: 'sales-workspace-leads' },
+    { key: 'pipeline', label: 'Sales Pipeline', to: '/admin/sales?view=pipeline', slug: 'sales-workspace-pipeline' },
+    { key: 'follow-ups', label: 'Follow-ups', to: '/admin/sales?view=follow-ups', slug: 'sales-workspace-follow-ups' },
+    { key: 'quotations', label: 'Quotations', to: '/admin/sales?view=quotations', slug: 'sales-workspace-quotations' },
+    { key: 'performance', label: 'Targets & Performance', to: '/admin/sales?view=performance', slug: 'sales-workspace-performance' },
+  ],
   projects: [
     { key: 'overview', label: 'Overview', to: '/admin/projects?projects=overview', slug: 'projects-workspace-overview' },
     { key: 'registry', label: 'Project Registry', to: '/admin/projects?projects=all', slug: 'projects-workspace-registry' },
@@ -70,7 +78,6 @@ const MODULE_SUBNAVIGATION: Record<AmsSidebarModuleKey, AmsSidebarSubnavigationI
     { key: 'team', label: 'Team & Capacity', to: '/admin/team', slug: 'team-workspace-capacity' },
     { key: 'people-ops', label: 'People Operations', to: teamPreviewUrl('people-profiles'), slug:'team-workspace-people-ops' },
     { key: 'vendors', label: 'Vendors & Freelancers', to: '/admin/vendors', slug: 'team-workspace-vendors' },
-    { key: 'time', label: 'Time Tracking', to: '/admin/time-logs', slug: 'team-workspace-time' },
   ],
   documents: [
     { key: 'library', label: 'Document Library', to: '/admin/documents', slug: 'documents-workspace-library' },
@@ -135,6 +142,7 @@ export function isAmsModuleSubnavigationItemActive(
   const targetPath = target.pathname.replace(/\/+$/, '') || '/';
   const itemKey = item.key;
 
+  if (path === '/admin/sales') return itemKey === (params.get('view') || 'overview');
   if (path === '/admin/finance/quotations') return itemKey === 'receivables';
   if (path === '/admin/inbox') {
     // Follow-ups and Routing & Templates have dedicated presentation routes.
@@ -173,7 +181,8 @@ export function isAmsModuleSubnavigationItemActive(
   if (itemKey === 'service-health') return path === '/admin/clients/sla-monitoring';
   if (path === '/admin/team' && (itemKey==='team'||itemKey==='people-ops')) return itemKey===(getTeamPreviewWorksheet(path,search)?.group==='people-ops'?'people-ops':'team');
   if (itemKey === 'vendors') return path === '/admin/vendors';
-  if (itemKey === 'time') return path === '/admin/time-logs';
+  // Recorded time is a management drill-down of Team & Capacity, not a separate task workspace.
+  if (path === '/admin/time-logs') return itemKey === 'team';
   if (itemKey === 'overview' && path === '/admin/settings') return !params.get('tab') || params.get('tab') === 'overview';
   if (itemKey === 'access' && path === '/admin/settings') return ['profile', 'rbac', 'security'].includes(params.get('tab') || '');
   if (itemKey === 'audit' && path === '/admin/settings') return params.get('tab') === 'audit';

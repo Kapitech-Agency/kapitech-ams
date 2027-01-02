@@ -3,7 +3,7 @@ const read=(p:string)=>fs.readFileSync(p,'utf8');
 test('invoice state machine excludes unsupported approved status',()=>{const s=read('server/routes.ts');assert.ok(s.includes("const INVOICE_STATUSES = new Set(['draft', 'sent', 'overdue'])"));assert.ok(!s.includes("const INVOICE_STATUSES = new Set(['draft', 'sent', 'approved'"));});
 test('project updates never delete-recreate all tasks',()=>{const s=read('server/postgres-project-repository.ts');assert.ok(s.includes('Never delete-and-recreate tasks'));assert.ok(s.includes('TASK_HAS_TIME_LOGS'));assert.ok(s.includes('existingById'));});
 test('task assignment uses relational assignee column',()=>{const s=read('server/postgres-task-repository.ts');assert.ok(s.includes('assignee_user_id'));assert.ok(s.includes('resolveAssigneeUserId'));assert.ok(s.includes('assigneeUserId'));});
-test('document update is transactional',()=>{const s=read('server/postgres-document-repository.ts');const a=s.indexOf('async update(id: string');const z=s.indexOf('async delete(id: string',a);const u=s.slice(a,z);assert.match(u,/withPostgresTransaction/);for(const e of ['FOR UPDATE','DELETE FROM document_access','appendWithinTransaction'])assert.ok(u.includes(e),e);});
+test('document reserve and confirm are transactional',()=>{const s=read('server/postgres-document-repository.ts');for(const name of ['reserveUpload','confirmUpload']){const a=s.indexOf('async '+name);const z=s.indexOf('  async ',a+6);const u=s.slice(a,z);assert.match(u,/withPostgresTransaction/);for(const e of ['FOR UPDATE','appendWithinTransaction','document_file_objects'])assert.ok(u.includes(e),e);}});
 test('critical audit append is transaction-bound',()=>{const s=read('server/postgres-audit-log-repository.ts');for(const e of ['appendWithinTransaction','pg_advisory_xact_lock','INSERT INTO audit_logs'])assert.ok(s.includes(e),e);});
 test('approval rejects unsupported types',()=>{assert.ok(read('server/routes.ts').includes('Unsupported approval type'));assert.ok(read('server/postgres-approval-repository.ts').includes('UNSUPPORTED_APPROVAL_TYPE'));});
 test('admin user update route is defined exactly once',()=>{const s=read('server/routes.ts');assert.equal(s.split("apiRouter.put('/auth/users/:id'").length-1,1);});
@@ -16,7 +16,7 @@ test('project task updates resolve display assignee through the active-user reso
 test('administrator PostgreSQL account mutations bind audit to the same transaction',()=>{
  const auth=read('server/postgres-repository.ts');
  const routes=read('server/routes.ts');
- for(const e of ['createUser(user: StoredUser, audit?: AuditEntry)','updateUserPolicy(userId: string, name: string, role: string, stakeholderType: string, permissions: StoredUser[\'permissions\'], division: string, status: StoredUser[\'status\'], audit?: AuditEntry)','deleteUser(userId: string, audit?: AuditEntry)']) assert.ok(auth.includes(e),e);
+ for(const e of ['createUser(user: StoredUser, audit?: AuditEntry)','updateUserPolicy(userId: string, name: string, role: string, stakeholderType: string, permissions: StoredUser[\'permissions\'], division: string, status: StoredUser[\'status\'], audit?: AuditEntry, profile?: Pick<StoredUser,\'accessLevel\'|\'businessRole\'>, expected?: Pick<StoredUser,\'name\'|\'role\'|\'status\'|\'accessLevel\'|\'businessRole\'>)','deleteUser(userId: string, audit?: AuditEntry)']) assert.ok(auth.includes(e),e);
  assert.match(auth,/createUser\([\s\S]*appendWithinTransaction\(client, audit\)/);
  assert.match(auth,/updateUserPolicy\([\s\S]*appendWithinTransaction\(client, audit\)/);
  assert.match(auth,/deleteUser\([\s\S]*appendWithinTransaction\(client, audit\)/);
@@ -28,7 +28,8 @@ test('administrator PostgreSQL account mutations bind audit to the same transact
 test('audit chain uses a PostgreSQL canonical sequence instead of timestamp/id ordering',()=>{
  const repo=read('server/postgres-audit-log-repository.ts');
  const migration=read('db/postgres/022_audit_sequence.sql');
- assert.match(repo,/ORDER BY sequence DESC LIMIT \$\{safeLimit\}/);
+ assert.match(repo,/ORDER BY sequence DESC LIMIT \$1/);
+ assert.match(repo,/\[safeLimit\]/);
  assert.match(repo,/ORDER BY sequence DESC LIMIT 1 FOR UPDATE/);
  assert.match(repo,/SELECT \* FROM audit_logs ORDER BY sequence DESC/);
  assert.match(migration,/ADD COLUMN IF NOT EXISTS sequence BIGINT/);
@@ -57,7 +58,7 @@ test('proposal generic update cannot bypass approval permission or invoice-conve
 test('document mutations bind PostgreSQL audit and document delete enforces object access',()=>{
  const repo=read('server/postgres-document-repository.ts');
  const route=read('server/routes.ts');
- for(const e of ['async create(input: any, audit?: AuditEntry)','async update(id: string, patch: any, audit?: AuditEntry)','async delete(id: string, audit?: AuditEntry)','appendWithinTransaction(client, audit)']) assert.ok(repo.includes(e),e);
+ for(const e of ['async create(input: any, audit?: AuditEntry)','async reserveUpload(','async confirmUpload(','async delete(id: string, audit?: AuditEntry)','appendWithinTransaction(client, audit)']) assert.ok(repo.includes(e),e);
  const deleteRoute=route.slice(route.indexOf("apiRouter.delete('/documents/:id'"),route.indexOf("apiRouter.get('/system/document-vault/status"));
  assert.match(deleteRoute,/requireDocumentObjectAccess\(req, res, document\)/);
  assert.match(deleteRoute,/postgresDocumentRepository\.delete\([\s\S]*?makeAuditEntry/);
@@ -66,17 +67,17 @@ test('document mutations bind PostgreSQL audit and document delete enforces obje
 test('private document upload rotates the storage object key before metadata commit',()=>{
  const route=read('server/routes.ts');
  const upload=route.slice(route.indexOf("apiRouter.put('/documents/:id/content'"),route.indexOf("apiRouter.get('/documents/:id/content'"));
- assert.match(upload,/const previousStorageKey = String\(document\.storageKey \|\| ''\)/);
  assert.match(upload,/const nextStorageKey = crypto\.randomBytes\(32\)\.toString\('hex'\)/);
- assert.match(upload,/storageKey: nextStorageKey/);
- assert.match(upload,/await storage\.put\(nextStorageKey, encryptedPayload\)/);
- assert.match(upload,/storageVersion: Number\(document\.storageVersion \|\| 1\) \+ 1/);
- assert.match(upload,/await storage\.delete\(previousStorageKey\)/);
+ assert.match(upload,/storageKey:nextStorageKey/);
+ assert.ok(upload.indexOf('postgresDocumentRepository.reserveUpload')<upload.indexOf('await storage.put'));
+ assert.ok(upload.indexOf('await storage.put')<upload.indexOf('await storage.get'));
+ assert.ok(upload.indexOf('await storage.get')<upload.indexOf('postgresDocumentRepository.confirmUpload'));
+ assert.doesNotMatch(upload,/storage\.delete\(/);
 });
 
 test('invoice generic update cannot replace authoritative payment rows',()=>{const route=read('server/routes.ts');const repo=read('server/postgres-invoice-repository.ts');const start=route.indexOf("apiRouter.put('/finance/invoices/:id'");const block=route.slice(start,route.indexOf("apiRouter.post('/finance/invoices/:id/pay'",start));assert.match(block,/pickFields\(input, \['type','clientId','projectId','leadId','currency','issueDate','dueDate','notes','paymentTerms','status'\]\)/);assert.match(block,/items, taxPercent, discountPercent/);assert.doesNotMatch(block,/\.\.\.input/);assert.match(repo,/payments:current\.payments/);});
 
-test('proposal creation cannot bypass approval or conversion workflow',()=>{const route=read('server/routes.ts');const repo=read('server/postgres-proposal-repository.ts');const start=route.indexOf("apiRouter.post('/crm/proposals'");const block=route.slice(start,route.indexOf("apiRouter.put('/crm/proposals/:id'",start));assert.match(block,/const statusValues = new Set\(\['Draft','Internal Review','Sent'\]\)/);assert.match(block,/Accepted status can only be created by the proposal-to-invoice workflow/);assert.match(repo,/creatableStatuses = new Set\(\['Draft','Internal Review','Sent'\]\)/);assert.match(repo,/PROPOSAL_CREATION_WORKFLOW_ONLY/);});
+test('proposal creation cannot bypass approval or conversion workflow',()=>{const route=read('server/routes.ts');const repo=read('server/postgres-proposal-repository.ts');const start=route.indexOf("apiRouter.post('/crm/proposals'");const block=route.slice(start,route.indexOf("apiRouter.put('/crm/proposals/:id'",start));assert.match(block,/const statusValues = new Set\(\['Draft'\]\)/);assert.match(block,/Customer acceptance must use the evidence-backed quotation workflow/);assert.match(repo,/creatableStatuses = new Set\(\['Draft'\]\)/);assert.match(repo,/PROPOSAL_CREATION_WORKFLOW_ONLY/);});
 
 test('project bulk task validation errors are returned as client errors',()=>{
  const route=read('server/routes.ts');
@@ -191,7 +192,7 @@ test('invoice repository rejects unsupported direct status mutation',()=>{
 test('document repository never manually commits or rolls back inside shared transaction callbacks',()=>{
  const repo=read('server/postgres-document-repository.ts');
  const createStart=repo.indexOf('async create');
- const updateStart=repo.indexOf('async update');
+ const updateStart=repo.indexOf('async reserveUpload');
  const deleteStart=repo.indexOf('async delete');
  for(const block of [
    repo.slice(createStart,updateStart),
@@ -209,7 +210,7 @@ test('JSON fallback preserves proposal approval and conversion state-machine bou
  const start=route.indexOf("apiRouter.put('/crm/proposals/:id'");
  const end=route.indexOf("apiRouter.post('/crm/proposals/:id/approve'",start);
  const block=route.slice(start,end);
- for(const value of ['Accepted status can only be created by the proposal-to-invoice workflow.','Accepted proposals cannot be reopened or moved to another status.','Invalid proposal approval transition.']) assert.ok(block.includes(value),value);
+ for(const value of ['Customer acceptance must use the evidence-backed quotation workflow.','Accepted proposals cannot be reopened or moved to another status.','Invalid proposal approval transition.']) assert.ok(block.includes(value),value);
 });
 
 test('PostgreSQL production path prevents deletion of referenced business records',()=>{
@@ -288,7 +289,7 @@ test('production-critical relational hardening is present in the branch under te
  const startup=read('server.ts');
  const migration=read('db/postgres/024_unique_proposal_invoice.sql');
  assert.match(invoice,/SELECT metadata FROM clients WHERE id=\$1 FOR UPDATE/);
- assert.match(proposal,/PROPOSAL_APPROVAL_REQUIRED/);
+ assert.match(proposal,/QUOTATION_CUSTOMER_ACCEPTANCE_REQUIRED/);
  assert.match(crm,/async convertWonDeal/);
  assert.match(auth,/localStorage/);
  assert.match(startup,/postgresInitializationInFlight/);

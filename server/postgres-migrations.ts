@@ -1,3 +1,4 @@
+import {assertSchemaIsolation} from './postgres-schema-isolation.ts';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -68,8 +69,8 @@ export async function loadPostgresMigrations(migrationsDir = defaultMigrationsDi
   }));
 }
 
-export async function runPostgresMigrations(): Promise<string[]> {
-  const migrations = await loadPostgresMigrations();
+export async function runPostgresMigrations(migrationsDir?:string): Promise<string[]> {
+  const migrations = await loadPostgresMigrations(migrationsDir);
   const pool = getPostgresPool();
   const client = await pool.connect();
   const appliedVersions: string[] = [];
@@ -81,6 +82,8 @@ export async function runPostgresMigrations(): Promise<string[]> {
     const applied = await client.query<{ version: string; checksum: string }>('SELECT version, checksum FROM schema_migrations');
     const appliedByVersion = new Map(applied.rows.map(row => [String(row.version), String(row.checksum || '')]));
 
+    const hardeningVersion='059_public_schema_access_isolation';
+    let isolationRequired=appliedByVersion.has(hardeningVersion);
     for (const migration of migrations) {
       const existingChecksum = appliedByVersion.get(migration.version);
       if (existingChecksum) {
@@ -101,13 +104,16 @@ export async function runPostgresMigrations(): Promise<string[]> {
       try {
         await client.query(normalizeMigrationSql(migration.sql));
         await client.query('INSERT INTO schema_migrations (version, checksum) VALUES ($1, $2)', [migration.version, migration.checksum]);
+        if(isolationRequired||migration.version===hardeningVersion)await assertSchemaIsolation(client);
         await client.query('COMMIT');
         appliedVersions.push(migration.version);
+        if(migration.version===hardeningVersion)isolationRequired=true;
       } catch (error) {
         try { await client.query('ROLLBACK'); } catch {}
         throw error;
       }
     }
+    if(isolationRequired)await assertSchemaIsolation(client);
     return appliedVersions;
   } finally {
     try { await client.query('SELECT pg_advisory_unlock(hashtextextended($1, 0))', [LOCK_KEY]); } catch {}

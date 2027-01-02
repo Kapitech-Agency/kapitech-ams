@@ -35,7 +35,7 @@ Do not use the page background token as a scrim. `bg-bg/80` creates a pale overl
 - `Escape` closes normal dialogs only when allowed. An async operation should pass `busy` so Escape, backdrop clicks, and the close button cannot dismiss an in-flight confirmation.
 - A busy confirmation must disable Cancel and Confirm to prevent an ambiguous workflow or duplicate submission. Do not hide an error if the action fails; the owning page should report the failure and return to a usable state.
 - Do not enable outside-click dismissal for workflows where it could discard input or obscure an important confirmation.
-- The body scrolls independently. Keep the header visible, keep actions visible, and respect mobile safe-area spacing.
+- The body scrolls independently. Avoid additional wrapper padding/overflow when the shared body owns both. Keep the header visible, keep actions visible, and respect mobile safe-area spacing.
 - Use `aria-labelledby`, optional `aria-describedby`, and meaningful close button labels. Keep keyboard focus indicators visible.
 - The highest active modal owns focus and Escape behavior. A modal opened above a drawer must suspend the drawer focus trap until the modal closes.
 - Destructive buttons use semantic `danger` styling and labels such as Delete or Revoke. Neutral actions use shared secondary buttons. Do not hardcode red/white/black values where AMS semantic tokens exist.

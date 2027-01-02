@@ -21,16 +21,14 @@ test('Service publish status is explicit and visible in the CMS directory', () =
   const page = read('src/pages/admin/AdminCmsServices.tsx');
   const routes = read('server/routes.ts');
 
-  assert.ok(page.includes('const [newIsPublished, setNewIsPublished] = useState(false)'));
-  assert.ok(page.includes('checked={newIsPublished}'));
-  assert.ok(page.includes('await api.cms.updateService(service.id, { isPublished: nextPublished })'));
-  assert.ok(page.includes("item.isPublished === true ? 'Published' : 'Draft'"));
+  assert.ok(page.includes('<CmsEditorialDrawer kind="service"'));
+  assert.ok(page.includes('checked={false} disabled'));
+  assert.doesNotMatch(page, /isPublished: nextPublished/);
+  assert.ok(page.includes("editorialLabel(item,item.isPublished===true)"));
   assert.ok(page.includes('onClick={() => void handleTogglePublished(item)}'));
-  assert.ok(page.includes('CMS status saved as Published. Verify the public Services page to confirm visibility.'));
-  assert.ok(page.includes('CMS status saved as Draft. Verify the public Services page to confirm the service is no longer visible.'));
   assert.doesNotMatch(page, /Service published successfully\.|Service unpublished and hidden from the public website\.|Service saved and published\./,
     'The UI confirms the CMS flag was saved, not that the public site was independently verified.');
-  assert.ok(routes.includes('isPublished: item.isPublished === true'));
+  assert.ok(routes.includes('isPublished: false'));
   assert.match(routes, /source\.filter\(\(item: any\) =>\s*item\.isPublished === true/);
 });
 
@@ -58,7 +56,7 @@ test('Service routes validate titles/categories and resolve unique canonical slu
   assert.ok(create.includes("const title = cleanText(item.title, 200)"));
   assert.ok(create.includes("Service title is required."));
   assert.ok(create.includes('const slug = await resolveCmsServiceSlug(item.slug, title)'));
-  assert.ok(create.includes("isPublished: item.isPublished === true"));
+  assert.ok(create.includes("isPublished: false"));
   assert.ok(update.includes('patch.isPublished = patch.isPublished === true'));
   assert.ok(update.includes('patch.slug = slug'));
 });
@@ -78,6 +76,4 @@ test('Services directory filters the saved publication state and resets every fi
   assert.match(page, /activeFilterCount=\{Number\(selectedCategory !== 'All'\)\}/);
   assert.match(page, /cmsPublicationOptions\(servicesList.length,servicesList.filter\(service=>service.isPublished === true\).length,!isLoading&&!loadError/);
   assert.match(page, /Manage service content, categories, capabilities, and saved publication state for the public/);
-  assert.match(page, /CMS status saved as Published\. Verify the public Services page to confirm visibility\./);
-  assert.match(page, /CMS status saved as Draft\. Verify the public Services page to confirm the service is no longer visible\./);
 });

@@ -11,6 +11,7 @@ This is the implementation checklist and copy-paste template for every drawer in
 - Keep form behavior, permissions, API calls, validation, field IDs and business logic unchanged during visual-only changes.
 - Use explicit labels and visible error states; never rely on placeholder text as a label.
 - Use CustomSelect for AMS-managed dropdowns.
+- Stage 12B: short edge-aligned entrance/exit motion and neutral scrim; reduced-motion bypass; full-width form selects remain container constrained, compact filters reserve the longest label.
 - Blueprint V1: size fields by the actual drawer container, not viewport. Use `ams-drawer-form-section` for stacked group headings and `ams-drawer-field-grid` for one or two columns (two only at drawer width >=520px), constrain inputs and grid children to their allocated width. Preserve logical field IDs and handlers.
 - Use data-ams-drawer-preview only for a faithful preview whose typography should remain independent from editor styles.
 
@@ -54,6 +55,8 @@ Use sentence case. Avoid text below 10px and never use 9px for field labels, ins
 - Input/select height: 40px; text size 13/18; border radius 8px.
 - Textarea: minimum 88px; use data-ams-drawer-size="large" only for a long editorial field that needs a 130px minimum.
 - Form section/card padding: 16px.
+- Labeled text, number, select and date controls fill their allocated field width, including legacy form-less drawers. Date triggers share the 40px field height; calendar panels use a bounded 320px natural width inside the drawer (not the trigger width), shrink only at the viewport boundary, and show boxed year/Today/Clear actions.
+- Do not combine a flex/grid gap with vertical margin spacing on the same siblings. Ensure related start/end dates and identity fields share rows; the section history has an explicit divider and honest empty state. Footer/reset/close actions have visible neutral borders.
 - Footer actions: minimum 36px effective target on desktop and 40px on touch layouts, 8px apart. The visible control may be visually compact only when its effective target still meets the Design System target-size rule. Use shared Button variants.
 - The body scrolls; the action footer stays visible.
 

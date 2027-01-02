@@ -174,7 +174,7 @@ export const Modal: React.FC<ModalProps> = ({
     <div data-ams-feature-slug={slug} data-ams-slug={slug} data-ams-modal-root="true" className="ams-modal-backdrop fixed inset-0 z-[80] flex items-center justify-center p-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))] sm:p-4" role="presentation">
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-black/45 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-black/45"
         onMouseDown={(event) => {
           if (closeOnOutsideClick && !busyRef.current && event.target === event.currentTarget) {
             onClose();

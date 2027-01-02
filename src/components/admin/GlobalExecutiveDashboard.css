@@ -712,7 +712,7 @@
 }
 
 .ams-shell .ams-dashboard .ams-project-summary-item--danger .ams-project-summary-item__icon {
-  color: var(--danger);
+  color:var(--badge-danger-text);
 }
 
 @media (max-width: 599px) {
@@ -762,7 +762,7 @@
   border: 1px solid color-mix(in srgb, var(--warning) 22%, var(--line));
   border-radius: 9px;
   background: color-mix(in srgb, var(--warning) 8%, var(--panel));
-  color: var(--warning);
+  color:var(--badge-warning-text);
 }
 
 .ams-shell .ams-dashboard .ams-retired-dashboard-state--empty .ams-dashboard-state__icon {
@@ -891,7 +891,7 @@
 .ams-shell .ams-dashboard .ams-dashboard-empty--success .ams-dashboard-empty__icon {
   border-color: color-mix(in srgb, var(--success) 22%, var(--line));
   background: color-mix(in srgb, var(--success) 7%, var(--panel));
-  color: var(--success);
+  color:var(--badge-success-text);
 }
 
 /* Card header baseline: one visible, consistent boundary on every Dashboard card. */
@@ -1534,7 +1534,7 @@
 
 .ams-shell .ams-dashboard .ams-dashboard-owner-row__signals > .is-risk {
   border-color: color-mix(in srgb, var(--danger) 24%, var(--line));
-  color: var(--danger);
+  color:var(--badge-danger-text);
   background: color-mix(in srgb, var(--danger) 5%, var(--panel));
 }
 
@@ -1837,7 +1837,6 @@
 
 .ams-shell .ams-dashboard .ams-dashboard-segmented-filter button[aria-pressed="true"],
 .ams-shell .ams-dashboard .ams-dashboard-deadline-filter[aria-pressed="true"],
-.ams-shell .ams-dashboard button[aria-pressed="true"],
 .ams-shell .ams-dashboard .ams-dashboard-view-tab[aria-current="page"],
 .ams-shell .ams-dashboard .ams-dashboard-activity-page-buttons button[aria-current="page"] {
   border-color: var(--accent);
@@ -1845,7 +1844,6 @@
   color: #fff;
 }
 
-.ams-shell .ams-dashboard button[aria-pressed="true"] *,
 .ams-shell .ams-dashboard .ams-dashboard-view-tab[aria-current="page"] *,
 .ams-shell .ams-dashboard .ams-dashboard-activity-page-buttons button[aria-current="page"] * {
   color: #fff;
@@ -5833,7 +5831,7 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   min-width: min(280px, calc(100vw - 24px));
   max-width: calc(100vw - 24px);
   max-height: min(560px, calc(100vh - 24px));
-  padding: 14px;
+  padding: 18px 14px;
   border-radius: 12px;
   overflow-x: hidden;
   overflow-y: auto;
@@ -7415,7 +7413,7 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
 
 .ams-shell .ams-dashboard .ams-dashboard-attention-empty-indicator svg {
   flex: 0 0 auto;
-  color: var(--success);
+  color:var(--badge-success-text);
 }
 
 .ams-shell .ams-dashboard .ams-dashboard-attention-header-filter {
@@ -8085,7 +8083,7 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
 .ams-shell .ams-dashboard .ams-dashboard-owner-row__signals > span.is-risk {
   border-color: color-mix(in srgb, var(--danger) 22%, var(--line));
   background: color-mix(in srgb, var(--danger) 6%, var(--panel));
-  color: var(--danger);
+  color:var(--badge-danger-text);
 }
 
 .ams-shell .ams-dashboard .ams-dashboard-recorded-time-row {
@@ -8980,7 +8978,7 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
 .ams-shell .ams-dashboard .ams-dashboard-owner-row__signals > .is-risk {
   border-color: color-mix(in srgb, var(--danger) 24%, var(--line));
   background: color-mix(in srgb, var(--danger) 7%, var(--panel));
-  color: var(--danger);
+  color:var(--badge-danger-text);
 }
 
 /* Recent Activity: filters align in a real toolbar; table columns use stable proportions. */
@@ -9356,13 +9354,13 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
 .ams-shell .ams-dashboard .ams-dashboard-owner-row__signals > .is-risk {
   border-color: color-mix(in srgb, var(--danger) 25%, var(--line));
   background: color-mix(in srgb, var(--danger) 7%, var(--panel));
-  color: var(--danger);
+  color:var(--badge-danger-text);
 }
 
 .ams-shell .ams-dashboard .ams-dashboard-owner-row__signals > .is-warning {
   border-color: color-mix(in srgb, var(--warning) 24%, var(--line));
   background: color-mix(in srgb, var(--warning) 7%, var(--panel));
-  color: var(--warning);
+  color:var(--badge-warning-text);
 }
 
 .ams-shell .ams-dashboard .ams-dashboard-owner-row__signals > .is-clear {
@@ -10052,7 +10050,7 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   min-height: 28px;
   align-items: center;
   gap: 5px;
-  color: var(--success);
+  color:var(--badge-success-text);
   font-size: 10px;
   line-height: 13px;
   font-weight: 550;
@@ -10479,9 +10477,9 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   font-variant-numeric: tabular-nums;
 }
 
-.ams-shell .ams-dashboard .ams-project-summary-item--danger strong { color: var(--danger); }
+.ams-shell .ams-dashboard .ams-project-summary-item--danger strong { color:var(--badge-danger-text); }
 .ams-shell .ams-dashboard .ams-project-summary-item--danger .ams-project-summary-item__icon {
-  color: var(--danger);
+  color:var(--badge-danger-text);
   background: color-mix(in srgb, var(--danger) 8%, var(--panel));
 }
 .ams-shell .ams-dashboard .ams-project-summary-item--tasks .ams-project-summary-item__icon {
@@ -10707,17 +10705,17 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
 .ams-shell .ams-dashboard .ams-dashboard-owner-row__signals > .is-risk {
   border-color: color-mix(in srgb, var(--danger) 20%, var(--line));
   background: color-mix(in srgb, var(--danger) 7%, var(--panel));
-  color: var(--danger);
+  color:var(--badge-danger-text);
 }
 .ams-shell .ams-dashboard .ams-dashboard-owner-row__signals > .is-warning {
   border-color: color-mix(in srgb, var(--warning) 20%, var(--line));
   background: color-mix(in srgb, var(--warning) 7%, var(--panel));
-  color: var(--warning);
+  color:var(--badge-warning-text);
 }
 .ams-shell .ams-dashboard .ams-dashboard-owner-row__signals > .is-review {
   border-color: color-mix(in srgb, var(--info) 20%, var(--line));
   background: color-mix(in srgb, var(--info) 7%, var(--panel));
-  color: var(--info);
+  color:var(--badge-info-text);
 }
 .ams-shell .ams-dashboard .ams-dashboard-owner-row__signals > .is-clear {
   border-color: var(--ams-dashboard-card-border);
@@ -11947,32 +11945,32 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   display: inline-flex;
   min-height: 19px;
   align-items: center;
-  padding: 2px 6px;
+  padding: 4px 8px;
   border: 1px solid var(--dashboard-card-border, var(--line));
   border-radius: 6px;
   background: color-mix(in srgb, var(--bg) 40%, var(--panel));
   color: var(--muted);
-  font-size: 9px;
-  line-height: 12px;
+  font-size: 11px;
+  line-height: 16px;
   white-space: nowrap;
 }
 
 .ams-shell .ams-dashboard .ams-dashboard-owner-row__signals > .is-risk {
   border-color: color-mix(in srgb, var(--danger) 22%, var(--line));
   background: color-mix(in srgb, var(--danger) 6%, var(--panel));
-  color: var(--danger);
+  color:var(--badge-danger-text);
 }
 
 .ams-shell .ams-dashboard .ams-dashboard-owner-row__signals > .is-warning {
   border-color: color-mix(in srgb, var(--warning) 22%, var(--line));
   background: color-mix(in srgb, var(--warning) 6%, var(--panel));
-  color: var(--warning);
+  color:var(--badge-warning-text);
 }
 
 .ams-shell .ams-dashboard .ams-dashboard-owner-row__signals > .is-review {
   border-color: color-mix(in srgb, var(--info) 22%, var(--line));
   background: color-mix(in srgb, var(--info) 6%, var(--panel));
-  color: var(--info);
+  color:var(--badge-info-text);
 }
 
 .ams-shell .ams-dashboard .ams-dashboard-owner-row__signals > .is-clear {
@@ -13023,7 +13021,7 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   border:1px solid var(--line); border-radius:9px; background:var(--panel); color:var(--muted);
 }
 .ams-shell .ams-dashboard .ams-dashboard-empty.ams-dashboard-empty--success .ams-dashboard-empty__icon {
-  border-color:color-mix(in srgb,var(--success) 22%,var(--line)); background:color-mix(in srgb,var(--success) 7%,var(--panel)); color:var(--success);
+  border-color:color-mix(in srgb,var(--success) 22%,var(--line)); background:color-mix(in srgb,var(--success) 7%,var(--panel)); color:var(--badge-success-text);
 }
 .ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__content {display:flex; flex-direction:column; flex:1 1 auto; min-width:0; gap:3px;}
 .ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__eyebrow {font-size:10px;line-height:14px;letter-spacing:.04em;font-weight:600;margin:0;color:var(--muted);}
@@ -13181,7 +13179,7 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   border-color:var(--line); background:var(--dashboard-ui-control-hover);
 }
 .ams-shell .ams-dashboard .ams-overview-panel > div:first-child .ams-dashboard-control.ams-dashboard-card-action {
-  border-color:transparent; background:transparent; color:var(--text);
+  border-color:var(--line); background:var(--panel); color:var(--text);
 }
 .ams-shell .ams-dashboard .ams-overview-panel > div:first-child .ams-dashboard-control.ams-dashboard-card-action:hover:not(:disabled) {
   border-color:var(--line); background:var(--dashboard-ui-control-hover);
@@ -13221,7 +13219,7 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   background:color-mix(in srgb,var(--text) 5%,var(--panel));
 }
 .ams-shell .ams-dashboard .ams-dashboard-empty.ams-dashboard-empty--success .ams-dashboard-empty__icon {
-  background:color-mix(in srgb,var(--success) 9%,var(--panel)); color:var(--success); border:0;
+  background:color-mix(in srgb,var(--success) 9%,var(--panel)); color:var(--badge-success-text); border:0;
 }
 @container ams-dashboard-empty (min-width:450px) {
   .ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__content:has(.ams-dashboard-empty__action) {
@@ -13230,7 +13228,7 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   .ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__content:has(.ams-dashboard-empty__action) > .ams-dashboard-empty__eyebrow {grid-area:auto;}
 }
 .ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__action .ams-dashboard-control.ams-dashboard-card-action {
-  border-color:transparent; background:transparent; color:var(--text);
+  border-color:var(--line); background:var(--panel); color:var(--text);
 }
 .ams-shell .ams-dashboard .ams-dashboard-empty .ams-dashboard-empty__action .ams-dashboard-control.ams-dashboard-card-action:hover:not(:disabled) {
   border-color:var(--line); background:var(--dashboard-ui-control-hover);
@@ -13244,9 +13242,9 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
   gap:24px; align-items:stretch;
 }
 /* Finance register shortcuts are subordinate to the header CTA. Keep the
-   existing destinations and hit targets, but use quiet inline links. */
+   existing destinations and hit targets, with neutral outlined controls. */
 .ams-shell .ams-dashboard .ams-dashboard-finance-panel .ams-finance-control-links a.ams-dashboard-control.ams-dashboard-card-action {
-  border-color:transparent; background:transparent; color:var(--text);
+  border-color:var(--line); background:var(--panel); color:var(--text);
 }
 .ams-shell .ams-dashboard .ams-dashboard-finance-panel .ams-finance-control-links a.ams-dashboard-control.ams-dashboard-card-action:hover:not(:disabled) {
   background:var(--dashboard-ui-control-hover); border-color:var(--line);
@@ -13366,3 +13364,20 @@ html:has(.ams-shell .ams-dashboard), body:has(.ams-shell .ams-dashboard) {
 .ams-shell .ams-dashboard .ams-dashboard-state.ams-dashboard-state--loading .ams-dashboard-state__icon {
   border-color:var(--line); background:var(--panel); color:var(--muted);
 }
+
+/* Owner review: two-line period copy needs a real vertical gutter. */
+.ams-shell .ams-dashboard .ams-calendar-period-filter__trigger.ams-dashboard-control {
+  --ams-dashboard-instance-padding:6px 10px;
+  height:auto;min-height:44px;max-height:none;
+}
+.ams-shell .ams-dashboard .ams-dashboard-deadline-filter-group.ams-dashboard-filter-group--grid .ams-dashboard-control--filter {
+  --ams-dashboard-instance-padding:10px 12px;
+  min-height:76px;height:auto;max-height:none;
+  color:var(--text);border:1px solid var(--line);background:var(--panel);
+}
+.ams-shell .ams-dashboard .ams-dashboard-deadline-filter-group.ams-dashboard-filter-group--grid .ams-dashboard-control--filter:is([aria-pressed="true"],.is-active) {
+  background:color-mix(in srgb,var(--text) 9%,var(--panel));border-color:color-mix(in srgb,var(--text) 24%,var(--line));color:var(--text);
+}
+.ams-shell .ams-dashboard .ams-dashboard-deadline-filter-group.ams-dashboard-filter-group--grid .ams-dashboard-control--filter :is(.ams-dashboard-control__metric,.ams-dashboard-control__label) {color:var(--text);background:transparent;line-height:1.35;}
+.ams-shell .ams-dashboard .ams-dashboard-deadline-filter-group .ams-dashboard-control__label {font-size:12px;font-weight:550;}
+.ams-shell .ams-dashboard .ams-dashboard-deadline-filter-group .ams-dashboard-control__metric {font-size:20px;font-weight:650;}

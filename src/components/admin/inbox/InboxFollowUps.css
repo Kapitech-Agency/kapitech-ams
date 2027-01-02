@@ -6,3 +6,11 @@
   .ams-inbox-follow-ups-tabs { display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); }
   .ams-inbox-follow-ups-tabs>a { min-height:40px; }
 }
+
+/* The follow-up toolbar is a vertical page-shell child, unlike Sales' nested
+   horizontal toolbar. Never grow it into the empty viewport. */
+.ams-shell .ams-inbox-follow-ups > .ams-inbox-follow-up-toolbar {
+  flex: 0 0 auto;
+  align-self: stretch;
+  justify-content: flex-start;
+}

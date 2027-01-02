@@ -1,3 +1,5 @@
+import {useLiveRefresh} from '../../lib/liveWorkspace';
+import {CmsEditorialDrawer,editorialLabel} from '../../components/admin/cms/CmsEditorialDrawer';
 import { CmsPublicationIcon } from '../../components/admin/cms/CmsPublicationIcon';
 import { CmsRegisterScope, cmsPublicationOptions } from '../../components/admin/cms/CmsRegisterScope';
 import React, { useState, useEffect } from 'react';
@@ -21,7 +23,7 @@ import {
   Sliders,
   Tag
 } from 'lucide-react';
-import { api } from '../../lib/apiClient';
+import { api,apiRequest } from '../../lib/apiClient';
 import { Drawer } from '../../components/ui/Drawer';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Button from '../../components/ui/Button';
@@ -54,7 +56,7 @@ const normalizeCmsProject = (project: ProjectItem): ProjectItem => ({
   title: project.title || '',
   client: project.client || '',
   industry: project.industry || 'Unspecified',
-  service: project.service || 'Web Application',
+  service: project.service ?? 'Web Application',
   image: project.image || '',
   gallery: Array.isArray(project.gallery) ? project.gallery.filter(Boolean) : [],
   desc: project.desc || '',
@@ -86,6 +88,9 @@ export const AdminCmsProjects: React.FC = () => {
   const [publicationFilter, setPublicationFilter] = useState<'all' | 'published' | 'draft'>('all');
   const [editingProject, setEditingProject] = useState<ProjectItem | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [savingCaseStudy,SetSavingCaseStudy]=useState(false);
+  const reviewAfterSave=React.useRef(false);
+  const [linkedOpen,SetLinkedOpen]=useState(false),[linkedOptions,SetLinkedOptions]=useState<Array<{id:string;name:string;clientCompany:string}>>([]),[linkedId,SetLinkedId]=useState(''),[linkedBusy,SetLinkedBusy]=useState(false),[linkedError,SetLinkedError]=useState(''),[linkedInfo,SetLinkedInfo]=useState(false);
   const [modalTab, setModalTab] = useState<'details' | 'preview'>('details');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -103,8 +108,8 @@ export const AdminCmsProjects: React.FC = () => {
   const [metricLabel, setMetricLabel] = useState('');
   const [metricValue, setMetricValue] = useState('');
 
-  const loadProjects = async () => {
-    setIsLoading(true);
+  const loadProjects = async (quiet=false) => {
+    if(!quiet)setIsLoading(true);
     setLoadError(null);
     try {
       const res = await api.cms.getProjects();
@@ -120,12 +125,16 @@ export const AdminCmsProjects: React.FC = () => {
     }
   };
 
+  useLiveRefresh(['cms','projects'],()=>loadProjects(true),{defer:()=>isLoading||savingCaseStudy||linkedBusy});
   useEffect(() => {
     void loadProjects();
   }, []);
 
+  const openLinkedProject=async()=>{SetLinkedOpen(true);SetLinkedId('');SetLinkedError('');SetLinkedOptions([]);SetLinkedBusy(true);const r=await apiRequest<{projects:{id:string;name:string;clientCompany:string}[]}>('/api/cms/projects/source-options');SetLinkedBusy(false);if(r.success)SetLinkedOptions(r.data?.projects||[]);else SetLinkedError(r.error||'Project source unavailable.');};
+  const createLinkedProject=async()=>{if(!linkedId||linkedBusy)return;SetLinkedBusy(true);SetLinkedError('');const r=await apiRequest<{project:ProjectItem}>('/api/cms/projects/from-project',{method:'POST',body:JSON.stringify({projectId:linkedId})});SetLinkedBusy(false);if(!r.success||!r.data?.project){SetLinkedError(r.error||'Case study draft unavailable.');return;}SetLinkedOpen(false);await loadProjects();handleOpenEdit(r.data.project);SetLinkedInfo(true);};
+
   const handleOpenAdd = () => {
-    setStatusMessage(null);
+    SetLinkedInfo(false);setStatusMessage(null);
     setCoverMediaError('');
     const newTemplate: ProjectItem = {
       id: 'project-' + Date.now().toString(36),
@@ -166,7 +175,7 @@ export const AdminCmsProjects: React.FC = () => {
   };
 
   const handleOpenEdit = (project: ProjectItem) => {
-    setStatusMessage(null);
+    SetLinkedInfo(false);setStatusMessage(null);
     setCoverMediaError('');
     setTechInput('');
     setDeliverableInput('');
@@ -218,22 +227,8 @@ export const AdminCmsProjects: React.FC = () => {
     }
   };
 
-  const handleTogglePublished = async (project: ProjectItem) => {
-    const nextPublished = project.isPublished === false;
-    try {
-      const res = await api.cms.updateProject(project.id, { isPublished: nextPublished });
-      if (res.success) {
-        await loadProjects();
-        setStatusMessage(nextPublished
-          ? (language === 'id' ? 'Status CMS tersimpan sebagai Published. Periksa halaman publik /work untuk memastikan visibilitas.' : 'CMS status saved as Published. Verify the public /work page to confirm visibility.')
-          : (language === 'id' ? 'Status CMS tersimpan sebagai Draft. Periksa halaman publik /work untuk memastikan perubahan visibilitas.' : 'CMS status saved as Draft. Verify the public /work page to confirm visibility changes.'));
-      } else {
-        setStatusMessage(res.error || 'Update failed.');
-      }
-    } catch (error) {
-      setStatusMessage(error instanceof Error ? error.message : 'Update failed.');
-    }
-  };
+  const [editorialId,setEditorialId]=useState<string|null>(null);
+  const handleTogglePublished = async (project: ProjectItem) => { if(project.id)setEditorialId(project.id); };
 
   const handleFileUpload = (file: File) => {
     if (!file.type.startsWith('image/')) {
@@ -355,6 +350,7 @@ export const AdminCmsProjects: React.FC = () => {
 
   const handleSaveModal = async (e: React.FormEvent) => {
     e.preventDefault();
+    if(savingCaseStudy)return;
     if (!editingProject || !editingProject.title.trim()) {
       setStatusMessage(language === 'id' ? 'Judul case study wajib diisi.' : 'Project title is required.');
       return;
@@ -363,9 +359,11 @@ export const AdminCmsProjects: React.FC = () => {
     const payload: ProjectItem = {
       ...editingProject,
       slug: slugifyCaseStudy(editingProject.slug || editingProject.title) || editingProject.id,
-      isPublished: editingProject.isPublished !== false
+      isPublished: false
     };
 
+    SetSavingCaseStudy(true);
+    const openReview=reviewAfterSave.current;reviewAfterSave.current=false;
     try {
       const res = payload.id && projects.some(p => p.id === payload.id)
         ? await api.cms.updateProject(payload.id, payload)
@@ -377,12 +375,12 @@ export const AdminCmsProjects: React.FC = () => {
       setIsModalOpen(false);
       setEditingProject(null);
       await loadProjects();
-      setStatusMessage(payload.isPublished
-        ? (language === 'id' ? 'Status CMS tersimpan sebagai Published. Periksa halaman publik /work untuk memastikan visibilitas.' : 'CMS status saved as Published. Verify the public /work page to confirm visibility.')
-        : (language === 'id' ? 'Case study tersimpan sebagai Draft di CMS. Publikasikan dari daftar saat siap ditampilkan.' : 'Case study saved as a draft in CMS. Publish it from the directory when it is ready for the public site.'));
+      const savedId=res.data?.project?.id||payload.id;
+      setStatusMessage('Case study saved as a draft. Editorial review is required before publication.');
+      if(openReview&&savedId)setEditorialId(savedId);
     } catch (error) {
       setStatusMessage(error instanceof Error ? error.message : 'Failed to save case study.');
-    }
+    }finally{SetSavingCaseStudy(false);}
     setTimeout(() => setStatusMessage(null), 3000);
   };
 
@@ -433,14 +431,14 @@ export const AdminCmsProjects: React.FC = () => {
           ? 'Kelola showcase studi kasus dan portofolio agency untuk kapitech.id/work.'
           : 'Manage case studies, portfolio showcases, and technical deliverables at kapitech.id/work.'}
         actions={
-          <Button
+          <><Button variant='secondary' onClick={()=>void openLinkedProject()}>From project</Button><Button
             type="button"
             variant="primary"
             icon={<Plus size={15} />}
             onClick={handleOpenAdd}
           >
             {language === 'id' ? 'Tambah case study' : 'Add case study'}
-          </Button>
+          </Button></>
         }
       />
       <AdminPanel title="Case study directory" className="ams-operational-panel ams-overview-panel ams-cms-register" actions={<span role="status" className="text-xs text-muted tabular-nums">{isLoading ? 'Loading case studies…' : loadError ? 'Register unavailable' : <>{filteredProjects.length} of {projects.length} case studies</>}</span>}>
@@ -503,7 +501,7 @@ export const AdminCmsProjects: React.FC = () => {
                     <span className="inline-flex max-w-full items-center text-xs font-medium text-muted">{project.pillar || 'Unspecified'}</span>
                     <span className={project.isPublished === false
                       ? 'inline-flex items-center rounded-badge border border-line bg-panel px-2 py-1 text-[10px] font-semibold text-muted'
-                      : 'inline-flex items-center rounded-badge border border-success/20 bg-success/10 px-2 py-1 text-[10px] font-semibold text-success'}>{project.isPublished === false ? 'Draft' : 'Published'}</span>
+                      : 'inline-flex items-center rounded-badge border border-success/20 bg-success/10 px-2 py-1 text-[10px] font-semibold text-success'}>{editorialLabel(project,project.isPublished!==false)}</span>
                     {project.featured && <span className="inline-flex items-center gap-1 rounded-badge border border-warning/20 bg-warning/10 px-2 py-1 text-[10px] font-semibold text-warning"><Star size={10} fill="currentColor" /> Featured</span>}
                   </div>
                 </div>
@@ -514,11 +512,11 @@ export const AdminCmsProjects: React.FC = () => {
               </div>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <button type="button" onClick={() => handleTogglePublished(project)} aria-pressed={project.isPublished !== false} className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] font-medium text-fg hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-                    {<CmsPublicationIcon published={project.isPublished !== false} size={12}/>} {project.isPublished === false ? 'Publish' : 'Unpublish'}
+                  <button type="button" onClick={() => handleTogglePublished(project)}  className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] font-medium text-fg hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                    <CmsPublicationIcon published={project.isPublished!==false} size={12}/> Editorial
                   </button>
                   <button type="button" onClick={() => handleToggleFeatured(project)} aria-pressed={Boolean(project.featured)} className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] font-medium text-fg hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-                    <Star size={12} fill={project.featured ? 'currentColor' : 'none'} /> {project.featured ? 'Featured' : 'Feature'}
+                    <Star size={12} className={project.featured?'text-warning':'text-muted'} fill={project.featured ? 'currentColor' : 'none'} /> {project.featured ? 'Featured' : 'Feature'}
                   </button>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -560,18 +558,18 @@ export const AdminCmsProjects: React.FC = () => {
                   <td className="max-w-[220px] px-4 py-2.5"><span className="block break-words text-[11px] text-muted">{project.service || 'Not set'}</span></td>
                   <td className="px-4 py-2.5 font-mono text-[11px] tabular-nums text-fg">{project.year || '—'}</td>
                   <td className="px-3 py-2">
-                    <AdminStatusBadge tone={project.isPublished === false ? 'neutral' : 'success'}>{project.isPublished === false ? 'Draft' : 'Published'}</AdminStatusBadge>
+                    <AdminStatusBadge tone={project.isPublished === false ? 'neutral' : 'success'}>{editorialLabel(project,project.isPublished!==false)}</AdminStatusBadge>
                   </td>
                   <td className="px-3 py-2">
-                    <button type="button" onClick={() => handleToggleFeatured(project)} className={`inline-flex h-8 items-center gap-1 rounded-control border px-2.5 text-[10px] font-semibold ${project.featured ? 'border-line bg-panel-hover text-fg' : 'border-line bg-bg text-muted hover:text-fg'}`} aria-pressed={project.featured}>
-                      <Star size={11} fill={project.featured ? 'currentColor' : 'none'} />
+                    <button type="button" onClick={() => handleToggleFeatured(project)} className={`inline-flex h-8 items-center gap-1 rounded-control border px-2.5 text-[10px] font-semibold ${project.featured ? 'border-warning/30 bg-warning/10 text-warning' : 'border-line bg-bg text-muted hover:text-fg'}`} aria-pressed={project.featured}>
+                      <Star size={11} className={project.featured?'text-warning':'text-muted'} fill={project.featured ? 'currentColor' : 'none'} />
                       {project.featured ? 'Featured' : 'Standard'}
                     </button>
                   </td>
                   <td className="ams-register-actions-cell ams-cms-actions-3 px-3 py-2">
                     <div className="ams-register-action-group">
                       <button type="button" onClick={() => handleOpenEdit(project)} data-ams-slug={'cms-project-edit-' + project.id} className="ams-register-action" aria-label={'Edit ' + project.title} title="Edit case study"><Edit3 size={13} /></button>
-                      <button type="button" onClick={() => handleTogglePublished(project)} className="ams-register-action" aria-pressed={project.isPublished !== false} aria-label={(project.isPublished === false ? 'Publish ' : 'Unpublish ') + project.title} title={project.isPublished === false ? 'Publish case study' : 'Unpublish case study'}>{<CmsPublicationIcon published={project.isPublished !== false} size={15}/>}</button>
+                      <button type="button" onClick={() => handleTogglePublished(project)} className="ams-register-action"  aria-label="Editorial workflow" title="Editorial workflow">{<CmsPublicationIcon published={project.isPublished !== false} size={15}/>}</button>
                       <button type="button" onClick={() => handleDelete(project.id, project.title)} data-ams-slug={'cms-project-delete-' + project.id} className="ams-register-action" aria-label={'Delete ' + project.title} title="Delete case study" data-action-tone="danger"><Trash2 size={13} /></button>
                     </div>
                   </td>
@@ -588,6 +586,9 @@ export const AdminCmsProjects: React.FC = () => {
       </AdminPanel>
 
 
+      <Drawer open={linkedOpen} title="Create linked case study draft" description="Start with one authorized AMS project. Internal scope, costs and private documents are never copied." onClose={()=>!linkedBusy&&SetLinkedOpen(false)} footer={<><Button variant='secondary' disabled={linkedBusy} onClick={()=>SetLinkedOpen(false)}>Cancel</Button><Button loading={linkedBusy} disabled={!linkedId} onClick={()=>void createLinkedProject()}>Create draft</Button></>}>
+        {linkedError?<AdminModuleNotice tone='warning'>{linkedError}</AdminModuleNotice>:<div className='space-y-4'><label className='ams-accounting-field'><span>Source project</span><CustomSelect withinDrawer className='w-full' aria-label='Source project' value={linkedId} onChange={SetLinkedId} options={[{value:'',label:'Select authorized project'},...linkedOptions.map(p=>({value:p.id,label:p.name+(p.clientCompany?' · '+p.clientCompany:'')}))]}/></label><AdminModuleNotice tone='info'>The draft stays private until independent editorial approval and publication. Confirm client permission before including client identifiers.</AdminModuleNotice>{!linkedBusy&&!linkedOptions.length&&<p className='text-xs text-muted'>No authorized source projects.</p>}</div>}
+      </Drawer>
       {editingProject && (
       <Drawer slug="cms-project-editor-drawer"
         open={isModalOpen}
@@ -599,13 +600,14 @@ export const AdminCmsProjects: React.FC = () => {
           ? (
             <>
               <Button type="button" variant="secondary" onClick={() => setIsModalOpen(false)}>Cancel</Button>
-              <Button type="submit" form="case-study-form">Save Case Study</Button>
+              <Button type="submit" form="case-study-form" variant='secondary' loading={savingCaseStudy} onClick={()=>{reviewAfterSave.current=false;}}>Save draft</Button><Button type="submit" form="case-study-form" loading={savingCaseStudy} onClick={()=>{reviewAfterSave.current=true;}}>Save & review</Button>
             </>
           )
           : (
             <Button type="button" variant="secondary" onClick={() => setIsModalOpen(false)}>Close preview</Button>
           )}
       >
+        {linkedInfo&&<AdminModuleNotice tone='info'>Linked draft created. Confirm client permission, service, public narrative and media before editorial review.</AdminModuleNotice>}
         {statusMessage&&<AdminModuleNotice tone="danger" onDismiss={()=>setStatusMessage(null)}>{statusMessage}</AdminModuleNotice>}
             <div className="flex items-center justify-end border-b border-line pb-4">
               <div className="flex items-center rounded-control bg-panel border border-line p-0.5" role="tablist" aria-label="Case study editor">
@@ -1093,12 +1095,11 @@ export const AdminCmsProjects: React.FC = () => {
                   <label className="flex items-start gap-3 rounded-control border border-line bg-bg p-3.5">
                     <input
                       type="checkbox"
-                      checked={editingProject.isPublished !== false}
-                      onChange={(e) => setEditingProject({ ...editingProject, isPublished: e.target.checked })}
+                      checked={false} disabled
                       className="mt-0.5 h-4 w-4 rounded-badge border-line bg-panel accent-accent"
                     />
                     <span>
-                      <span className="block text-xs font-semibold text-fg">Publish on public site</span>
+                      <span className="block text-xs font-semibold text-fg">Publication through editorial workflow</span>
                       <span className="mt-0.5 block text-[11px] leading-5 text-muted">Unpublished case studies remain in the CMS but are hidden from public /work responses.</span>
                     </span>
                   </label>
@@ -1108,6 +1109,7 @@ export const AdminCmsProjects: React.FC = () => {
       </Drawer>
       )}
 
+    <CmsEditorialDrawer kind="project" id={editorialId} onClose={()=>setEditorialId(null)} onChanged={loadProjects}/>
     </AdminPageShell>
   );
 };

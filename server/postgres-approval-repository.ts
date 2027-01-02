@@ -1,3 +1,4 @@
+import {enqueueInternalNotification} from './postgres-notification-outbox.ts';
 import { getPostgresPool, withPostgresTransaction } from './postgres.ts';
 import { postgresAuditLogRepository, type AuditEntry } from './postgres-audit-log-repository.ts';
 
@@ -48,6 +49,10 @@ export class PostgresApprovalRepository {
         [input.id,type,input.title,Number(input.value||0),referenceId,input.requesterId||null,input.requesterRole||null,input.date||null,JSON.stringify(metadata),now]
       );
       if (audit) await postgresAuditLogRepository.appendWithinTransaction(client, audit);
+      if(audit?.action==='APPROVAL_CREATED')await enqueueInternalNotification(client,`approval.created:${input.id}`,{
+        title:'Approval request pending',message:'An approval requires independent review.',type:'approval',
+        severity:input.riskLevel==='Critical'?'critical':input.riskLevel==='High'?'warning':'info',linkUrl:'/admin/approvals'
+      });
       return mapRow(rows[0]);
     });
   }

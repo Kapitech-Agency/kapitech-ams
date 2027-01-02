@@ -112,7 +112,7 @@ test('PostgreSQL financial line-item parent moves preserve both parent subtotals
       } finally {
         client.release();
       }
-    }, /INVOICE_LINE_TOTAL_MISMATCH/);
+    }, /INVOICE_LINE_TOTAL_MISMATCH|INVOICE_ITEM_PARENT_IMMUTABLE/);
 
     const invoiceState = await db.query(
       'SELECT invoice_id FROM invoice_items WHERE id = $1',
@@ -173,8 +173,11 @@ test('PostgreSQL commercial workflow converts proposal to invoice and returns th
   const itemId = 'ci-proposal-item-' + suffix;
   const now = new Date().toISOString();
   let invoiceId: string | undefined;
+  const author='ci-author-'+suffix,reviewer='ci-reviewer-'+suffix;
+  const auditFor=(actorUserId:string)=>({action:'CI_QUOTATION',actor:actorUserId,actorRole:'Fixture',actorUserId,details:'Synthetic workflow'});
 
   try {
+    for(const id of [author,reviewer])await getPostgresPool().query("INSERT INTO users(id,name,username,email,password_hash,salt,role,stakeholder_type,division,status,mfa_enabled) VALUES($1,$1,$1,$2,'fixture','fixture','Master','Master','Executive','active',true)",[id,id+'@example.test']);
     await clientRepository.create({
       id: clientId,
       slug: 'ci-commercial-company-' + suffix,
@@ -194,6 +197,7 @@ test('PostgreSQL commercial workflow converts proposal to invoice and returns th
     });
 
     await proposalRepository.create({
+      createdByUserId:author,
       id: proposalId,
       proposalNumber: 'CI-PROP-' + suffix,
       title: 'CI Commercial Proposal',
@@ -222,11 +226,14 @@ test('PostgreSQL commercial workflow converts proposal to invoice and returns th
 
     await assert.rejects(
       () => proposalRepository.convertToInvoice(proposalId),
-      /PROPOSAL_APPROVAL_REQUIRED/
+      /QUOTATION_CUSTOMER_ACCEPTANCE_REQUIRED/
     );
 
-    const approved = await proposalRepository.approve(proposalId);
-    assert.equal(approved?.status, 'Approved');
+    await proposalRepository.transition(proposalId,{action:'submit',version:1},auditFor(author));
+    const approved=await proposalRepository.approve(proposalId,auditFor(reviewer),2);
+    assert.equal(approved?.status,'Approved');
+    await proposalRepository.transition(proposalId,{action:'record_sent',version:3,reference:'Test delivery reference'},auditFor(author));
+    await proposalRepository.transition(proposalId,{action:'accept',version:4,reference:'Test customer acceptance'},auditFor(author));
 
     const responseInvoice = await proposalRepository.convertToInvoice(proposalId);
     assert.ok(responseInvoice);
@@ -251,6 +258,9 @@ test('PostgreSQL commercial workflow converts proposal to invoice and returns th
     assert.equal(proposal?.status, 'Accepted');
 
     const paymentIdempotencyKey = 'CI-WORKFLOW-PAYMENT-' + suffix;
+    assert.equal(persistedInvoice?.status,'draft');
+    await assert.rejects(()=>invoiceRepository.recordPayment(responseInvoice!.id,{id:'draft-receipt-'+suffix,amount:1,date:now.slice(0,10),method:'bank_transfer',reference:'CI-DRAFT'}),/INVOICE_NOT_ISSUED/);
+    assert.equal((await invoiceRepository.update(responseInvoice!.id,{status:'sent'}))?.status,'sent');
 
     const paid = await invoiceRepository.recordPayment(responseInvoice!.id, {
       id: 'ci-payment-' + suffix,
@@ -294,6 +304,7 @@ test('PostgreSQL commercial workflow converts proposal to invoice and returns th
     }
     await db.query('DELETE FROM proposals WHERE id = $1', [proposalId]);
     await db.query('DELETE FROM clients WHERE id = $1', [clientId]);
+    await getPostgresPool().query('DELETE FROM users WHERE id=ANY($1::text[])',[[author,reviewer]]);
     await closePostgresPool();
   }
 });
@@ -667,6 +678,7 @@ test('PostgreSQL won-deal conversion atomically creates linked client, project, 
     clientId = String(result.client.id);
     projectId = String(result.project.id);
     invoiceId = String(result.invoice.id);
+    assert.equal(result.invoice.status,'draft');
 
     const persisted = await getPostgresPool().query(
       'SELECT d.client_id AS deal_client_id, p.client_id AS project_client_id, i.client_id AS invoice_client_id, i.project_id AS invoice_project_id, (SELECT COUNT(*) FROM invoice_items WHERE invoice_id=i.id) AS invoice_item_count, (SELECT COUNT(*) FROM tasks WHERE project_id=p.id) AS task_count FROM crm_deals d JOIN projects p ON p.client_id=d.client_id AND p.metadata->>\'crmDealId\'=d.id JOIN invoices i ON i.client_id=p.client_id AND i.project_id=p.id AND i.metadata->>\'crmDealId\'=d.id WHERE d.id=$1',

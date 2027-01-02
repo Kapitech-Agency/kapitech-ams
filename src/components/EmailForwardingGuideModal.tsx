@@ -37,7 +37,7 @@ export const EmailForwardingGuideModal: React.FC<EmailForwardingGuideModalProps>
         </button>
       }
     >
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4 custom-scrollbar sm:px-5">
+        <div className="min-w-0 grid gap-3">
           <section className="rounded-control border border-line bg-bg p-4">
             <div className="flex items-start gap-3">
               <ShieldCheck size={15} className="mt-0.5 shrink-0 text-success" />

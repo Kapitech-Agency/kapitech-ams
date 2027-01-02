@@ -45,18 +45,19 @@ export function validateProductionEnvironment(
   }
 
   const postgresUrl = required(env, 'KAPITECH_POSTGRES_URL', errors);
-  const poolSettings: Array<[string, number]> = [
-    ['KAPITECH_POSTGRES_POOL_MAX', 10],
-    ['KAPITECH_POSTGRES_IDLE_TIMEOUT_MS', 10_000],
-    ['KAPITECH_POSTGRES_CONNECTION_TIMEOUT_MS', 5_000],
-    ['KAPITECH_POSTGRES_STATEMENT_TIMEOUT_MS', 15_000],
+  const poolSettings: Array<[string, number, number]> = [
+    ['KAPITECH_POSTGRES_POOL_MAX', 10,32],
+    ['KAPITECH_POSTGRES_MAX_WAITERS',32,128],
+    ['KAPITECH_POSTGRES_IDLE_TIMEOUT_MS', 10_000,60_000],
+    ['KAPITECH_POSTGRES_CONNECTION_TIMEOUT_MS', 5_000,15_000],
+    ['KAPITECH_POSTGRES_STATEMENT_TIMEOUT_MS', 15_000,60_000],
   ];
-  for (const [name, fallback] of poolSettings) {
+  for (const [name, fallback,upper] of poolSettings) {
     const raw = (env[name] || '').trim();
     if (!raw) continue;
     const value = Number(raw);
-    if (!Number.isInteger(value) || value <= 0) {
-      errors.push(`${name} must be a positive integer; default is ${fallback}.`);
+    if (!Number.isInteger(value) || value <= 0 || value>upper) {
+      errors.push(`${name} must be a positive integer no greater than ${upper}; default is ${fallback}.`);
     }
   }
 
@@ -138,10 +139,42 @@ export function validateProductionEnvironment(
     errors.push('KAPITECH_POSTGRES_BACKUP_RESTORE_BACKUP_SHA256 must match KAPITECH_POSTGRES_BACKUP_LATEST_SHA256.');
   }
 
+  const backupCreatedMs = Date.parse(latestBackupAt);
+  const restoreCompletedMs = Date.parse(restoreVerifiedAt);
+  if (Number.isFinite(backupCreatedMs) && Number.isFinite(restoreCompletedMs) && restoreCompletedMs < backupCreatedMs) {
+    errors.push('KAPITECH_POSTGRES_BACKUP_RESTORE_VERIFIED_AT must not predate the latest backup.');
+  }
+  required(env, 'KAPITECH_POSTGRES_BACKUP_RESTORE_EVIDENCE_FILE', errors);
+  const restoreEvidenceSha = required(env, 'KAPITECH_POSTGRES_BACKUP_RESTORE_EVIDENCE_SHA256', errors);
+  if (restoreEvidenceSha && !/^[a-f0-9]{64}$/.test(restoreEvidenceSha)) {
+    errors.push('KAPITECH_POSTGRES_BACKUP_RESTORE_EVIDENCE_SHA256 must be a lowercase 64-character SHA-256 hex value.');
+  }
+  const backupPolicy: Array<[string, number, (value: number) => boolean, string]> = [
+    ['KAPITECH_POSTGRES_BACKUP_RPO_MINUTES', 15, value => value <= 15, 'at most 15 minutes'],
+    ['KAPITECH_POSTGRES_BACKUP_RTO_MINUTES', 60, value => value <= 60, 'at most 60 minutes'],
+    ['KAPITECH_POSTGRES_BACKUP_RETENTION_DAYS', 35, value => value >= 35, 'at least 35 days'],
+  ];
+  for (const [name, fallback, allowed, constraint] of backupPolicy) {
+    const configured = env[name]?.trim();
+    const value = configured ? Number(configured) : fallback;
+    if (!Number.isSafeInteger(value) || value <= 0 || !allowed(value)) {
+      errors.push(`${name} must be a positive integer and ${constraint}.`);
+    }
+  }
+  // Configuration shape only. Runtime independently verifies the private file,
+  // exact artifact, provider evidence, freshness and actual recovery measurements.
+
   const reconciliationVerifiedAt = required(env, 'KAPITECH_RELATIONAL_RECONCILIATION_VERIFIED_AT', errors);
   const reconciliationSourceSha256 = required(env, 'KAPITECH_RELATIONAL_RECONCILIATION_SOURCE_SHA256', errors);
   checkIsoPastOrNow(reconciliationVerifiedAt, 'KAPITECH_RELATIONAL_RECONCILIATION_VERIFIED_AT', errors);
   checkSha(reconciliationSourceSha256, 'KAPITECH_RELATIONAL_RECONCILIATION_SOURCE_SHA256', errors);
+  const reconciliationMode=(env.KAPITECH_RELATIONAL_RECONCILIATION_MODE||'encrypted-json').trim();
+  if(!['encrypted-json','postgres-native'].includes(reconciliationMode))errors.push('KAPITECH_RELATIONAL_RECONCILIATION_MODE must be encrypted-json or postgres-native.');
+  if(reconciliationMode==='postgres-native'){
+    required(env,'KAPITECH_NATIVE_RECONCILIATION_EVIDENCE_FILE',errors);
+    checkSha(required(env,'KAPITECH_NATIVE_RECONCILIATION_EVIDENCE_SHA256',errors),'KAPITECH_NATIVE_RECONCILIATION_EVIDENCE_SHA256',errors);
+  }
+
 
   if (!(env.ADMIN_INITIAL_PASSWORD || '').trim()) {
     warnings.push('ADMIN_INITIAL_PASSWORD is empty. This is only valid when the production PostgreSQL database already contains an administrator account.');

@@ -26,7 +26,7 @@ test('Team and Capacity separates saved plans and actual time, using the shared 
  assert.match(s,/CustomDatePicker stableDrawer type="date" value=\{draft.startDate\}/);
  assert.match(s,/CustomDatePicker stableDrawer type="date" value=\{draft.endDate\}/);
  assert.match(s,/calendar[s]? are not connected/i);
- assert.match(s,/if\(loading\|\|refreshing\|\|memberDetail\|\|allocationTarget/);
+ assert.match(s,/defer:\(\)=>loading\|\|refreshing\|\|Boolean\(memberDetail\|\|allocationTarget/);
  assert.match(s,/ariaLabel="Skills workspace"/);
  assert.match(s,/visibleRoleMatrixMembers/);
  assert.match(s,/visibleSkillRows/);
@@ -56,6 +56,6 @@ test('Vendor directory keeps one canonical register and standalone/embedded filt
  assert.match(s,/actions=\{embedded \? actions : undefined\}/);
  assert.match(s,/stable withinDrawer=\{!embedded\}/);
  assert.match(s,/if \(supplierDirty\) setDiscardSupplier\(true\)/);
- assert.match(s,/!canViewVendors \|\| isModalOpen \|\| isDrawerOpen \|\| deleteTarget \|\| isLoading/);
+ assert.match(s,/defer:\(\)=>!canViewVendors\|\|isLoading\|\|isModalOpen\|\|isDrawerOpen\|\|Boolean\(deleteTarget\)/);
  assert.doesNotMatch(s,/useReportingPeriod/);
 });

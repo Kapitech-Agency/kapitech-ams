@@ -55,7 +55,7 @@ test('PostgreSQL payment recording derives paid amount from payment rows', () =>
   assert.ok(start >= 0 && end > start);
   const block = source.slice(start, end);
   assert.match(block, /authoritativePaid=current\.payments\.reduce/);
-  assert.match(block, /const totalPaid=authoritativePaid\+paymentAmount/);
+  assert.match(block, /const totalPaid=fromMinor\(authoritativePaid\+paymentMinor\)/);
 });
 
 test('PostgreSQL invoice creation validates proposal client/project linkage before insert', () => {

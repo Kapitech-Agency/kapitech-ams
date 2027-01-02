@@ -1,3 +1,9 @@
+import {OwnSessionsDrawer} from '../../components/admin/OwnSessionsWorkspace';
+import {AdminWorkspaceTransitionFrame} from '../../components/admin/AdminWorkspaceTransitionFrame';
+import {api} from '../../lib/apiClient';
+import {useLiveRefresh,useWorkspaceLiveConnection} from '../../lib/liveWorkspace';
+import {AuthTransitionContext} from '../../components/admin/RequireAdminAuth';
+import {displayAccessIdentity} from '../../lib/amsAccessPolicy';
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import './AmsV2Shell.css';
@@ -14,7 +20,6 @@ import { useLanguage } from '../../lib/LanguageContext';
 import { CommandPalette } from '../../components/admin/CommandPalette';
 import { AdminNotificationCenter } from '../../components/admin/AdminNotificationCenter';
 import { Modal } from '../../components/ui/Modal';
-import { AGENCY_TIER_LABELS, getAgencyTier } from '../../lib/rbacEngine';
 import { getAmsRole, getAmsHomePath, getNavigationGroupsForRole, canAccessAmsRoute, isNavigationItemActive } from '../../lib/amsNavigationAccess';
 import { carryProjectWorkspaceContext } from '../../lib/projectsWorkspaceNavigation';
 import { getAmsModuleSubnavigation, getAmsWorkspaceNavigationModule, isAmsModuleSubnavigationItemActive } from '../../lib/amsModuleSubnavigation';
@@ -32,31 +37,35 @@ export const AdminLayout: React.FC = () => {
   const { language } = useLanguage();
   const reduceMotion = useReducedMotion();
   const location = useLocation();
+  const verifyingAccess=React.useContext(AuthTransitionContext);
   const reportingComponentScope = getReportingComponentScope(location.pathname, location.search);
   const navigate = useNavigate();
   const session = getAdminSession();
   const amsRole = getAmsRole(session?.user);
+  useWorkspaceLiveConnection(session?.user.id);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try { return window.localStorage.getItem('kapitech_ams_sidebar_collapsed_v2') === '1'; } catch { return false; }
   });
+  const [sidebarContentCollapsed,setSidebarContentCollapsed]=useState(sidebarCollapsed);
+  useEffect(()=>{if(sidebarCollapsed||reduceMotion){setSidebarContentCollapsed(sidebarCollapsed);return;}const timer=window.setTimeout(()=>setSidebarContentCollapsed(false),165);return()=>window.clearTimeout(timer);},[sidebarCollapsed,reduceMotion]);
   const [quickActionsOpen, setQuickActionsOpen] = useState(false);
   const [headerHost, setHeaderHost] = useState<HTMLElement | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
-  const [profileView, setProfileView] = useState<'edit' | null>(null);
+  const [profileView, setProfileView] = useState<'edit' | 'sessions' | null>(null);
   const [profileName, setProfileName] = useState(
-    session?.user.profileDisplayName?.trim() || session?.user.name?.trim() || session?.user.username || 'My account'
+    session?.user.name?.trim() || session?.user.username || 'My account'
   );
   const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(
-    () => session?.user.avatarUrl || null
+    () => null
   );
-  const [profileBio, setProfileBio] = useState(() => session?.user.bio || '');
-  const [profilePersonalEmail, setProfilePersonalEmail] = useState(() => session?.user.personalEmail || '');
-  const [profileAdditionalPhone, setProfileAdditionalPhone] = useState(() => session?.user.additionalPhone || '');
-  const [profilePhone, setProfilePhone] = useState(() => session?.user.phone || '');
+  const [profileBio, setProfileBio] = useState('');
+  const [profilePersonalEmail, setProfilePersonalEmail] = useState('');
+  const [profileAdditionalPhone, setProfileAdditionalPhone] = useState('');
+  const [profilePhone, setProfilePhone] = useState(() => '');
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
       const saved = window.localStorage.getItem('kapitech_ams_theme_v2');
@@ -99,9 +108,29 @@ export const AdminLayout: React.FC = () => {
     return () => window.removeEventListener('open_command_palette', handleOpenCommandPalette);
   }, []);
 
+  const profileReadSequence=useRef(0);
+  const profileOwner=useRef(session?.user.id);
+  profileOwner.current=session?.user.id;
+  const loadOwnProfile=async()=>{
+    const owner=profileOwner.current,sequence=++profileReadSequence.current;
+    if(!owner||session?.user.mfaEnabled!==true)return;
+    const response=await api.auth.profile();
+    if(sequence!==profileReadSequence.current||profileOwner.current!==owner||!response.success||!response.data?.profile)return;
+    const p=response.data.profile;setProfileName(p.displayName);setProfileAvatarUrl(p.avatarUrl);
+    setProfileBio(p.bio);setProfilePersonalEmail(p.personalEmail);setProfileAdditionalPhone(p.additionalPhone);
+  };
+  useEffect(()=>{
+    ++profileReadSequence.current;setProfileName(session?.user.name||session?.user.username||'My account');
+    setProfileAvatarUrl(null);setProfileBio('');setProfilePersonalEmail('');setProfileAdditionalPhone('');setProfilePhone('');
+    void loadOwnProfile();
+    return()=>{++profileReadSequence.current};
+  },[session?.user.id,session?.user.mfaEnabled]);
+  useLiveRefresh(['profile'],loadOwnProfile,{minInterval:1000});
   useEffect(() => {
     const handleProfileUpdated = (event: Event) => {
-      const detail = (event as CustomEvent<{ name?: string; avatarUrl?: string | null; bio?: string; personalEmail?: string; additionalPhone?: string; phone?: string }>).detail;
+      const detail = (event as CustomEvent<{ userId?:string; name?: string; avatarUrl?: string | null; bio?: string; personalEmail?: string; additionalPhone?: string; phone?: string }>).detail;
+      if(detail?.userId!==profileOwner.current)return;
+      ++profileReadSequence.current;
       if (detail?.name) setProfileName(detail.name);
       if ('avatarUrl' in (detail || {})) setProfileAvatarUrl(detail?.avatarUrl || null);
       if (typeof detail?.bio === 'string') setProfileBio(detail.bio);
@@ -177,12 +206,8 @@ export const AdminLayout: React.FC = () => {
     navigate('/admin/login', { replace: true });
   };
 
-  const agencyTier = getAgencyTier(
-    session?.user?.stakeholderType,
-    session?.user?.division,
-    session?.user?.role
-  );
-  const profileTitle = session?.user?.role || 'AMS user';
+  const profileAccessLevel=session?.user?displayAccessIdentity(session.user).level:'Unclassified';
+  const profileTitle = session?.user ? displayAccessIdentity(session.user).role : 'AMS user';
   const toggleTheme = () => setTheme(current => current === 'dark' ? 'light' : 'dark');
   const workspaceProfile = {
                   id: session?.user?.id,
@@ -200,7 +225,7 @@ export const AdminLayout: React.FC = () => {
   } as const;
   const workspaceNavigationModule = getAmsWorkspaceNavigationModule(location.pathname, location.search, amsRole);
 
-  const workspaceModuleLabel = workspaceNavigationModule ? { dashboard: 'Dashboard', inbox: 'Inbox', projects: 'Projects', clients: 'Clients', finance: 'Finance', team: 'Team & Resources', documents: 'Documents', cms: 'Website CMS', settings: 'Settings', crm: 'Clients', tasks: 'Projects' }[workspaceNavigationModule] : undefined;
+  const workspaceModuleLabel = workspaceNavigationModule ? { dashboard: 'Dashboard', inbox: 'Inbox', projects: 'Projects', clients: 'Clients', finance: 'Finance', team: 'Team & Resources', documents: 'Documents', cms: 'Website CMS', settings: 'Settings', crm: 'Sales & CRM', tasks: 'Projects' }[workspaceNavigationModule] : undefined;
 
   const mfaSetupRequired = Boolean(
     session?.user
@@ -232,7 +257,7 @@ export const AdminLayout: React.FC = () => {
   ].filter(action => action.allowed && routeAllowed(action.to));
   return (
     <ReportingPeriodProvider scope={reportingComponentScope}>
-      <div className="flex flex-col min-[900px]:flex-row selection:bg-accent selection:text-fg ams-shell ams-v2">
+      <div className="flex flex-col min-[900px]:flex-row ams-shell ams-v2">
       
       {/* Universal Command Palette */}
       <CommandPalette 
@@ -245,8 +270,8 @@ export const AdminLayout: React.FC = () => {
       <motion.aside
         initial={false}
         animate={{ width: sidebarCollapsed ? 76 : 232 }}
-        transition={{ duration: reduceMotion ? 0 : 0.18, ease: 'easeOut' }}
-        className={`hidden min-[900px]:flex w-[232px] shrink-0 flex-col relative bg-panel border-r border-line h-full z-30 ams-sidebar-expanded ${sidebarCollapsed ? 'ams-sidebar--collapsed' : 'overflow-hidden'}`}
+        transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.2, 0.7, 0.2, 1] }}
+        className={`hidden min-[900px]:flex w-[232px] shrink-0 flex-col relative bg-panel border-r border-line h-full z-30 ams-sidebar-expanded ${sidebarContentCollapsed ? 'ams-sidebar--collapsed' : 'ams-sidebar-labels-visible overflow-hidden'} ${sidebarCollapsed===sidebarContentCollapsed?'':'ams-sidebar--transitioning'}`}
       >
         <div className="ams-sidebar-brand-row relative flex h-[52px] min-h-[52px] shrink-0 items-center border-b border-line px-3.5">
           <Link to={homePath} aria-label="Kapitech AMS home" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-control px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
@@ -290,10 +315,10 @@ export const AdminLayout: React.FC = () => {
         </div>
         <div className="ams-sidebar-footer shrink-0 border-t border-line bg-panel px-3.5 pb-3.5 pt-3">
           <div className="ams-sidebar-profile">
-            <ProfileIdentity profile={workspaceProfile} size="sm" compact={sidebarCollapsed} directOpen actionMenu menuPlacement="above"
-              secondaryLabel={`Tier ${agencyTier} · ${AGENCY_TIER_LABELS[agencyTier]}`} showMenuChevron={!sidebarCollapsed}
+            <ProfileIdentity profile={workspaceProfile} size="sm" compact={sidebarContentCollapsed} directOpen actionMenu menuPlacement="above"
+              secondaryLabel={profileAccessLevel} showMenuChevron={!sidebarCollapsed}
               theme={theme} onToggleTheme={toggleTheme}
-              onEdit={() => setProfileView('edit')} onLogout={handleLogout} slug="workspace-profile-desktop"
+              onEdit={() => setProfileView('edit')} onSessions={session?.user.mfaEnabled===true?()=>setProfileView('sessions'):undefined} onLogout={handleLogout} slug="workspace-profile-desktop"
               className="ams-sidebar-profile-trigger" />
           </div>
         </div>
@@ -334,6 +359,8 @@ export const AdminLayout: React.FC = () => {
         title={profileTitle}
       />
 
+      <OwnSessionsDrawer open={profileView==='sessions'} onClose={()=>setProfileView(null)}/>
+
       {/* Mobile Drawer */}
       {(mobileMenuOpen || quickActionsOpen) && (
         <div
@@ -352,7 +379,7 @@ export const AdminLayout: React.FC = () => {
           <motion.div
             initial={{ y: 20, opacity: 0.98 }}
             animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
+            transition={{ duration: reduceMotion ? 0 : 0.2, ease: 'easeOut' }}
             className={"relative z-50 flex h-[100dvh] w-[300px] max-w-[86vw] flex-col overflow-hidden border-r border-line bg-panel ams-mobile-sheet" + (quickActionsOpen ? " ams-mobile-sheet--quick" : "")}
           >
             <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line bg-panel p-3.5">
@@ -400,7 +427,7 @@ export const AdminLayout: React.FC = () => {
         
         <div ref={contentRef} className="ams-content flex-1 min-h-0 w-full max-w-[1560px] mx-auto">
           <AdminWorkspaceNavigationContext.Provider value={workspaceTabItems.length > 1 ? {items: workspaceTabItems, activeKey: activeWorkspaceTab?.key || '', moduleLabel: workspaceModuleLabel} : null}>
-            <Outlet />
+            {verifyingAccess?<AdminWorkspaceTransitionFrame label="Verifying module access" />:<Outlet />}
           </AdminWorkspaceNavigationContext.Provider>
         </div>
 
@@ -429,7 +456,7 @@ export const AdminLayout: React.FC = () => {
                 directOpen
                 actionMenu
                 theme={theme} onToggleTheme={toggleTheme}
-                onEdit={() => setProfileView('edit')}
+                onEdit={() => setProfileView('edit')} onSessions={session?.user.mfaEnabled===true?()=>setProfileView('sessions'):undefined}
                 onLogout={handleLogout}
                 slug="workspace-profile"
               />

@@ -150,3 +150,22 @@
   :is(.ams-settings-workspace,.ams-settings-editor) input.ams-control { height:44px; min-height:44px; font-size:16px; }
   :is(.ams-settings-workspace,.ams-settings-editor) textarea.ams-control { font-size:16px; }
 }
+
+/* Five real status signals use an even row instead of an orphan card.
+   At medium widths, 3+2 fills the whole grid without stretching labels. */
+@container ams-settings-content (min-width:940px) {
+ .ams-shell.ams-v2 .ams-settings-workspace-content .ams-settings-glance-grid:has(>:nth-child(5):last-child) {grid-template-columns:repeat(5,minmax(0,1fr));}
+}
+@container ams-settings-content (min-width:750px) and (max-width:939px) {
+ .ams-shell.ams-v2 .ams-settings-workspace-content .ams-settings-glance-grid:has(>:nth-child(5):last-child) {grid-template-columns:repeat(6,minmax(0,1fr));}
+ .ams-shell.ams-v2 .ams-settings-workspace-content .ams-settings-glance-grid:has(>:nth-child(5):last-child)>* {grid-column:span 2;}
+ .ams-shell.ams-v2 .ams-settings-workspace-content .ams-settings-glance-grid:has(>:nth-child(5):last-child)>:nth-child(n+4) {grid-column:span 3;}
+}
+@container ams-settings-content (min-width:520px) and (max-width:749px) {
+ .ams-shell.ams-v2 .ams-settings-workspace-content .ams-settings-glance-grid:has(>:nth-child(5):last-child)>:last-child {grid-column:1/-1;}
+}
+
+/* Configuration preview: scope is a compact summary, not a stretched side panel. */
+.ams-shell.ams-v2 .ams-settings-preview-columns{grid-template-columns:minmax(0,1fr);align-items:start;}
+.ams-shell.ams-v2 .ams-settings-scope-summary{padding:0 var(--ams-v2-panel-inset,16px) 16px;}
+.ams-shell.ams-v2 .ams-settings-scope-panel .ams-admin-panel-header{align-items:center;}

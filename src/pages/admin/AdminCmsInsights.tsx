@@ -1,3 +1,6 @@
+import {InfoDisclosureSummary} from '../../components/ui/InfoDisclosureSummary';
+import {useLiveRefresh} from '../../lib/liveWorkspace';
+import {CmsEditorialDrawer,editorialLabel} from '../../components/admin/cms/CmsEditorialDrawer';
 import { CmsRegisterScope } from '../../components/admin/cms/CmsRegisterScope';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -399,7 +402,7 @@ export const InsightEditor: React.FC<{
           <Field label="Excerpt"><textarea rows={3} value={value.excerpt||''} onChange={e=>update({excerpt:e.target.value})} className="ams-control w-full" placeholder="A concise summary for the article listing."/></Field>
         </section>
         <details className="ams-insight-advanced">
-          <summary className="text-xs font-semibold text-fg">Language grouping</summary>
+          <InfoDisclosureSummary compact>Language grouping</InfoDisclosureSummary>
           <div className="ams-drawer-form-section">
             {variantMode&&<AdminModuleNotice tone="info">This is a new language variant of the selected article. Its content remains independent.</AdminModuleNotice>}
             <Field label="Content group ID"><input value={value.contentGroupId} onChange={e=>update({contentGroupId:e.target.value})} className="ams-control w-full" placeholder="Generated automatically when blank"/></Field>
@@ -450,7 +453,7 @@ export const InsightEditor: React.FC<{
           <SectionTitle icon={<Link size={14}/>} title="Related Insights"/>
           <Field label="Link an existing article"><CustomSelect stable withinDrawer className="w-full" triggerClassName="w-full h-10 min-h-10" value="" placeholder={candidateInsights.length?'Select an article':'No additional articles available'} options={candidateInsights.map(item=>({value:item.id,label:item.title+' · '+item.language.toUpperCase()}))} disabled={!candidateInsights.length} onChange={id=>{if(id&&candidateInsights.some(item=>item.id===id))update({relatedInsightIds:[...associatedIds,id]});}}/></Field>
           {associatedIds.map((id,index)=><div key={id+'-'+index} className="ams-insight-related-row"><div className="min-w-0"><p className="text-xs font-semibold text-fg break-words">{availableInsights.find(item=>item.id===id)?.title||'Linked record unavailable'}</p><p className="text-[11px] text-muted break-all">{id}</p></div><Button type="button" variant="ghost" icon={<Trash2 size={14}/>} onClick={()=>update({relatedInsightIds:associatedIds.filter((_,i)=>i!==index)})}>Remove</Button></div>)}
-          <details className="ams-insight-advanced"><summary className="text-xs font-semibold text-fg">Advanced: related record IDs</summary><p className="text-xs text-muted">Related record IDs (comma separated)</p><InsightDelimitedInput label="Related record IDs" values={associatedIds} onChange={relatedInsightIds=>update({relatedInsightIds})} delimiter="," rows={2}/></details>
+          <details className="ams-insight-advanced"><InfoDisclosureSummary compact>Advanced: related record IDs</InfoDisclosureSummary><p className="text-xs text-muted">Related record IDs (comma separated)</p><InsightDelimitedInput label="Related record IDs" values={associatedIds} onChange={relatedInsightIds=>update({relatedInsightIds})} delimiter="," rows={2}/></details>
         </section>
       </>}
       {step==='media'&&<>
@@ -484,7 +487,7 @@ export const InsightEditor: React.FC<{
       {step==='publishing'&&<>
         <section className="ams-drawer-form-section" data-ams-drawer-layout="sections">
           <SectionTitle icon={<Globe size={14}/>} title="Publication settings"/>
-          <Field label="Status"><CustomSelect stable withinDrawer className="w-full" triggerClassName="w-full h-10 min-h-10" value={value.status} onChange={next=>update({status:next as InsightStatus})} options={[{value:'draft',label:'Draft'},{value:'published',label:'Published'},{value:'archived',label:'Archived'}]}/></Field>
+          <Field label="Status"><CustomSelect stable withinDrawer className="w-full" triggerClassName="w-full h-10 min-h-10" value={value.status} onChange={next=>update({status:next as InsightStatus})} options={[{value:'draft',label:'Draft'}]}/></Field>
           <div className="ams-drawer-field-grid">
             <Field label="Publish date"><CustomDatePicker stableDrawer type="date" aria-label="Publish date" className="w-full" triggerClassName="w-full h-10 min-h-10" value={publication.date} onChange={date=>update({publishedAt:insightPublicationInstant(date,publication.hour,publication.minute)})}/></Field>
             <div className="ams-insight-time">
@@ -498,7 +501,7 @@ export const InsightEditor: React.FC<{
         <section className="ams-drawer-form-section border-t border-line">
           <SectionTitle icon={<ClipboardCheck size={14}/>} title="Review article"/>
           <div className="ams-insight-review"><span>Title</span><strong>{value.title||'Not entered'}</strong><span>URL slug</span><strong>{value.slug||'Not entered'}</strong><span>Language</span><strong>{value.language.toUpperCase()}</strong><span>Content blocks</span><strong>{(value.content||[]).length}</strong></div>
-          <AdminModuleNotice tone="info">{value.status==='published'?'Saving requests a Published CMS state. Verify the public article afterward.':'Saving retains the selected CMS state; no new public publishing workflow is implied.'}</AdminModuleNotice>
+          <AdminModuleNotice tone="info">{'Save as draft; request independent review from the Editorial workflow.'}</AdminModuleNotice>
           {value.status==='published'&&value.slug&&<a href={'https://kapitech.id/insights/'+value.slug} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs font-medium text-info hover:text-fg">Open public article <ArrowUpRight size={13}/></a>}
         </section>
       </>}
@@ -519,7 +522,8 @@ export const AdminCmsInsights: React.FC = () => {
   const [featuredFilter, setFeaturedFilter] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [loading, setLoading] = useState(true);
+  const [foregroundLoading, setLoading] = useState(true);
+  const [loadedScope,setLoadedScope]=useState<string|null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -530,10 +534,14 @@ export const AdminCmsInsights: React.FC = () => {
   const [deleteTarget, setDeleteTarget] = useState<InsightItem | null>(null);
   const [total, setTotal] = useState(0);
   const loadRequestId = useRef(0);
+  const scopeKey=JSON.stringify([page,pageSize,languageFilter,statusFilter,categoryFilter,authorFilter,featuredFilter,search]);
+  const loading=foregroundLoading||(!loadError&&loadedScope!==scopeKey);
+  const liveReading=useRef(false);
 
-  const load = async () => {
+  const load = async (background=false) => {
     const requestId = ++loadRequestId.current;
-    setLoading(true);
+    if(!background||loadError||loadedScope!==scopeKey)setLoading(true);
+    liveReading.current=true;
     setLoadError(null);
     try {
       const res = await api.cms.getInsights({
@@ -557,13 +565,13 @@ export const AdminCmsInsights: React.FC = () => {
         return;
       }
 
-      setItems((res.data?.insights || []) as InsightItem[]);
+      setItems((res.data?.insights || []) as InsightItem[]);setLoadedScope(scopeKey);
     } catch (error) {
       if (requestId === loadRequestId.current) {
-        setLoadError(error instanceof Error ? error.message : 'Unable to load Insights.');
+        setItems([]);setTotal(0);setLoadedScope(null);setLoadError(error instanceof Error ? error.message : 'Unable to load Insights.');
       }
     } finally {
-      if (requestId === loadRequestId.current) setLoading(false);
+      if (requestId === loadRequestId.current){setLoading(false);liveReading.current=false;}
     }
   };
 
@@ -576,6 +584,7 @@ export const AdminCmsInsights: React.FC = () => {
     if (authorRes.success) setAuthors((authorRes.data?.authors || []) as InsightAuthor[]);
   };
 
+  useLiveRefresh(['cms'],async()=>{await Promise.all([load(true),loadTaxonomy()]);},{defer:()=>editorOpen||liveReading.current});
   useEffect(() => { void loadTaxonomy(); }, []);
   useEffect(() => {
     void load();
@@ -630,6 +639,7 @@ export const AdminCmsInsights: React.FC = () => {
     setEditorOpen(true);
   };
 
+  const [editorialId,setEditorialId]=useState<string|null>(null);
   const handleSave = async () => {
     if (!editing?.title.trim() || !editing.slug.trim()) {
       setStatusMessage('Title and slug are required.');
@@ -637,11 +647,10 @@ export const AdminCmsInsights: React.FC = () => {
       return;
     }
 
-    const wasPreviouslyPublished = Boolean(editing.id && items.some(item => item.id === editing.id && item.status === 'published'));
     setSaving(true);
     try {
       const body = {
-        ...editing,
+        ...editing, status:'draft' as const, publishedAt:null,
         content: editing.content || [],
         keyTakeaways: editing.keyTakeaways || [],
         faq: editing.faq || [],
@@ -659,14 +668,7 @@ export const AdminCmsInsights: React.FC = () => {
 
       setEditorOpen(false);
       setEditing(null);
-      setStatusMessage(editing.status === 'published'
-        ? 'CMS status saved as Published. Verify the public Insights page to confirm visibility.'
-        : editing.status==='archived' ? 'CMS status saved as Archived. Verify the public Insights page to confirm visibility changes.'
-        : wasPreviouslyPublished
-          ? 'CMS status saved as Draft. Verify the public Insights page to confirm visibility changes.'
-          : editing.id
-            ? 'Insight updated in the CMS as a draft.'
-            : 'Insight created as a draft in the CMS.');
+      setStatusMessage('Insight saved as a draft. Open Editorial workflow to request review.');
       await load();
     } catch (error) {
       setStatusMessage(error instanceof Error ? error.message : 'Insight could not be saved.');
@@ -786,7 +788,7 @@ export const AdminCmsInsights: React.FC = () => {
                       <h2 className="break-words text-sm font-semibold text-fg">{item.title || 'Untitled'}</h2>
                       <p className="mt-1 break-all font-mono text-[10px] text-muted">{item.slug}</p>
                     </button>
-                    <AdminStatusBadge tone={statusTone(item.status)}>{item.status.charAt(0).toUpperCase() + item.status.slice(1)}</AdminStatusBadge>
+                    <AdminStatusBadge tone={statusTone(item.status)}>{editorialLabel(item,item.status==='published')}</AdminStatusBadge>
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-1.5">
                     <AdminStatusBadge tone="info">{item.language.toUpperCase()}</AdminStatusBadge>
@@ -801,6 +803,7 @@ export const AdminCmsInsights: React.FC = () => {
                   <div className="mt-3 flex flex-wrap justify-end gap-1.5">
                     <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-line bg-panel text-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" onClick={() => void handleOpenEdit(item)} aria-label={'Edit ' + item.title} title="Edit insight"><Pencil size={13} /></button>
                     <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-line bg-panel text-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" onClick={() => handleOpenVariant(item)} aria-label={'Create language variant for ' + item.title} title="Create language variant"><Copy size={13} /></button>
+                    <Button type="button" variant="secondary" onClick={()=>setEditorialId(item.id)}>Editorial</Button>
                     {item.status === 'published' && <a href={'https://kapitech.id/insights/' + item.slug} target="_blank" rel="noreferrer" className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-line bg-panel text-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={'Open public insight ' + item.title} title="Open public insight"><ArrowUpRight size={13} /></a>}
                     <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-line bg-panel text-muted hover:border-danger/30 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" onClick={() => setDeleteTarget(item)} aria-label={'Delete ' + item.title} title="Delete insight"><Trash2 size={13} /></button>
                   </div>
@@ -818,7 +821,7 @@ export const AdminCmsInsights: React.FC = () => {
                   <th className="w-[10%] px-2 py-3">Author</th>
                   <th className="w-[10%] px-2 py-3">Published</th>
                   <th className="w-[10%] px-2 py-3">Updated</th>
-                  <th className="px-2 py-3 text-right ams-register-actions-cell ams-cms-actions-4">Actions</th>
+                  <th className="px-2 py-3 text-right ams-register-actions-cell ams-cms-actions-5">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -837,13 +840,14 @@ export const AdminCmsInsights: React.FC = () => {
                       </div>
                     </td>
                     <td className="px-3 py-2.5 text-muted">{item.category?.displayName || item.category?.slug || '—'}</td>
-                    <td className="px-3 py-2.5"><AdminStatusBadge tone={statusTone(item.status)}>{item.status.charAt(0).toUpperCase() + item.status.slice(1)}</AdminStatusBadge></td>
+                    <td className="px-3 py-2.5"><AdminStatusBadge tone={statusTone(item.status)}>{editorialLabel(item,item.status==='published')}</AdminStatusBadge></td>
                     <td className="px-3 py-2.5 text-muted">{item.author?.name || '—'}</td>
                     <td className="px-3 py-2.5 text-muted">{formatDate(item.publishedAt)}</td>
                     <td className="px-3 py-2.5 text-muted">{formatDate(item.updatedAt)}</td>
-                    <td className="ams-register-actions-cell ams-cms-actions-4 px-3 py-2.5">
+                    <td className="ams-register-actions-cell ams-cms-actions-5 px-3 py-2.5">
                       <div className="ams-register-action-group">
                         <button type="button" className="ams-register-action" onClick={() => void handleOpenEdit(item)} aria-label="Edit Insight" title="Edit Insight"><Pencil size={13} /></button>
+                        <button type="button" className="ams-register-action" onClick={()=>setEditorialId(item.id)} aria-label="Editorial workflow" title="Editorial workflow"><FileText size={13}/></button>
                         <button type="button" className="ams-register-action" onClick={() => handleOpenVariant(item)} aria-label="Create language variant" title="Create language variant"><Copy size={13} /></button>
                         {item.status === 'published' && <a href={'https://kapitech.id/insights/' + item.slug} target="_blank" rel="noreferrer" className="ams-register-action" aria-label="Open public Insight" title="Open public Insight"><ArrowUpRight size={13} /></a>}
                         <button type="button" className="ams-register-action" onClick={() => setDeleteTarget(item)} aria-label="Delete Insight" title="Delete Insight" data-action-tone="danger"><Trash2 size={13} /></button>
@@ -883,13 +887,14 @@ export const AdminCmsInsights: React.FC = () => {
             <Button type="button" variant="secondary" onClick={() => setEditorOpen(false)} disabled={saving}>Cancel</Button>
             {editorStep!=='basics'&&<Button type="button" variant="secondary" disabled={saving} onClick={()=>setEditorStep(INSIGHT_EDITOR_STEPS[INSIGHT_EDITOR_STEPS.findIndex(item=>item.key===editorStep)-1].key)}>Previous</Button>}
             {editorStep!=='publishing'&&<Button type="button" variant="secondary" disabled={saving} onClick={()=>setEditorStep(INSIGHT_EDITOR_STEPS[INSIGHT_EDITOR_STEPS.findIndex(item=>item.key===editorStep)+1].key)}>Next</Button>}
-            <Button type="button" variant="primary" onClick={() => void handleSave()} loading={saving}>{editing.status === 'published' ? 'Save & Publish' : editing.status==='archived'?'Save Archive':'Save Draft'}</Button>
+            <Button type="button" variant="primary" onClick={() => void handleSave()} loading={saving}>{'Save Draft'}</Button>
           </>
         ) : null}
       >
         {statusMessage&&<AdminModuleNotice tone="danger" onDismiss={()=>setStatusMessage(null)}>{statusMessage}</AdminModuleNotice>}
         {editing && <InsightEditor value={editing} categories={categories} authors={authors} availableInsights={items} onChange={setEditing} language={editing.language} variantMode={variantMode} step={editorStep} onStepChange={setEditorStep} />}
       </Drawer>
+    <CmsEditorialDrawer kind="insight" id={editorialId} onClose={()=>setEditorialId(null)} onChanged={load}/>
     </AdminPageShell>
   );
 };

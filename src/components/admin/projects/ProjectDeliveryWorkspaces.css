@@ -17,7 +17,7 @@
 .ams-delivery-facts > div:last-child { border-bottom:0; }
 .ams-delivery-facts dt { font-size:11px; line-height:16px; color:var(--muted); }
 .ams-delivery-facts dd { margin:0; font-size:12px; line-height:18px; color:var(--text); overflow-wrap:anywhere; }
-.ams-delivery-capability { padding:12px 16px; border-top:1px solid var(--line); font-size:11px; line-height:18px; color:var(--muted); }
+.ams-delivery-capability { font-size:12px; line-height:18px; color:var(--muted); }
 .ams-delivery-capability summary { cursor:pointer; color:var(--text); }
 .ams-delivery-note { margin:0; color:var(--muted); font-size:11px; line-height:18px; }
 .ams-delivery-result { margin:8px 16px 12px; color:var(--muted); font-size:11px; line-height:16px; }
@@ -25,9 +25,9 @@
 .ams-delivery-table-scroll table { width:100%; min-width:900px; }
 .ams-delivery-table-scroll :is(td,th) { padding:12px 16px; vertical-align:top; }
 .ams-delivery-table-scroll td:first-child { width:40%; }
-.ams-delivery-table-scroll td > :is(strong,span,small) { display:block; overflow-wrap:anywhere; }
+.ams-delivery-table-scroll td:first-child > :is(strong,span,small) { display:block; overflow-wrap:anywhere; }
 .ams-delivery-table-scroll td > strong { font-size:12px; line-height:18px; font-weight:600; }
-.ams-delivery-table-scroll td > :is(span,small) { margin-top:4px; font-size:11px; line-height:16px; color:var(--muted); }
+.ams-delivery-table-scroll td:first-child > :is(span,small) { margin-top:4px; font-size:11px; line-height:16px; color:var(--muted); }
 .ams-delivery-register-cards { display:none; }
 .ams-delivery-record { display:grid; gap:8px; padding:12px 0; border-bottom:1px solid var(--line); min-width:0; }
 .ams-delivery-record:last-child { border-bottom:0; }
@@ -71,3 +71,42 @@
   .ams-shell.ams-v2 .ams-projects-workspace .ams-delivery-workspace .ams-filter-toolbar-panel--compact>.ams-filter-toolbar-fields{display:contents;}
   .ams-shell.ams-v2 .ams-projects-workspace .ams-delivery-workspace .ams-delivery-actions{gap:var(--ams-space-8,8px);}
 }
+
+/* Brief and sparse resources have one continuous workspace, not disconnected unequal columns. */
+.ams-delivery-grid.ams-delivery-grid--brief,.ams-delivery-grid.ams-delivery-grid--sparse{grid-template-columns:minmax(0,1fr);}
+.ams-delivery-grid--brief .ams-delivery-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:8px;}
+.ams-delivery-grid--brief .ams-delivery-facts>div{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:12px;border:1px solid var(--line);border-radius:var(--radius-control);background:var(--bg);}
+.ams-delivery-grid--brief .ams-delivery-brief{margin-bottom:0;}
+.ams-delivery-grid--sparse .ams-delivery-team{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:8px;}
+.ams-delivery-grid--sparse .ams-delivery-team>.ams-delivery-actions,.ams-delivery-grid--sparse .ams-delivery-team>.ams-dashboard-empty,.ams-delivery-grid--sparse .ams-delivery-team>p{grid-column:1/-1;}
+.ams-delivery-grid--sparse .ams-delivery-team>div:not(.ams-delivery-actions):not(.ams-dashboard-empty){border:1px solid var(--line);border-radius:var(--radius-control);padding:12px;}
+
+/* A short empty state must not reserve the height of a populated register. */
+.ams-shell.ams-v2 .ams-projects-workspace :is(.ams-delivery-grid--brief,.ams-delivery-grid--sparse) .ams-delivery-pad{padding-top:4px;}
+.ams-shell.ams-v2 .ams-projects-workspace :is(.ams-delivery-grid--brief,.ams-delivery-grid--sparse) .ams-dashboard-empty{min-height:52px;padding:6px 0;}
+.ams-shell.ams-v2 .ams-projects-workspace .ams-delivery-grid--brief .ams-delivery-facts{grid-template-columns:repeat(4,minmax(0,1fr));}
+@media(max-width:1099px){.ams-shell.ams-v2 .ams-projects-workspace .ams-delivery-grid--brief .ams-delivery-facts{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:599px){.ams-shell.ams-v2 .ams-projects-workspace .ams-delivery-grid--brief .ams-delivery-facts{grid-template-columns:minmax(0,1fr);}}
+
+@media(min-width:1100px){.ams-shell.ams-v2 .ams-projects-workspace .ams-delivery-grid--brief .ams-delivery-facts{grid-template-columns:repeat(12,minmax(0,1fr));}.ams-shell.ams-v2 .ams-projects-workspace .ams-delivery-grid--brief .ams-delivery-facts>div{grid-column:span 3;}.ams-shell.ams-v2 .ams-projects-workspace .ams-delivery-grid--brief .ams-delivery-facts>div:nth-child(n+5){grid-column:span 4;}} @media(min-width:600px) and (max-width:1099px){.ams-shell.ams-v2 .ams-projects-workspace .ams-delivery-grid--brief .ams-delivery-facts>div:last-child{grid-column:1/-1;}}
+
+/* Align the project selector's interactive surface with its companion actions. */
+.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-delivery-context{align-items:flex-end;}
+.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-delivery-context>div:first-child{align-self:center;}
+.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-delivery-context>.ams-delivery-project-picker{align-self:flex-end;gap:6px;min-width:0;}
+.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-delivery-context>.ams-delivery-actions{align-self:flex-end;align-items:center;gap:8px;}
+.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-delivery-context>.ams-delivery-project-picker button[role=combobox],
+.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-delivery-context>.ams-delivery-actions>.ams-dashboard-control{box-sizing:border-box;height:36px;min-height:36px;}
+/* Standalone delivery disclosure adopts the shared disclosure card inset. */
+@media(max-width:599px){
+ .ams-shell.ams-v2 .ams-projects-workspace .ams-v2-delivery-context>.ams-delivery-project-picker,
+ .ams-shell.ams-v2 .ams-projects-workspace .ams-v2-delivery-context>.ams-delivery-actions{width:100%;align-self:stretch;}
+ .ams-shell.ams-v2 .ams-projects-workspace .ams-v2-delivery-context>.ams-delivery-project-picker button[role=combobox],
+ .ams-shell.ams-v2 .ams-projects-workspace .ams-v2-delivery-context>.ams-delivery-actions>.ams-dashboard-control{height:44px;min-height:44px;}
+}
+
+/* Status labels are intrinsic chips, and independent row actions align to the same baseline. */
+.ams-shell .ams-delivery-table-scroll :is(th,td).ams-delivery-state-cell {width:1%;min-width:132px;white-space:nowrap;vertical-align:middle;}
+.ams-shell .ams-delivery-table-scroll :is(th,td).ams-delivery-action-cell {width:1%;white-space:nowrap;vertical-align:middle;}
+.ams-shell .ams-delivery-table-scroll .ams-delivery-state-badge {display:inline-flex;width:fit-content;max-width:100%;margin:0;white-space:nowrap;}
+.ams-shell .ams-delivery-table-scroll tbody td {vertical-align:middle;}

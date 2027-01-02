@@ -17,8 +17,8 @@ test('essential AMS tab and Kanban scrollers keep a visible scrollbar affordance
   assert.doesNotMatch(css, /\.ams-shell \.ams-topnav-scroll\{[^}]*scrollbar-width:\s*none/s);
   assert.doesNotMatch(css, /\.ams-shell \.ams-kanban-scroll\{[^}]*scrollbar-width:\s*none/s);
   assert.doesNotMatch(css, /\.ams-shell \.ams-project-kanban-(?:board|task-board)[^{]*\{[^}]*scrollbar-width:\s*none/s);
-  assert.match(css, /\.ams-shell \.ams-topnav-scroll::-webkit-scrollbar\{width:8px;height:8px\}/);
-  assert.match(css, /\.ams-shell \.ams-kanban-scroll::-webkit-scrollbar\{width:8px;height:8px\}/);
+  assert.match(css, /\.ams-shell \.ams-topnav-scroll::-webkit-scrollbar\{width:6px;height:4px\}/);
+  assert.match(css, /\.ams-shell \.ams-kanban-scroll::-webkit-scrollbar\{width:6px;height:4px\}/);
 });
 
 test('document and workspace do not reserve duplicate vertical scrollbar gutters', async () => {
@@ -30,9 +30,9 @@ test('document and workspace do not reserve duplicate vertical scrollbar gutters
 test('scrollbar thumb policy is consistent for global and local horizontal scrollers', async () => {
   const css = await read('src/index.css');
 
-  assert.match(css, /scrollbar-color:\s*var\(--muted\) transparent/);
-  assert.match(css, /\.ams-shell \.overflow-x-auto\{[^}]*scrollbar-color:var\(--muted\) transparent/s);
-  assert.match(css, /\.ams-shell \.custom-scrollbar::-webkit-scrollbar-thumb\{background:var\(--muted\);border-radius:999px\}/);
+  assert.match(css, /scrollbar-color:\s*color-mix\(in srgb,\s*var\(--muted\) 35%,\s*transparent\) transparent/);
+  assert.match(css, /\.ams-shell \.overflow-x-auto\{[^}]*scrollbar-color:color-mix\(in srgb,var\(--muted\) 35%,transparent\) transparent/s);
+  assert.match(css, /\.ams-shell \.custom-scrollbar::-webkit-scrollbar-thumb\{background:color-mix\(in srgb,var\(--muted\) 35%,transparent\);border-radius:999px\}/);
   assert.match(css, /\.ams-shell \.custom-scrollbar::-webkit-scrollbar-thumb:hover\{background:var\(--text\)\}/);
 });
 
@@ -168,7 +168,7 @@ test('Documents keeps the card workspace across compact laptop widths', async ()
 
 test('Documents distinguishes an unavailable vault from a genuinely empty vault and retains last good rows', async () => {
   const documents = await read('src/pages/admin/AdminDocuments.tsx');
-  const loadStart = documents.indexOf('const loadDocuments = async () =>');
+  const loadStart = documents.indexOf('const loadDocuments = async (quiet=false) =>');
   const loadEnd = documents.indexOf('  useEffect(() => {\n    void loadDocuments();', loadStart);
   assert.ok(loadStart >= 0 && loadEnd > loadStart, 'missing document loader boundary');
   const loader = documents.slice(loadStart, loadEnd);
@@ -231,9 +231,10 @@ test('AMS viewport has one intentional vertical scroll owner without body overfl
 
 test('main viewport scrollbar is stable and horizontal scroll regions show a visible focus ring', async () => {
   const css = await read('src/index.css');
-  assert.match(css, /\.ams-shell>main\{[^}]*scrollbar-gutter:stable[^}]*scrollbar-width:auto/s);
+  assert.match(css, /\.ams-shell>main\{[^}]*scrollbar-gutter:stable[^}]*scrollbar-width:thin/s);
   assert.match(css, /outline:2px solid var\(--ams-focus-color\) !important; outline-offset:-2px !important; box-shadow:none !important/);
-  assert.match(css, /\*::-webkit-scrollbar\s*\{\s*width:\s*8px;\s*height:\s*8px;/);
+  assert.match(css, /\*::-webkit-scrollbar-button\s*\{\s*display:\s*none/);
+  assert.match(css, /\*::-webkit-scrollbar\s*\{\s*width:\s*6px;\s*height:\s*4px;/);
 });
 
 test('primary data surfaces remain named and keyboard-accessible across all nine AMS modules', async () => {
@@ -337,8 +338,9 @@ test('Taskly shared shell exposes the actual command palette in the sidebar and 
   const start=layout.indexOf('ams-sidebar-workspace'), end=layout.indexOf('<DynamicAdminSidebarNavigation',start);
   const shell=layout.slice(start,end);
   assert.ok(shell.includes('Agency workspace'));
-  assert.ok(layout.includes('secondaryLabel={`Tier'));
-  assert.ok(layout.includes('AGENCY_TIER_LABELS[agencyTier]'));
+  assert.ok(layout.includes('secondaryLabel={profileAccessLevel}'));
+  assert.ok(layout.includes('displayAccessIdentity(session.user).level'));
+  assert.ok(!layout.includes('secondaryLabel={`Tier'));
   assert.ok(shell.includes('setCommandPaletteOpen(true)'));
   assert.ok(shell.includes('aria-keyshortcuts="Control+K Meta+K"'));
   assert.ok(sidebar.includes('ams-sidebar-link--current'));

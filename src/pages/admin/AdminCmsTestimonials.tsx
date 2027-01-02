@@ -1,3 +1,5 @@
+import {useLiveRefresh} from '../../lib/liveWorkspace';
+import {CmsEditorialDrawer,editorialLabel} from '../../components/admin/cms/CmsEditorialDrawer';
 import { CmsPublicationIcon } from '../../components/admin/cms/CmsPublicationIcon';
 import { CmsRegisterScope, cmsPublicationOptions } from '../../components/admin/cms/CmsRegisterScope';
 import React, { useState, useEffect } from 'react';
@@ -45,8 +47,8 @@ export const AdminCmsTestimonials: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [publicationFilter, setPublicationFilter] = useState<'all' | 'published' | 'draft'>('all');
 
-  const loadData = async () => {
-    setIsLoading(true); setLoadError(null);
+  const loadData = async (quiet=false) => {
+    if(!quiet)setIsLoading(true); setLoadError(null);
     try {
       const res = await api.cms.getTestimonials();
       if (res.success && Array.isArray(res.data?.testimonials)) setTestimonials(res.data.testimonials.filter(Boolean).map(normalizeCmsTestimonial));
@@ -55,6 +57,7 @@ export const AdminCmsTestimonials: React.FC = () => {
     finally { setIsLoading(false); }
   };
 
+  useLiveRefresh(['cms'],()=>loadData(true),{defer:()=>isLoading});
   useEffect(() => {
     void loadData();
   }, []);
@@ -80,23 +83,8 @@ export const AdminCmsTestimonials: React.FC = () => {
     setPage((current) => Math.min(current, totalTestimonialPages));
   }, [totalTestimonialPages]);
 
-  const handleTogglePublished = async (item: TestimonialItem) => {
-    const nextPublished = item.isPublished !== true;
-    try {
-      const res = await api.cms.updateTestimonial(item.id, { isPublished: nextPublished });
-      if (!res.success) {
-        setStatusMessage(res.error || (language === 'id' ? 'Status publikasi gagal diperbarui.' : 'Publication status could not be updated.'));
-      } else {
-        await loadData();
-        setStatusMessage(nextPublished
-          ? (language === 'id' ? 'Status CMS tersimpan sebagai Dipublikasikan. Periksa halaman Testimoni publik untuk memastikan visibilitas.' : 'CMS status saved as Published. Verify the public Testimonials page to confirm visibility.')
-          : (language === 'id' ? 'Status CMS tersimpan sebagai Draf. Periksa halaman Testimoni publik untuk memastikan perubahan visibilitas.' : 'CMS status saved as Draft. Verify the public Testimonials page to confirm visibility changes.'));
-      }
-    } catch (error) {
-      setStatusMessage(error instanceof Error ? error.message : (language === 'id' ? 'Status publikasi gagal diperbarui.' : 'Publication status could not be updated.'));
-    }
-    window.setTimeout(() => setStatusMessage(null), 3000);
-  };
+  const [editorialId,setEditorialId]=useState<string|null>(null);
+  const handleTogglePublished = async (item: TestimonialItem) => { if(item.id)setEditorialId(item.id); };
 
   const handleOpenAdd = () => {
     setStatusMessage(null);
@@ -153,8 +141,8 @@ export const AdminCmsTestimonials: React.FC = () => {
     try {
       const exists = testimonials.some(item => item.id === editingItem.id);
       const res = exists
-        ? await api.cms.updateTestimonial(editingItem.id, editingItem)
-        : await api.cms.createTestimonial(editingItem);
+        ? await api.cms.updateTestimonial(editingItem.id,{...editingItem,isPublished:false})
+        : await api.cms.createTestimonial({...editingItem,isPublished:false});
       if (!res.success) {
         setStatusMessage(res.error || 'Failed to save testimonial.');
         return;
@@ -162,9 +150,7 @@ export const AdminCmsTestimonials: React.FC = () => {
       setIsModalOpen(false);
       setEditingItem(null);
       await loadData();
-      setStatusMessage(editingItem.isPublished === true
-        ? (language === 'id' ? 'Status CMS tersimpan sebagai Dipublikasikan. Periksa halaman Testimoni publik untuk memastikan visibilitas.' : 'CMS status saved as Published. Verify the public Testimonials page to confirm visibility.')
-        : (language === 'id' ? 'Testimoni disimpan sebagai Draf di CMS. Publikasikan dari daftar saat siap.' : 'Testimonial saved as a draft in the CMS. Publish it from the directory when ready.'));
+      setStatusMessage('Testimonial saved as a draft. Open Editorial workflow to request review.');
     } catch (error) {
       setStatusMessage(error instanceof Error ? error.message : 'Failed to save testimonial.');
     } finally {
@@ -245,7 +231,7 @@ export const AdminCmsTestimonials: React.FC = () => {
                       <p className="break-words text-sm font-semibold text-fg">{item.author}</p>
                       <p className="mt-1 break-words text-[11px] text-muted">{item.company || 'Company not set'}{item.role ? ' · ' + item.role : ''}</p>
                     </div>
-                    <span className={'inline-flex shrink-0 rounded-badge border px-2 py-1 text-[10px] font-semibold ' + (item.isPublished === true ? 'border-success/20 bg-success/10 text-success' : 'border-line bg-panel text-muted')}>{item.isPublished === true ? 'Published' : 'Draft'}</span>
+                    <span className={'inline-flex shrink-0 rounded-badge border px-2 py-1 text-[10px] font-semibold ' + (item.isPublished === true ? 'border-success/20 bg-success/10 text-success' : 'border-line bg-panel text-muted')}>{editorialLabel(item,item.isPublished===true)}</span>
                   </div>
                   <div className="mt-3 flex items-center gap-2 text-warning" aria-label={String(item.rating) + ' out of 5 stars'}>
                     <Star size={14} fill="currentColor" aria-hidden="true" /><span className="text-xs tabular-nums text-fg">{item.rating}/5</span>
@@ -254,7 +240,7 @@ export const AdminCmsTestimonials: React.FC = () => {
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
                     <span className="inline-flex min-w-0 items-center gap-1.5 break-words text-[10px] text-muted"><MapPin size={11} className="shrink-0" />{item.location || 'Location not set'}</span>
                     <div className="flex flex-wrap justify-end gap-1.5">
-                      <button type="button" onClick={() => void handleTogglePublished(item)} className={["inline-flex min-h-9 items-center justify-center gap-1.5 rounded-control border px-3 text-[10px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent", "border-line bg-panel text-fg hover:bg-panel-hover"].join(" ")} aria-pressed={item.isPublished === true} aria-label={(item.isPublished === true ? "Unpublish " : "Publish ") + item.author} title={item.isPublished === true ? "Move to draft" : "Publish testimonial"}>{<CmsPublicationIcon published={item.isPublished === true} size={12}/>}{item.isPublished === true ? "Unpublish" : "Publish"}</button>
+                      <button type="button" onClick={() => void handleTogglePublished(item)} className={["inline-flex min-h-9 items-center justify-center gap-1.5 rounded-control border px-3 text-[10px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent", "border-line bg-panel text-fg hover:bg-panel-hover"].join(" ")}  aria-label="Editorial workflow" title="Editorial workflow">{<CmsPublicationIcon published={item.isPublished === true} size={12}/>}Editorial</button>
                       <button type="button" onClick={() => handleOpenEdit(item)} className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-line bg-panel text-muted hover:bg-panel-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={'Edit ' + item.author} title="Edit testimonial"><Edit3 size={13} /></button>
                       <button type="button" onClick={() => setDeleteTarget({ id: item.id, author: item.author })} className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-line bg-panel text-muted hover:border-danger/30 hover:bg-danger/10 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={'Delete ' + item.author} title="Delete testimonial"><Trash2 size={13} /></button>
                     </div>
@@ -296,13 +282,13 @@ export const AdminCmsTestimonials: React.FC = () => {
                       <p className="line-clamp-2 text-[11px] leading-4 text-muted">“{item.quoteId || item.quote || 'No quote provided.'}”</p>
                     </td>
                     <td className="px-3 py-2">
-                      <span className="inline-flex items-center gap-1 text-[10px] text-muted"><MapPin size={11} />{item.location || 'Not set'}</span>
+                      <span className="inline-flex items-center gap-1 text-[10px] text-muted"><MapPin size={11} className="shrink-0" />{item.location || 'Not set'}</span>
                     </td>
-                    <td className="px-3 py-2"><AdminStatusBadge tone={item.isPublished === true ? 'success' : 'neutral'}>{item.isPublished === true ? 'Published' : 'Draft'}</AdminStatusBadge></td>
+                    <td className="px-3 py-2"><AdminStatusBadge tone={item.isPublished === true ? 'success' : 'neutral'}>{editorialLabel(item,item.isPublished===true)}</AdminStatusBadge></td>
                     <td className="ams-register-actions-cell ams-cms-actions-3 px-3 py-2">
                       <div className="ams-register-action-group">
                         <button type="button" onClick={() => handleOpenEdit(item)} className="ams-register-action" aria-label={'Edit ' + item.author} title="Edit testimonial"><Edit3 size={13} /></button>
-                        <button type="button" onClick={() => void handleTogglePublished(item)} className="ams-register-action" aria-pressed={item.isPublished === true} aria-label={(item.isPublished === true ? "Unpublish " : "Publish ") + item.author} title={item.isPublished === true ? "Unpublish testimonial" : "Publish testimonial"}>{<CmsPublicationIcon published={item.isPublished === true} size={15}/>}</button>
+                        <button type="button" onClick={() => void handleTogglePublished(item)} className="ams-register-action"  aria-label="Editorial workflow" title="Editorial workflow">{<CmsPublicationIcon published={item.isPublished === true} size={15}/>}</button>
                         <button type="button" onClick={() => setDeleteTarget({ id: item.id, author: item.author })} className="ams-register-action" aria-label={'Delete ' + item.author} title="Delete testimonial" data-action-tone="danger"><Trash2 size={13} /></button>
                       </div>
                     </td>
@@ -434,6 +420,7 @@ export const AdminCmsTestimonials: React.FC = () => {
         </Drawer>
       )}
 
+    <CmsEditorialDrawer kind="testimonial" id={editorialId} onClose={()=>setEditorialId(null)} onChanged={loadData}/>
     </AdminPageShell>
   );
 };

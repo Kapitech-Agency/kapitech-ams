@@ -117,8 +117,8 @@
 .ams-account-footer-status{flex:1 1 100%;min-width:0;font-size:var(--ams-type-body-compact);line-height:1.5;overflow-wrap:anywhere;}
 .ams-account-footer-status--success{color:#06734b;}
 .ams-account-footer-status--error{color:#b42318;}
-:root[data-theme="dark"] .ams-account-footer-status--success{color:var(--success);}
-:root[data-theme="dark"] .ams-account-footer-status--error{color:var(--danger);}
+:root[data-theme="dark"] .ams-account-footer-status--success{color:var(--badge-success-text);}
+:root[data-theme="dark"] .ams-account-footer-status--error{color:var(--badge-danger-text);}
 .ams-shell.ams-v2 .ams-drawer:has(.ams-account-workspace) .ams-drawer-footer>button{
   min-height:var(--ams-space-40);height:auto;font-size:var(--ams-type-body-compact);line-height:1.5;
 }

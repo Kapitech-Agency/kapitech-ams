@@ -32,7 +32,7 @@ test('journal review uses complete paginated source queue, scope-specific contro
   assert.match(drawer,/record\.payload\.sourceId/);
   assert.match(drawer,/Read-only saved journal lines/);
   assert.doesNotMatch(drawer,/api\.finance|setPendingConfirmation|openRegisterForm/);
-  assert.match(s,/!journalInspectionId && !registerSaving && !refreshing/);
+  assert.match(s,/journalInspectionId\|\|registerSaving\|\|refreshing/);
   assert.match(s,/<CustomSelect stable withinDrawer value=\{String\(line.accountCode/);
 });
 
@@ -44,7 +44,7 @@ test('account directory is date-independent and a failed custom source is not co
   assert.match(c,/slug="finance-accounts-search"/);
   assert.doesNotMatch(c,/AdminComponentPeriodControl|matchesDate/);
   assert.match(c,/Default accounts remain fixed/);
-  assert.match(s,/activeGroup.key !== 'accounting'/);
+  assert.match(s,/useLiveRefresh\(\['finance','projects','clients'\]/);
 });
 
 test('accounting drawers use the canonical section/field grid and preserve all existing fields',async()=>{
@@ -69,7 +69,7 @@ test('accounting drawers use the canonical section/field grid and preserve all e
   assert.match(editor,/journalLines\.length <= 2/);
   assert.match(editor,/journalLines\.length >= 100/);
   assert.match(editor,/ams-accounting-balance-status/);
-  assert.match(editor,/const balanced = Math\.abs\(debitTotal - creditTotal\) <= 0\.01/);
+  assert.match(editor,/const balanced = Math\.round\(debitTotal\*100\)===Math\.round\(creditTotal\*100\)/);
   const detail=s.slice(s.indexOf('{journalInspectionId && (() =>'),s.indexOf('{renderRegisterEditor()}'));
   assert.match(detail,/journal-details-summary/);
   assert.match(detail,/journal-details-lines/);

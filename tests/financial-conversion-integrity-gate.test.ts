@@ -26,8 +26,8 @@ test('proposal conversion requires approval and is idempotent after acceptance',
  const proposal=fs.readFileSync('server/postgres-proposal-repository.ts','utf8');
  const routes=fs.readFileSync('server/routes.ts','utf8');
  assert.ok(proposal.includes("String(p.status)==='Accepted'"));
- assert.ok(proposal.includes("String(p.status)!=='Approved'"));
- assert.ok(proposal.includes('PROPOSAL_APPROVAL_REQUIRED'));
+ assert.ok(proposal.includes("String(p.status)!=='Accepted'"));
+ assert.ok(proposal.includes('QUOTATION_CUSTOMER_ACCEPTANCE_REQUIRED'));
  assert.ok(proposal.includes('__idempotentReplay:true'));
  assert.ok(proposal.includes('WHERE proposal_id=$1'));
  assert.match(routes,/Proposal cannot be converted to an invoice in its current status/);

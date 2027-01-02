@@ -1,3 +1,4 @@
+import {isIssuedInvoice as sharedIssuedInvoice} from './issuedInvoiceMetrics';
 import type { AgencyExpense, AgencyInvoice } from './financeStore';
 
 export interface FinanceWorkbookTab {
@@ -114,9 +115,7 @@ export interface WorkbookExpenseLike {
 }
 
 export function isIssuedInvoice(invoice: Partial<AgencyInvoice>): boolean {
-  const status = String(invoice.status || '').toLowerCase();
-  const type = String(invoice.type || 'invoice').toLowerCase();
-  return type !== 'quotation' && !['draft', 'cancelled', 'canceled', 'voided', 'deleted', 'rejected'].includes(status);
+  return sharedIssuedInvoice(invoice);
 }
 
 export function getInvoiceCollected(invoice: Partial<AgencyInvoice>): number {
@@ -304,7 +303,10 @@ export function buildFinanceSourceJournalDrafts(
     const invoiceReference = String(invoice.invoiceNumber || invoiceId || '').slice(0, 160);
     const invoiceDescription = 'Invoice issued · ' + String(invoice.clientCompany || invoice.clientName || 'Client not set');
     const invoiceSourceId = sourceIdentifier(invoiceId, 'issued');
-    if (!invoiceId || !invoiceAmount || !isValidFinanceDate(issueDate)) {
+    if(invoice.projectReconciliationRequired||invoice.paymentLedgerReconciliationRequired){
+      invoiceRecognitionReady=false;
+      skip({sourceType:'invoice-issued',sourceId:invoiceSourceId,date:issueDate,reference:invoiceReference,description:invoiceDescription,amount:invoiceAmount,reason:'Reconcile the invoice project or payment balance before journalizing.'});
+    } else if (!invoiceId || !invoiceAmount || !isValidFinanceDate(issueDate)) {
       skip({
         sourceType: 'invoice-issued', sourceId: invoiceSourceId, date: issueDate,
         reference: invoiceReference, description: invoiceDescription, amount: Number(invoice.total) || 0,
@@ -318,13 +320,13 @@ export function buildFinanceSourceJournalDrafts(
       });
     } else {
       const taxAmount = safeFinanceMoney(invoice.taxAmount);
-      if (taxAmount > invoiceAmount + 0.01) {
+      if (taxAmount > invoiceAmount) {
         invoiceRecognitionReady = false;
         skip({ sourceType: 'invoice-issued', sourceId: invoiceSourceId, date: issueDate, reference: invoiceReference, description: invoiceDescription, amount: invoiceAmount, reason: 'Invoice tax exceeds invoice total. Correct invoice totals before journalizing.' });
-      } else if (taxAmount > 0.01 && accountTypes.get('2100') !== 'Liability') {
+      } else if (taxAmount > 0 && accountTypes.get('2100') !== 'Liability') {
         invoiceRecognitionReady = false;
         skip({ sourceType: 'invoice-issued', sourceId: invoiceSourceId, date: issueDate, reference: invoiceReference, description: invoiceDescription, amount: invoiceAmount, reason: 'The Tax Payable account (2100) must exist and be active before a taxable invoice can be journalized.' });
-      } else if (taxAmount > 0.01) {
+      } else if (taxAmount > 0) {
         const revenueAmount = Math.round((invoiceAmount - taxAmount) * 100) / 100;
         const notes = 'Draft generated from an issued IDR invoice. Debit Accounts Receivable for the invoice total, credit Project Revenue for the tax-exclusive amount and credit Tax Payable for output tax. Verify supporting evidence; not posted.';
         drafts.push({
@@ -456,6 +458,9 @@ export function buildFinanceSourceJournalDrafts(
       skip({ sourceType, sourceId, date: expenseDate, reference, description, amount, reason: 'The workbook ledger is IDR-only. Convert and document the exchange rate before creating a journal.' });
       continue;
     }
+    if(String(expense.type||'').trim().toLowerCase()==='capex'){
+      skip({sourceType,sourceId,date:expenseDate,reference,description,amount,reason:'CapEx recognition is held until asset capitalization and depreciation policy is approved. Do not post it as operating expense.'});continue;
+    }
     if (/petty[\s-]*cash|kas kecil|cash voucher|top[\s-]*up (?:petty[\s-]*cash|kas kecil)/i.test(searchable)) {
       skip({ sourceType, sourceId, date: expenseDate, reference, description, amount, reason: 'This looks like a petty-cash voucher or top-up. Use the approved petty-cash voucher or paired internal-transfer register to avoid duplicate posting.' });
       continue;
@@ -507,7 +512,7 @@ export function buildFinanceSourceJournalDrafts(
         : [];
 
     const totalRecordedPayments = paymentRows.reduce((sum, payment) => sum + safeFinanceMoney(payment.amount), 0);
-    if (totalRecordedPayments > amount + 0.01) {
+    if (Math.round(totalRecordedPayments*100)>Math.round(amount*100)) {
       skip({ sourceType: 'expense-payment', sourceId: sourceIdentifier(expenseId, 'payment-total'), date: expenseDate, reference, description, amount: totalRecordedPayments, reason: 'Recorded payments exceed the expense amount. Correct the payment history before generating payment journals.' });
       continue;
     }
@@ -548,6 +553,7 @@ export function buildFinanceSourceJournalDrafts(
   const eligibleVendorBillIds = new Set<string>();
   for (const bill of vendorBills) {
     const payload = bill.payload || {};
+    if(payload.approvalRequired===true&&payload.approvalState!=='approved')continue;
     const billId = String(bill.id || '').trim();
     const billDate = String(payload.billDate || '').slice(0, 10);
     const amount = safeFinanceMoney(payload.total);
@@ -718,6 +724,7 @@ export function buildFinanceSourceJournalDrafts(
     const sourceType: FinanceSourceJournalType = opening.recordType;
     const sourceId = sourceIdentifier(opening.id);
     const cashOpening = opening.recordType === 'cash-bank-opening';
+    if(cashOpening&&opening.status==='pending_review')continue;
     const date = String(cashOpening ? payload.openingDate || '' : payload.asOfDate || '').slice(0, 10);
     const accountCode = String(payload.accountCode || '').trim();
     const reference = String(opening.recordKey || ('OPENING-' + accountCode + '-' + date)).slice(0, 160);
@@ -830,7 +837,7 @@ export function calculateProjectFinanceWorkbookSummary(input: {
 
 export interface VendorBillInstallmentSummary {
   number: 1 | 2 | 3;
-  percentage: 30 | 20 | 50;
+  percentage: number;
   amount: number;
   paidAmount: number;
   outstanding: number;
@@ -862,7 +869,7 @@ export function getVendorBillInstallmentSchedule(
     ? percentages
     : [30, 20, 50];
   const firstAmount = roundCurrency(total * validPercentages[0] / 100);
-  const secondAmount = roundCurrency(total * validPercentages[1] / 100);
+  const secondAmount = Math.min(roundCurrency(total-firstAmount),roundCurrency(total * validPercentages[1] / 100));
   const amounts = [firstAmount, secondAmount, roundCurrency(Math.max(0, total - firstAmount - secondAmount))];
   const paid = [0, 0, 0];
   const orderedPayments = paymentRecords.slice().sort((a, b) =>
@@ -894,20 +901,42 @@ export function getVendorBillInstallmentSchedule(
   return amounts.map((amount, index) => {
     const paidAmount = roundCurrency(paid[index]);
     const outstanding = Math.max(0, roundCurrency(amount - paidAmount));
-    const status: VendorBillInstallmentSummary['status'] = paidAmount > amount + 0.01
+    const status: VendorBillInstallmentSummary['status'] = paidAmount > amount
       ? 'Overpaid'
-      : amount > 0 && paidAmount >= amount - 0.01
+      : paidAmount === amount
         ? 'Paid'
         : paidAmount > 0
           ? 'Partially Paid'
           : 'Unpaid';
     return {
       number: (index + 1) as 1 | 2 | 3,
-      percentage: validPercentages[index] as 30 | 20 | 50,
+      percentage: validPercentages[index],
       amount,
       paidAmount,
       outstanding,
       status
     };
   });
+}
+
+export function financeSourceAccountingSnapshot(value:Record<string,any>):string{
+  return JSON.stringify({date:String(value.date||''),projectId:String(value.projectId||''),relatedSourceId:String(value.relatedSourceId||''),lines:(Array.isArray(value.lines)?value.lines:[]).map((l:any)=>({accountCode:String(l.accountCode||''),debit:Math.round(Number(l.debit||0)*100),credit:Math.round(Number(l.credit||0)*100)})).sort((a:any,b:any)=>a.accountCode.localeCompare(b.accountCode)||a.debit-b.debit||a.credit-b.credit)});
+}
+export function financeReconciliationExceptions(plan:FinanceSourceJournalPlan,journals:Array<{id:string;status:string;payload:Record<string,any>}>,asOf='9999-12-31'){
+  const out:Array<{sourceType:string;sourceId:string;reference:string;date:string;reason:string;kind:string}>=[];
+  const expected=new Map(plan.drafts.map(d=>[d.sourceType+'|'+d.sourceId,d]));
+  const byKey=new Map<string,Array<typeof journals[number]>>();
+  for(const j of journals){
+    if(!j.payload.sourceType||!j.payload.sourceId||String(j.payload.date||'')>asOf)continue;
+    const key=j.payload.sourceType+'|'+j.payload.sourceId;byKey.set(key,[...(byKey.get(key)||[]),j]);
+  }
+  for(const d of plan.skipped)if(!d.date||d.date<=asOf)out.push({...d,kind:'source_blocked'});
+  for(const d of plan.drafts){
+    if(d.date>asOf)continue;
+    const matches=byKey.get(d.sourceType+'|'+d.sourceId)||[];
+    const reason=matches.length>1?'Multiple journal records reference this same source.':!matches.length?'Source journal has not been generated.':matches[0].status!=='posted'?'Source journal is awaiting independent posting.':financeSourceAccountingSnapshot(matches[0].payload)!==financeSourceAccountingSnapshot(d)?'Posted journal differs from canonical accounting amounts or linkage.':'';
+    if(reason)out.push({sourceType:d.sourceType,sourceId:d.sourceId,reference:d.reference,date:d.date,reason,kind:'source_unresolved'});
+  }
+  for(const [key,matches] of byKey)if(!expected.has(key))for(const j of matches.filter(j=>j.status==='posted'))out.push({sourceType:String(j.payload.sourceType),sourceId:String(j.payload.sourceId),reference:String(j.payload.reference||j.id),date:String(j.payload.date||''),reason:'Posted source journal has no eligible canonical source. Review evidence and correction.',kind:'orphan_posted'});
+  return out;
 }

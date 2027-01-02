@@ -40,3 +40,24 @@
     height:var(--dashboard-control-height,36px);min-height:var(--dashboard-control-height,36px);
   }
 }
+
+/* A single measured toolbar contract for all workspace registers. */
+.ams-shell.ams-v2 .ams-filter-toolbar-row {min-width:0;gap:12px;align-items:center;}
+.ams-shell.ams-v2 .ams-filter-toolbar-row>.ams-filter-toolbar-search {box-sizing:border-box;min-height:44px;height:44px;flex:1 1 200px;min-width:min(200px,100%);}
+.ams-shell.ams-v2 .ams-filter-toolbar-row>.ams-filter-toolbar-search input {height:42px;min-height:0;}
+.ams-shell.ams-v2 .ams-filter-toolbar-row>.ams-filter-toolbar-controls {align-items:center;gap:8px;}
+.ams-shell.ams-v2 .ams-filter-toolbar-controls>.ams-dashboard-filter-group {min-height:44px;height:44px;box-sizing:border-box;align-items:center;padding:3px;}
+.ams-shell.ams-v2 .ams-filter-toolbar-controls>.ams-dashboard-filter-group .ams-dashboard-control {height:36px;min-height:36px;}
+.ams-shell.ams-v2 .ams-filter-toolbar-controls>.ams-component-period-control>button {box-sizing:border-box;min-height:44px;height:44px;padding-block:6px;}
+@media(min-width:1120px){
+ .ams-shell.ams-v2 .ams-filter-toolbar-row {display:flex;flex-wrap:wrap;}
+ .ams-shell.ams-v2 .ams-filter-toolbar-row>.ams-filter-toolbar-search {flex:1 1 200px;width:auto;min-width:min(200px,100%);max-width:100%;}
+ .ams-shell.ams-v2 .ams-filter-toolbar-row>.ams-filter-toolbar-controls {flex:0 0 auto;width:var(--ams-toolbar-controls-width,max-content);max-width:100%;min-width:0;flex-wrap:wrap;justify-content:flex-start;}
+ .ams-shell.ams-v2 .ams-filter-toolbar-controls>* {flex:0 0 auto;}
+ .ams-shell.ams-v2 .ams-filter-toolbar-controls>button:not(.ams-component-period-control) {min-width:max-content;}
+ .ams-shell.ams-v2 .ams-filter-toolbar-controls>.ams-dashboard-fit-select {width:max-content;min-width:max-content;}
+}
+@media(max-width:599px){
+ .ams-shell.ams-v2 .ams-filter-toolbar-row>.ams-filter-toolbar-search {width:100%;flex-basis:auto;align-self:stretch;}
+ .ams-shell.ams-v2 .ams-filter-toolbar-row>.ams-filter-toolbar-controls {width:100%;justify-content:flex-start;}
+}

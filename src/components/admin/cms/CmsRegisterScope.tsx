@@ -14,17 +14,9 @@ type ScopeProps = {
 /** A visible state scope above the searchable record register. Counts are only
  * supplied by an owning source that has loaded the complete directory. */
 export function CmsRegisterScope({slug,label='Saved CMS status',ariaLabel,value,onChange,options,countsNote=false}: ScopeProps){
-  const scopeRef=React.useRef<HTMLDivElement>(null);
-  React.useLayoutEffect(()=>{
-    const scope=scopeRef.current, active=scope?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if(!scope||!active)return;
-    const outer=scope.getBoundingClientRect(), inner=active.getBoundingClientRect();
-    if(inner.left<outer.left)scope.scrollLeft+=inner.left-outer.left-4;
-    else if(inner.right>outer.right)scope.scrollLeft+=inner.right-outer.right+4;
-  },[value]);
-  return <div className="ams-v2-cms-register-scope" data-ams-slug={slug}>
+  return <div className="ams-v2-cms-register-scope" data-ams-slug={slug} data-dense={options.length>6?"true":undefined}>
     <div className="ams-v2-cms-scope-label"><span>{label}</span>{countsNote&&<small>All loaded records</small>}</div>
-    <div className="ams-cms-scope-scroll ams-topnav-scroll" ref={scopeRef}>
+    <div className="ams-cms-scope-group">
       <DashboardFilterGroup ariaLabel={ariaLabel} value={value} onChange={onChange} options={options}/>
     </div>
   </div>;

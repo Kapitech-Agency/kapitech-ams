@@ -332,8 +332,8 @@ test('Client Onboarding deep-links to a URL-controlled lead scope, not a hidden 
 
 test('Settings Integrations exposes its documented nested navigation without enabling Kopra H2H', async () => {
   const settings = await read('src/pages/admin/AdminSettings.tsx');
-  assert.ok(settings.includes("type IntegrationView = 'overview' | 'website-cms' | 'kopra-h2h';"));
-  assert.ok(settings.includes("const integrationView: IntegrationView = requestedIntegration === 'website-cms' || requestedIntegration === 'kopra-h2h' ? requestedIntegration : 'overview'"));
+  assert.ok(settings.includes("type IntegrationView = 'overview' | 'website-cms' | 'kopra-h2h' | 'diagnostics';"));
+  assert.ok(settings.includes("const integrationView: IntegrationView = requestedIntegration === 'website-cms' || requestedIntegration === 'kopra-h2h' || requestedIntegration==='diagnostics' ? requestedIntegration : 'overview'"));
   const catalog = await read('src/lib/settingsCatalog.ts');
   assert.ok(catalog.includes("existing('integration-overview','Integration Overview'"));
   assert.ok(catalog.includes("existing('website-cms','Website CMS Connection'"));
@@ -416,7 +416,7 @@ test('Users & Access account directory searches and scopes the canonical registe
   assert.ok(accountSection >= 0 && filterBar > accountSection && register > filterBar && pagination > register);
   assert.ok(accessGuard >= 0 && accessGuard < accountSection, 'Account directory remains inside the existing account-management permission guard.');
   assert.match(source, /const matchesQuery = !query \|\| \[account\.name, account\.username, account\.email\]/);
-  assert.match(source, /const matchesRole = accountRoleFilter === 'all' \|\| account\.role === accountRoleFilter/);
+  assert.match(source, /const matchesRole = accountRoleFilter === 'all' \|\| displayAccessIdentity\(account\)\.role === accountRoleFilter/);
   assert.match(source, /const matchesStatus = accountStatusFilter === 'all' \|\| account\.status === accountStatusFilter/);
   assert.match(source, /const accountPageCount = Math\.max\(1, Math\.ceil\(filteredAccounts\.length \/ accountPageSize\)\)/);
   assert.match(source, /total=\{filteredAccounts\.length\}/);
@@ -526,7 +526,9 @@ test('Kopra preview has five deep-linkable sections and never performs a provide
   const preview = source.slice(source.indexOf('const KopraSettingsPreview:'), source.indexOf('export const AdminSettings:'));
   for (const label of ['Overview & Status','Connection & Environment','Accounts & Mapping','Synchronization & Diagnostics','Audit Trail']) assert.ok(source.includes(label));
   for (const section of ['status','connection','accounts','sync','audit']) assert.ok(preview.includes("activeSection === '" + section + "'"));
-  assert.match(preview, /Frontend design preview/);
+  assert.match(preview, /Integration preparation · mock only/);
+  assert.match(preview, /apiRequest<any>\('\/api\/integrations\/kopra\/preparation'\)/);
+  assert.equal((preview.match(/apiRequest</g)||[]).length,1);
   assert.match(preview, /Not connected/);
   assert.match(preview, /disabled icon=.*Test connection/);
   assert.doesNotMatch(preview, /api\.|fetch\(|onSubmit|type="password"/);

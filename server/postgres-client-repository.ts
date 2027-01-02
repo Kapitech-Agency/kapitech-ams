@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import type {PoolClient} from 'pg';
+import {lockCanonicalClientIdentity,normalizeIdentity} from './inquiry-controls.ts';
 import { createClientSlug, type AgencyClient } from '../src/lib/clientStore.ts';
 import { getPostgresPool, withPostgresTransaction } from './postgres.ts';
 import { postgresAuditLogRepository, type AuditEntry } from './postgres-audit-log-repository.ts';
@@ -63,13 +65,17 @@ export class PostgresClientRepository {
     return result.rows.map(mapClient);
   }
 
-  async findById(id: string): Promise<AgencyClient | null> {
-    const result = await getPostgresPool().query<ClientRow>('SELECT * FROM clients WHERE id = $1 LIMIT 1', [id]);
+  async findById(id: string, transaction?:PoolClient): Promise<AgencyClient | null> {
+    const result = await (transaction||getPostgresPool()).query<ClientRow>('SELECT * FROM clients WHERE id = $1 LIMIT 1', [id]);
     return result.rows[0] ? mapClient(result.rows[0]) : null;
   }
 
-  async create(client: AgencyClient, audit?: AuditEntry): Promise<AgencyClient> {
-    return withPostgresTransaction(async db => {
+  async create(client: AgencyClient, audit?: AuditEntry, transaction?:PoolClient): Promise<AgencyClient> {
+    const operation=async(db:PoolClient)=>{
+    // The shared conversion lock serializes manual creation and inquiry conversions for each identity.
+    if(client.email){if(await lockCanonicalClientIdentity(db,client.email,client.company))throw Error('CLIENT_IDENTITY_CONFLICT');}
+    else if(client.company){const company=normalizeIdentity(client.company);await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,5612047))',['client-identity:company:'+company]);
+     if((await db.query("SELECT id FROM clients WHERE lower(regexp_replace(trim(COALESCE(company,'')),'[[:space:]]+',' ','g'))=$1 LIMIT 1 FOR UPDATE",[company])).rowCount)throw Error('CLIENT_IDENTITY_CONFLICT');}
     const result = await db.query<ClientRow>(
       `INSERT INTO clients
        (id,name,company,email,phone,industry,status,notes,metadata,created_at,updated_at)
@@ -81,14 +87,28 @@ export class PostgresClientRepository {
     );
     if (audit) await postgresAuditLogRepository.appendWithinTransaction(db, audit);
     return mapClient(result.rows[0]);
-    });
+    };
+    return transaction?operation(transaction):withPostgresTransaction(operation);
   }
 
   async update(id: string, patch: Partial<AgencyClient>, audit?: AuditEntry, actor?: { userId?: string; name?: string }): Promise<AgencyClient | null> {
     const client = await getPostgresPool().connect();
     try {
       await client.query('BEGIN');
+      // Acquire canonical identity locks before locking the row, as create/conversion do.
+      const observed = await client.query<ClientRow>('SELECT * FROM clients WHERE id = $1', [id]);
+      if (!observed.rows[0]) { await client.query('ROLLBACK'); return null; }
+      const previous = observed.rows[0];
+      const email = normalizeIdentity(patch.email === undefined ? previous.email : patch.email);
+      const company = normalizeIdentity(patch.company === undefined ? previous.company : patch.company);
+      const identityChanged = email !== normalizeIdentity(previous.email) || company !== normalizeIdentity(previous.company);
+      if (identityChanged) {
+        for (const key of [...(email ? ['email:'+email] : []), ...(company ? ['company:'+company] : [])].sort()) await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,5612047))',['client-identity:'+key]);
+        const conflict = await client.query("SELECT id FROM clients WHERE id<>$1 AND (($2<>'' AND lower(trim(COALESCE(email,'')))=$2) OR ($3<>'' AND lower(regexp_replace(trim(COALESCE(company,'')),'[[:space:]]+',' ','g'))=$3)) LIMIT 1", [id,email,company]);
+        if (conflict.rowCount) throw Error('CLIENT_IDENTITY_CONFLICT');
+      }
       const current = await client.query<ClientRow>('SELECT * FROM clients WHERE id = $1 FOR UPDATE', [id]);
+      if (current.rows[0] && (patch.email !== undefined || patch.company !== undefined) && (normalizeIdentity(current.rows[0].email) !== normalizeIdentity(previous.email) || normalizeIdentity(current.rows[0].company) !== normalizeIdentity(previous.company))) throw Error('CLIENT_IDENTITY_CONFLICT');
       if (!current.rows[0]) {
         await client.query('ROLLBACK');
         return null;

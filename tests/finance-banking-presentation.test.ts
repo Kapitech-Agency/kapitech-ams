@@ -18,11 +18,13 @@ test('banking deep links keep legacy cash-bank and role boundaries intact', () =
   }
 });
 test('balance presentation requires latest matched evidence and available source', () => {
-  const statement = { status: 'recorded', payload: { accountCode: '1000', statementDate: '2026-11-30', statementBalance: 100, statementReference: 'test-evidence' } };
+  const statement = { status: 'verified', payload: { verificationState:'verified',accountCode: '1000', statementDate: '2026-11-30', statementBalance: 100, statementReference: 'test-evidence' } };
   const journal = { status: 'posted', payload: { date: '2026-11-30', lines: [{ accountCode: '1000', debit: 100, credit: 0 }] } };
   assert.equal(getLatestMatchedCashEvidence('1000', [], [], false), null);
   assert.equal(getLatestMatchedCashEvidence('1000', [statement], [journal], true), null);
   assert.equal(getLatestMatchedCashEvidence('1000', [statement], [], false), null);
+  assert.equal(getLatestMatchedCashEvidence('1000',[{...statement,status:'stale'}],[journal],false),null);
+  assert.equal(getLatestMatchedCashEvidence('1000',[{...statement,payload:{...statement.payload,statementBalance:100.01}}],[journal],false),null);
   assert.equal(getLatestMatchedCashEvidence('1100', [statement], [journal], false), null);
   assert.deepEqual(getLatestMatchedCashEvidence('1000', [statement], [journal], false), { amount: 100, asOf: '2026-11-30' });
   assert.equal(getLatestMatchedCashEvidence('1000', [{...statement,payload:{...statement.payload,statementReference:''}}], [journal], false), null);
@@ -50,6 +52,6 @@ test('Banking separates account evidence, recorded movements, supplier settlemen
   assert.match(petty,/slug="finance-petty-cash-search"[^\n]*actions=\{<AdminComponentPeriodControl scopeLabel="Voucher dates"/);
   assert.match(petty,/to=\{financeBankingUrl\('reconciliation'\)\}/);
   assert.doesNotMatch(petty,/openRegisterForm\('cash-reconciliation'/);
-  assert.match(source,/activeGroup.key !== 'banking'/);
+  assert.match(source,/useLiveRefresh\(\['finance','projects','clients'\]/);
   assert.match(source,/supplierEditor = \['vendor-bill','vendor-bill-payment','cash-bank-opening','cash-bank-transaction','cash-reconciliation','petty-cash-voucher',/);
 });

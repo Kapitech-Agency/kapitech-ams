@@ -161,7 +161,7 @@ test('MFA enrolment route is accessible before module permissions are evaluated'
 });
 
 
-test('AMS navigation follows the nine-module structure and keeps actions in their owning workspaces', async () => {
+test('AMS navigation follows the ten-module structure and keeps actions in their owning workspaces', async () => {
   const layout = await read('src/pages/admin/AdminLayout.tsx');
   const app = await read('src/App.tsx');
   const primitives = await read('src/components/admin/AdminModulePrimitives.tsx');
@@ -176,7 +176,7 @@ test('AMS navigation follows the nine-module structure and keeps actions in thei
   for (const group of ["'Workspace'", "'Delivery'", "'Operations'", "'Publishing'"]) {
     assert.ok(navigation.includes(group), 'Expected navigation group ' + group);
   }
-  for (const label of ["Dashboard", "Inbox", "Projects", "Clients", "Finance", "Team & Resources", "Documents", "Website CMS"]) {
+  for (const label of ["Dashboard", "Inbox", "Sales & CRM", "Projects", "Clients", "Finance", "Team & Resources", "Documents", "Website CMS"]) {
     assert.ok(navigation.includes("label: '" + label + "'"), 'Missing primary module ' + label);
   }
   assert.ok(navigation.includes("label: 'Settings'"));
@@ -186,7 +186,7 @@ test('AMS navigation follows the nine-module structure and keeps actions in thei
   for (const label of ["Overview & Control", "Transactions & Cash", "Receivables & Payables", "Project Finance", "Accounting & Reports"]) {
     assert.ok(workbook.includes("label: '" + label + "'"), 'Missing Finance area ' + label);
   }
-  for (const label of ["label: 'Agreements'", "label: 'Time Tracking'", "label: 'Vendors & Freelancers'"]) {
+  for (const label of ["label: 'Agreements'", "label: 'Team & Capacity'", "label: 'Vendors & Freelancers'"]) {
     assert.ok(subnavigation.includes(label), 'Missing contextual subarea ' + label);
   }
   for (const removed of ["label: 'Sales & Pipeline'", "label: 'Proposals'", "label: 'Approvals'", "label: 'Vendor Ledger'", "label: 'Timesheet Control'"]) {
@@ -233,7 +233,7 @@ test('AMS navigation follows the nine-module structure and keeps actions in thei
   assert.ok(app.includes('<Route path="team" element={<TeamWorkspaceRoute />} />'));
   assert.ok(app.includes('<Route path="time-logs" element={<TimeTrackingWorkspaceRoute />} />'));
   assert.ok(app.includes('<Route path="vendors" element={<VendorWorkspaceRoute />} />'));
-  assert.ok(app.includes('<Route path="crm" element={<Navigate to="/admin/clients/all-clients" replace />} />'));
+  assert.ok(app.includes('<Route path="crm" element={<LegacyCrmRedirect />} />'));
   assert.ok(app.includes('<Route path="proposals" element={<LegacyQuotationRedirect />} />'));
   assert.ok(app.includes('<Route path="finance/quotations" element={<ModuleRoute moduleKey="invoicing" moduleLabel="quotations"><AdminInvoicing embeddedView="quotations" /></ModuleRoute>} />'));
   assert.ok(app.includes('<Route path="approvals" element={<ModuleRoute moduleKey="approvals" moduleLabel="legacy approvals"><AmsNavigationPlaceholder kind="deprecated-approvals" /></ModuleRoute>} />'));
@@ -333,11 +333,12 @@ test('Client Retainers use persisted records and disclose missing time-log recon
   assert.match(page, /const \[records, setRecords\] = useState<Retainer\[]>\(\[\]\)/);
   assert.doesNotMatch(page, /const seed: Retainer|isSlugFixtureMode|hoursTarget|setHoursTarget|retainer-hours-drawer|api\.clients\.addRetainerHours/);
   assert.match(page, /api\.clients\.getAll\(\)/);
-  assert.match(page, /api\.clients\.update\(targetClient\.id/);
+  assert.doesNotMatch(page, /api\.clients\.update\(targetClient\.id/);
+  assert.match(await read('src/components/admin/clients/ClientServiceControls.tsx'), /api\.clients\.retainerCycles/);
   assert.doesNotMatch(page, /api\.clients\.addRetainerHours\(/);
   assert.doesNotMatch(page, /retainer-hours-drawer|setHoursTarget/);
   assert.ok(page.includes('data-ams-slug="retainer-time-log-reconciliation-state"'));
-  assert.ok(page.includes('does not yet reconcile Time Logs with retainer billing cycles and eligible-entry rules'));
+  assert.ok(page.includes('Historical Client Directory terms are read-only'));
   assert.match(routes, /retainerMonthlyValue/);
   assert.match(routes, /Invalid retainer cycle/);
   assert.match(routes, /key === 'retainerCommittedHours' && numeric < 1/);
@@ -395,9 +396,10 @@ test('retainer mutations are only offered to accounts with client-management per
   const routes = await read('server/routes.ts');
 
   assert.match(page, /const canManageRetainers = hasAdminPermission\('canManageClients'\)/);
-  assert.match(page, /\{canManageRetainers && <DashboardControl[\s\S]{0,100}onClick=\{\(\) => openRetainerForm\(\)\}/);
+  assert.match(page,/RetainerCycleRegister canManage=\{canManageRetainers\}/);
+  assert.match(await read('src/components/admin/clients/ClientServiceControls.tsx'),/actions=\{canManage\?<DashboardControl/);
   assert.doesNotMatch(page, /setHoursTarget|retainer-hours-drawer|Log hours/);
-  assert.match(page, /onClick=\{\(\) => openRetainerForm\(item\)\}/);
+  assert.doesNotMatch(page,/openRetainerForm\(item\)/);
   assert.match(routes, /apiRouter\.put\('\/clients\/:id', requireAuth, requirePermission\('canManageClients'\)/);
   assert.match(routes, /apiRouter\.post\('\/clients\/:id\/retainer-hours', requireAuth, requirePermission\('canManageClients'\)/);
 });
@@ -565,7 +567,8 @@ test('PostgreSQL notification read failure returns service unavailable instead o
   const end = routes.indexOf("apiRouter.post('/notifications/:id/read'", start);
   const handler = routes.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(handler, /Notification repository unavailable/);
+  assert.match(handler, /postgresNotificationRepository\.listForUser/);
+  assert.match(handler, /Notification service is temporarily unavailable/);
   assert.match(handler, /res\.status\(503\)\.json/);
   assert.doesNotMatch(handler, /catch \(error\)[\s\S]{0,400}source = getDatabase\(\)\.notifications/);
 });
@@ -583,9 +586,8 @@ test('CMS case studies preserve legacy publication and new records default to dr
   assert.match(cmsProjects, /isPublished: project\.isPublished !== false/);
   assert.match(cmsProjects, /isPublished: false/);
   assert.match(cmsProjects, /Case study saved as a draft/);
-  assert.match(cmsProjects, /CMS status saved as Published\. Verify the public \/work page to confirm visibility\./);
   assert.doesNotMatch(cmsProjects, /Case study published successfully to live site!|Case study unpublished from the public site\./);
-  assert.match(routes, /isPublished: item\.isPublished === true,[\s\S]{0,100}createdAt: now/);
+  assert.match(routes, /isPublished: false,[\s\S]{0,100}createdAt: now/);
   assert.equal((routes.match(/source\.filter\(\(item: any\) => item\.isPublished !== false\)/g) || []).length, 2);
 });
 test('CMS testimonials require explicit publication and can be published from the directory', async () => {
@@ -594,11 +596,10 @@ test('CMS testimonials require explicit publication and can be published from th
   assert.match(testimonials, /isPublished: item\?\.isPublished !== false/);
   assert.match(testimonials, /isPublished: false/);
   assert.match(testimonials, /handleTogglePublished/);
+  assert.match(testimonials, /<CmsEditorialDrawer kind="testimonial"/);
   assert.match(testimonials, /isPublished === true/);
-  assert.match(testimonials, /CMS status saved as Published\. Verify the public Testimonials page to confirm visibility\./);
-  assert.match(testimonials, /CMS status saved as Draft\. Verify the public Testimonials page to confirm visibility changes\./);
   assert.doesNotMatch(testimonials, /Testimonial published successfully to the website|Testimonial published successfully\.|Testimonial unpublished from the public site\.|Testimoni berhasil dipublikasikan ke website/);
-  assert.match(routes, /isPublished: item\.isPublished === true,[\s\S]{0,100}createdAt: now/);
+  assert.match(routes, /isPublished: false,[\s\S]{0,100}createdAt: now/);
 });
 
 
@@ -635,7 +636,7 @@ test('CMS headers are text-only and directory tables share a unified pagination 
   }
 
   const primitives = await read('src/components/admin/AdminModulePrimitives.tsx');
-  assert.match(primitives, /className=\{cn\('ams-table-pagination bg-panel px-4 py-3 sm:px-5', showTopDivider \? 'border-t border-line' : ''\)\}/);
+  assert.match(primitives, /className=\{cn\('ams-table-pagination bg-transparent px-4 py-3 sm:px-5', showTopDivider \? 'border-t border-line' : ''\)\}/);
   assert.match(primitives, /Rows per page/);
   assert.match(primitives, /role="group" aria-label="Page navigation"/);
 
@@ -734,7 +735,7 @@ test('Resource Planning assignments persist and Capacity Allocation foregrounds 
   const routes = await read('server/routes.ts');
 
   assert.match(teams, /const toggleProjectAssignment = async/);
-  assert.match(teams, /api\.projects\.update\(project\.id, \{ teamMembers: nextMembers, resourceAllocations: nextPlans \}\)/);
+  assert.match(teams, /api\.projects\.update\(project\.id, \{ teamMembers: nextMembers, resourceAllocations: nextPlans,updatedAt:project.updatedAt \}\)/);
   assert.match(teams, /planned weekly allocation and dates/);
 
   const capacityStart = teams.indexOf('data-ams-feature-slug="capacity-allocation"');
@@ -746,7 +747,7 @@ test('Resource Planning assignments persist and Capacity Allocation foregrounds 
   assert.ok(register >= 0 && history > register, 'The saved allocation register must precede historical time context.');
   assert.match(capacity, /title="Planned resource allocations"/);
   assert.match(capacity, /Allocation %/);
-  assert.match(capacity, /Planned hours \/ week/);
+  assert.match(capacity, /Planned hours in period/);
   assert.match(capacity, /Planned date range/);
   assert.match(capacity, /title="Recorded time by member"/);
   assert.match(capacity, /40h\/week reference only/);
@@ -763,8 +764,8 @@ test('Global timer uses scoped project options and enforces assigned-task owners
   const timer = await read('src/components/admin/GlobalTimerControl.tsx');
 
   assert.ok(routes.includes("apiRouter.get('/projects/timelog-options', requireAuth"));
-  assert.ok(routes.includes('canManageTimeLogsAcrossProjects(req.user!)'));
-  assert.ok(routes.includes('isTimeLogTaskAssignedToUser(task, req.user!)'));
+  assert.ok(routes.includes('projectRecordScope(req.user!)'));
+  assert.ok(routes.includes('isTaskAssignedToScope(task,scope)'));
   assert.ok(routes.includes('You can only log time against tasks assigned to your account.'));
   assert.ok(routes.includes("apiRouter.post('/projects/timelogs', requireAuth, async"));
   assert.ok(apiClient.includes("'/api/projects/timelog-options'"));

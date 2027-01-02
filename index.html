@@ -10,20 +10,22 @@
       content="Kapitech Agency Management System."
     />
     <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
-    <meta name="theme-color" content="#09090c" />
+    <meta name="theme-color" content="#f5f6f8" />
 
     <link rel="icon" type="image/png" href="/white.png" />
+    <link rel="preload" href="/fonts/DM-Sans-Regular.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/fonts/DM-Sans-Bold.ttf" as="font" type="font/ttf" crossorigin />
 
     <script>
       (() => {
         try {
-          const saved = localStorage.getItem('kapitech_ams_theme');
-          // AMS is dark-first. Only an explicit saved choice may enable light mode.
-          const theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+          const saved = localStorage.getItem('kapitech_ams_theme_v2');
+          // Match the workspace theme before React or the loading screen mounts.
+          const theme = saved === 'dark' ? 'dark' : 'light';
 
           document.documentElement.dataset.theme = theme;
         } catch {
-          document.documentElement.dataset.theme = 'dark';
+          document.documentElement.dataset.theme = 'light';
         }
       })();
     </script>

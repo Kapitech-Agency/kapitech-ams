@@ -15,7 +15,7 @@ export function getDropdownBounds(
   const right=(viewport.offsetLeft??0)+viewport.width-padding;
   const bottom=(viewport.offsetTop??0)+viewport.height-padding;
   return drawer
-    ? {left:drawer.left, right:drawer.right, top:Math.max(top,drawer.top), bottom:Math.min(bottom,drawer.bottom)}
+    ? {left:Math.max(left,drawer.left+padding), right:Math.max(Math.max(left,drawer.left+padding),Math.min(right,drawer.right-padding)), top:Math.max(top,drawer.top), bottom:Math.min(bottom,drawer.bottom)}
     : {left,top,right,bottom};
 }
 export function clampDropdownLeft(anchorLeft:number, anchorRight:number, width:number, align:'left'|'right',bounds:DropdownBounds):number {

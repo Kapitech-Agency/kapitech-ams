@@ -1,3 +1,5 @@
+import {useLiveRefresh} from '../../lib/liveWorkspace';
+import {FinanceGuideHeader,FinanceStep,useFinanceGuide} from '../../components/admin/finance/FinanceGuide';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -15,7 +17,7 @@ import {
   UploadCloud,
   X,
 } from 'lucide-react';
-import { api } from '../../lib/apiClient';
+import { api,apiRequest } from '../../lib/apiClient';
 import { hasAdminPermission } from '../../lib/adminAuth';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import { Drawer } from '../../components/ui/Drawer';
@@ -192,6 +194,7 @@ export const AdminDocuments: React.FC = () => {
     hasAdminPermission('canManageProjects') ||
     hasAdminPermission('canManageCrm') ||
     hasAdminPermission('canAccessServerAndApi');
+  const canLinkVendor=hasAdminPermission('canManageAdminAccounts')||(hasAdminPermission('canManageVendors')&&hasAdminPermission('canViewFinancials'));
 
   const requestedTab = searchParams.get('documents') || 'all';
   const hasDocumentCategoryParam = searchParams.has('documents');
@@ -233,12 +236,16 @@ export const AdminDocuments: React.FC = () => {
   const [notice, setNotice] = useState<string | null>(null);
 
   const [uploadOpen, setUploadOpen] = useState(false);
+  const documentGuide=useFinanceGuide(uploadOpen);
   const [uploadTitle, setUploadTitle] = useState('');
   const [uploadCategory, setUploadCategory] = useState('');
   const [uploadRelatedType, setUploadRelatedType] = useState('General');
   const [uploadRelatedId, setUploadRelatedId] = useState('');
   const [relatedClients, setRelatedClients] = useState<Array<{ id: string; name: string }>>([]);
   const [relatedProjects, setRelatedProjects] = useState<Array<{ id: string; name: string }>>([]);
+  const [relatedVendors,setRelatedVendors]=useState<Array<{id:string;name:string}>>([]);
+  const [relatedVendorsLoading,setRelatedVendorsLoading]=useState(false);
+  const [relatedVendorsError,setRelatedVendorsError]=useState<string|null>(null);
   const [relatedClientsError, setRelatedClientsError] = useState<string | null>(null);
   const [relatedProjectsError, setRelatedProjectsError] = useState<string | null>(null);
   const [relatedClientsLoading, setRelatedClientsLoading] = useState(false);
@@ -249,15 +256,14 @@ export const AdminDocuments: React.FC = () => {
   const [selectedDocument, setSelectedDocument] = useState<DocumentItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DocumentItem | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
-  const categoryBarRef = useRef<HTMLDivElement>(null);
 
   const notify = (message: string) => {
     setNotice(message);
     window.setTimeout(() => setNotice(null), 3500);
   };
 
-  const loadDocuments = async () => {
-    setIsLoading(true);
+  const loadDocuments = async (quiet=false) => {
+    if(!quiet)setIsLoading(true);
     setLoadError(null);
 
     const requestDocuments = async () => {
@@ -316,9 +322,11 @@ export const AdminDocuments: React.FC = () => {
     }
   };
 
+  useLiveRefresh(['documents','projects','clients'],()=>loadDocuments(true),{defer:()=>isLoading});
   useEffect(() => {
     void loadDocuments();
   }, []);
+  useEffect(()=>{let active=true;if(uploadRelatedType!=='Vendor'||!canLinkVendor)return;setRelatedVendorsLoading(true);setRelatedVendorsError(null);setRelatedVendors([]);void apiRequest<{vendors:{id:string;name:string}[]}>('/api/vendor-agreements/vendors').then(r=>{if(!active)return;if(r.success&&r.data?.vendors)setRelatedVendors(r.data.vendors);else setRelatedVendorsError(r.error||'Vendor directory unavailable.');}).finally(()=>{if(active)setRelatedVendorsLoading(false);});return()=>{active=false;};},[uploadRelatedType,canLinkVendor]);
 
   useEffect(() => {
     let mounted = true;
@@ -452,9 +460,9 @@ export const AdminDocuments: React.FC = () => {
     }
   };
 
-  const relatedRecords = uploadRelatedType === 'Client' ? relatedClients : uploadRelatedType === 'Project' ? relatedProjects : [];
-  const relatedRecordLoading = uploadRelatedType === 'Client' ? relatedClientsLoading : uploadRelatedType === 'Project' ? relatedProjectsLoading : false;
-  const relatedRecordError = uploadRelatedType === 'Client' ? relatedClientsError : uploadRelatedType === 'Project' ? relatedProjectsError : null;
+  const relatedRecords = uploadRelatedType === 'Client' ? relatedClients : uploadRelatedType === 'Project' ? relatedProjects : uploadRelatedType==='Vendor'?relatedVendors:[];
+  const relatedRecordLoading = uploadRelatedType === 'Client' ? relatedClientsLoading : uploadRelatedType === 'Project' ? relatedProjectsLoading : uploadRelatedType==='Vendor'?relatedVendorsLoading:false;
+  const relatedRecordError = uploadRelatedType === 'Client' ? relatedClientsError : uploadRelatedType === 'Project' ? relatedProjectsError : uploadRelatedType==='Vendor'?relatedVendorsError:null;
   const relatedHref = (doc: DocumentItem) => {
     const relatedId = String(doc.relatedId || '').trim();
     if (!relatedId) return null;
@@ -485,6 +493,7 @@ export const AdminDocuments: React.FC = () => {
     : null;
 
   const relatedLabel = (doc: DocumentItem) => {
+    if(doc.relatedEntity==='Vendor'&&doc.relatedId)return relatedVendors.find(v=>v.id===doc.relatedId)?.name||'Vendor record · '+doc.relatedId;
     if (!doc.relatedId || !['Client', 'Project'].includes(String(doc.relatedEntity || ''))) return doc.relatedEntity || doc.department || 'Internal';
     const records = doc.relatedEntity === 'Client' ? relatedClients : relatedProjects;
     const linked = records.find((record) => record.id === doc.relatedId);
@@ -633,14 +642,7 @@ export const AdminDocuments: React.FC = () => {
   const tabLabel = DOCUMENT_TABS.find((tab) => tab.key === activeTab)?.label || 'All files';
   const confirmedVaultEmpty = !isLoading && !loadError && documents.length===0;
   const scopeInfo = DOCUMENT_SCOPE[activeTab];
-  React.useLayoutEffect(() => {
-    const bar = categoryBarRef.current;
-    const selected = bar?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!bar || !selected) return;
-    const outer = bar.getBoundingClientRect(), inner = selected.getBoundingClientRect();
-    if (inner.left < outer.left) bar.scrollLeft += inner.left - outer.left - 4;
-    else if (inner.right > outer.right) bar.scrollLeft += inner.right - outer.right + 4;
-  }, [activeTab]);
+
   const openUploadForScope = () => {
     if (!canManageDocuments) return;
     const hasUploadDraft = Boolean(uploadTitle.trim() || uploadFile);
@@ -736,7 +738,7 @@ export const AdminDocuments: React.FC = () => {
               <span className="ams-mobile-category-label">Document category</span>
               <CustomSelect stable aria-label="Document category" value={activeTab} options={DOCUMENT_TABS.map(tab=>({value:tab.key,label:tab.label}))} onChange={selectDocumentCategory} triggerClassName="w-full min-h-11" />
             </div>
-            <div className="ams-desktop-document-category ams-topnav-scroll" ref={categoryBarRef}>
+            <div className="ams-desktop-document-category">
               <DashboardFilterGroup ariaLabel="Document category" value={activeTab} options={DOCUMENT_TABS.map(tab=>({value:tab.key,label:tab.label}))} onChange={selectDocumentCategory} />
             </div>
           </div>
@@ -958,12 +960,15 @@ export const AdminDocuments: React.FC = () => {
         footer={(
           <>
             <Button type="button" variant="secondary" onClick={() => setUploadOpen(false)} disabled={uploading} data-ams-slug="documents-upload-cancel">Close</Button>
-            <Button type="submit" form="documents-upload-form" variant="primary" loading={uploading} disabled={!canManageDocuments || !uploadTitle.trim() || !DOCUMENT_UPLOAD_CATEGORIES.includes(uploadCategory) || !uploadFile || Boolean(validateFile(uploadFile)) || (uploadRelatedType !== 'General' && (!uploadRelatedId || !relatedRecords.some(record=>record.id===uploadRelatedId)))} icon={<UploadCloud size={14} />} data-ams-slug="documents-upload-submit">Store document</Button>
+            {documentGuide.step>0&&<Button variant="secondary" onClick={documentGuide.back} disabled={uploading}>Back</Button>}
+            {documentGuide.step===0?<Button key='document-next' type='button' onClick={e=>{e.preventDefault();documentGuide.next('documents-upload-form',()=>!uploadTitle.trim()||!DOCUMENT_UPLOAD_CATEGORIES.includes(uploadCategory)||(uploadRelatedType!=='General'&&(!uploadRelatedId||!relatedRecords.some(record=>record.id===uploadRelatedId)))?'Provide title, category and the linked source record.':'');}}>Continue</Button>:<React.Fragment key='document-save'>            <Button type="submit" form="documents-upload-form" variant="primary" loading={uploading} disabled={!canManageDocuments || !uploadTitle.trim() || !DOCUMENT_UPLOAD_CATEGORIES.includes(uploadCategory) || !uploadFile || Boolean(validateFile(uploadFile)) || (uploadRelatedType !== 'General' && (!uploadRelatedId || !relatedRecords.some(record=>record.id===uploadRelatedId)))} icon={<UploadCloud size={14} />} data-ams-slug="documents-upload-submit">Store document</Button></React.Fragment>}
+
           </>
         )}
       >
-        <form id="documents-upload-form" onSubmit={saveUpload} className="ams-drawer-sections" data-ams-feature-slug="documents-upload-form" data-ams-slug="documents-upload-form">
-          <section className="ams-drawer-form-section" aria-labelledby="documents-upload-identity" data-ams-drawer-layout="sections">
+        <form id="documents-upload-form" noValidate onSubmit={event=>{if(documentGuide.step===0){event.preventDefault();documentGuide.next('documents-upload-form');}else void saveUpload(event);}} className="ams-drawer-sections" data-ams-feature-slug="documents-upload-form" data-ams-slug="documents-upload-form">
+          <FinanceGuideHeader steps={['Identity & linkage','Attach & store']} step={documentGuide.step} error={documentGuide.error}/><AdminModuleNotice tone="info">Save the linked document once through this flow. A file is not stored or published until the upload is confirmed.</AdminModuleNotice>
+          <FinanceStep index={0} step={documentGuide.step}><section className="ams-drawer-form-section" aria-labelledby="documents-upload-identity" data-ams-drawer-layout="sections">
             <div><h3 id="documents-upload-identity" className="text-sm font-semibold text-fg">Document identity</h3><p className="mt-1 text-xs text-muted">Give the file a clear title and category.</p></div>
             <div className="ams-drawer-field-grid">
               <label className="ams-accounting-field ams-accounting-field-full" data-ams-slug="documents-upload-title">
@@ -971,7 +976,7 @@ export const AdminDocuments: React.FC = () => {
                 <input id="documents-upload-title" value={uploadTitle} onChange={(event) => setUploadTitle(event.target.value)} required placeholder="Document title" className="ams-control w-full"/>
               </label>
             <div className="ams-accounting-field" data-ams-slug="documents-upload-category"><span className="text-xs font-medium text-muted">Category *</span><CustomSelect stable withinDrawer aria-label="Category" className="w-full" value={uploadCategory} onChange={setUploadCategory} options={[{value:'',label:'Choose category'},...DOCUMENT_UPLOAD_CATEGORIES.map(value=>({value,label:value}))]} triggerClassName="h-10 min-h-10 w-full" /></div>
-            <div className="ams-accounting-field" data-ams-slug="documents-upload-related"><span className="text-xs font-medium text-muted">Related entity</span><CustomSelect stable withinDrawer aria-label="Related entity" className="w-full" value={uploadRelatedType} onChange={(value) => { setUploadRelatedType(value); setUploadRelatedId(''); }} options={['General','Client','Project'].map((value) => ({ value, label: value }))} triggerClassName="h-10 min-h-10 w-full" /></div>
+            <div className="ams-accounting-field" data-ams-slug="documents-upload-related"><span className="text-xs font-medium text-muted">Related entity</span><CustomSelect stable withinDrawer aria-label="Related entity" className="w-full" value={uploadRelatedType} onChange={(value) => { setUploadRelatedType(value); setUploadRelatedId(''); }} options={['General','Client','Project',...(canLinkVendor?['Vendor']:[])].map((value) => ({ value, label: value }))} triggerClassName="h-10 min-h-10 w-full" /></div>
           </div>
           {uploadRelatedType !== 'General' && (
             <div className="ams-accounting-field" data-ams-slug="documents-upload-related-record">
@@ -990,7 +995,7 @@ export const AdminDocuments: React.FC = () => {
             </div>
           )}
           </section>
-          <section className="ams-drawer-form-section border-t border-line" aria-labelledby="documents-upload-file-heading" data-ams-drawer-layout="sections">
+          </FinanceStep><FinanceStep index={1} step={documentGuide.step}><section className="ams-drawer-form-section border-t border-line" aria-labelledby="documents-upload-file-heading" data-ams-drawer-layout="sections">
             <div><h3 id="documents-upload-file-heading" className="text-sm font-semibold text-fg">File attachment</h3><p className="mt-1 text-xs text-muted">A supported file up to 25 MB.</p></div>
           <div className="ams-accounting-field" data-ams-slug="documents-upload-file">
             <label htmlFor="documents-file-input" className="text-xs font-medium text-muted">Document file *</label>
@@ -1000,6 +1005,7 @@ export const AdminDocuments: React.FC = () => {
           </div>
           <AdminModuleNotice tone="info">Files are stored in the private vault. Access follows existing AMS permissions.</AdminModuleNotice>
           </section>
+          </FinanceStep>
         </form>
       </Drawer>
 

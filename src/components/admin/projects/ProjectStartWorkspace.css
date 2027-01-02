@@ -5,7 +5,7 @@
 .ams-shell.ams-v2 .ams-projects-workspace .ams-v2-project-callout>div{flex:1;min-width:0;}
 .ams-shell.ams-v2 .ams-projects-workspace .ams-v2-project-callout h3{font-size:14px;line-height:20px;font-weight:700;color:var(--text);}
 .ams-shell.ams-v2 .ams-projects-workspace .ams-v2-project-callout p{font-size:12px;line-height:18px;color:var(--muted);margin-top:4px;}
-.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-project-step-icon,.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-service-icon{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:11px;color:var(--info);background:color-mix(in srgb,var(--info) 10%,var(--panel));}
+.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-project-step-icon,.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-service-icon{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:11px;color:var(--badge-info-text);background:color-mix(in srgb,var(--info) 10%,var(--panel));}
 .ams-shell.ams-v2 .ams-projects-workspace .ams-v2-project-steps{list-style:none;display:grid;gap:8px;margin:14px 0 0;padding:0;}
 .ams-shell.ams-v2 .ams-projects-workspace .ams-v2-project-steps li{min-width:0;display:flex;align-items:center;gap:12px;padding:10px 5px;border-bottom:1px solid var(--line);}
 .ams-shell.ams-v2 .ams-projects-workspace .ams-v2-project-steps li>div{flex:1;min-width:0;}
@@ -18,7 +18,7 @@
 .ams-shell.ams-v2 .ams-projects-workspace .ams-v2-service-lines h3{font-size:13px;font-weight:700;line-height:18px;color:var(--text);}
 .ams-shell.ams-v2 .ams-projects-workspace .ams-v2-service-lines p{font-size:12px;line-height:18px;color:var(--muted);margin-top:4px;}
 .ams-shell.ams-v2 .ams-projects-workspace .ams-v2-service-lines strong{font-size:22px;font-weight:700;line-height:1;color:var(--text);}
-.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-service-icon.is-creative{color:var(--warning);background:color-mix(in srgb,var(--warning) 10%,var(--panel));}
+.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-service-icon.is-creative{color:var(--badge-warning-text);background:color-mix(in srgb,var(--warning) 10%,var(--panel));}
 @media(max-width:599px){.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-project-start-body,.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-service-lines{padding-inline:15px}.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-project-callout{flex-wrap:wrap}.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-project-steps li{gap:7px}.ams-shell.ams-v2 .ams-projects-workspace .ams-v2-step-number{display:none;}}
 
 /* Shared dashboard rhythm, no decorative nested empty-state frame. */

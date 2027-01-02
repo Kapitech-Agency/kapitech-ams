@@ -49,7 +49,7 @@ export const AdminComponentPeriodControl: React.FC<{ scopeLabel: string; report?
         aria-controls={popoverId}
         title={scopeLabel + ' · ' + (report || enabled ? label : (isId ? 'Semua tanggal' : 'All dates'))}
         className={[
-          'h-9 min-h-9 gap-1.5 px-3 text-xs min-w-[124px] sm:justify-between',
+          'h-auto min-h-11 gap-2 px-3 py-2 text-xs min-w-[124px] sm:justify-between',
           enabled ? 'border-line bg-panel-hover text-fg' : '',
           matchDesktopWidth ? 'ams-stable-period-trigger' : ''
         ].join(' ')}
@@ -60,8 +60,8 @@ export const AdminComponentPeriodControl: React.FC<{ scopeLabel: string; report?
         {matched && <ChevronDown size={14} aria-hidden="true" className="shrink-0 text-muted" />}
       </Button>
 
-      <DropdownPortal open={open} anchorRef={anchorRef} onClose={() => setOpen(false)} align="right" allowNestedPopovers matchAnchorWidth={matched} stableGeometry={matchDesktopWidth}
-        className="ams-popover-surface ams-component-period-popover w-[min(360px,calc(100vw-24px))] p-3">
+      <DropdownPortal open={open} anchorRef={anchorRef} onClose={() => setOpen(false)} align="right" allowNestedPopovers matchAnchorWidth={false} stableGeometry={matchDesktopWidth}
+        className="ams-popover-surface ams-component-period-popover w-[min(360px,calc(100vw-24px))] px-3 py-4">
         <section
           id={popoverId}
           role="dialog"

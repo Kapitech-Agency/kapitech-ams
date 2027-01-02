@@ -1,3 +1,4 @@
+import {isIssuedInvoice,isRecordedExpense} from './issuedInvoiceMetrics';
 /**
  * Kapitech Agency Invoicing & Financials Store
  * Handles client invoice generation, payment status tracking (Draft, Sent, Paid, Overdue),
@@ -49,6 +50,9 @@ export interface AgencyInvoice {
   clientEmail: string;
   clientPhone?: string;
   projectId?: string;
+  projectReconciliationRequired?: boolean;
+  paymentLedgerReconciliationRequired?: boolean;
+  canonicalProposalProjectId?: string;
   leadId?: string;
   items: InvoiceLineItem[];
   subtotal: number;
@@ -96,6 +100,7 @@ export interface ExpensePaymentRecord {
 
 export interface AgencyExpense {
   id: string;
+  status?: string;
   slug?: string;
   type?: ExpenseType;
   category: ExpenseCategory;
@@ -132,11 +137,11 @@ export const normalizeFinanceInvoice = (invoice: AgencyInvoice): AgencyInvoice =
         slug: payment.slug || slugifyFinance(slug + '-payment-' + (payment.id || payment.date))
       }))
     : [];
-  const paymentTotal = payments.reduce((sum, payment) => sum + payment.amount, 0);
+  const paymentTotal = payments.reduce((sum, payment) => sum + Math.round(payment.amount*100), 0)/100;
   const amountPaid = payments.length > 0
     ? Math.min(Math.max(0, Number(invoice.total) || 0), paymentTotal)
     : Math.min(Math.max(0, Number(invoice.total) || 0), Math.max(0, Number(invoice.amountPaid) || 0));
-  const balanceDue = Math.max(0, (Number(invoice.total) || 0) - amountPaid);
+  const balanceDue = Math.max(0, Math.round((Number(invoice.total) || 0)*100)-Math.round(amountPaid*100))/100;
 
   return {
     ...invoice,
@@ -441,6 +446,7 @@ export const getMonthlyCashFlowSeries = (
   const outflowByMonth = new Map<string, number>();
 
   for (const invoice of invoices) {
+    if(!isIssuedInvoice(invoice))continue;
     const payments = Array.isArray(invoice.payments) ? invoice.payments : [];
     if (payments.length > 0) {
       for (const payment of payments) {
@@ -460,6 +466,7 @@ export const getMonthlyCashFlowSeries = (
   }
 
   for (const expense of expenses) {
+    if(!isRecordedExpense(expense))continue;
     const parsed = new Date(`${String(expense.date || '')}T00:00:00Z`);
     if (!Number.isNaN(parsed.getTime())) {
       const key = monthKey(parsed);
@@ -494,7 +501,7 @@ export interface ArAgingSummary {
 export const getAccountsReceivableAging = (invoices: AgencyInvoice[]): ArAgingSummary => {
   const pending = invoices
     .map(normalizeFinanceInvoice)
-    .filter((invoice) => !['draft', 'cancelled'].includes(invoice.status))
+    .filter(isIssuedInvoice)
     .filter((invoice) => getEffectiveInvoiceStatus(invoice) !== 'paid');
   const now = new Date().getTime();
 
@@ -528,13 +535,13 @@ export const getAccountsReceivableAging = (invoices: AgencyInvoice[]): ArAgingSu
 };
 
 export const computeFinancialMetrics = (invoices: AgencyInvoice[], expenses: AgencyExpense[]) => {
-  const normalizedInvoices = invoices.map(normalizeFinanceInvoice);
-  const normalizedExpenses = expenses.map(normalizeFinanceExpense);
+  const normalizedInvoices = invoices.filter(i=>String(i.type||'invoice')==='invoice').map(normalizeFinanceInvoice);
+  const normalizedExpenses = expenses.filter(isRecordedExpense).map(normalizeFinanceExpense);
   const paidInvoices = normalizedInvoices.filter((invoice) => getEffectiveInvoiceStatus(invoice) === 'paid');
   const partiallyPaidInvoices = normalizedInvoices.filter((invoice) => getEffectiveInvoiceStatus(invoice) === 'partially_paid');
   const sentInvoices = normalizedInvoices.filter((invoice) => getEffectiveInvoiceStatus(invoice) === 'sent');
   const overdueInvoices = normalizedInvoices.filter((invoice) => getEffectiveInvoiceStatus(invoice) === 'overdue');
-  const issuedInvoices = normalizedInvoices.filter((invoice) => !['draft', 'cancelled'].includes(invoice.status));
+  const issuedInvoices = normalizedInvoices.filter(isIssuedInvoice);
 
   const totalPaidRevenue = issuedInvoices.reduce((sum, invoice) => {
     const paid = invoice.balanceDue !== undefined

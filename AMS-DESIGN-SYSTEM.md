@@ -1,4 +1,8 @@
 # AMS Design System
+> **2 January 2027 owner-approved application component amendment:** [Untitled UI Application UI](https://www.untitledui.com/react/application-ui) is the component presentation reference, not a new framework or a replacement for AMS information architecture. Single shared implementation with existing brand/theme tokens; no new dependency or PRO source copying. Use Metrics Chart 01 anatomy directly (plain title, value and unbordered change left, genuine sparkline right; Metrics Icon 01 for a current snapshot/unavailable source, never a simulated chart). Each KPI has one truthful semantic indicator; reference Pagination Button Group uses connected edges and responsive page count, divider-line tables, responsive filter bars and leading-icon date pickers, coherent line/bar/tooltip legends, single-surface drawers, existing progress steps with current/completed/upcoming states, timeline feeds for actual recorded events, and compact/roomy empty states. Preserve approved table layouts, domain workflows, accessibility, role gates and data truth.
+
+
+> **31 December 2026 approved interaction amendment:** [Stage 12B meeting contract, Batch 2](docs/AMS-STAGE12B-MEETING-IMPLEMENTATION-SPEC.md) is the target acceptance for stable layouts/dropdowns, gray selected states, semantic badges, light/dark, reduced motion, scrollbar, tables, disclosure, avatars and text selection. Reuse current primitives/tokens; implement in one shared system, not per-module CSS.
 
 > **Visual and hierarchy direction, 29 December 2026:** [AMS Taskly Visual and Workspace Standard](docs/AMS-TASKLY-VISUAL-AND-WORKSPACE-STANDARD.md) is the latest user-directed authority for presentation, visual density, hierarchy, card composition and responsive workspaces; its explicit Dashboard hierarchy supersedes the earlier illustrative Maven and Finance-first card order. Existing domain content, source meanings, security, roles, routes, and brand/theme tokens remain authoritative. Historical evidence remains historical.
 
@@ -81,15 +85,15 @@ Use `AdminFilterToolbar` and `AdminFilterField` for new/redesigned list filters.
 | `--crimson-50` | `#fff1f3` | Light-mode tint backgrounds |
 | `--crimson-100` | `#ffe0e5` | Light-mode hover tint |
 | `--crimson-300` | `#ff9dac` | Secondary chart tint |
-| `--crimson-400` | `#e83252` | **Accent text/icons on dark backgrounds** (`--accent-text`) |
+| `--crimson-400` | `#e83252` | Saturated accent palette; accessible dark foreground uses `--accent-text: #ff7790` |
 | `--crimson-500` | `#dc143c` | **Brand accent**: buttons, primary series, active indicator (`--accent`) |
-| `--crimson-600` | `#c40f34` | Button hover; accent text on light backgrounds |
+| `--crimson-600` | `#c40f34` | Button hover; accessible light foreground uses `--accent-text: #ad1031` |
 | `--crimson-700` | `#a10c2b` | Button pressed |
 | `--crimson-900` | `#5c0819` | Deep tint backgrounds in dark mode |
 
 Rules:
 - Text on a crimson-500 fill is white (contrast about 5:1).
-- On dark backgrounds, crimson **text or thin icons** use `--crimson-400`, since 500 is too dim at small sizes.
+- On dark backgrounds crimson text or thin icons use `--accent-text` (`#ff7790`), not the saturated brand fill; light mode uses `#ad1031`.
 - Tinted fills use `color-mix(in srgb, var(--accent) 14%, transparent)` (selected nav) or `8%` (subtle highlights).
 
 ### 2.3 Color: data and status
@@ -104,6 +108,8 @@ Rules:
 | `--warning` | `#f5a524` | `#b7791f` | Due soon, expiring |
 | `--danger` | `#f97066` | `#d92d20` | Overdue, failed, destructive |
 | `--info` | `#5b8cff` | `#3b6fe0` | Neutral information |
+
+For readable semantic text and thin icons, use the existing `--badge-{success,warning,danger,info}-text` foregrounds (light `#087044`, `#89530e`, `#ae241c`, `#2452b5`; dark `#60e4ad`, `#f7bc55`, `#ff9a91`, `#91b2ff`). They remain distinct from the saturated status/chart fills above. Shared utilities and portal surfaces inherit these tokens. The current light root muted foreground is `#5e6879` to keep secondary explanations legible on tinted notices.
 
 **Crimson is the brand accent, so it must not be used for errors or negative states.** Use `--danger` (a warmer coral-red) with an icon and text label.
 
@@ -155,13 +161,13 @@ Put this in the app's main CSS file (usually `src/index.css`). Merge with what e
 
 :root {
   --bg:#f4f4f7; --panel:#ffffff; --line:#e3e3ea; --text:#16161c; --muted:#6c6c7a;
-  --accent:#dc143c; --accent-text:#c40f34;
+  --accent:#dc143c; --accent-text:#ad1031;
   --series-2:#12a672; --series-3:#3b6fe0; --series-4:#8a8a98;
   --success:#12a672; --warning:#b7791f; --danger:#d92d20; --info:#3b6fe0;
 }
 :root[data-theme="dark"] {
   --bg:#09090c; --panel:#0f0f14; --line:#20202a; --text:#f3f3f6; --muted:#8b8b99;
-  --accent-text:#e83252;
+  --accent-text:#ff7790;
   --series-2:#34d399; --series-3:#5b8cff; --series-4:#b9b9c6;
   --success:#34d399; --warning:#f5a524; --danger:#f97066; --info:#5b8cff;
 }
@@ -648,3 +654,15 @@ Historical Inbox filter preference preceding `b64bfc4b` is superseded visually b
 These values use the canonical rem-based spacing tokens in `src/index.css` through the semantic `--ams-v2-*` aliases in `src/pages/admin/AmsV2Shell.css`. Primary page navigation is `AdminWorkspaceTabs` (shared active underline, inactive hover underline, focus, responsive overflow); nested worksheet navigation is `AdminSectionTabs`. Use `AdminPanel` for cards and shared header anatomy, `DashboardControl`/canonical Button variants for action intent (primary, secondary, quiet/icon, destructive), `CustomSelect` for select/dropdown, shared field/input, badge, table, empty/loading/error, drawer and modal primitives. Never invent per-module button shapes, sizing, hover states, typography or empty illustrations. A button variant expresses meaning, not an individual designer's preference. Keyboard focus is visible, active and hover are distinct, touch targets use the agreed responsive sizing, and neither missing data nor unavailable data may be represented as fabricated zero. Component-specific spacing is permitted only when mapped to this common role scale, not arbitrary pixels.
 
 Dashboard Overview and Analytics use the same shell section gap, card grid gap, card header/inset and shared tab navigation; validate equal computed dimensions and visible hover before acceptance. Continue module by module applying the shared contract, inspecting actual rendered light/dark and mobile views, without overwriting accepted navigation or altering business logic. The existence of this specification does not assert that every legacy selector has already migrated; verify each consumer and eliminate conflicting local overrides during its scoped redesign.
+
+### Stage 12B shared interaction refinements (31 December 2026)
+- Main workspace owns one vertical scrollbar, visible slim neutral track/thumb (8px Chromium; native thin equivalent), with independently bounded tables, drawers and inbox reader only when needed. No nested page scrollbars or hiding the primary scrollbar. Use soft 24% crimson text selection with readable theme foreground.
+- For compact filters, the shared CustomSelect reserves the intrinsic maximum option label/icon/badge plus padding and arrow, not selected value width. Full-width form fields remain container controlled. Menus have neutral gray selected/hover and one focus indication; ordinary labels stay on a single line, with readable accessible full names when the viewport requires truncation. Currency is a fixed-width IDR/USD display control; period calendar has vertical breathing room and neutral selection.
+- During server session revalidation, retain the already verified shell, keep it inert, and show a main-content-only verification placeholder; do not mount the new protected route outlet until server checks succeed. Initial unauthenticated entry and failed/revoked sessions still redirect. No UI-only security or old content exposure.
+- Keep sidebar width motion short (~180ms), defer labels until width expansion is nearly settled, and honor reduced motion. Shared Drawer slides from its anchored edge with ~200ms neutral backdrop fade, with focus restoration/keyboard trapping and no heavy glow or blur. Dark surfaces use restrained black shadow and clear contrast, never white decorative glow.
+- Category/status/priority/assignment badges use one outline, soft meaningful tint, text and icons as needed. Featured stars are yellow when active; inactive neutral. Use assigned AvatarGroup on record summaries, real authorized identities only, compact 3–4 portraits with +N and an accessible details popover, initials where no authorized photo exists. Do not invent multiple assignees for single-assignee records.
+- Dashboard portfolio disclosure expansion aligns both work lanes, preserving the previously visible progress card height and letting Upcoming Deadlines extend to the same bottom edge. Supplementary sources and definitions use a closed-by-default, clearly labeled View details disclosure.
+
+KPI comparison display (owner refinement): use the Untitled UI trend-up, trend-down or minus icon beside the signed change and a short comparison period. A known zero prior value displays the actual absolute change, not a percentage or the words zero baseline. A genuine unchanged comparison displays neutral 0. Missing historical evidence remains unavailable, never assumed to be zero.
+
+Pagination refinement: the ellipsis is a non-interactive segment with the identical 36px width, height, centered alignment, typography and divider as numbered pages. Only the mobile page-summary control replaces the numbered and ellipsis segments.

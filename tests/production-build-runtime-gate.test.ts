@@ -41,3 +41,18 @@ test('migration packaging is deterministic and fails closed when no SQL migratio
   assert.ok(s.includes('dist/db/postgres'));
   assert.ok(s.includes('No PostgreSQL migration files were found to package'));
 });
+
+
+test('production static delivery only mounts browser assets and refuses encoded backend artifacts', () => {
+  const s = read('server.ts');
+  assert.ok(!s.includes('express.static(distPath)'));
+  assert.ok(s.includes('decodeURIComponent(req.path)'));
+  assert.ok(s.includes("requested.startsWith('/db/')"));
+  for (const dir of ['assets', 'fonts']) {
+    assert.ok(s.includes("app.use('/" + dir + "', express.static(path.join(distPath, '" + dir + "')"));
+  }
+  const workflow = read('.github/workflows/ams-ci.yml');
+  for (const route of ['/server.cjs', '/%73erver.cjs', '/db/postgres/022_audit_sequence.sql']) {
+    assert.ok(workflow.includes('http://127.0.0.1:4173' + route + ')" = "404"'), route);
+  }
+});

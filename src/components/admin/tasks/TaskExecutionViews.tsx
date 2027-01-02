@@ -4,13 +4,13 @@ import { AdminDataTableShell, AdminStatusBadge } from '../AdminModulePrimitives'
 import { DashboardControl } from '../DashboardControls';
 import { DashboardEmptyState } from '../DashboardEmptyState';
 import { CustomSelect } from '../../ui/CustomSelect';
-import { ProfileIdentity } from '../ProfileIdentity';
+import { AvatarGroup,type AssignedIdentity } from '../AvatarGroup';
 
 export type TaskExecutionRecord = {
   id: string; title: string; description: string; projectId: string; projectName: string; projectSlug: string;
-  clientName: string; assigneeId: string; assignee: string; priority: 'low' | 'medium' | 'high' | 'urgent';
+  clientName: string; assigneeId: string; assignee: string; assignedMembers?:AssignedIdentity[]; priority: 'low' | 'medium' | 'high' | 'urgent';
   status: 'todo' | 'in_progress' | 'review' | 'done'; dueDate: string; tags: string[]; blocked: boolean;
-  slug: string; createdAt: string; updatedAt?: string; subtasks: Array<{ id: string; title: string; completed: boolean }>;
+  slug: string; createdAt: string; updatedAt?: string;dependencyIds?:string[];milestoneId?:string;executionVersion?:number;dependencyBlocked?:boolean; subtasks: Array<{ id: string; title: string; completed: boolean }>;
 };
 export type TaskExecutionSort = 'title' | 'projectName' | 'assignee' | 'priority' | 'status' | 'dueDate' | 'createdAt';
 type RecordActions = {
@@ -20,6 +20,7 @@ type RecordActions = {
   formatDue: (date: string) => string;
   dueState: (task: TaskExecutionRecord) => string;
 };
+export const taskStageAllowed=(task:Pick<TaskExecutionRecord,'status'|'executionVersion'|'dependencyBlocked'>,next:string)=>task.status===next||((!task.executionVersion||({todo:['in_progress'],in_progress:['todo','review'],review:['in_progress','done'],done:[]} as Record<string,string[]>)[task.status].includes(next))&&(!task.dependencyBlocked||next==='todo'));
 const statusLabels = { todo: 'To do', in_progress: 'In progress', review: 'Review', done: 'Done' };
 const statusTones = { todo: 'neutral', in_progress: 'info', review: 'warning', done: 'success' } as const;
 const priorityTones = { low: 'neutral', medium: 'info', high: 'warning', urgent: 'danger' } as const;
@@ -32,21 +33,19 @@ const TaskIdentity = ({ task, onOpen, inspectorSelection }: { task: TaskExecutio
     {task.tags.length > 0 && <small>{task.tags.join(' / ')}</small>}
   </div>
 );
-const Assignee = ({ task }: { task: TaskExecutionRecord }) => task.assignee && task.assignee.toLowerCase() !== 'unassigned'
-  ? <ProfileIdentity profile={{ name: task.assignee, contextLabel: 'Task assignee' }} showRole={false} />
-  : <span className="text-muted">Unassigned</span>;
+const Assignee = ({ task }: { task: TaskExecutionRecord }) => <AvatarGroup people={task.assignedMembers?.length?task.assignedMembers:task.assignee?[{id:task.assigneeId,name:task.assignee}]:[]} label="Task assignee" showSingleName/>;
 const Due = ({ task, formatDue, dueState }: { task: TaskExecutionRecord } & Pick<RecordActions, 'formatDue' | 'dueState'>) => (
-  <div className="ams-task-due"><span className={dueState(task) === 'overdue' ? 'text-danger' : dueState(task) === 'due-soon' ? 'text-warning' : ''}>{formatDue(task.dueDate)}</span>
-    {task.dueDate && <small>{dueState(task) === 'overdue' ? 'Overdue' : dueState(task) === 'completed' ? 'Completed task' : dueState(task) === 'due-soon' ? 'Due soon' : dueState(task) === 'this-week' ? 'Due this week' : 'Scheduled'}</small>}
+  <div className="ams-task-due"><span className={dueState(task) === 'overdue' ? 'text-danger' : ['due-today','due-soon','invalid'].includes(dueState(task)) ? 'text-warning' : ''}>{formatDue(task.dueDate)}</span>
+    {task.dueDate && <small>{dueState(task) === 'overdue' ? 'Overdue' : dueState(task) === 'completed' ? 'Completed task' : dueState(task) === 'due-today' ? 'Due today' : dueState(task) === 'invalid' ? 'Date needs review' : dueState(task) === 'due-soon' ? 'Due soon' : dueState(task) === 'this-week' ? 'Due this week' : 'Scheduled'}</small>}
   </div>
 );
 const Checklist = ({ task }: { task: TaskExecutionRecord }) => <span className="ams-task-checklist-summary">{task.subtasks.length ? task.subtasks.filter(item => item.completed).length + '/' + task.subtasks.length + ' checklist items' : 'No checklist recorded'}</span>;
-const TaskActions = ({ task, onOpen, onEdit, projectHref }: { task: TaskExecutionRecord } & Pick<RecordActions, 'onOpen' | 'onEdit' | 'projectHref'>) => {
+const TaskActions = ({ task, onOpen, onEdit, projectHref, compact = false }: { task: TaskExecutionRecord; compact?: boolean } & Pick<RecordActions, 'onOpen' | 'onEdit' | 'projectHref'>) => {
   const href = projectHref(task);
-  return <div className="ams-task-actions">
-    <DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" icon={<Eye size={14} />} onClick={() => onOpen(task)} ariaLabel={'View task ' + task.title}>View</DashboardControl>
-    {onEdit && <DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" icon={<Pencil size={14} />} onClick={() => onEdit(task)} ariaLabel={'Edit task ' + task.title}>Edit</DashboardControl>}
-    {href && <DashboardControl variant="action" size="compact" className="ams-dashboard-card-action" icon={<FolderKanban size={14} />} to={href} ariaLabel={'Open project delivery for ' + task.title}>Project</DashboardControl>}
+  return <div className={compact?"ams-task-actions ams-task-actions--compact":"ams-task-actions"}>
+    <DashboardControl variant={compact?"icon":"action"} size="compact" className="ams-dashboard-card-action" icon={<Eye size={14} />} onClick={() => onOpen(task)} title={'View task ' + task.title} ariaLabel={'View task ' + task.title}>{compact?undefined:'View'}</DashboardControl>
+    {onEdit && <DashboardControl variant={compact?"icon":"action"} size="compact" className="ams-dashboard-card-action" icon={<Pencil size={14} />} onClick={() => onEdit(task)} title={'Edit task ' + task.title} ariaLabel={'Edit task ' + task.title}>{compact?undefined:'Edit'}</DashboardControl>}
+    {href && <DashboardControl variant={compact?"icon":"action"} showArrow={!compact} size="compact" className="ams-dashboard-card-action" icon={<FolderKanban size={14} />} to={href} title={'Open project delivery for ' + task.title} ariaLabel={'Open project delivery for ' + task.title}>{compact?undefined:'Project'}</DashboardControl>}
   </div>;
 };
 
@@ -55,10 +54,9 @@ export const TaskExecutionCard: React.FC<{ task: TaskExecutionRecord; dragHandle
   <div className="ams-task-card-content">
     <div className="ams-task-card-heading">{props.dragHandle}<TaskIdentity {...props} /></div>
     <div className="ams-task-signals"><AdminStatusBadge tone={statusTones[props.task.status]}>{statusLabels[props.task.status]}</AdminStatusBadge><AdminStatusBadge tone={priorityTones[props.task.priority]}>{priorityLabels[props.task.priority]}</AdminStatusBadge>{props.task.blocked && <AdminStatusBadge tone="danger">Blocked / waiting</AdminStatusBadge>}</div>
-    <div className="ams-task-card-context"><Assignee task={props.task} /><Due {...props} /></div>
-    <Checklist task={props.task} />
+    <div className="ams-task-card-context"><Assignee task={props.task} /><Due {...props} /><Checklist task={props.task} /></div>
     {props.showBrief && <div className="ams-task-brief"><strong>Task brief</strong><p>{props.task.description || 'No task brief recorded.'}</p></div>}
-    <div className="ams-task-card-footer"><TaskActions {...props} />{props.stageActions}</div>
+    <div className="ams-task-card-footer"><TaskActions {...props} compact />{props.stageActions&&<div className="ams-task-stage-action">{props.stageActions}</div>}</div>
   </div>
 );
 
@@ -93,7 +91,7 @@ export const TaskExecutionList: React.FC<{
               <div className="ams-task-signals"><AdminStatusBadge tone={statusTones[task.status]}>{statusLabels[task.status]}</AdminStatusBadge>{task.blocked && <AdminStatusBadge tone="danger">Blocked / waiting</AdminStatusBadge>}</div>
             </div>
             <div className="ams-task-inspector-row-bottom">
-              {props.onStatus && <CustomSelect value={task.status} disabled={props.mutating} onChange={value => props.onStatus?.(task, value as TaskExecutionRecord['status'])} options={Object.entries(statusLabels).map(([value,label]) => ({value,label}))} aria-label={'Change stage for ' + task.title} />}
+              {props.onStatus && <CustomSelect value={task.status} disabled={props.mutating} onChange={value => props.onStatus?.(task, value as TaskExecutionRecord['status'])} options={Object.entries(statusLabels).map(([value,label]) => ({value,label,disabled:!taskStageAllowed(task,value)}))} aria-label={'Change stage for ' + task.title} />}
               <TaskActions {...props} task={task} />
             </div>
           </article>;
@@ -110,12 +108,12 @@ export const TaskExecutionList: React.FC<{
       <table className="ams-data-table"><caption className="sr-only">Task delivery register: brief, project, ownership, priority, stage, dates and checklist.</caption>
         <thead><tr>
           {props.canManage && <th scope="col"><input type="checkbox" disabled={props.mutating} checked={props.allVisibleSelected} onChange={props.onSelectVisible} aria-label="Select visible tasks" /></th>}
-          <th scope="col" aria-sort={sortState('title')}>{heading('title', 'Task & project')}</th><th scope="col" aria-sort={sortState('assignee')}>{heading('assignee', 'Assignee')}</th><th scope="col" aria-sort={sortState('priority')}>{heading('priority', 'Priority')}</th><th scope="col" aria-sort={sortState('status')}>{heading('status', 'Stage')}</th><th scope="col" aria-sort={sortState('dueDate')}>{heading('dueDate', 'Due date')}</th><th scope="col">Checklist</th><th scope="col">Actions</th>
+          <th scope="col" aria-sort={sortState('title')}>{heading('title', 'Task & project')}</th><th scope="col" aria-sort={sortState('assignee')}>{heading('assignee', 'Assignee')}</th><th scope="col" aria-sort={sortState('priority')}>{heading('priority', 'Priority')}</th><th scope="col" className="ams-task-stage-cell" aria-sort={sortState('status')}>{heading('status', 'Stage')}</th><th scope="col" aria-sort={sortState('dueDate')}>{heading('dueDate', 'Due date')}</th><th scope="col">Checklist</th><th scope="col">Actions</th>
         </tr></thead>
         <tbody>{props.rows.map(task => <tr key={task.id} data-ams-slug={task.slug}>
           {props.canManage && <td><input type="checkbox" disabled={props.mutating} checked={props.selectedIds.includes(task.id)} onChange={() => props.onSelect(task.id)} aria-label={'Select ' + task.title} /></td>}
-          <td><TaskIdentity task={task} onOpen={props.onOpen} /></td><td><Assignee task={task} /></td><td><AdminStatusBadge tone={priorityTones[task.priority]}>{priorityLabels[task.priority]}</AdminStatusBadge></td>
-          <td><div className="ams-task-signals">{props.onStatus ? <CustomSelect value={task.status} disabled={props.mutating} onChange={value => props.onStatus?.(task, value as TaskExecutionRecord['status'])} options={Object.entries(statusLabels).map(([value,label]) => ({value,label}))} aria-label={'Change stage for ' + task.title} /> : <AdminStatusBadge tone={statusTones[task.status]}>{statusLabels[task.status]}</AdminStatusBadge>}{task.blocked && <AdminStatusBadge tone="danger">Blocked / waiting</AdminStatusBadge>}</div></td><td><Due {...props} task={task} /></td><td><Checklist task={task} /></td><td><TaskActions {...props} task={task} /></td>
+          <td><TaskIdentity task={task} onOpen={props.onOpen} />{task.blocked&&<div className="ams-task-exception-signal"><AdminStatusBadge tone="danger">Blocked / waiting</AdminStatusBadge></div>}</td><td><Assignee task={task} /></td><td><AdminStatusBadge tone={priorityTones[task.priority]}>{priorityLabels[task.priority]}</AdminStatusBadge></td>
+          <td className="ams-task-stage-cell"><div className="ams-task-stage-control">{props.onStatus ? <CustomSelect className="ams-task-stage-picker" value={task.status} disabled={props.mutating} onChange={value => props.onStatus?.(task, value as TaskExecutionRecord['status'])} options={Object.entries(statusLabels).map(([value,label]) => ({value,label,disabled:!taskStageAllowed(task,value)}))} aria-label={'Change stage for ' + task.title} /> : <AdminStatusBadge tone={statusTones[task.status]}>{statusLabels[task.status]}</AdminStatusBadge>}</div></td><td><Due {...props} task={task} /></td><td><Checklist task={task} /></td><td><TaskActions {...props} task={task} compact /></td>
         </tr>)}</tbody>
       </table>
     </div>

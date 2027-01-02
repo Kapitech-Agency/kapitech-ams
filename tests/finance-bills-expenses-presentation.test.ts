@@ -38,7 +38,7 @@ test('expense and supplier-payment surfaces keep native record currency independ
 
 test('spending worksheet search and register share the same full-width edge and spacing tokens', async () => {
   const toolbar = await read('src/components/admin/AdminFilterToolbar.tsx');
-  assert.match(toolbar, /\{\(hasFilters \|\| p.actions\) && <div className="ams-filter-toolbar-controls"/);
+  assert.match(toolbar, /\{\(hasFilters \|\| p.actions\) && <div (?:ref=\{controlsRef\} )?className="ams-filter-toolbar-controls"/);
   const vendors = await read('src/pages/admin/AdminVendors.tsx');
   const embedded = vendors.indexOf('{embedded && directoryFilters}');
   const register = vendors.indexOf('<VendorDirectorySurface embedded=');

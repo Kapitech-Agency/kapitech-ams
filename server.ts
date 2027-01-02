@@ -1,3 +1,8 @@
+import {queueLiveReminders} from './server/postgres-live-reminders';
+import {createApiAdmission} from './server/request-admission.ts';
+import {applyPublicApiCors, isPublicApiRequest} from './server/public-api-cors.ts';
+import {drainInternalNotifications} from './server/postgres-notification-outbox';
+import {safeErrorDiagnostic} from './server/safe-error.ts';
 import express, { type ErrorRequestHandler } from 'express';
 import fs from 'node:fs';
 import path from 'path';
@@ -78,87 +83,14 @@ async function startServer() {
       console.log('[Kapitech AMS] PostgreSQL runtime is ready.');
     } catch (error) {
       postgresReady = false;
-      postgresStartupError = error instanceof Error ? error.message : String(error);
-      console.error('[Kapitech AMS] PostgreSQL initialization failed. Web runtime remains online and will retry.', error);
+      postgresStartupError = 'PostgreSQL initialization failed. Check protected diagnostics.';
+      console.error('[Kapitech AMS] PostgreSQL initialization failed. Web runtime remains online and will retry.',safeErrorDiagnostic(error));
     } finally {
       postgresInitializationInFlight = false;
     }
   };
   app.disable('x-powered-by');
   const PORT = Number(process.env.PORT) || 3000;
-
-const PUBLIC_API_PATHS = new Set([
-  '/cms/public-settings',
-  '/cms/services',
-  '/cms/projects',
-  '/cms/testimonials',
-  '/cms/insights',
-  '/cms/insights/sitemap.xml',
-  '/cms/insight-categories',
-  '/leads/submit',
-  '/leads/resume-upload',
-  '/leads/brief-upload'
-]);
-
-function isPublicApiPath(pathname: string, method: string, preflightMethod?: string): boolean {
-  // Careers has a published read endpoint plus authenticated write routes.
-  // Permit only the exact public GET and its GET preflight across origins.
-  if (pathname === '/cms/careers') {
-    return method === 'GET'
-      || (method === 'OPTIONS' && (!preflightMethod || preflightMethod === 'GET'));
-  }
-  return PUBLIC_API_PATHS.has(pathname) || pathname.startsWith('/cms/insights/');
-}
-
-function getPublicSiteOrigins(): Set<string> {
-  const configured = String(process.env.PUBLIC_SITE_ORIGINS || '')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
-  const candidates = ['https://kapitech.id', 'https://www.kapitech.id', ...configured];
-  const origins = new Set<string>();
-
-  for (const candidate of candidates) {
-    try {
-      origins.add(new URL(candidate).origin);
-    } catch {
-      // Ignore malformed origin configuration instead of breaking the API process.
-    }
-  }
-
-  return origins;
-}
-
-function applyPublicApiCors(req: express.Request, res: express.Response, next: express.NextFunction): void {
-  if (!isPublicApiPath(req.path, req.method, req.get('Access-Control-Request-Method'))) {
-    next();
-    return;
-  }
-
-  const origin = req.get('Origin');
-  const allowedOrigins = getPublicSiteOrigins();
-
-  if (origin && allowedOrigins.has(origin)) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Access-Control-Allow-Methods', req.path === '/cms/careers' ? 'GET, OPTIONS' : 'GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-CSRF-Token, X-Resume-Filename, X-Project-Brief-Filename');
-    res.setHeader('Access-Control-Max-Age', '600');
-    res.setHeader('Vary', 'Origin');
-    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-  }
-
-  if (req.method === 'OPTIONS') {
-    if (!origin || allowedOrigins.has(origin)) {
-      res.status(204).end();
-      return;
-    }
-    res.status(403).json({ success: false, error: 'CORS origin is not allowed.' });
-    return;
-  }
-
-  next();
-}
-
 
   // Hostinger/reverse-proxy aware client IP handling for rate limiting and audit logs.
   app.set('trust proxy', 1);
@@ -183,7 +115,7 @@ function applyPublicApiCors(req: express.Request, res: express.Response, next: e
     res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
     const publicApiResource = req.path.startsWith('/api/')
-      && isPublicApiPath(req.path.slice('/api'.length), req.method, req.get('Access-Control-Request-Method'));
+      && isPublicApiRequest(req.path.slice('/api'.length), req.method, req.get('Access-Control-Request-Method'));
     res.setHeader('Cross-Origin-Resource-Policy', publicApiResource ? 'cross-origin' : 'same-origin');
 
     if (isProductionRuntime()) {
@@ -209,6 +141,8 @@ function applyPublicApiCors(req: express.Request, res: express.Response, next: e
     }
     next();
   });
+
+  app.use(createApiAdmission());
 
   // Binary private-document uploads are parsed before the JSON body parser.
   // The vault route is authenticated again inside apiRouter, and files are stored outside public static assets.
@@ -309,7 +243,7 @@ function applyPublicApiCors(req: express.Request, res: express.Response, next: e
         time: new Date().toISOString()
       });
     } catch (error) {
-      console.error('Readiness check failed:', error);
+      console.error('Readiness check failed:', safeErrorDiagnostic(error));
       res.status(503).json({
         status: 'error',
         services: {
@@ -379,9 +313,9 @@ function applyPublicApiCors(req: express.Request, res: express.Response, next: e
     const status = Object.prototype.hasOwnProperty.call(statusMessages, candidate) ? candidate : 500;
     console.error('[AMS API] Unhandled request error', {
       method: req.method,
-      path: req.path,
+      route: typeof req.route?.path==='string'?req.route.path:'unmatched',
       status,
-      message: error instanceof Error ? error.message : String(error)
+      diagnostic: safeErrorDiagnostic(error)
     });
 
     res.status(status).json({
@@ -391,8 +325,10 @@ function applyPublicApiCors(req: express.Request, res: express.Response, next: e
   };
   app.use('/api', apiErrorHandler);
 
-  // Vite middleware in dev, static files in prod
-  if (!isProductionRuntime()) {
+  // UAT uses the production-built frontend without activating production runtime or changing loopback isolation.
+  const useUatStaticFrontend = process.env.NODE_ENV === 'test' && process.env.KAPITECH_UAT_MODE === 'isolated' && process.env.KAPITECH_UAT_STATIC_BUILD === '1';
+  // Vite middleware in dev, static files in prod or isolated built UAT.
+  if (!isProductionRuntime() && !useUatStaticFrontend) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -405,12 +341,13 @@ function applyPublicApiCors(req: express.Request, res: express.Response, next: e
     // built index.html instead of assuming process.cwd() is the app root.
     const runtimeEntry = process.argv[1] ? path.resolve(process.argv[1]) : '';
     const runtimeDir = runtimeEntry ? path.dirname(runtimeEntry) : process.cwd();
-    const distCandidates = [
+    const distCandidates = useUatStaticFrontend ? [path.join(process.cwd(), 'dist', 'index.html')] : [
       path.join(runtimeDir, 'index.html'),
       path.join(process.cwd(), 'dist', 'index.html'),
       path.join(process.cwd(), 'index.html')
     ];
     const distIndex = distCandidates.find((candidate) => fs.existsSync(candidate));
+    if (useUatStaticFrontend && !distIndex) throw new Error('Isolated UAT requires a successful build in dist.');
     const distPath = distIndex
       ? path.dirname(distIndex)
       : path.join(process.cwd(), 'dist');
@@ -447,8 +384,10 @@ function applyPublicApiCors(req: express.Request, res: express.Response, next: e
     });
   }
 
-  const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[Kapitech AMS Server] Running on http://0.0.0.0:${PORT}`);
+  let deliveryTimer:ReturnType<typeof setInterval>|undefined;let deliveryRunning=false;let lastReminderScan=0;
+  const bindHost=process.env.NODE_ENV==='test'?'127.0.0.1':'0.0.0.0';
+  const server = app.listen(PORT, bindHost, () => {
+    console.log(`[Kapitech AMS Server] Running on http://${bindHost}:${PORT}`);
 
     if (getDataSourceMode() === 'postgres' && !productionConfigError) {
       void initializePostgres();
@@ -460,6 +399,7 @@ function applyPublicApiCors(req: express.Request, res: express.Response, next: e
         void initializePostgres();
       }, 10_000);
       retryTimer.unref();
+      deliveryTimer=setInterval(()=>{if(!postgresReady||shuttingDown||deliveryRunning)return;deliveryRunning=true;void (async()=>{if(Date.now()-lastReminderScan>=30000){lastReminderScan=Date.now();await queueLiveReminders();}await drainInternalNotifications(30);})().catch(()=>console.warn('[Notifications] Internal outbox retry deferred.')).finally(()=>{deliveryRunning=false;});},5000);deliveryTimer.unref();
     }
   });
 
@@ -468,6 +408,7 @@ function applyPublicApiCors(req: express.Request, res: express.Response, next: e
   server.headersTimeout = 20_000;
   server.keepAliveTimeout = 5_000;
   server.maxRequestsPerSocket = 1_000;
+  server.maxConnections = 128;
 
   const SHUTDOWN_TIMEOUT_MS = 10_000;
   let shutdownStarted = false;
@@ -475,6 +416,7 @@ function applyPublicApiCors(req: express.Request, res: express.Response, next: e
     if (shutdownStarted) return;
     shutdownStarted = true;
     shuttingDown = true;
+    if(deliveryTimer)clearInterval(deliveryTimer);
     console.info(`[Kapitech AMS] Received ${signal}; waiting for in-flight requests and audit writes.`);
 
     const forceExitTimer = setTimeout(() => {

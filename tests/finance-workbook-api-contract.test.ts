@@ -66,8 +66,8 @@ test('All supplementary Finance register routes have explicit auth and permissio
     `apiRouter.post('/finance/workbook/:type', requireAuth, requirePermission('canManageInvoices'`,
     `apiRouter.put('/finance/workbook/:type/:id', requireAuth, requirePermission('canManageInvoices'`,
     `apiRouter.delete('/finance/workbook/:type/:id', requireAuth, requirePermission('canManageInvoices'`,
-    `apiRouter.post('/finance/workbook/:type/:id/approve', requireAuth, requirePermission('canApproveBudgets'`,
-    `apiRouter.post('/finance/workbook/periods/:period/close', requireAuth, requirePermission('canApproveBudgets'`
+    `apiRouter.post('/finance/workbook/:type/:id/approve', requireAuth, requireFinanceApprovalOwner`,
+    `apiRouter.post('/finance/workbook/periods/:period/close', requireAuth, requireFinanceApprovalOwner`
   ];
   for (const fragment of fragments) assert.ok(routes.includes(fragment), 'Missing secured route: ' + fragment);
 });
@@ -125,7 +125,7 @@ test('Journal source sync is permission-gated, draft-only and duplicate-safe', a
 });
 
 
-test('Vendor installment payments preserve the 30/20/50 schedule and enforce stage caps on create and update', async () => {
+test('Vendor installment payments support explicitly configured percentages, legacy schedules, and immutable settlements', async () => {
   const repository = await read('server/postgres-finance-workbook-repository.ts');
   const ui = await read('src/pages/admin/AdminFinanceWorkspace.tsx');
   const mapping = await read('src/lib/financeWorkbook.ts');
@@ -133,10 +133,11 @@ test('Vendor installment payments preserve the 30/20/50 schedule and enforce sta
   assert.match(repository, /Payment exceeds the outstanding amount for Payment/);
   assert.match(repository, /getVendorBillInstallmentSchedule/);
   assert.match(mapping, /getVendorBillInstallmentSchedule/);
-  assert.match(ui, /Payment 1 · 30%/);
-  assert.match(ui, /Payment 2 · 20%/);
-  assert.match(ui, /Payment 3 · 50%/);
-  assert.match(ui, /Vendor & Freelancer · 30% \/ 20% \/ 50% schedule/);
+  assert.match(ui, /installment1Percent/);
+  assert.match(ui, /installment2Percent/);
+  assert.match(ui, /installment3Percent/);
+  assert.match(repository, /Installment percentages must total 100%/);
+  assert.match(repository, /Approved bills and recorded payments cannot be edited/);
 });
 
 

@@ -43,18 +43,18 @@ test('unknown role values fall back to the least-privileged navigation profile',
   assert.equal(normalizeAmsRole(''), 'Freelancer');
 });
 
-test('the navigation configuration defines nine primary modules in four grouped workspace sections', () => {
+test('the navigation configuration defines ten primary modules in four grouped workspace sections', () => {
   assert.deepEqual(AMS_NAVIGATION_GROUPS.map((group) => group.label), ['Workspace', 'Delivery', 'Operations', 'Publishing']);
   assert.deepEqual(flatten('Admin').map((item) => item.label), [
-    'Dashboard', 'Inbox', 'Projects', 'Clients', 'Finance', 'Team & Resources', 'Documents', 'Website CMS',
+    'Dashboard', 'Inbox', 'Sales & CRM', 'Projects', 'Clients', 'Finance', 'Team & Resources', 'Documents', 'Website CMS',
   ]);
   assert.equal(AMS_PRIMARY_SETTINGS_ITEM.label, 'Settings');
-  assert.equal(flatten('Admin').length + 1, 9);
+  assert.equal(flatten('Admin').length + 1, 10);
   assert.equal(AMS_SYSTEM_SETTINGS_ITEMS.length, 2);
   assert.ok(AMS_SYSTEM_SETTINGS_ITEMS.every((item) => item.allowedRoles.length === 1 && item.allowedRoles[0] === 'Admin'));
   assert.deepEqual(AMS_SYSTEM_SETTINGS_ITEMS.map((item) => item.key), ['user-access', 'data-persistence-backup']);
   for (const role of ['Admin', 'Finance', 'PM', 'Creative', 'Freelancer'] as const) {
-    assert.equal(keys(role).has('crm'), false, role + ' must not have a CRM primary item');
+    assert.equal(keys(role).has('sales'), role==='Admin'||role==='PM', role + ' Sales workspace permission');
     assert.equal(keys(role).has('quotations'), false, role + ' must not have a Quotations primary item');
     assert.equal(keys(role).has('approvals'), false, role + ' must not have an Approval primary item');
     assert.equal(keys(role).has('vendor-ledger'), false, role + ' must not have a vendor-ledger primary item');
@@ -98,7 +98,7 @@ test('Finance receives the permitted financial and client workspaces but cannot 
 
 test('PM can view assigned client, delivery, team and aggregate project finance destinations only', () => {
   assert.deepEqual(flatten('PM').map((item) => item.label), [
-    'Dashboard', 'Inbox', 'Projects', 'Clients', 'Finance', 'Team & Resources', 'Website CMS',
+    'Dashboard', 'Inbox', 'Sales & CRM', 'Projects', 'Clients', 'Finance', 'Team & Resources', 'Website CMS',
   ]);
   assert.equal(flatten('PM').find((item) => item.key === 'finance')?.to, '/admin/finance?tab=project-finance');
   assert.equal(canAccessAmsRoute('PM', '/admin/projects', '?projects=budget'), true);
@@ -151,7 +151,7 @@ test('contextual navigation preserves the default view of each module', () => {
 
 test('module workspace navigation respects ownership and role-specific scope', () => {
   assert.deepEqual(subnav('dashboard', 'Admin').map((item) => item.key), ['overview', 'analytics']);
-  assert.deepEqual(subnav('crm', 'Admin'), []);
+  assert.deepEqual(subnav('crm', 'Admin').map(item=>item.key), ['overview','leads','pipeline','follow-ups','quotations','performance']);
   assert.deepEqual(subnav('inbox', 'Admin').map((item) => item.key), ['messages', 'follow-ups', 'routing-templates']);
   assert.equal(subnav('inbox', 'Admin').find((item) => item.key === 'follow-ups')?.to, '/admin/inbox?view=follow-ups');
   assert.equal(subnav('inbox', 'Admin').find((item) => item.key === 'routing-templates')?.to, '/admin/inbox?view=routing-templates');
@@ -163,8 +163,8 @@ test('module workspace navigation respects ownership and role-specific scope', (
 
   assert.deepEqual(subnav('clients', 'Admin').map((item) => item.key), ['directory', 'onboarding', 'agreements', 'service-health']);
   assert.deepEqual(subnav('clients', 'Finance').map((item) => item.key), ['directory', 'onboarding', 'agreements', 'service-health']);
-  assert.deepEqual(subnav('team', 'Admin').map((item) => item.key), ['team', 'people-ops', 'vendors', 'time']);
-  assert.deepEqual(subnav('team', 'PM').map((item) => item.key), ['team', 'people-ops', 'time']);
+  assert.deepEqual(subnav('team', 'Admin').map((item) => item.key), ['team', 'people-ops', 'vendors']);
+  assert.deepEqual(subnav('team', 'PM').map((item) => item.key), ['team', 'people-ops']);
   assert.deepEqual(subnav('team', 'Finance').map((item) => item.key), ['vendors']);
   assert.deepEqual(subnav('cms', 'Admin').map((item) => item.key), ['projects', 'services', 'insights', 'testimonials', 'careers']);
   assert.deepEqual(subnav('cms', 'Creative').map((item) => item.key), ['insights', 'projects', 'testimonials']);

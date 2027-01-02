@@ -5,15 +5,18 @@
 .ams-shell .ams-task-empty { padding:4px 16px 20px; }
 .ams-shell .ams-task-bulk { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:0 16px 12px; font-size:11px; color:var(--muted); }
 .ams-shell .ams-task-board { position:relative; max-width:100%; min-width:0; }
-.ams-shell .ams-task-card-content { display:grid; gap:12px; min-width:0; }
+.ams-shell .ams-task-card-content { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; min-width:0; }
 .ams-shell .ams-task-card-heading { display:flex; gap:8px; align-items:start; min-width:0; }
-.ams-shell .ams-task-identity { display:grid; flex:1; gap:4px; min-width:0; }
-.ams-shell .ams-task-identity > button { width:fit-content; max-width:100%; text-align:left; overflow-wrap:anywhere; font-size:12px; line-height:18px; font-weight:600; color:var(--text); }
+.ams-shell .ams-task-identity { display:grid; grid-template-columns:minmax(0,1fr); flex:1; gap:4px; min-width:0; }
+.ams-shell .ams-task-identity > button { min-height:24px; width:fit-content; max-width:100%; text-align:left; overflow-wrap:anywhere; font-size:12px; line-height:18px; font-weight:600; color:var(--text); }
 .ams-shell .ams-task-identity > span { font-size:11px; line-height:16px; color:var(--muted); overflow-wrap:anywhere; }
 .ams-shell .ams-task-identity small { font-size:10px; line-height:15px; color:var(--muted); overflow-wrap:anywhere; }
 .ams-shell .ams-task-signals { position:relative; display:flex; align-items:start; flex-wrap:wrap; gap:5px; }
 .ams-shell .ams-task-signals > div { width:100%; min-width:0; }
 .ams-shell .ams-task-card-context { display:flex; align-items:start; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:11px; line-height:16px; }
+.ams-shell .ams-task-card-context .ams-avatar-group {max-width:100%;min-width:0;}
+.ams-shell .ams-task-card-context .ams-avatar-group-trigger {max-width:100%;min-width:0;}
+.ams-shell .ams-task-card-context .ams-avatar-group-name {white-space:normal;overflow-wrap:anywhere;text-align:left;min-width:0;}
 .ams-shell .ams-task-due { display:grid; gap:3px; color:var(--text); font-size:11px; line-height:16px; }
 .ams-shell .ams-task-due small { color:var(--muted); font-size:10px; line-height:15px; }
 .ams-shell .ams-task-checklist-summary { color:var(--muted); font-size:10px; line-height:15px; }
@@ -28,7 +31,9 @@
 .ams-shell .ams-task-table-scroll th:first-child { min-width:44px; }
 .ams-shell .ams-task-table-scroll td:has(.ams-task-identity) { min-width:250px; max-width:330px; }
 .ams-shell .ams-task-table-scroll td:has(.ams-task-signals) { min-width:130px; }
-.ams-shell .ams-task-table-scroll td:has(.ams-task-actions) { min-width:160px; }
+.ams-shell .ams-task-table-scroll td:has(.ams-task-actions) { min-width:144px; width:144px; }
+.ams-shell .ams-task-table-scroll .ams-task-actions--compact {flex-wrap:nowrap;gap:4px;justify-content:flex-end;}
+.ams-shell .ams-task-table-scroll .ams-task-actions--compact>.ams-dashboard-control {flex:0 0 36px;min-width:36px;width:36px;}
 .ams-shell .ams-task-table-scroll input[type="checkbox"],.ams-shell .ams-task-selection input { width:16px; height:16px; accent-color:var(--accent); }
 .ams-shell .ams-task-compact-list { display:none; }
 .ams-shell .ams-task-compact-record { min-width:0; padding:16px; border:1px solid var(--line); border-radius:12px; background:var(--panel); }
@@ -46,7 +51,7 @@
 .ams-shell .ams-task-project-records,.ams-shell .ams-task-blocker-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; min-width:0; }
 .ams-shell .ams-task-project-records { padding:0 12px 12px; }
 .ams-shell .ams-task-blocker-guidance { display:flex; align-items:start; gap:9px; min-width:0; color:var(--muted); font-size:11px; line-height:17px; }
-.ams-shell .ams-task-blocker-guidance > svg { flex-shrink:0; margin-top:1px; color:var(--warning); }
+.ams-shell .ams-task-blocker-guidance > svg { flex-shrink:0; margin-top:1px; color:var(--badge-warning-text); }
 .ams-shell .ams-task-summary-label { margin:0 0 12px; color:var(--muted); font-size:11px; line-height:16px; }
 .ams-shell .ams-tasks-workspace [data-ams-feature-slug="tasks-kpis"] .ams-dashboard-card { min-width:0; }
 @media(max-width:1099px) {
@@ -131,3 +136,53 @@
   .ams-shell.ams-v2 .ams-projects-task-desktop .ams-filter-toolbar-panel--compact>.ams-filter-toolbar-fields{display:contents;}
   .ams-shell.ams-v2 .ams-projects-task-desktop [data-ams-slug="tasks-notice"]{display:flex;align-items:center;justify-content:space-between;gap:var(--ams-space-12,12px);}
 }
+
+/* Drawer fields must use the drawer's available width, not viewport-based
+   intrinsic select widths. Stack long identity fields; pair short fields. */
+.ams-drawer-body :is(#tasks-create-form,#tasks-edit-form) {
+  display:grid;gap:16px;min-width:0;container:ams-task-form / inline-size;
+}
+.ams-drawer-body :is(#tasks-create-form,#tasks-edit-form)>* {margin-block:0;}
+.ams-drawer-body :is(#tasks-create-form,#tasks-edit-form)>.grid {grid-template-columns:minmax(0,1fr);gap:12px;}
+.ams-drawer-body :is(#tasks-create-form,#tasks-edit-form) :is([data-ams-slug^="task-create-"],[data-ams-slug^="task-edit-"]):has(>label) {display:grid;gap:6px;min-width:0;}
+.ams-drawer-body :is(#tasks-create-form,#tasks-edit-form) :is([data-ams-slug^="task-create-"],[data-ams-slug^="task-edit-"])>label {display:block;line-height:16px;}
+.ams-drawer-body :is(#tasks-create-form,#tasks-edit-form) :is([data-ams-slug^="task-create-"],[data-ams-slug^="task-edit-"])> :is(input,textarea,div.relative) {width:100%;min-width:0;margin:0;}
+.ams-drawer-body :is(#tasks-create-form,#tasks-edit-form) :is([data-ams-slug^="task-create-"],[data-ams-slug^="task-edit-"])>div.relative>button {width:100%;min-height:40px;margin:0;}
+.ams-drawer-body :is(#tasks-create-form,#tasks-edit-form) :is([data-ams-slug^="task-create-"],[data-ams-slug^="task-edit-"])>input {min-height:40px;}
+.ams-drawer-body :is(#tasks-create-form,#tasks-edit-form) [aria-label="Task dependencies and milestone"]>label {display:grid;gap:6px;}
+.ams-drawer-body :is(#tasks-create-form,#tasks-edit-form) [aria-label="Task dependencies and milestone"]>label>div.relative {width:100%;min-width:0;}
+.ams-drawer-body :is(#tasks-create-form,#tasks-edit-form) [aria-label="Task dependencies and milestone"] fieldset label {min-height:28px;}
+@container ams-task-form (min-width:360px) {
+  .ams-drawer-body #tasks-create-form>.grid:has(>[data-ams-slug="task-create-priority"]),
+  .ams-drawer-body #tasks-edit-form>.grid:has(>[data-ams-slug="task-edit-priority"]),
+  .ams-drawer-body #tasks-edit-form>.grid:has(>[data-ams-slug="task-edit-due"]) {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+/* Preserve the task actions while scrolling the existing full register. */
+.ams-shell .ams-task-table-scroll :is(th,td):last-child {position:sticky;right:0;z-index:2;background:var(--panel);border-left:1px solid var(--line);}
+.ams-shell .ams-task-table-scroll tr:hover td:last-child{background:var(--panel-hover);}
+.ams-shell .ams-task-table-scroll table{min-width:1050px;}
+.ams-shell .ams-task-table-scroll td:has(.ams-task-identity){min-width:210px;max-width:300px;}
+
+/* Shared card footer: one clear group of outlined record actions plus stage action. */
+.ams-shell .ams-task-card-content{gap:10px;}
+.ams-shell .ams-task-card-heading{align-items:flex-start;gap:8px;}
+.ams-shell .ams-task-card-heading>[data-drag-handle]{box-sizing:border-box;margin:0;width:32px;height:32px;border:1px solid var(--line);background:var(--bg);flex:0 0 32px;}
+.ams-shell .ams-task-card-context{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 12px;align-items:start;min-width:0;}
+.ams-shell .ams-task-card-context>.ams-avatar-group{grid-column:1/-1;}
+.ams-shell .ams-task-card-context>.ams-task-checklist-summary{font-size:11px;line-height:16px;text-align:end;overflow-wrap:anywhere;}
+.ams-shell .ams-task-card-footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding-top:10px;border-top:1px solid var(--line);}
+.ams-shell .ams-task-card-footer>.ams-task-actions{display:flex;flex-wrap:nowrap;gap:6px;flex:0 0 auto;margin:0;}
+.ams-shell .ams-task-card-footer>.ams-task-actions>.ams-dashboard-control{width:32px;height:32px;min-width:32px;min-height:32px;--ams-dashboard-instance-padding:0;justify-content:center;}
+.ams-shell .ams-task-card-footer>.ams-task-stage-action{margin-inline-start:auto;min-width:0;display:flex;justify-content:flex-end;}
+.ams-shell .ams-task-card-footer>.ams-task-stage-action>.ams-dashboard-control{min-height:32px;max-width:100%;white-space:normal;}
+
+.ams-shell.ams-v2 .ams-tasks-workspace .ams-task-card-footer>.ams-task-stage-action>.ams-dashboard-control{height:32px;min-height:32px;max-height:32px;--ams-dashboard-instance-padding:4px 8px;}
+
+/* A blocker is a task signal, not a selectable stage. All stage controls
+   have a stable compact width; the signal lives beneath the task identity. */
+.ams-shell .ams-task-table-scroll :is(th,td).ams-task-stage-cell{width:160px;min-width:152px;max-width:180px;vertical-align:middle;}
+.ams-shell .ams-task-stage-control{display:flex;align-items:center;justify-content:flex-start;min-width:0;}
+.ams-shell .ams-task-stage-control>.ams-task-stage-picker{width:144px;max-width:100%;min-width:0;}
+.ams-shell .ams-task-stage-picker>button[role=combobox]{width:100%;height:36px;min-height:36px;}
+.ams-shell .ams-task-exception-signal{display:flex;align-items:center;margin-top:6px;}
+.ams-shell .ams-task-exception-signal>[data-ams-badge-tone]{width:fit-content;max-width:100%;}

@@ -295,7 +295,7 @@
 .ams-portal-root .ams-dashboard-filter-group--grid .ams-dashboard-control--filter {
   display: flex;
   width: 100%;
-  min-height: 65px;
+  min-height: 76px;
   height: auto;
   flex-direction: column;
   align-items: flex-start;
@@ -312,8 +312,8 @@
 .ams-shell :is(.ams-inbox-message-redesign, .ams-projects-workspace, .ams-operational-workspace, .ams-ui-workspace) .ams-dashboard-filter-group--grid .ams-dashboard-control__label,
 .ams-shell .ams-dashboard .ams-dashboard-filter-group--grid .ams-dashboard-control__label,
 .ams-portal-root .ams-dashboard-filter-group--grid .ams-dashboard-control__label {
-  font-size: 10px;
-  line-height: 14px;
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .ams-shell :is(.ams-inbox-message-redesign, .ams-projects-workspace, .ams-operational-workspace, .ams-ui-workspace) .ams-dashboard-filter-group--grid .ams-dashboard-control__metric,
@@ -742,4 +742,18 @@
 .ams-shell .ams-dashboard .ams-dashboard-page-header .ams-dashboard-header-actions .ams-dashboard-header-primary-actions .ams-dashboard-control:not(.ams-dashboard-control--compact):not(.ams-dashboard-control--filter):not(.ams-dashboard-control--icon) {
   --dashboard-control-radius:999px;
   border-radius:var(--dashboard-control-radius);
+}
+
+/* Calendar modes and date presets use the whole available panel, not the
+   anchor's narrow width or an orphan last choice. */
+.ams-portal-root .ams-calendar-period-filter__panel .ams-calendar-period-filter__group {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:3px;
+}
+.ams-portal-root .ams-dashboard-activity-calendar-panel .ams-dashboard-activity-calendar-presets {
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:100%;gap:3px;
+}
+.ams-portal-root .ams-dashboard-activity-calendar-panel .ams-dashboard-activity-calendar-presets>button {grid-column:span 2;}
+.ams-portal-root .ams-dashboard-activity-calendar-panel .ams-dashboard-activity-calendar-presets>button:nth-last-child(-n+2) {grid-column:span 3;}
+.ams-portal-root :is(.ams-calendar-period-filter__group,.ams-dashboard-activity-calendar-presets)>button {
+  min-width:0;width:100%;justify-content:center;
 }

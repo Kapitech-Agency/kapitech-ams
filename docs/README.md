@@ -1,5 +1,9 @@
 # Kapitech AMS Documentation Index
 
+**Latest owner UAT review:** [Frontend-first correction, 31 December 2026](AMS-FRONTEND-OWNER-REVIEW-2026-12-31.md) governs the active frontend-only sequencing and correction scope before backend and final UAT.
+
+> **Active Stage 12B amendment, 31 December 2026:** [Owner meeting implementation contract](AMS-STAGE12B-MEETING-IMPLEMENTATION-SPEC.md) supplies the new approved ten-module target and bounded changes for RBAC, global UI, guided workflows, role Overview, approvals, realtime and testing. This is an isolated implementation amendment, not a deployed or production-ready claim. Earlier nine-module/CRM exclusion and push instructions do not apply to this authorized candidate phase.
+
 > **Visual and hierarchy direction, 29 December 2026:** [AMS Taskly Visual and Workspace Standard](AMS-TASKLY-VISUAL-AND-WORKSPACE-STANDARD.md) is the latest user-directed authority for presentation, visual density, hierarchy, card composition and responsive workspaces; its explicit Dashboard hierarchy supersedes the earlier illustrative Maven and Finance-first card order. Existing domain content, source meanings, security, roles, routes, and brand/theme tokens remain authoritative. Historical evidence remains historical.
 
 > **Canonical UX/UI precedence (6 November 2026):** [AMS UX/UI, Visual Hierarchy and Usability Canonical Standard](AMS-UXUI-VISUAL-HIERARCHY-CANONICAL-STANDARD.md) governs cross-module UX principles, hierarchy, interactions and quality acceptance. This file retains only its documented specialist authority. Where older examples differ, follow the canonical standard without changing the approved business, token, or security owners.
@@ -80,7 +84,7 @@ Current Clients presentation and source boundaries: [Clients workspaces](AMS-CLI
 
 | Document | Purpose / authority |
 |---|---|
-| [AMS Master Structure & AI Implementation Guide](AMS-MASTER-STRUCTURE-AND-AI-IMPLEMENTATION-GUIDE.md) | Target nine-module architecture, workspaces, workflows, data ownership, Finance, integration boundaries, and acceptance criteria. Target specification, not proof of implementation. |
+| [AMS Master Structure & AI Implementation Guide](AMS-MASTER-STRUCTURE-AND-AI-IMPLEMENTATION-GUIDE.md) | Target ten-module architecture (Stage 12B amendment), workspaces, workflows, data ownership, Finance, integration boundaries, and acceptance criteria. Target specification, not proof of implementation. |
 | [AMS End-to-End Delivery Roadmap](AMS-END-TO-END-DELIVERY-ROADMAP.md) | **Single canonical stage sequence** from current baseline through design, workflow completion, validation, operational readiness, deployment verification and stabilization. |
 | [AMS Stage-by-Stage Execution Checklist](AMS-STAGE-BY-STAGE-EXECUTION-CHECKLIST.md) | Detailed mandatory checklist for Stage 0–15 entry/exit criteria, breadcrumb implementation/verification, cross-module acceptance, evidence, bulk commits and timeout recovery. Supplements the canonical roadmap; does not replace its stage order. |
 | [AMS Navigation Information Architecture](architecture/ams-navigation-information-architecture.md) | Approved primary modules, workspace ownership, route/deep-link behavior, breadcrumbs, and legacy-route policy. |
@@ -98,7 +102,7 @@ Current Clients presentation and source boundaries: [Clients workspaces](AMS-CLI
 
 ### Approved top-level navigation
 
-AMS has nine primary modules: **Dashboard, Inbox, Projects, Clients, Finance, Team & Resources, Documents, Website CMS, Settings**. CRM, Proposal, and generic Approval are not primary modules. Removing a navigation link does not authorize deleting historical records, APIs, permission policies, maker-checker controls, or other workflow dependencies.
+AMS Stage 12B has ten primary modules: **Dashboard, Inbox, Sales & CRM, Projects, Clients, Finance, Team & Resources, Documents, Website CMS, Settings**. Standalone Proposal and generic Approval are not primary modules. Sales & CRM uses canonical commercial records shared with Inbox, Clients, Projects and Finance. Removing a navigation link does not authorize deleting historical records, APIs, permission policies, maker-checker controls, or other workflow dependencies.
 
 Finance has five approved areas: **Overview & Control, Transactions & Cash, Receivables & Payables, Project Finance, Accounting & Reports**. Preserve the existing worksheet identities, canonical records, accounting semantics, and source/API behavior.
 
@@ -143,6 +147,7 @@ These documents define the current **documented contract** for production operat
 | Document | Purpose |
 |---|---|
 | [Production Cutover / Hostinger Handoff](PRODUCTION-CUTOVER.md) | Documented production environment, deployment target, configuration contract and release requirements. Verify saved Hostinger repository, domain, branch, and variables before deployment. |
+| [P5D Native Production Cutover & Rollback](AMS-P5D-CUTOVER-ROLLBACK-RUNBOOK-20270101.md) | Operator hold points and rollback decision tree for the current 55→97 deployment. Prepared only; actual approval and evidence required. |
 | [Production Cutover Checklist](production-cutover-checklist.md) | Required runtime and artifact evidence before production readiness is declared. |
 | [Production Readiness Gate](production-readiness-gate.md) | Authenticated `GET /api/system/production-readiness` checks and response semantics. |
 | [PostgreSQL Backup & DR Runbook](postgres-backup-dr-runbook.md) | PostgreSQL provider backup, restore verification, RPO/RTO expectations and DR ownership. |

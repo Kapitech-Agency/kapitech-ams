@@ -28,7 +28,8 @@ async function getFirebaseCertificates(): Promise<Record<string, string>> {
   if (certificateCache && certificateCache.expiresAt > Date.now()) return certificateCache.certificates;
 
   const response = await fetch(FIREBASE_CERT_URL, {
-    headers: { accept: 'application/json' }
+    headers: { accept: 'application/json' },
+    redirect:'error',signal:AbortSignal.timeout(10000)
   });
   if (!response.ok) throw new Error(`Firebase certificate endpoint returned HTTP ${response.status}.`);
 

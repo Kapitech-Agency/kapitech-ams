@@ -1,4 +1,5 @@
-export type AmsRole = 'Admin' | 'Finance' | 'PM' | 'Creative' | 'Freelancer';
+import {accessProfile} from './amsAccessPolicy';
+export type AmsRole = 'Admin' | 'Finance' | 'PM' | 'Creative' | 'Freelancer' | 'OperationsAdmin' | 'FinanceMaker' | 'People' | 'ScopedSales' | 'AssignedStaff' | 'Technical';
 
 export type AmsNavigationIcon =
   | 'dashboard'
@@ -46,6 +47,7 @@ export const AMS_NAVIGATION_GROUPS: AmsNavigationGroup[] = [
     items: [
       { key: 'dashboard-hub', label: 'Dashboard', to: '/admin/dashboard', icon: 'dashboard', allowedRoles: ALL_ROLES },
       { key: 'inbox', label: 'Inbox', to: '/admin/inbox', icon: 'activity', allowedRoles: COMMERCIAL_ROLES },
+      { key: 'sales', label: 'Sales & CRM', to: '/admin/sales', icon: 'crm', allowedRoles: ['Admin','PM'] },
     ],
   },
   {
@@ -116,12 +118,23 @@ export function getAmsRole(userOrRole: unknown): AmsRole {
       id?: unknown;
       role?: unknown;
       stakeholderType?: unknown;
+      accessLevel?:unknown; businessRole?:unknown;
     };
 
     if (user.stakeholderType === 'Master' || user.id === 'usr_root_admin') {
       return 'Admin';
     }
 
+    const profile=accessProfile(user.accessLevel,user.businessRole);
+    if(profile){
+      if(profile.accessLevel==='Admin')return 'OperationsAdmin';
+      if(user.businessRole==='Head of Finance')return 'FinanceMaker';
+      if(user.businessRole==='Chief People Officer')return 'People';
+      if(user.businessRole==='Sales Officer')return 'ScopedSales';
+      if(profile.accessLevel==='Technical')return 'Technical';
+      if(user.businessRole==='Project Manager')return 'PM';
+      return 'AssignedStaff';
+    }
     return normalizeAmsRole(user.role);
   }
 
@@ -130,12 +143,22 @@ export function getAmsRole(userOrRole: unknown): AmsRole {
 }
 
 export function getAmsHomePath(role: AmsRole): string {
-  return role === 'Admin' || role === 'Finance' || role === 'PM'
+  if(role==='People'||role==='AssignedStaff')return '/admin/dashboard';
+  if(role==='ScopedSales'||role==='Technical')return '/admin/dashboard';
+  return role === 'Admin' || role === 'Finance' || role === 'PM' || role==='OperationsAdmin' || role==='FinanceMaker'
     ? '/admin/dashboard'
     : '/admin/tasks?taskscope=my';
 }
 
 export function getNavigationGroupsForRole(role: AmsRole): AmsNavigationGroup[] {
+  if(['OperationsAdmin','FinanceMaker','People','ScopedSales','AssignedStaff','Technical'].includes(role)){
+    return AMS_NAVIGATION_GROUPS.map(group=>({...group,items:group.items.map(item=>{
+      if(item.key==='project-hub'&&['FinanceMaker','AssignedStaff'].includes(role))return {...item,to:'/admin/projects?projects=sprint'};
+      
+      return item;
+    }).filter(item=>{const u=new URL(item.to,'https://ams.kapitech.local');return canAccessAmsRoute(role,u.pathname,u.search);})})).filter(group=>group.items.length>0);
+  }
+
   return AMS_NAVIGATION_GROUPS.map((group) => {
     const items = group.items
       .filter((item) => item.allowedRoles.includes(role))
@@ -226,7 +249,18 @@ export function canAccessAmsRoute(role: AmsRole, pathname: string, search = ''):
 
   if (!path.startsWith('/admin')) return false;
   if (path === '/admin/vendors' && params.get('view') === 'skill-matrix') return role === 'Admin';
+  if (path === '/admin/crm' && role==='Finance') return true;
+  if (path === '/admin/sales' || path === '/admin/crm') return ['Admin','OperationsAdmin','PM','FinanceMaker','ScopedSales'].includes(role);
   if (role === 'Admin') return true;
+  if(role==='OperationsAdmin'){
+    if(path==='/admin/cms/careers'&&params.get('tab')==='applicants')return false;
+    return ['/admin/dashboard','/admin/inbox','/admin/projects','/admin/tasks','/admin/clients','/admin/contracts','/admin/finance','/admin/finance/quotations','/admin/team','/admin/vendors','/admin/time-logs','/admin/documents','/admin/cms/projects','/admin/cms/insights','/admin/cms/services','/admin/cms/testimonials','/admin/cms/careers','/admin/navigation/live-activity'].includes(path)||path.startsWith('/admin/clients/');
+  }
+  if(role==='People')return path==='/admin/dashboard'&&(!params.get('view')||params.get('view')==='overview')||path==='/admin/navigation/live-activity'||path==='/admin/team'&&(!params.get('view')||params.get('view')==='roles-departments')&&!['training-development','performance-reviews'].includes(params.get('preview')||'');
+  if(role==='FinanceMaker')return path==='/admin/vendors'&&params.get('preview')==='contracts-rates'||path==='/admin/dashboard'&&(!params.get('view')||params.get('view')==='overview')||path==='/admin/clients/all-clients'||path==='/admin/finance'||path==='/admin/finance/quotations'||path==='/admin/projects'&&params.get('projects')==='sprint'||path==='/admin/tasks'&&params.get('taskscope')==='my'||path==='/admin/documents'||path==='/admin/cms/projects'||path==='/admin/navigation/live-activity';
+  if(role==='AssignedStaff')return path==='/admin/dashboard'&&(!params.get('view')||params.get('view')==='overview')||path==='/admin/tasks'&&params.get('taskscope')==='my'||path==='/admin/projects'&&params.get('projects')==='sprint'||path==='/admin/documents'||path==='/admin/navigation/live-activity';
+  if(role==='ScopedSales'||role==='Technical')return path==='/admin/dashboard'&&(!params.get('view')||params.get('view')==='overview');
+
 
   if (path === '/admin/navigation/live-activity') return true;
   if (path === '/admin/navigation/release-readiness') return false;
@@ -250,7 +284,7 @@ export function canAccessAmsRoute(role: AmsRole, pathname: string, search = ''):
     return false;
   }
 
-  if (path === '/admin/crm' || path === '/admin/inbox') return ['Finance', 'PM'].includes(role);
+  if (path === '/admin/inbox') return ['Finance', 'PM'].includes(role);
 
   if (path === '/admin/clients' || path === '/admin/clients/all-clients' || path === '/admin/clients/sla-monitoring' || path === '/admin/clients/lead-accounts') {
     return ['Finance', 'PM'].includes(role);
@@ -323,6 +357,8 @@ export function isNavigationItemActive(
       return path === '/admin/tasks' && params.get('taskscope') === 'my' && params.get('workspace') !== 'project';
     case 'inbox':
       return path === '/admin/inbox';
+    case 'sales':
+      return path === '/admin/sales' || path === '/admin/crm';
     case 'projects':
     case 'project-hub':
       // Tasks & Execution is owned by Projects. Personal My Hub remains separate.

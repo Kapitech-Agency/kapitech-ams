@@ -1,3 +1,4 @@
+import {isFinanceApprovalOwner,mayRecordFinance} from './finance-owner-authority.ts';
 import { Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
 import {
@@ -12,6 +13,7 @@ import {
 } from './db';
 import { getDataSourceMode } from './data-source.ts';
 import { postgresAuthRepository } from './postgres-repository.ts';
+import type { MfaLoginResult } from './postgres-repository.ts';
 import { postgresSecurityControlsRepository } from './postgres-security-controls-repository.ts';
 import { postgresAuditLogRepository } from './postgres-audit-log-repository.ts';
 import { isProductionRuntime } from './runtime.ts';
@@ -202,11 +204,11 @@ export function verifyTotpCode(secret: string, code: string, timestamp = Date.no
   return false;
 }
 
-export async function issueMfaChallenge(userId: string, rememberMe: boolean): Promise<string> {
+export async function issueMfaChallenge(userId: string, rememberMe: boolean, expected?:StoredUser): Promise<string> {
   const token = `kapi_mfa_${crypto.randomBytes(32).toString('hex')}`;
   const now = Date.now();
   if (getDataSourceMode() === 'postgres') {
-    await postgresAuthRepository.createSession({ tokenHash: hashSessionToken(token), userId, createdAt: new Date(now).toISOString(), lastActivityAt: new Date(now).toISOString(), expiresAt: now + 5 * 60 * 1000, rememberMe, ip: '', userAgent: '', kind: 'mfa', mfaFailedAttempts: 0 });
+    await postgresAuthRepository.createSession({ tokenHash: hashSessionToken(token), userId, createdAt: new Date(now).toISOString(), lastActivityAt: new Date(now).toISOString(), expiresAt: now + 5 * 60 * 1000, rememberMe, ip: '', userAgent: '', kind: 'mfa', mfaFailedAttempts: 0 },expected);
     return token;
   }
   const db = getDatabase();
@@ -234,7 +236,7 @@ export async function getMfaChallenge(token: string): Promise<MfaChallenge | nul
   const tokenHash = hashSessionToken(token);
   if (getDataSourceMode() === 'postgres') {
     const session = await postgresAuthRepository.findSession(tokenHash);
-    if (!session || session.kind !== 'mfa') return null;
+    if (!session || session.kind !== 'mfa' || (session.mfaFailedAttempts||0)>=5) return null;
     if (session.expiresAt <= Date.now()) { await postgresAuthRepository.deleteSession(tokenHash); return null; }
     return { userId: session.userId, rememberMe: Boolean(session.rememberMe), expiresAt: session.expiresAt, failedAttempts: session.mfaFailedAttempts || 0 };
   }
@@ -279,18 +281,49 @@ export async function incrementMfaChallengeFailures(token: string): Promise<numb
 }
 
 export async function consumeMfaChallenge(token: string): Promise<MfaChallenge | null> {
-  const challenge = await getMfaChallenge(token);
-  if (!challenge) return null;
-
-  const tokenHash = hashSessionToken(token);
-  if (getDataSourceMode() === 'postgres') {
-    await postgresAuthRepository.deleteSession(tokenHash);
-    return challenge;
+  if(!token)return null;
+  const tokenHash=hashSessionToken(token);
+  if(getDataSourceMode()==='postgres'){
+    const session=await postgresAuthRepository.consumeMfaChallenge(tokenHash);
+    return session ? {userId:session.userId,rememberMe:Boolean(session.rememberMe),expiresAt:session.expiresAt,failedAttempts:session.mfaFailedAttempts||0}:null;
   }
-  const db = getDatabase();
-  db.sessions = db.sessions.filter(item => item.tokenHash !== tokenHash);
+  const db=getDatabase();
+  const session=db.sessions.find(item=>item.tokenHash===tokenHash&&item.kind==='mfa'&&item.expiresAt>Date.now()&&(item.mfaFailedAttempts||0)<5);
+  if(!session)return null;
+  db.sessions=db.sessions.filter(item=>item.tokenHash!==tokenHash);
   saveDatabase(db);
-  return challenge;
+  return {userId:session.userId,rememberMe:Boolean(session.rememberMe),expiresAt:session.expiresAt,failedAttempts:session.mfaFailedAttempts||0};
+}
+
+export async function completeMfaLogin(token:string,code:string,ip:string,userAgent:string,audit:(user:StoredUser)=>import('./postgres-audit-log-repository.ts').AuditEntry):Promise<MfaLoginResult>{
+  if(!token)return {status:'expired'};
+  const tokenHash=hashSessionToken(token);
+  const verify=(user:StoredUser)=>Boolean(user.mfaSecret&&verifyTotpCode(user.mfaSecret,code))||verifyMfaRecoveryCode(user,code);
+  if(getDataSourceMode()==='postgres'){
+    const challenge=await postgresAuthRepository.findSession(tokenHash);
+    if(!challenge||challenge.kind!=='mfa')return {status:'expired'};
+    return postgresAuthRepository.completeMfaLogin({tokenHash,userId:challenge.userId,verify,issue:(user,rememberMe)=>makeSession(user,ip,userAgent,rememberMe),audit});
+  }
+  // JSON compatibility is single-process only. No await between read, consume and
+  // atomic file save; concurrent requests cannot consume the same local factor.
+  const db=getDatabase();
+  const challenge=db.sessions.find(item=>item.tokenHash===tokenHash&&item.kind==='mfa'&&item.expiresAt>Date.now()&&(item.mfaFailedAttempts||0)<5);
+  const user=challenge&&db.users.find(item=>item.id===challenge.userId);
+  if(!challenge||!user||user.status!=='active'||!user.mfaEnabled||!user.mfaSecret)return {status:'expired'};
+  if(!verify(user)){
+    const failedAttempts=(challenge.mfaFailedAttempts||0)+1;challenge.mfaFailedAttempts=failedAttempts;
+    if(failedAttempts>=5)db.sessions=db.sessions.filter(item=>item.tokenHash!==tokenHash);
+    saveDatabase(db);return {status:'invalid',user,failedAttempts};
+  }
+  const issued=makeSession(user,ip,userAgent,Boolean(challenge.rememberMe));
+  const {token:raw,...session}=issued;
+  user.lastLogin=session.createdAt;
+  db.sessions=db.sessions.filter(item=>item.tokenHash!==tokenHash&&item.expiresAt>Date.now());
+  const keep=db.sessions.filter(item=>item.userId===user.id).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,4).map(item=>item.tokenHash);
+  db.sessions=db.sessions.filter(item=>item.userId!==user.id||keep.includes(item.tokenHash));db.sessions.push(session);
+  const entry={...audit(user),severity:'info' as const};
+  recordAuditLog(entry); // persists session, recovery state and audit together
+  return {status:'success',user,session:{...session,token:raw}};
 }
 
 export function setMfaChallengeCookie(res: Response, token: string): void {
@@ -511,7 +544,7 @@ export async function clearLockout(identifier: string, ip = 'unknown'): Promise<
   loginLockouts.delete(`${identifier.toLowerCase()}|${ip}`);
 }
 
-export async function createSession(user: StoredUser, ip: string, userAgent: string, rememberMe = false): Promise<StoredSession> {
+function makeSession(user: StoredUser, ip: string, userAgent: string, rememberMe = false): StoredSession {
   const now = Date.now();
   const lifetime = rememberMe ? EXTENDED_SESSION_LIFETIME_MS : SESSION_LIFETIME_MS;
   const expiresAt = now + lifetime;
@@ -529,9 +562,14 @@ export async function createSession(user: StoredUser, ip: string, userAgent: str
     kind: 'session'
   };
 
+  return {...session,token};
+}
+
+export async function createSession(user: StoredUser, ip: string, userAgent: string, rememberMe = false): Promise<StoredSession> {
+  const {token,...session}=makeSession(user,ip,userAgent,rememberMe);
+  const now=Date.now();
   if (getDataSourceMode() === 'postgres') {
-    await postgresAuthRepository.createSession(session);
-    await postgresAuthRepository.pruneUserSessions(user.id, 5);
+    await postgresAuthRepository.createSession(session,user);
     return { ...session, token };
   }
 
@@ -580,17 +618,8 @@ export async function revokeAllUserSessions(userId: string, exceptTokenHash?: st
 export async function getSessionUser(token: string): Promise<StoredUser | null> {
   if (!token) return null;
   const tokenHash = hashSessionToken(token);
-  if (getDataSourceMode() === 'postgres') {
-    const session = await postgresAuthRepository.findSession(tokenHash);
-    if (!session || session.kind === 'mfa') return null;
-    const now = Date.now();
-    const lastActivityAt = new Date(session.lastActivityAt || session.createdAt).getTime();
-    if (session.expiresAt <= now || now - lastActivityAt > SESSION_IDLE_TIMEOUT_MS) { await postgresAuthRepository.deleteSession(tokenHash); return null; }
-    const user = await postgresAuthRepository.findUserById(session.userId);
-    if (!user || user.status === 'suspended') { await postgresAuthRepository.deleteSession(tokenHash); return null; }
-    if (now - lastActivityAt > SESSION_TOUCH_INTERVAL_MS) await postgresAuthRepository.updateSessionActivity(tokenHash, new Date(now).toISOString());
-    return user;
-  }
+  if (getDataSourceMode() === 'postgres') return postgresAuthRepository.findActiveSessionUser(tokenHash);
+
   const db = getDatabase();
   const session = db.sessions.find(s => s.tokenHash === tokenHash);
   if (!session || session.kind === 'mfa') return null;
@@ -616,6 +645,12 @@ export async function getSessionUser(token: string): Promise<StoredUser | null> 
   }
 
   return user;
+}
+
+export function safeAuditRequestTarget(req:Request):string{
+  const method=['GET','POST','PUT','PATCH','DELETE','HEAD','OPTIONS'].includes(req.method)?req.method:'REQUEST';
+  const template=typeof req.route?.path==='string'&&/^\/[a-zA-Z0-9/_:.-]+$/.test(req.route.path)?req.route.path:'protected endpoint';
+  return method+' '+template;
 }
 
 function sameOrigin(req: Request): boolean {
@@ -650,7 +685,7 @@ export function validateCsrf(req: AuthenticatedRequest, res: Response, next: Nex
       actorRole: req.user.role,
       ip: req.ip || '',
       userAgent: req.headers['user-agent'] || '',
-      details: `State-changing request blocked by CSRF/origin validation at ${req.originalUrl}.`,
+      details: `State-changing request blocked by CSRF/origin validation at ${safeAuditRequestTarget(req)}.`,
       severity: 'warning'
     });
     res.status(403).json({ success: false, error: 'Security validation failed. Refresh the page and try again.' });
@@ -687,7 +722,7 @@ function requireMfaForProtectedAccess(req: AuthenticatedRequest, res: Response):
     actorRole: req.user.role,
     ip: req.ip || '',
     userAgent: req.headers['user-agent'] || '',
-    details: `Protected endpoint blocked until TOTP MFA is enabled at ${req.originalUrl}.`,
+    details: `Protected endpoint blocked until TOTP MFA is enabled at ${safeAuditRequestTarget(req)}.`,
     severity: 'warning'
   });
   res.status(403).json({
@@ -725,6 +760,10 @@ export function requirePermission(permissionKey: keyof StoredUser['permissions']
       return;
     }
     if (!requireMfaForProtectedAccess(req, res)) return;
+    if (permissionKey === 'canManageInvoices') {
+      if (!mayRecordFinance(req.user)) {res.status(403).json({success:false,error:'Finance recording access required.'});return;}
+      next();return;
+    }
     if (isMasterAdministrator(req.user)) {
       next();
       return;
@@ -736,7 +775,7 @@ export function requirePermission(permissionKey: keyof StoredUser['permissions']
         actorRole: req.user.role,
         ip: req.ip || '',
         userAgent: req.headers['user-agent'] || '',
-        details: `Missing permission '${permissionKey}' at ${req.originalUrl}.`,
+        details: `Missing permission '${permissionKey}' at ${safeAuditRequestTarget(req)}.`,
         severity: 'warning'
       });
       res.status(403).json({ success: false, error: 'Unauthorized: insufficient permissions.' });
@@ -744,6 +783,16 @@ export function requirePermission(permissionKey: keyof StoredUser['permissions']
     }
     next();
   };
+}
+
+export function requireFinanceApprovalOwner(req:AuthenticatedRequest,res:Response,next:NextFunction):void {
+  if(!req.user){res.status(401).json({success:false,error:'Unauthenticated'});return;}
+  if(!requireMfaForProtectedAccess(req,res))return;
+  if(!isFinanceApprovalOwner(req.user)){
+    recordSecurityAudit({action:'ACCESS_DENIED',actor:req.user.username,actorRole:req.user.role,ip:req.ip||'',userAgent:req.headers['user-agent']||'',details:'Finance owner approval denied.',severity:'warning'});
+    res.status(403).json({success:false,error:'Finance approval is restricted to the explicitly provisioned owner.'});return;
+  }
+  next();
 }
 
 export function requireMaster(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
@@ -759,7 +808,7 @@ export function requireMaster(req: AuthenticatedRequest, res: Response, next: Ne
       actorRole: req.user.role,
       ip: req.ip || '',
       userAgent: req.headers['user-agent'] || '',
-      details: `Master-only endpoint denied at ${req.originalUrl}.`,
+      details: `Master-only endpoint denied at ${safeAuditRequestTarget(req)}.`,
       severity: 'warning'
     });
     res.status(403).json({ success: false, error: 'Master administrator access required.' });
@@ -786,7 +835,7 @@ export function requireAnyPermission(...permissionKeys: Array<keyof StoredUser['
         actorRole: req.user.role,
         ip: req.ip || '',
         userAgent: req.headers['user-agent'] || '',
-        details: `Missing any permission [${permissionKeys.join(', ')}] at ${req.originalUrl}.`,
+        details: `Missing any permission [${permissionKeys.join(', ')}] at ${safeAuditRequestTarget(req)}.`,
         severity: 'warning'
       });
       res.status(403).json({ success: false, error: 'Unauthorized: insufficient permissions.' });

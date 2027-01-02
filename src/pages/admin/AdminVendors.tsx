@@ -1,3 +1,4 @@
+import {useLiveRefresh} from '../../lib/liveWorkspace';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 // Shared module chrome renders the canonical ams-page-header primitive.
@@ -148,20 +149,13 @@ export const AdminVendors: React.FC<{ embedded?: boolean; searchTerm?: string; o
     }
   };
 
+  useLiveRefresh(['finance','people'],()=>loadVendors(true),{defer:()=>!canViewVendors||isLoading||isModalOpen||isDrawerOpen||Boolean(deleteTarget)});
   useEffect(() => {
     void loadVendors();
     const handleVendorUpdate = () => void loadVendors(true);
     window.addEventListener(VENDOR_EVENT_NAME, handleVendorUpdate);
     return () => window.removeEventListener(VENDOR_EVENT_NAME, handleVendorUpdate);
   }, [canViewVendors, language]);
-
-  useEffect(() => {
-    if (!canViewVendors || isModalOpen || isDrawerOpen || deleteTarget || isLoading) return;
-    const refresh = () => { if (document.visibilityState === 'visible') void loadVendors(true); };
-    const timer = window.setInterval(refresh, 60_000);
-    document.addEventListener('visibilitychange', refresh);
-    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
-  }, [embedded, canViewVendors, isModalOpen, isDrawerOpen, deleteTarget, isLoading, language]);
 
   // Filtered list
   const filteredVendors = useMemo(() => {

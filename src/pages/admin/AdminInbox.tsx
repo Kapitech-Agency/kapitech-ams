@@ -1,3 +1,5 @@
+import {useLiveRefresh} from '../../lib/liveWorkspace';
+import {InboxServiceControl,type ServiceRequestRecord} from '../../components/admin/clients/ClientServiceControls';
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useReportingPeriod } from '../../lib/ReportingPeriodContext';
 // Shared module chrome renders the canonical ams-page-header primitive.
@@ -56,7 +58,10 @@ const AdminInboxMessages: React.FC = () => {
   const categoryView: InboxCategory = activeInboxTab === 'unread' || activeInboxTab === 'starred' ? 'messages' : activeInboxTab;
   const requestedSavedView = searchParams.get('saved');
   const savedView = activeInboxTab === 'unread' || activeInboxTab === 'starred' ? activeInboxTab : requestedSavedView === 'unread' || requestedSavedView === 'starred' || requestedSavedView === 'unassigned' || requestedSavedView === 'action-needed' ? requestedSavedView : 'all';
-  const isUnavailableCategory = categoryView === 'client-requests' || categoryView === 'project-support';
+  const [serviceRows,setServiceRows]=useState<ServiceRequestRecord[]>([]);
+  const [serviceSource,setServiceSource]=useState<'loading'|'available'|'unavailable'>('loading');
+  const isServiceCategory=categoryView==='client-requests'||categoryView==='project-support';
+  const isUnavailableCategory=isServiceCategory&&serviceSource==='unavailable';
 
   // Retired design-mode links must return to the canonical workspace.
   useEffect(() => {
@@ -121,7 +126,8 @@ const AdminInboxMessages: React.FC = () => {
   const refreshInbox = async (silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const res = await api.leads.getAll();
+      const [res,serviceRes] = await Promise.all([api.leads.getAll(),api.clients.serviceRequests()]);
+      if(serviceRes.success&&Array.isArray(serviceRes.data?.requests)){setServiceRows(serviceRes.data.requests);setServiceSource('available');}else{setServiceRows([]);setServiceSource('unavailable');}
 
       if (!res.success || !Array.isArray(res.data?.leads)) {
         setLoadError(res.error || (language === 'id' ? 'Inbox gagal dimuat.' : 'Inbox could not be loaded.'));
@@ -143,11 +149,11 @@ const AdminInboxMessages: React.FC = () => {
 
   useEffect(() => {
     void refreshInbox();
-    const timer = window.setInterval(() => void refreshInbox(true), 30000);
-    return () => window.clearInterval(timer);
+
   }, []);
 
 
+  useLiveRefresh(['inbox','sales','clients'],()=>refreshInbox(true));
   const activeTabItems = useMemo(() => {
     switch (activeInboxTab) {
       case 'messages': return submissions;
@@ -156,13 +162,13 @@ const AdminInboxMessages: React.FC = () => {
       case 'client':
         // Keep Sales Inquiries scoped to actual inquiry records.
         // Legacy records without a type retain their historical inquiry behavior.
-        return submissions.filter((item) => !item.type || item.type === 'inquiry');
+        return submissions.filter((item) => (!item.type || item.type === 'inquiry')&&!serviceRows.some(r=>r.lead_id===item.id));
       case 'vendor-intake': return submissions.filter(item => item.type === 'vendor');
       case 'client-requests':
-      case 'project-support': return []; // Dedicated categories have no canonical record contract yet.
+      case 'project-support': return submissions.flatMap(item=>{const service=serviceRows.find(r=>r.lead_id===item.id&&r.request_type===(activeInboxTab==='client-requests'?'client_request':'project_support'));return service?[{...item,status:(service.status==='resolved'?'closed':service.status==='responded'?'contacted':'in-review') as ContactSubmission['status'],priority:service.priority as ContactSubmission['priority'],assignedTo:service.owner_name}]:[];});
       default: return submissions;
     }
-  }, [activeInboxTab, submissions, categoryView]);
+  }, [activeInboxTab, submissions, categoryView,serviceRows]);
 
   const inboxChannelOptions = [
     { value: 'all', label: language === 'id' ? 'Semua kanal' : 'All channels' },
@@ -674,7 +680,7 @@ const AdminInboxMessages: React.FC = () => {
           items={inboxListItems}
           reviewScopeKey={JSON.stringify([categoryView, savedView, filterStatus, filterPriority, filterOwner, filterChannel, searchQuery, reportPeriodValue, reportPeriodEnabled, sort])}
           selected={selectedSubmission}
-          loading={loading && !isUnavailableCategory}
+          loading={(loading||isServiceCategory&&serviceSource==='loading')&&!isUnavailableCategory}
           unavailable={Boolean(loadError) && submissions.length === 0 && !isUnavailableCategory}
           sourceEmpty={activeTabItems.length === 0}
           language={language}
@@ -692,16 +698,18 @@ const AdminInboxMessages: React.FC = () => {
           onRetry={() => void refreshInbox()}
           onStar={handleToggleStar}
           canManage={canManageCrm && !isUnavailableCategory}
-          canConvert={canManageClients && !isUnavailableCategory}
+          canConvert={canManageClients && !isUnavailableCategory && !serviceRows.some(row=>row.lead_id===selectedSubmission?.id)}
           converting={Boolean(convertingSubmissionId)}
           onConvert={() => selectedSubmission && void handleConvertToClient(selectedSubmission)}
           onDelete={() => selectedSubmission && void handleDelete(selectedSubmission.id)}
           onTemplates={() => setIsCannedModalOpen(true)}
           note={internalNoteDraft} onNote={setInternalNoteDraft}
           savingNote={isSavingNote} onSaveNote={handleSaveInternalNote}
-          statusControl={selectedSubmission && <CustomSelect stable aria-label="Message status" disabled={isUpdating || !canManageCrm || isUnavailableCategory} value={selectedSubmission.status} onChange={(value) => handleStatusChange(selectedSubmission.id, value as ContactSubmission['status'])} options={inboxStatusOptions.filter((option) => option.value !== 'all').map((option) => ({ ...option, label: option.value==='closed' && selectedSubmission.type && selectedSubmission.type!=='inquiry' ? 'Closed' : option.label.replace(/^Status: /, '') }))} />}
-          priorityControl={selectedSubmission && <CustomSelect stable aria-label="Message priority" disabled={!canManageCrm || isUnavailableCategory} value={selectedSubmission.priority || 'normal'} onChange={(value) => handlePriorityChange(selectedSubmission.id, value as ContactSubmission['priority'])} options={[{ value: 'urgent', label: 'Urgent' }, { value: 'high', label: 'High' }, { value: 'normal', label: 'Normal' }, { value: 'low', label: 'Low' }]} />}
-          ownerControl={selectedSubmission && <CustomSelect stable aria-label="Message owner" disabled={!canManageCrm || isUnavailableCategory} value={selectedSubmission.assignedTo || ''} onChange={(value) => handleAssigneeChange(selectedSubmission.id, value)} options={[{ value: '', label: 'Unassigned' }, ...inboxOwnerOptions.filter((option) => !['all', '__no_owner__'].includes(option.value)), ...Array.from(new Set([...directoryOwners, getAdminSession()?.user?.profileDisplayName || getAdminSession()?.user?.username || ''].filter(Boolean))).filter(owner=>!inboxOwnerOptions.some(option=>option.value===owner)).map(owner=>({value:owner,label:owner}))]} />}
+          serviceLinked={Boolean(serviceRows.some(row=>row.lead_id===selectedSubmission?.id))}
+          serviceControl={selectedSubmission&&(!selectedSubmission.type||selectedSubmission.type==='inquiry')&&serviceSource==='available'&&<InboxServiceControl submission={selectedSubmission} record={serviceRows.find(row=>row.lead_id===selectedSubmission.id)} canManage={canManageCrm} onRefresh={()=>void refreshInbox()}/>}
+          statusControl={selectedSubmission && serviceRows.some(r=>r.lead_id===selectedSubmission.id)?<span className="text-xs font-medium">{serviceRows.find(r=>r.lead_id===selectedSubmission.id)?.status}</span>:selectedSubmission && <CustomSelect stable aria-label="Message status" disabled={isUpdating || !canManageCrm || isUnavailableCategory} value={selectedSubmission.status} onChange={(value) => handleStatusChange(selectedSubmission.id, value as ContactSubmission['status'])} options={inboxStatusOptions.filter((option) => option.value !== 'all').map((option) => ({ ...option, label: option.value==='closed' && selectedSubmission.type && selectedSubmission.type!=='inquiry' ? 'Closed' : option.label.replace(/^Status: /, '') }))} />}
+          priorityControl={selectedSubmission && serviceRows.some(r=>r.lead_id===selectedSubmission.id)?<span className="text-xs font-medium">{serviceRows.find(r=>r.lead_id===selectedSubmission.id)?.priority}</span>:selectedSubmission && <CustomSelect stable aria-label="Message priority" disabled={!canManageCrm || isUnavailableCategory} value={selectedSubmission.priority || 'normal'} onChange={(value) => handlePriorityChange(selectedSubmission.id, value as ContactSubmission['priority'])} options={[{ value: 'urgent', label: 'Urgent' }, { value: 'high', label: 'High' }, { value: 'normal', label: 'Normal' }, { value: 'low', label: 'Low' }]} />}
+          ownerControl={selectedSubmission && serviceRows.some(r=>r.lead_id===selectedSubmission.id)?<span className="text-xs font-medium">{serviceRows.find(r=>r.lead_id===selectedSubmission.id)?.owner_name}</span>:selectedSubmission && <CustomSelect stable aria-label="Message owner" disabled={!canManageCrm || isUnavailableCategory} value={selectedSubmission.assignedTo || ''} onChange={(value) => handleAssigneeChange(selectedSubmission.id, value)} options={[{ value: '', label: 'Unassigned' }, ...inboxOwnerOptions.filter((option) => !['all', '__no_owner__'].includes(option.value)), ...Array.from(new Set([...directoryOwners, getAdminSession()?.user?.profileDisplayName || getAdminSession()?.user?.username || ''].filter(Boolean))).filter(owner=>!inboxOwnerOptions.some(option=>option.value===owner)).map(owner=>({value:owner,label:owner}))]} />}
         />
       {/* ------------------------------------------------------------- */}
       {/* 5. MODALS & DIALOGS */}

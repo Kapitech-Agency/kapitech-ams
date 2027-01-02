@@ -1,5 +1,8 @@
 # AMS Navigation and Information Architecture
 
+> **31 December 2026 target amendment:** See [Stage 12B meeting contract](../AMS-STAGE12B-MEETING-IMPLEMENTATION-SPEC.md) for the authorized Sales & CRM tenth-module target and role-filtered navigation; nine-module layouts below document the Stage 12A baseline. Settings remains last.
+
+
 > **Current presentation clarification — 5 November 2026:** Legacy references to Dashboard “Performance” and Inbox “Overview” below are historical target descriptions; do not recreate these removed tabs. Current Dashboard visual scope is Overview + Analytics; Inbox defaults to Messages without an Overview landing. The Finance taxonomy below remains five canonical **domain ownership** areas; `../AMS-FINANCE-WORKSPACES.md` documents six **rendered work areas**, preserving existing worksheet and URL identities. Verify actual current routes and permission guards before modifying navigation; this note does not authorize route deletion or backend changes.
 
 

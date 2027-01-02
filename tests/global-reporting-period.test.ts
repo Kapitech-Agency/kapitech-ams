@@ -100,7 +100,7 @@ test('date-aware Finance views use the shared reporting period without changing 
   assert.ok(!workspace.includes('finance-dashboard-month-picker'));
   assert.ok(!workspace.includes('finance-pnl-report-period-picker'));
   assert.ok(!workspace.includes('finance-cash-flow-report-period-picker'));
-  assert.ok(workspace.includes('const accountActivity = new Map<string, { debit: number; credit: number }>();'));
+  assert.ok(workspace.includes("const balanceReview=ledgerReview('1900-01-01',asOfDate);"));
   assert.ok(workspace.includes('for (const journal of postedJournals)'));
   assert.ok(workspace.includes('recordType: \'cash-bank-opening\' as const'));
   assert.ok(workspace.includes('recordType: \'balance-sheet-opening\' as const'));

@@ -37,7 +37,7 @@ export const shiftLocalDateOnly = (value: string, dayOffset: number): string | n
 export const matchesProjectDeadlineFilter = (
   project: ProjectDeadlineRecord,
   filter: ProjectDeadlineFilter,
-  today: string = getLocalDateOnly()
+  today: string = getWorkspaceDateOnly()
 ): boolean => {
   if (filter === 'all') return true;
   const deadline = parseLocalDateOnly(project.targetEndDate);
@@ -51,4 +51,13 @@ export const matchesProjectDeadlineFilter = (
   if (!next7Days || !next30Days) return false;
   if (filter === 'next-7-days') return deadline >= currentDate && deadline <= next7Days;
   return deadline > next7Days && deadline <= next30Days;
+};
+
+/** Calendar day difference for workspace UI only; WIB midnight, not elapsed 24-hour periods. */
+export const getWorkspaceDateOnly = (now:Date=new Date()):string => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+export const calendarDaysUntil = (value:unknown,now:Date=new Date()):number|null => {
+ const date=parseLocalDateOnly(value);
+ if(!date||!Number.isFinite(now.getTime())) return null;
+ const today=getWorkspaceDateOnly(now);
+ return Math.round((Date.parse(date+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/86400000);
 };

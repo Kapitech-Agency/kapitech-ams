@@ -1,5 +1,7 @@
 # AMS Master Structure & AI Implementation Guide
 
+> **31 December 2026 target amendment:** [Stage 12B meeting contract](AMS-STAGE12B-MEETING-IMPLEMENTATION-SPEC.md) explicitly adds Sales & CRM as the tenth primary module, retains canonical ownership in Inbox, Clients, Projects and Finance, and revises the role policy and guided flows. The previous nine-module taxonomy is the Stage 12A baseline, not the new target. No duplicate records/routes or standalone Proposal/Approval/Client Portal.
+
 > **5 November 2026 UX alignment note:** This master document owns target product/domain boundaries, not proof that every historical UI view should remain visible. Historical Dashboard Performance and Inbox Overview sections are not current UI implementation instructions: current approved Dashboard tabs are Overview + Analytics; Inbox opens Messages. The five Finance **canonical taxonomy** groups below coexist with the six **current presentation** work areas in `AMS-FINANCE-WORKSPACES.md`; do not rewrite finance business ownership, IDs, permissions or formulas to align visual navigation. For UX audit acceptance and evidence use `AMS-END-TO-END-UX-AUDIT-AND-QUALITY-STANDARDS.md` after the Design System/Shared UI/interaction contracts.
 
 ## Master Specification for Kapitech AMS Navigation, Modules, Worksheets, Workflows, Data, Integrations, and Acceptance Criteria
@@ -24,7 +26,7 @@ The goal of AMS is to provide one integrated operating system for Kapitech's cre
 
 **Current shared UI preparation (2 November 2026):** [AMS Shared UI System](AMS-SHARED-UI-SYSTEM.md) specifies the existing component catalogue, ownership, interaction states, nine-module adoption matrix and evidence-based legacy cleanup. Dashboard Overview is the approved visual reference. This does not change the product taxonomy, business rules or backend requirements below; target-only features must not be represented as existing shared functionality.
 
-1. **One sidebar with nine primary modules.** Do not create a new sidebar module merely because a feature has its own workflow.
+1. **One sidebar with ten primary modules (Stage 12B).** Do not create a new sidebar module merely because a feature has its own workflow.
 2. **End to end, not just a collection of pages.** Every feature must account for its initial state, process, user actions, statuses, failures, exceptions, outcome, history, and cross-module impact.
 3. **One authoritative data source.** Cross-module references must point to the same record rather than copying data into independent master records.
 4. **Preserve established business rules.** In particular, Finance navigation restructuring must not silently change formulas, historical transactions, account mappings, calculations, journal posting, period closing, or existing production behavior.
@@ -92,19 +94,20 @@ Use the existing AMS design system; do not create a second design system.
 
 ## 3. Target Primary Navigation
 
-The sidebar must display only the following nine primary modules. Worksheets and internal features must not appear as top-level sidebar modules.
+The sidebar must display only the following ten primary modules (Stage 12B). Worksheets and internal features must not appear as top-level sidebar modules.
 
 1. Dashboard
 2. Inbox
-3. Projects
-4. Clients
-5. Finance
-6. Team & Resources
-7. Documents
-8. Website CMS
-9. Settings
+3. Sales & CRM
+4. Projects
+5. Clients
+6. Finance
+7. Team & Resources
+8. Documents
+9. Website CMS
+10. Settings
 
-CRM, Proposal/Quotation, and generic Approval are not primary modules. Preserve existing records, API contracts, IDs, audit history and workflow controls wherever still consumed. The existing quotation workflow remains reachable through Finance using canonical records and the current API. Do not rebuild a sales pipeline, create a second quotation store, or introduce a generic approval engine. Vendors, Time Tracking, People Operations, Content & Campaign Operations and Kopra H2H remain subareas, not additional top-level modules.
+Sales & CRM is a primary module; standalone Proposal/Quotation and generic Approval are not. Preserve existing records, API contracts, IDs, audit history and workflow controls wherever still consumed. The existing quotation workflow remains reachable through Finance using canonical records and the current API. Reuse the canonical CRM pipeline, never create a second quotation store or introduce a generic approval engine. Vendors, Time Tracking, People Operations, Content & Campaign Operations and Kopra H2H remain subareas, not additional top-level modules.
 
 Visible navigation items must be accessible to the appropriate roles and lead to functional destinations. Do not show links that only open empty pages.
 
@@ -112,7 +115,7 @@ Visible navigation items must be accessible to the appropriate roles and lead to
 
 Use a clear hierarchy rather than exposing every operational view as a navigation item:
 
-1. **Primary module:** one of the nine modules listed above.
+1. **Primary module:** one of the ten modules listed above.
 2. **Workspace:** a distinct job area inside a module, such as Messages, Project Registry, or Document Library.
 3. **Worksheet or view:** a table mode, content category, status view, filter, or saved view inside its owning workspace. These are not additional module/sidebar entries.
 4. **Record detail:** the selected business record and its related sections. A record is context inside its owning workspace, not a new navigation level by default.

@@ -1,3 +1,42 @@
+import {settingsEffectivePolicy} from './settings-effective-policy.ts';
+import {validTaskPriority} from './project-execution-workflow.ts';
+import {getOwnProfile,saveOwnProfile,listAssigneeAvatarUrls,readProfileAvatar,ProfileError} from './postgres-own-profile.ts';
+import {listOwnSessions,revokeOtherOwnSession} from './postgres-own-sessions.ts';
+import {mandiriReadiness} from './kopra/mandiri-config.ts';
+import {openLiveWorkspace,endRevokedLiveSession} from './postgres-live-workspace.ts';
+import {personalOverview} from './postgres-personal-overview.ts';
+import {FINANCE_REVIEW_KINDS,listFinanceReviewCenter,returnFinanceReview,FinanceReviewConflict,type ReviewKind} from './postgres-finance-review-center.ts';
+import {listFinanceInputDrafts,saveFinanceInputDraft,loadFinanceInputSubmission,type FinanceInputBinding} from './postgres-finance-input-drafts.ts';
+import {listCommercialDrafts,saveCommercialDraft,submitCommercialDraft} from './postgres-commercial-draft-repository.ts';
+import {listDeferredTaskTime,resolveDeferredTaskTime} from './postgres-task-time-handoff.ts';
+import {saveProjectCreationDraft,listProjectCreationDrafts} from './postgres-project-draft-repository.ts';
+import {listSalesTargets,saveSalesTarget} from './postgres-sales-target-repository.ts';
+import {salesWorkspace} from './postgres-sales-workspace.ts';
+import {isFinanceApprovalOwner,mayRecordFinance} from './finance-owner-authority.ts';
+import {accessProfile, type BusinessRole} from '../src/lib/amsAccessPolicy.ts';
+import {postgresGlobalSearch,SEARCH_QUERY_LIMIT} from './postgres-global-search.ts';
+import {integrationDiagnostics,externalProviderEnabled,type LocalIntegrationEvidence} from './integration-diagnostics.ts';
+import {postgresClientServiceRepository} from './postgres-client-service-repository.ts';
+import {postgresProjectDeliveryRepository} from './postgres-project-delivery-repository.ts';
+import {postgresContractHandoffRepository} from './postgres-contract-handoff-repository.ts';
+import {postgresQualificationRepository} from './postgres-qualification-repository.ts';
+import {postgresFollowUpRepository,followUpView} from './postgres-follow-up-repository.ts';
+import {submissionFingerprint,sameSubmission,validateLeadPatch,businessLeadStatuses,chooseClientIdentity,normalizeIdentity,sourceHistory} from './inquiry-controls.ts';
+import {postgresMfaEvidence} from './postgres-mfa-evidence.ts';
+import {encryptPrivateDocument,decryptPrivateDocument} from './private-document-crypto.ts';
+import {getDocumentVaultHealth} from './document-vault-health.ts';
+import {inspectSchemaIsolation} from './postgres-schema-isolation.ts';
+import {hasReviewedMigrationVariant,migrationReviewBinding,migrationReleaseFingerprint} from './migration-review-evidence.ts';
+import {readReviewedReference,storeReviewedReference} from './postgres-display-reference.ts';
+import {UNAVAILABLE_REFERENCE,referenceRateStatus} from '../src/lib/displayExchangeRates.ts';
+import {providerEncryptionEvidence} from './provider-encryption-evidence.ts';
+import {safeErrorDiagnostic} from './safe-error.ts';
+import {isIssuedInvoice,isRecordedExpense,nativeInvoiceAmounts,jakartaDate} from '../src/lib/issuedInvoiceMetrics.ts';
+import {drainInternalNotifications,notificationDeliveryHistory,reviewNotificationDelivery} from './postgres-notification-outbox.ts';
+import {completeReconciliationChecks,validReconciliationTime} from './reconciliation-evidence.ts';
+import {readNativeReconciliationEvidence} from './native-reconciliation-evidence.ts';
+import {canManageProjectPortfolio,projectRecordScope,isProjectMember,isTaskAssignedToScope,canReadProjectRecord,scopedProjectRecord,scopedTaskRecord,filterProjectRecords,filterTaskRecords,filterTimeLogRecords,assertContributorProjectPatch} from './project-record-access.ts';
+import {canManageApplicants,isCareerLead,isRecruitmentDocument,isPublicLeadUpload} from './applicant-access.ts';
 import express, { Router, Request, Response } from 'express';
 import crypto from 'crypto';
 import fs from 'fs';
@@ -21,6 +60,7 @@ import {
   clearCsrfCookie,
   requireAuth,
   requirePermission,
+  requireFinanceApprovalOwner,
   createSession,
   revokeSession,
   revokeAllUserSessions,
@@ -43,9 +83,7 @@ import {
   hashMfaRecoveryCode,
   verifyMfaRecoveryCode,
   issueMfaChallenge,
-  getMfaChallenge,
-  incrementMfaChallengeFailures,
-  consumeMfaChallenge,
+  completeMfaLogin,
   setMfaChallengeCookie,
   clearMfaChallengeCookie,
   verifyMfaTrustToken,
@@ -69,10 +107,10 @@ import { postgresTaskRepository } from './postgres-task-repository.ts';
 import { postgresTimeLogRepository } from './postgres-time-log-repository.ts';
 import { postgresInvoiceRepository } from './postgres-invoice-repository.ts';
 import { postgresExpenseRepository, ExpenseImmutableError, ExpenseNotFoundError, ExpenseVersionConflictError, ExpenseProjectNotFoundError } from './postgres-expense-repository.ts';
-import { buildFinanceSourceJournalDrafts, getInvoiceCollected, getInvoiceOutstanding, isIssuedInvoice } from '../src/lib/financeWorkbook.ts';
+import { buildFinanceSourceJournalDrafts,financeSourceAccountingSnapshot,financeReconciliationExceptions, getInvoiceCollected, getInvoiceOutstanding } from '../src/lib/financeWorkbook.ts';
 import { postgresApprovalRepository } from './postgres-approval-repository.ts';
 import { postgresNotificationRepository } from './postgres-notification-repository.ts';
-import { canViewNotification, getHiddenNotificationTypes } from './notification-access.ts';
+import { canViewNotification, getHiddenNotificationTypes,getRecipientOnlyNotificationTypes } from './notification-access.ts';
 import { postgresDocumentRepository } from './postgres-document-repository.ts';
 import { postgresContractRepository } from './postgres-contract-repository.ts';
 import { postgresAuditLogRepository } from './postgres-audit-log-repository.ts';
@@ -80,70 +118,21 @@ import { postgresCmsRepository } from './postgres-cms-repository.ts';
 import { postgresNotificationSettingsRepository } from './postgres-notification-settings-repository.ts';
 import { getDocumentStorage } from './document-storage.ts';
 import { getPostgresBackupHealth } from './postgres-backup-health.ts';
-import { checkPostgresConnection, getPostgresPool } from './postgres.ts';
+import { checkPostgresConnection, getPostgresPool, withPostgresTransaction } from './postgres.ts';
 import { loadPostgresMigrations } from './postgres-migrations.ts';
 import { isFirebaseAuthEnabled, verifyFirebaseIdToken } from './firebase-token.ts';
 import { registerInsightRoutes } from './insight-routes.ts';
 import { installRouterErrorForwarding } from './async-route-errors.ts';
-import { DEFAULT_CAREER_POSITIONS, normalizeCareerPosition, slugifyCareerPosition, type CareerPosition } from './career-content.ts';
+import { normalizeCareerPosition, slugifyCareerPosition, type CareerPosition } from './career-content.ts';
+import {postgresCmsEditorial,editorialKinds,EditorialConflict,adminEditorialStages,type EditorialKind} from './postgres-cms-editorial.ts';
+import {postgresPeopleOperations,peopleKinds,PeopleConflict,type PeopleKind} from './postgres-people-operations.ts';
+import {postgresPeopleDevelopment,developmentKinds,type DevelopmentKind} from './postgres-people-development.ts';
+import {postgresTimesheetRepository,TimesheetConflict} from './postgres-timesheet-repository.ts';
+import {postgresResourceCapacity,CapacityConflict} from './postgres-resource-capacity.ts';
+import {postgresVendorEngagements,VendorAgreementConflict} from './postgres-vendor-engagements.ts';
+import {minorUnits,validFinanceDay,financeToday} from './finance-minor-units.ts';
+import {applicantDecisionPatch} from '../src/lib/applicantWorkflow.ts';
 
-
-const ROLE_POLICIES: Record<string, {
-  stakeholderType: StoredUser['stakeholderType'];
-  division: StoredUser['division'];
-  permissions: StoredUser['permissions'];
-}> = {
-  'Stakeholder Executive': {
-    stakeholderType: 'Executive',
-    division: 'Management',
-    permissions: {
-      canViewFinancials: true, canManageInvoices: true, canApproveBudgets: true, canManageCrm: true,
-      canManageProjects: true, canManageKanbanTasks: false, canManageClients: true, canManageVendors: true,
-      canManageCmsContent: false, canAccessServerAndApi: false, canRunDataMigration: false,
-      canViewSecurityAuditLogs: true, canManageAdminAccounts: false
-    }
-  },
-  'Financial Officer': {
-    stakeholderType: 'Operations',
-    division: 'Finance',
-    permissions: {
-      canViewFinancials: true, canManageInvoices: true, canApproveBudgets: true, canManageCrm: false,
-      canManageProjects: false, canManageKanbanTasks: false, canManageClients: true, canManageVendors: true,
-      canManageCmsContent: false, canAccessServerAndApi: false, canRunDataMigration: false,
-      canViewSecurityAuditLogs: false, canManageAdminAccounts: false
-    }
-  },
-  'Tier 2: Project Manager (PM)': {
-    stakeholderType: 'Project_Manager',
-    division: 'Operations',
-    permissions: {
-      canViewFinancials: false, canManageInvoices: false, canApproveBudgets: false, canManageCrm: true,
-      canManageProjects: true, canManageKanbanTasks: true, canManageClients: true, canManageVendors: true,
-      canManageCmsContent: false, canAccessServerAndApi: false, canRunDataMigration: false,
-      canViewSecurityAuditLogs: false, canManageAdminAccounts: false
-    }
-  },
-  'Tier 3: Operational Staff': {
-    stakeholderType: 'Operations',
-    division: 'Operations',
-    permissions: {
-      canViewFinancials: false, canManageInvoices: false, canApproveBudgets: false, canManageCrm: false,
-      canManageProjects: true, canManageKanbanTasks: true, canManageClients: false, canManageVendors: false,
-      canManageCmsContent: false, canAccessServerAndApi: false, canRunDataMigration: false,
-      canViewSecurityAuditLogs: false, canManageAdminAccounts: false
-    }
-  },
-  'Teknisi IT / Systems Engineer': {
-    stakeholderType: 'IT_Technical',
-    division: 'Engineering',
-    permissions: {
-      canViewFinancials: false, canManageInvoices: false, canApproveBudgets: false, canManageCrm: false,
-      canManageProjects: false, canManageKanbanTasks: false, canManageClients: false, canManageVendors: false,
-      canManageCmsContent: false, canAccessServerAndApi: true, canRunDataMigration: true,
-      canViewSecurityAuditLogs: true, canManageAdminAccounts: false
-    }
-  }
-};
 
 const MAX_PUBLIC_TEXT = 4000;
 const MAX_INTERNAL_TEXT = 5000;
@@ -166,7 +155,7 @@ async function writeAuditLog(entry: Parameters<typeof recordAuditLog>[0]): Promi
         severity: entry.severity || 'info'
       });
     } catch (error) {
-      console.error('[Audit] PostgreSQL audit append failed:', error);
+      console.error('[Audit] PostgreSQL audit append failed:', safeErrorDiagnostic(error));
     }
     return;
   }
@@ -443,7 +432,7 @@ async function dispatchLeadTelegramNotification(
   const botToken = (process.env.KAPITECH_TELEGRAM_BOT_TOKEN || settings.telegramBotToken || '').trim();
   const chatId = (process.env.KAPITECH_TELEGRAM_CHAT_ID || settings.telegramChatId || '').trim();
 
-  if (!settings.isTelegramActive || !botToken || !chatId) return;
+  if (!externalProviderEnabled('telegram') || !settings.isTelegramActive || !botToken || !chatId) return;
 
   const isCareer = lead.type === 'career';
   const telegramText = isCareer
@@ -469,10 +458,11 @@ async function dispatchLeadTelegramNotification(
     await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text: telegramText })
+      body: JSON.stringify({ chat_id: chatId, text: telegramText }),
+      redirect:'error',signal:AbortSignal.timeout(10000)
     });
   } catch (error) {
-    console.debug('[Notifications] Telegram lead notification failed:', error);
+    console.debug('[Notifications] Telegram lead notification failed:', safeErrorDiagnostic(error));
   }
 }
 
@@ -500,13 +490,7 @@ function pushNotification(
     timestamp: new Date().toISOString()
   };
 
-  if (getDataSourceMode() === 'postgres') {
-    void postgresNotificationRepository.create(notification).catch(error => {
-      console.error('[Notifications] Failed to persist PostgreSQL notification:', error);
-    });
-    return;
-  }
-
+  if(!db)throw Error('JSON notification source required.');
   if (!Array.isArray(db.notifications)) db.notifications = [];
   db.notifications.unshift(notification);
   db.notifications = db.notifications.slice(0, 500);
@@ -569,7 +553,7 @@ apiRouter.post('/auth/login', rateLimitPublic(10, 15 * 60 * 1000), async (req: R
   try {
     lockout = await checkLockout(cleanIdentifier, ip);
   } catch (error) {
-    console.error('[Auth] Login lockout check failed:', error);
+    console.error('[Auth] Login lockout check failed:', safeErrorDiagnostic(error));
     res.status(503).json({ success: false, error: 'Authentication security controls are temporarily unavailable.' });
     return;
   }
@@ -591,7 +575,7 @@ apiRouter.post('/auth/login', rateLimitPublic(10, 15 * 60 * 1000), async (req: R
       user = db.users.find(u => u.username.toLowerCase() === cleanIdentifier || u.email.toLowerCase() === cleanIdentifier) || null;
     }
   } catch (error) {
-    console.error('[Auth] Failed to initialize authentication database:', error);
+    console.error('[Auth] Failed to initialize authentication database:', safeErrorDiagnostic(error));
     const message = error instanceof Error ? error.message : String(error);
     if (message.includes('ADMIN_INITIAL_PASSWORD')) {
       res.status(503).json({
@@ -612,7 +596,7 @@ apiRouter.post('/auth/login', rateLimitPublic(10, 15 * 60 * 1000), async (req: R
     try {
       lockoutState = await recordFailedLogin(cleanIdentifier, ip);
     } catch (error) {
-      console.error('[Auth] Failed-login security control failed:', error);
+      console.error('[Auth] Failed-login security control failed:', safeErrorDiagnostic(error));
       res.status(503).json({ success: false, error: 'Authentication security controls are temporarily unavailable.' });
       return;
     }
@@ -642,7 +626,7 @@ apiRouter.post('/auth/login', rateLimitPublic(10, 15 * 60 * 1000), async (req: R
     try {
       lockoutState = await recordFailedLogin(cleanIdentifier, ip);
     } catch (error) {
-      console.error('[Auth] Failed-login security control failed:', error);
+      console.error('[Auth] Failed-login security control failed:', safeErrorDiagnostic(error));
       res.status(503).json({ success: false, error: 'Authentication security controls are temporarily unavailable.' });
       return;
     }
@@ -673,11 +657,14 @@ apiRouter.post('/auth/login', rateLimitPublic(10, 15 * 60 * 1000), async (req: R
 
     if ((user.passwordAlgorithm || 'pbkdf2-sha512') !== 'scrypt-v1') {
       const prepared = preparePassword(password);
+      if (getDataSourceMode() === 'postgres') {
+        const migrated=await postgresAuthRepository.updateUserPassword(user.id,prepared.passwordHash,prepared.salt,prepared.passwordAlgorithm,{expected:user});
+        if(!migrated){res.status(401).json({success:false,error:'Credentials changed. Please sign in again.'});return;}
+      }
       user.salt = prepared.salt;
       user.passwordHash = prepared.passwordHash;
       user.passwordAlgorithm = prepared.passwordAlgorithm;
-      if (getDataSourceMode() === 'postgres') await postgresAuthRepository.updateUserPassword(user.id, prepared.passwordHash, prepared.salt, prepared.passwordAlgorithm);
-      else saveDatabase(db);
+      if(getDataSourceMode()==='json')saveDatabase(db);
     }
 
     const trustedMfaDevice = user.mfaEnabled && verifyMfaTrustToken(
@@ -699,7 +686,7 @@ apiRouter.post('/auth/login', rateLimitPublic(10, 15 * 60 * 1000), async (req: R
         return;
       }
 
-      const challenge = await issueMfaChallenge(user.id, Boolean(rememberMe));
+      const challenge = await issueMfaChallenge(user.id, Boolean(rememberMe),user);
       setMfaChallengeCookie(res, challenge);
       setCsrfCookie(res);
 
@@ -755,6 +742,8 @@ apiRouter.post('/auth/login', rateLimitPublic(10, 15 * 60 * 1000), async (req: R
         username: user.username,
         email: user.email,
         role: user.role,
+        accessLevel: user.accessLevel, businessRole: user.businessRole,
+        financeApprovalOwner:isFinanceApprovalOwner(user), financeRecorder:mayRecordFinance(user),
         stakeholderType: user.stakeholderType,
         permissions: user.permissions,
         division: user.division,
@@ -763,7 +752,7 @@ apiRouter.post('/auth/login', rateLimitPublic(10, 15 * 60 * 1000), async (req: R
       }
     });
   } catch (error) {
-    console.error('[Auth] Failed to create authenticated session:', error);
+    console.error('[Auth] Failed to create authenticated session:', safeErrorDiagnostic(error));
     res.status(503).json({
       success: false,
       error: 'Login could not be completed because the server session store is unavailable. Check the server runtime logs.'
@@ -857,7 +846,7 @@ apiRouter.post('/auth/firebase-login', rateLimitPublic(10, 15 * 60 * 1000), asyn
         return;
       }
 
-      const challenge = await issueMfaChallenge(user.id, rememberMe);
+      const challenge = await issueMfaChallenge(user.id, rememberMe,user);
       setMfaChallengeCookie(res, challenge);
       setCsrfCookie(res);
 
@@ -914,6 +903,8 @@ apiRouter.post('/auth/firebase-login', rateLimitPublic(10, 15 * 60 * 1000), asyn
         username: user.username,
         email: user.email,
         role: user.role,
+        accessLevel: user.accessLevel, businessRole: user.businessRole,
+        financeApprovalOwner:isFinanceApprovalOwner(user), financeRecorder:mayRecordFinance(user),
         stakeholderType: user.stakeholderType,
         permissions: user.permissions,
         division: user.division,
@@ -922,7 +913,7 @@ apiRouter.post('/auth/firebase-login', rateLimitPublic(10, 15 * 60 * 1000), asyn
       }
     });
   } catch (error) {
-    console.error('[Auth] Firebase login failed:', error);
+    console.error('[Auth] Firebase login failed:', safeErrorDiagnostic(error));
     await writeAuditLog({
       action: 'LOGIN_FAILED_FIREBASE',
       actor: 'firebase',
@@ -947,47 +938,27 @@ apiRouter.post('/auth/mfa/verify', rateLimitPublic(10, 5 * 60 * 1000), async (re
     .map(part => part.trim())
     .find(part => part.startsWith('kapi_mfa_challenge='))
     ?.slice('kapi_mfa_challenge='.length) || '';
-  const challenge = await getMfaChallenge(decodeURIComponent(challengeToken));
-  if (!challenge) {
-    clearMfaChallengeCookie(res);
-    res.status(401).json({ success: false, error: 'MFA challenge expired. Please sign in again.' });
-    return;
+  let token:string;
+  try { token=decodeURIComponent(challengeToken); } catch {token='';}
+  const code=String(req.body?.code||'').trim(),trustDevice=Boolean(req.body?.trustDevice);
+  let completion;
+  try{
+    completion=await completeMfaLogin(token,code,req.ip||'unknown',req.headers['user-agent']||'unknown',user=>({
+      action: 'LOGIN_SUCCESS',actor:user.username,actorRole:user.role,actorUserId:user.id,
+      ip:req.ip,userAgent:req.headers['user-agent'] as string,
+      details:`User ${user.username} authenticated successfully with MFA.`,severity:'info'
+    }));
+  }catch{
+    res.status(503).json({success:false,error:'MFA verification could not be completed. Please sign in again.'});return;
   }
-
-  const db = getDataSourceMode() === 'json' ? getDatabase() : undefined;
-  const user = getDataSourceMode() === 'postgres' ? await postgresAuthRepository.findUserById(challenge.userId) : db!.users.find(item => item.id === challenge.userId) || null;
-  const code = String(req.body?.code || '').trim();
-  const trustDevice = Boolean(req.body?.trustDevice);
-  const validTotp = Boolean(user?.mfaEnabled && user?.mfaSecret && verifyTotpCode(user.mfaSecret, code));
-  const validRecovery = Boolean(user?.mfaEnabled && user && verifyMfaRecoveryCode(user, code));
-  if (validRecovery && getDataSourceMode() === 'postgres' && user) {
-    await postgresAuthRepository.updateUserMfa(user.id, { mfaEnabled: user.mfaEnabled, mfaSecret: user.mfaSecret || null, mfaPendingSecret: user.mfaPendingSecret || null, mfaPendingSecretCreatedAt: user.mfaPendingSecretCreatedAt || null, mfaRecoveryCodeHashes: user.mfaRecoveryCodeHashes || [] });
+  if(completion.status==='expired'){clearMfaChallengeCookie(res);res.status(401).json({success:false,error:'MFA challenge expired. Please sign in again.'});return;}
+  if(completion.status==='invalid'){
+    if(completion.failedAttempts>=5)clearMfaChallengeCookie(res);
+    await writeAuditLog({action: 'MFA_VERIFY_FAILED',actor:completion.user.username,actorRole:completion.user.role,ip:req.ip,userAgent:req.headers['user-agent'] as string,details:'Invalid or unavailable MFA verification code during sign-in.',severity:'warning'});
+    res.status(401).json({success:false,error:'Invalid verification code.'});return;
   }
-  if (!user || user.status === 'suspended' || !user.mfaEnabled || (!validTotp && !validRecovery)) {
-    const failedAttempts = await incrementMfaChallengeFailures(decodeURIComponent(challengeToken));
-    if (failedAttempts >= 5) {
-      clearMfaChallengeCookie(res);
-    }
-    await writeAuditLog({
-      action: 'MFA_VERIFY_FAILED',
-      actor: user?.username || 'unknown',
-      actorRole: user?.role || 'anonymous',
-      ip: req.ip,
-      userAgent: req.headers['user-agent'] as string,
-      details: 'Invalid or unavailable MFA verification code during sign-in.',
-      severity: 'warning'
-    });
-    res.status(401).json({ success: false, error: 'Invalid verification code.' });
-    return;
-  }
-
-  await consumeMfaChallenge(decodeURIComponent(challengeToken));
-  user.lastLogin = new Date().toISOString();
-  if (getDataSourceMode() === 'postgres') await postgresAuthRepository.touchUserLastLogin(user.id, user.lastLogin);
-  else saveDatabase(db!);
-
-  const session = await createSession(user, req.ip || 'unknown', req.headers['user-agent'] || 'unknown', challenge.rememberMe);
-  const cookieMaxAge = challenge.rememberMe ? 24 * 3600 : 12 * 3600;
+  const {user,session}=completion;
+  const cookieMaxAge = session.rememberMe ? 24 * 3600 : 12 * 3600;
   const secureCookie = isProductionRuntime() ? ' Secure;' : '';
   res.append('Set-Cookie', `kapi_session=${session.token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${cookieMaxAge};${secureCookie}`);
   clearMfaChallengeCookie(res);
@@ -997,16 +968,6 @@ apiRouter.post('/auth/mfa/verify', rateLimitPublic(10, 5 * 60 * 1000), async (re
   }
   setCsrfCookie(res);
 
-  await writeAuditLog({
-    action: 'LOGIN_SUCCESS',
-    actor: user.username,
-    actorRole: user.role,
-    ip: req.ip,
-    userAgent: req.headers['user-agent'] as string,
-    details: `User ${user.username} authenticated successfully with MFA.`,
-    severity: 'info'
-  });
-
   res.json({
     success: true,
     user: {
@@ -1015,6 +976,8 @@ apiRouter.post('/auth/mfa/verify', rateLimitPublic(10, 5 * 60 * 1000), async (re
       username: user.username,
       email: user.email,
       role: user.role,
+        accessLevel: user.accessLevel, businessRole: user.businessRole,
+        financeApprovalOwner:isFinanceApprovalOwner(user), financeRecorder:mayRecordFinance(user),
       stakeholderType: user.stakeholderType,
       permissions: user.permissions,
       division: user.division,
@@ -1038,10 +1001,15 @@ apiRouter.post('/auth/mfa/setup/start', requireAuth, rateLimitAuthenticated(5, 1
     return;
   }
 
+  if(current.mfaEnabled){res.status(409).json({success:false,error:'MFA is already enabled.'});return;}
+  const expectedPending=current.mfaPendingSecret,expectedPendingAt=current.mfaPendingSecretCreatedAt;
   const secret = generateMfaSecret();
   current.mfaPendingSecret = secret;
   current.mfaPendingSecretCreatedAt = new Date().toISOString();
-  if (getDataSourceMode() === 'postgres') await postgresAuthRepository.updateUserMfa(current.id, { mfaEnabled: current.mfaEnabled, mfaSecret: current.mfaSecret || null, mfaPendingSecret: secret, mfaPendingSecretCreatedAt: current.mfaPendingSecretCreatedAt, mfaRecoveryCodeHashes: current.mfaRecoveryCodeHashes || [] });
+  if (getDataSourceMode() === 'postgres') {
+    const updated=await postgresAuthRepository.updateUserMfa(current.id, { mfaEnabled: false, mfaSecret: null, mfaPendingSecret: secret, mfaPendingSecretCreatedAt: current.mfaPendingSecretCreatedAt, mfaRecoveryCodeHashes: [] },{requireActiveSessionHash:req.sessionToken?hashSessionToken(req.sessionToken):undefined,verifyCurrent:locked=>!locked.mfaEnabled&&locked.mfaPendingSecret===expectedPending&&locked.mfaPendingSecretCreatedAt===expectedPendingAt});
+    if(!updated){res.status(409).json({success:false,error:'MFA setup changed. Refresh before continuing.'});return;}
+  }
   else saveDatabase(db!);
 
   res.json({
@@ -1055,16 +1023,17 @@ apiRouter.post('/auth/mfa/setup/verify', requireAuth, rateLimitAuthenticated(10,
   const code = String(req.body?.code || '').trim();
   const db = getDataSourceMode() === 'json' ? getDatabase() : undefined;
   const user = getDataSourceMode() === 'postgres' ? await postgresAuthRepository.findUserById(req.user!.id) : db!.users.find(item => item.id === req.user!.id) || null;
-  if (!user?.mfaPendingSecret) {
+  if (!user?.mfaPendingSecret||user.mfaEnabled) {
     res.status(409).json({ success: false, error: 'MFA setup has not been started.' });
     return;
   }
 
+  const expectedPending=user.mfaPendingSecret,expectedPendingAt=user.mfaPendingSecretCreatedAt;
   const pendingCreatedAt = new Date(user.mfaPendingSecretCreatedAt || 0).getTime();
   if (!Number.isFinite(pendingCreatedAt) || pendingCreatedAt <= 0 || Date.now() - pendingCreatedAt > 10 * 60 * 1000) {
     user.mfaPendingSecret = undefined;
     user.mfaPendingSecretCreatedAt = undefined;
-    if (getDataSourceMode() === 'postgres') await postgresAuthRepository.updateUserMfa(user.id, { mfaEnabled: user.mfaEnabled, mfaSecret: user.mfaSecret || null, mfaPendingSecret: null, mfaPendingSecretCreatedAt: null, mfaRecoveryCodeHashes: user.mfaRecoveryCodeHashes || [] });
+    if (getDataSourceMode() === 'postgres') await postgresAuthRepository.updateUserMfa(user.id, { mfaEnabled: false, mfaSecret: null, mfaPendingSecret: null, mfaPendingSecretCreatedAt: null, mfaRecoveryCodeHashes: [] },{requireActiveSessionHash:req.sessionToken?hashSessionToken(req.sessionToken):undefined,verifyCurrent:locked=>!locked.mfaEnabled&&locked.mfaPendingSecret===expectedPending&&locked.mfaPendingSecretCreatedAt===expectedPendingAt});
     else saveDatabase(db!);
     res.status(410).json({ success: false, error: 'MFA setup expired. Start the setup again.' });
     return;
@@ -1082,15 +1051,18 @@ apiRouter.post('/auth/mfa/setup/verify', requireAuth, rateLimitAuthenticated(10,
   const recoveryCodes = generateMfaRecoveryCodes(8);
   user.mfaRecoveryCodeHashes = recoveryCodes.map(hashMfaRecoveryCode);
   if (getDataSourceMode() === 'postgres') {
-    await postgresAuthRepository.updateUserMfa(
+    const enabled=await postgresAuthRepository.updateUserMfa(
       user.id,
       { mfaEnabled: true, mfaSecret: user.mfaSecret || null, mfaPendingSecret: null, mfaPendingSecretCreatedAt: null, mfaRecoveryCodeHashes: user.mfaRecoveryCodeHashes },
       {
         revokeAllSessions: true,
         exceptTokenHash: req.sessionToken ? hashSessionToken(req.sessionToken) : undefined,
+        requireActiveSessionHash:req.sessionToken?hashSessionToken(req.sessionToken):undefined,
+        verifyCurrent:locked=>!locked.mfaEnabled&&locked.mfaPendingSecret===expectedPending&&locked.mfaPendingSecretCreatedAt===expectedPendingAt&&Date.now()-pendingCreatedAt<=10*60*1000&&Boolean(locked.mfaPendingSecret&&verifyTotpCode(locked.mfaPendingSecret,code)),
         audit: makeAuditEntry(req, 'MFA_ENABLED', 'TOTP multi-factor authentication enabled for the account.', 'info')
       }
     );
+    if(!enabled){res.status(409).json({success:false,error:'MFA setup changed. Start again.'});return;}
   } else saveDatabase(db!);
   if (getDataSourceMode() === 'json') await revokeAllUserSessions(user.id, req.sessionToken ? hashSessionToken(req.sessionToken) : undefined);
 
@@ -1116,8 +1088,9 @@ apiRouter.post('/auth/mfa/disable', requireAuth, rateLimitAuthenticated(5, 15 * 
     res.status(409).json({ success: false, error: 'MFA is not enabled.' });
     return;
   }
-  const validSecondFactor = verifyTotpCode(user.mfaSecret, code) || verifyMfaRecoveryCode(user, code);
-  if (!verifyPasswordForUser(currentPassword, user) || !validSecondFactor) {
+  const validPassword=verifyPasswordForUser(currentPassword,user);
+  const validSecondFactor = validPassword && (verifyTotpCode(user.mfaSecret, code) || verifyMfaRecoveryCode(user, code));
+  if (!validSecondFactor) {
     res.status(401).json({ success: false, error: 'Current password and a valid TOTP or recovery code are required.' });
     return;
   }
@@ -1127,14 +1100,17 @@ apiRouter.post('/auth/mfa/disable', requireAuth, rateLimitAuthenticated(5, 15 * 
   user.mfaPendingSecret = undefined;
   user.mfaRecoveryCodeHashes = [];
   if (getDataSourceMode() === 'postgres') {
-    await postgresAuthRepository.updateUserMfa(
+    const disabled=await postgresAuthRepository.updateUserMfa(
       user.id,
       { mfaEnabled: false, mfaSecret: null, mfaPendingSecret: null, mfaPendingSecretCreatedAt: null, mfaRecoveryCodeHashes: [] },
       {
         revokeAllSessions: true,
+        requireActiveSessionHash:req.sessionToken?hashSessionToken(req.sessionToken):undefined,
+        verifyCurrent:locked=>Boolean(locked.mfaEnabled&&locked.mfaSecret&&verifyPasswordForUser(currentPassword,locked)&&(verifyTotpCode(locked.mfaSecret,code)||verifyMfaRecoveryCode(locked,code))),
         audit: makeAuditEntry(req, 'MFA_DISABLED', 'TOTP multi-factor authentication disabled for the account.', 'warning')
       }
     );
+    if(!disabled){res.status(401).json({success:false,error:'Current password and a valid TOTP or recovery code are required.'});return;}
   } else saveDatabase(db!);
   if (getDataSourceMode() === 'json') await revokeAllUserSessions(user.id);
 
@@ -1185,6 +1161,8 @@ apiRouter.get('/auth/me', requireAuth, (req: AuthenticatedRequest, res: Response
       username: user.username,
       email: user.email,
       role: user.role,
+        accessLevel: user.accessLevel, businessRole: user.businessRole,
+        financeApprovalOwner:isFinanceApprovalOwner(user), financeRecorder:mayRecordFinance(user),
       stakeholderType: user.stakeholderType,
       permissions: user.permissions,
       division: user.division,
@@ -1194,11 +1172,54 @@ apiRouter.get('/auth/me', requireAuth, (req: AuthenticatedRequest, res: Response
   });
 });
 
+// Account-scoped active sessions. An opaque alias is never a session credential.
+// Private self-profile; it never updates role, status, username or access grants.
+apiRouter.get('/auth/profile',requireAuth,rateLimitAuthenticated(40,60*1000),async(req:AuthenticatedRequest,res:Response)=>{
+ res.set('Cache-Control','no-store');
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Profile source unavailable.'});return;}
+ try{res.json({success:true,profile:await getOwnProfile(req.user!.id,hashSessionToken(req.sessionToken!))});}
+ catch(error){if(error instanceof ProfileError){res.status(error.status).json({success:false,error:error.message});return;}throw error;}
+});
+apiRouter.put('/auth/profile',requireAuth,rateLimitAuthenticated(12,60*1000),async(req:AuthenticatedRequest,res:Response)=>{
+ res.set('Cache-Control','no-store');
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Profile source unavailable.'});return;}
+ try{res.json({success:true,profile:await saveOwnProfile(req.user!.id,hashSessionToken(req.sessionToken!),req.body,makeAuditEntry(req,'OWN_PROFILE_UPDATED','Updated own private profile settings.'))});}
+ catch(error){if(error instanceof ProfileError){res.status(error.status).json({success:false,error:error.message});return;}throw error;}
+});
+apiRouter.get('/auth/profile/avatar/:id',requireAuth,rateLimitAuthenticated(120,60*1000),async(req:AuthenticatedRequest,res:Response)=>{
+ res.set({'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'});
+ if(getDataSourceMode()!=='postgres'){res.status(503).end();return;}
+ // Same existing identity directory scope as task-assignees. Other users must opt in.
+ const viewer=req.user!,canCoordinate=isPeopleOfficer(viewer)||canManageProjectPortfolio(viewer);
+ try{const bytes=await readProfileAvatar(viewer.id,hashSessionToken(req.sessionToken!),req.params.id,canCoordinate);
+ if(!bytes){res.status(404).end();return;}res.type('image/png').send(bytes);}
+ catch(error){if(error instanceof ProfileError){res.status(error.status).end();return;}throw error;}
+});
+apiRouter.get('/auth/sessions',requireAuth,rateLimitAuthenticated(30,60*1000),async(req:AuthenticatedRequest,res:Response)=>{
+  res.set('Cache-Control','no-store');
+  if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Session inventory is unavailable in this data source.'});return;}
+  const result=await listOwnSessions(req.user!.id,hashSessionToken(req.sessionToken!));
+  if(result.status!=='ok'){res.status(401).json({success:false,error:'Session is no longer active.'});return;}
+  res.json({success:true,sessions:result.sessions});
+});
+apiRouter.post('/auth/sessions/revoke',requireAuth,rateLimitAuthenticated(12,60*1000),async(req:AuthenticatedRequest,res:Response)=>{
+  res.set('Cache-Control','no-store');
+  if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Session inventory is unavailable in this data source.'});return;}
+  const id=req.body?.id;
+  if(typeof id!=='string'||!/^[a-f0-9]{64}$/.test(id)){res.status(400).json({success:false,error:'Invalid session reference.'});return;}
+  const result=await revokeOtherOwnSession(req.user!.id,hashSessionToken(req.sessionToken!),id,makeAuditEntry(req,'OTHER_SESSION_REVOKED','Ended another active session of the authenticated account.','warning'));
+  if(result.status==='unauthorized'){res.status(401).json({success:false,error:'Session is no longer active.'});return;}
+  if(result.status==='not_found'){res.status(404).json({success:false,error:'Session no longer active. Your other sessions have not changed.'});return;}
+  if(result.status!=='ok'){res.status(409).json({success:false,error:'Use Sign out to end your current session.'});return;}
+  if(result.revokedHash)endRevokedLiveSession(result.revokedHash);
+  res.json({success:true,sessions:result.sessions});
+});
+
 apiRouter.post('/auth/change-password', requireAuth, rateLimitAuthenticated(10, 15 * 60 * 1000), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const { currentPassword, newPassword } = req.body;
   const user = req.user!;
 
-  if (!currentPassword || !newPassword) {
+  if (typeof currentPassword!=='string'||!currentPassword||!newPassword) {
     res.status(400).json({ success: false, error: 'Current password and new password are required.' });
     return;
   }
@@ -1220,22 +1241,26 @@ apiRouter.post('/auth/change-password', requireAuth, rateLimitAuthenticated(10, 
 
   const db = getDataSourceMode() === 'json' ? getDatabase() : undefined;
   const dbUser = getDataSourceMode() === 'postgres' ? await postgresAuthRepository.findUserById(user.id) : db!.users.find(u => u.id === user.id) || null;
+  if(!dbUser){res.status(401).json({success:false,error:'Account unavailable.'});return;}
   if (dbUser) {
     const prepared = preparePassword(newPassword);
     dbUser.salt = prepared.salt;
     dbUser.passwordHash = prepared.passwordHash;
     dbUser.passwordAlgorithm = prepared.passwordAlgorithm;
     if (getDataSourceMode() === 'postgres') {
-      await postgresAuthRepository.updateUserPassword(
+      const updated=await postgresAuthRepository.updateUserPassword(
         user.id,
         prepared.passwordHash,
         prepared.salt,
         prepared.passwordAlgorithm,
         {
           exceptTokenHash: req.sessionToken ? hashSessionToken(req.sessionToken) : undefined,
+          requireActiveSessionHash:req.sessionToken?hashSessionToken(req.sessionToken):undefined,
+          expected:user,
           audit: makeAuditEntry(req, 'PASSWORD_CHANGED', `User ${user.username} changed their password.`, 'info')
         }
       );
+      if(!updated){res.status(409).json({success:false,error:'Credentials or session changed. Sign in again.'});return;}
     } else saveDatabase(db!);
     if (getDataSourceMode() === 'json' && req.sessionToken) {
       await revokeAllUserSessions(user.id, hashSessionToken(req.sessionToken));
@@ -1276,33 +1301,112 @@ apiRouter.get('/auth/users', requireAuth, requireMaster, async (req: Authenticat
   const users = getDataSourceMode() === 'postgres' ? await postgresAuthRepository.listUsers() : getDatabase().users;
   const sanitizedUsers = users.map(u => ({
     id: u.id, name: u.name, username: u.username, email: u.email, role: u.role,
-    stakeholderType: u.stakeholderType, permissions: u.permissions, division: u.division,
+    accessLevel:u.accessLevel, businessRole:u.businessRole, financeApprovalOwner:isFinanceApprovalOwner(u),financeRecorder:mayRecordFinance(u), stakeholderType: u.stakeholderType, permissions: u.permissions, division: u.division,
     mfaEnabled: u.mfaEnabled, status: u.status, lastLogin: u.lastLogin, createdAt: u.createdAt
   }));
   res.json({ success: true, users: sanitizedUsers });
 });
 
-apiRouter.get('/auth/task-assignees', requireAuth, requireAnyPermission('canManageProjects', 'canManageKanbanTasks'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+const isPeopleOfficer=(user?:StoredUser)=>user?.accessLevel==='Executive'&&user.businessRole==='Chief People Officer';
+const isFinanceMaker=(user?:StoredUser)=>user?.accessLevel==='Executive'&&user.businessRole==='Head of Finance';
+function requirePeopleMaster(req:AuthenticatedRequest,res:Response,next:express.NextFunction){
+ if(!isMasterAdministrator(req.user!)&&!isPeopleOfficer(req.user)){res.status(403).json({success:false,error:'Restricted HR access.'});return;}
+ if(isPeopleOfficer(req.user)){
+   if(req.params.kind&&developmentKinds.includes(req.params.kind as DevelopmentKind)){res.status(403).json({success:false,error:'Development and performance records require reviewed administrative access.'});return;}
+   if(req.method==='PUT'&&['approved','rejected','ended','completed','active'].includes(String(req.body?.status||''))){res.status(403).json({success:false,error:'Final personnel decisions require administrative review.'});return;}
+ }
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'People Operations requires PostgreSQL.'});return;}next();
+}
+apiRouter.get('/people/availability',requireAuth,async(req:AuthenticatedRequest,res)=>{
+ if(!isMasterAdministrator(req.user!)&&!isPeopleOfficer(req.user)&&!isFinanceMaker(req.user)&&!['finance','financial officer','pm','project manager','tier 2: project manager (pm)'].includes(String(req.user!.role).trim().toLowerCase())){res.status(403).json({success:false,error:'Availability access denied.'});return;}
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Availability source unavailable.'});return;}
+ try{const absences=await postgresPeopleOperations.availability(String(req.query.start||''),String(req.query.end||''));res.json({success:true,absences});}catch(e){if(e instanceof PeopleConflict){res.status(409).json({success:false,error:e.message});return;}throw e;}
+});
+apiRouter.get('/resources/capacity',requireAuth,async(req:AuthenticatedRequest,res)=>{
+ if(!canManageProjectPortfolio(req.user)&&!isPeopleOfficer(req.user)&&!isFinanceMaker(req.user)&&!['finance','financial officer'].includes(String(req.user!.role).trim().toLowerCase())){res.status(403).json({success:false,error:'Capacity access denied.'});return;}
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Capacity source unavailable.'});return;}
+ try{res.json({success:true,...await postgresResourceCapacity.overview(String(req.query.start||''),String(req.query.end||''))});}catch(e){if(e instanceof CapacityConflict){res.status(409).json({success:false,error:e.message});return;}throw e;}
+});
+apiRouter.post('/resources/schedules/:member',requireAuth,requirePeopleMaster,async(req:AuthenticatedRequest,res)=>{
+ try{res.status(201).json({success:true,schedule:await postgresResourceCapacity.schedule(req.params.member,req.body||{},makeAuditEntry(req,'RESOURCE_SCHEDULE_CREATED','Work schedule recorded.'))});}catch(e){if(e instanceof CapacityConflict){res.status(409).json({success:false,error:e.message});return;}throw e;}
+});
+function canDirectAllocations(user?:StoredUser){
+ return user?.accessLevel==='Admin'&&user.businessRole==='Executive Project'||user?.accessLevel==='Super Admin'&&user.businessRole==='CEO';
+}
+apiRouter.get('/resources/directives',requireAuth,async(req:AuthenticatedRequest,res)=>{
+ if(!isPeopleOfficer(req.user)&&!canDirectAllocations(req.user)){res.status(403).json({success:false,error:'Allocation direction access denied.'});return;}
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Allocation directives require PostgreSQL.'});return;}
+ const {rows}=await getPostgresPool().query(`SELECT d.id,d.project_id,p.name AS project_name,d.requester_id,d.assignee_id,d.expected_project_version,d.allocations,d.status,d.created_at,d.executed_at FROM resource_allocation_directives d JOIN projects p ON p.id=d.project_id WHERE $2 OR d.assignee_id=$1 ORDER BY d.created_at DESC`,[req.user!.id,Boolean(canDirectAllocations(req.user))]);
+ res.json({success:true,directives:rows});
+});
+apiRouter.post('/resources/directives',requireAuth,async(req:AuthenticatedRequest,res)=>{
+ if(!canDirectAllocations(req.user)){res.status(403).json({success:false,error:'Project executive direction required.'});return;}
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Allocation directives require PostgreSQL.'});return;}
+ const body=req.body||{},projectId=cleanText(body.projectId,120),assignee=cleanText(body.assigneeId,120),allocations=normalizeProjectResourceAllocations(body.allocations);
+ if(!projectId||!assignee||!allocations||!body.expectedUpdatedAt){res.status(400).json({success:false,error:'Project, People Officer, allocation plan and current project version are required.'});return;}
+ try{
+  const row=await withPostgresTransaction(async db=>{
+   const requester=(await db.query("SELECT id FROM users WHERE id=$1 AND status='active' AND ((access_level='Admin' AND business_role='Executive Project') OR (access_level='Super Admin' AND business_role='CEO')) FOR SHARE",[req.user!.id])).rows[0];
+   const person=(await db.query("SELECT id FROM users WHERE id=$1 AND access_level='Executive' AND business_role='Chief People Officer' AND status='active' FOR SHARE",[assignee])).rows[0];
+   const project=(await db.query("SELECT id,updated_at,status FROM projects WHERE id=$1 FOR SHARE",[projectId])).rows[0];
+   if(!requester||!person||!project||['completed','review'].includes(project.status)||new Date(project.updated_at).toISOString()!==body.expectedUpdatedAt)throw Error('PROJECT_DIRECTIVE_INVALID');
+   const id='directive_'+crypto.randomUUID();
+   const {rows}=await db.query("INSERT INTO resource_allocation_directives(id,project_id,requester_id,assignee_id,expected_project_version,allocations) VALUES($1,$2,$3,$4,$5,$6) RETURNING *",[id,projectId,req.user!.id,assignee,project.updated_at,JSON.stringify(allocations)]);
+   await postgresAuditLogRepository.appendWithinTransaction(db,makeAuditEntry(req,'RESOURCE_DIRECTIVE_CREATED','Project allocation directive created.'));return rows[0];
+  });
+  res.status(201).json({success:true,directive:row});
+ }catch(error){if(error instanceof Error&&error.message==='PROJECT_DIRECTIVE_INVALID'){res.status(409).json({success:false,error:'Project or designated People Officer is no longer eligible; review the current plan.'});return;}throw error;}
+});
+apiRouter.post('/resources/directives/:id/execute',requireAuth,async(req:AuthenticatedRequest,res)=>{
+ if(!isPeopleOfficer(req.user)){res.status(403).json({success:false,error:'People Officer required.'});return;}
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Allocation directives require PostgreSQL.'});return;}
+ const directive=(await getPostgresPool().query("SELECT project_id,status FROM resource_allocation_directives WHERE id=$1 AND assignee_id=$2",[req.params.id,req.user!.id])).rows[0];
+ if(!directive){res.status(404).json({success:false,error:'Allocation directive not found.'});return;}
+ if(directive.status==='executed'){res.json({success:true,replayed:true,status:'executed'});return;}
+ try{const result=await postgresProjectRepository.update(directive.project_id,{},makeAuditEntry(req,'RESOURCE_DIRECTIVE_EXECUTED','Authorized allocation directive executed.'),undefined,req.params.id);if(!result){res.status(404).json({success:false,error:'Project not found.'});return;}res.json({success:true,status:'executed'});}
+ catch(error){if(error instanceof ProjectConcurrencyError||error instanceof Error&&/^PROJECT_/.test(error.message)){res.status(409).json({success:false,error:'Allocation directive conflicts with the current project plan; ask the project executive to review it.'});return;}throw error;}
+});
+apiRouter.get('/people/directory',requireAuth,requirePeopleMaster,async(_req,res)=>res.json({success:true,members:await postgresPeopleOperations.directory()}));
+apiRouter.get('/people/reports',requireAuth,requirePeopleMaster,async(_req,res)=>res.json({success:true,records:await postgresPeopleOperations.reports()}));
+apiRouter.get('/people/records/:kind',requireAuth,requirePeopleMaster,async(req,res)=>{
+ if(developmentKinds.includes(req.params.kind as DevelopmentKind)){res.json({success:true,records:await postgresPeopleDevelopment.list(req.params.kind as DevelopmentKind)});return;}
+ if(!peopleKinds.includes(req.params.kind as PeopleKind)){res.status(400).json({success:false,error:'Invalid People Operations register.'});return;}
+ res.json({success:true,records:await postgresPeopleOperations.list(req.params.kind as PeopleKind)});
+});
+apiRouter.post('/people/records/:kind',requireAuth,requirePeopleMaster,async(req:AuthenticatedRequest,res)=>{
+ if(developmentKinds.includes(req.params.kind as DevelopmentKind)){try{res.status(201).json({success:true,record:await postgresPeopleDevelopment.create(req.params.kind as DevelopmentKind,req.body||{},makeAuditEntry(req,'PEOPLE_DEVELOPMENT_CREATED','Restricted development record created.'))});}catch(e){if(e instanceof PeopleConflict){res.status(409).json({success:false,error:e.message});return;}throw e;}return;}
+ if(!peopleKinds.includes(req.params.kind as PeopleKind)){res.status(400).json({success:false,error:'Invalid People Operations register.'});return;}
+ try{const record=await postgresPeopleOperations.create(req.params.kind as PeopleKind,req.body||{},makeAuditEntry(req,'PEOPLE_RECORD_CREATED','Restricted people record created.'));res.status(201).json({success:true,record});}catch(e){if(e instanceof PeopleConflict){res.status(409).json({success:false,error:e.message});return;}throw e;}
+});
+apiRouter.put('/people/records/:kind/:id',requireAuth,requirePeopleMaster,async(req:AuthenticatedRequest,res)=>{
+ if(developmentKinds.includes(req.params.kind as DevelopmentKind)){try{const record=await postgresPeopleDevelopment.update(req.params.kind as DevelopmentKind,req.params.id,req.body||{},makeAuditEntry(req,'PEOPLE_DEVELOPMENT_UPDATED','Restricted development record updated.'));if(!record){res.status(404).json({success:false,error:'Development record not found.'});return;}res.json({success:true,record});}catch(e){if(e instanceof PeopleConflict){res.status(409).json({success:false,error:e.message});return;}throw e;}return;}
+ if(!peopleKinds.includes(req.params.kind as PeopleKind)){res.status(400).json({success:false,error:'Invalid People Operations register.'});return;}
+ try{const record=await postgresPeopleOperations.update(req.params.kind as PeopleKind,req.params.id,req.body||{},makeAuditEntry(req,'PEOPLE_RECORD_UPDATED','Restricted people record updated.'));if(!record){res.status(404).json({success:false,error:'People record not found.'});return;}res.json({success:true,record});}catch(e){if(e instanceof PeopleConflict){res.status(409).json({success:false,error:e.message});return;}throw e;}
+});
+apiRouter.get('/auth/task-assignees', requireAuth, (req:AuthenticatedRequest,res:Response,next:express.NextFunction)=>{if(isPeopleOfficer(req.user)){next();return;}return requireAnyPermission('canManageProjects', 'canManageKanbanTasks')(req,res,next);}, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const users = getDataSourceMode() === 'postgres' ? await postgresAuthRepository.listUsers() : getDatabase().users;
-  const assignees = users
-    .filter(user => user.status === 'active')
-    .map(user => ({
+  const visibleUsers=(canManageProjectPortfolio(req.user)||isPeopleOfficer(req.user)?users:[req.user!]).filter(user=>user.status==='active');
+  const avatars=getDataSourceMode()==='postgres'?await listAssigneeAvatarUrls(visibleUsers.map(user=>user.id),req.user!.id):new Map<string,string>();
+  const assignees=visibleUsers.map(user=>({
       id: user.id,
       name: user.name,
       username: user.username,
       role: user.role,
-      division: user.division
+        accessLevel: user.accessLevel, businessRole: user.businessRole,
+        financeApprovalOwner:isFinanceApprovalOwner(user), financeRecorder:mayRecordFinance(user),
+      division: user.division,
+      imageUrl:avatars.get(user.id)
     }));
   res.json({ success: true, assignees });
 });
 
 apiRouter.post('/auth/users', requireAuth, requireMaster, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-  const { name, username, email, password, role, division } = req.body;
-  const requestedRole = String(role || 'Tier 3: Operational Staff').trim();
-  const policy = ROLE_POLICIES[requestedRole];
+  const { name, username, email, password, accessLevel, businessRole } = req.body;
+  const requestedRole = String(businessRole || '').trim();
+  const policy = accessProfile(accessLevel,requestedRole);
 
-  if (!policy) {
-    res.status(400).json({ success: false, error: 'Unsupported account role.' });
+  if (!policy || policy.accessLevel === 'Super Admin') {
+    res.status(400).json({ success: false, error: 'Select a valid non-Super Admin access profile. Super Admin requires separate reviewed provisioning.' });
     return;
   }
   if (!name || !username || !email || !password) {
@@ -1352,6 +1456,7 @@ apiRouter.post('/auth/users', requireAuth, requireMaster, async (req: Authentica
     salt: prepared.salt,
     passwordAlgorithm: prepared.passwordAlgorithm,
     role: requestedRole,
+    accessLevel: policy.accessLevel, businessRole: requestedRole as BusinessRole,
     stakeholderType: policy.stakeholderType,
     permissions: policy.permissions,
     mfaEnabled: false,
@@ -1398,10 +1503,12 @@ apiRouter.put('/auth/users/:id', requireAuth, requireMaster, async (req: Authent
   }
 
   const body = req.body || {};
-  const nextRole = body.role !== undefined ? String(body.role).trim() : target.role;
-  const policy = ROLE_POLICIES[nextRole];
-  if (!policy) {
-    res.status(400).json({ success: false, error: 'Unsupported account role.' });
+  const expected={name:target.name,role:target.role,status:target.status,accessLevel:target.accessLevel??null,businessRole:target.businessRole??null};
+  if(body.expected!==undefined&&(!body.expected||typeof body.expected!=='object'||Object.keys(expected).some(key=>body.expected[key]!==expected[key as keyof typeof expected]))){res.status(409).json({success:false,error:'Account changed since it was opened. Reopen the current record before saving.'});return;}
+  const nextRole = String(body.businessRole ?? target.businessRole ?? '').trim();
+  const policy = accessProfile(body.accessLevel ?? target.accessLevel,nextRole);
+  if (!policy || policy.accessLevel === 'Super Admin') {
+    res.status(400).json({ success: false, error: 'Select a valid non-Super Admin access profile. Super Admin requires separate reviewed provisioning.' });
     return;
   }
 
@@ -1431,22 +1538,25 @@ apiRouter.put('/auth/users/:id', requireAuth, requireMaster, async (req: Authent
         policy.permissions,
         policy.division,
         nextStatus as StoredUser['status'],
-        makeAuditEntry(req, 'ACCOUNT_UPDATED', `Updated admin user "${target.username}" policy to "${nextRole}" and status "${nextStatus}".`, 'warning')
+        makeAuditEntry(req, 'ACCOUNT_UPDATED', `Updated admin user "${target.username}" policy to "${nextRole}" and status "${nextStatus}".`, 'warning'),
+        {accessLevel:policy.accessLevel,businessRole:nextRole as BusinessRole},
+        {name:target.name,role:target.role,status:target.status,accessLevel:target.accessLevel,businessRole:target.businessRole}
       )
     : (() => {
         target.name = nextName;
         target.role = nextRole;
+        target.accessLevel=policy.accessLevel; target.businessRole=nextRole as BusinessRole;
         target.stakeholderType = policy.stakeholderType;
         target.division = policy.division;
         target.permissions = policy.permissions;
         target.status = nextStatus as StoredUser['status'];
-        if (target.status === 'suspended') db!.sessions = db!.sessions.filter(session => session.userId !== target.id);
+        db!.sessions = db!.sessions.filter(session => session.userId !== target.id);
         saveDatabase(db!);
         return target;
       })();
 
   if (!updated) {
-    res.status(409).json({ success: false, error: 'User could not be updated.' });
+    res.status(409).json({ success: false, error: 'Account changed or is unavailable. Reopen the current record before saving.' });
     return;
   }
 
@@ -1468,6 +1578,7 @@ apiRouter.put('/auth/users/:id', requireAuth, requireMaster, async (req: Authent
       username: updated.username,
       email: updated.email,
       role: updated.role,
+      accessLevel:updated.accessLevel,businessRole:updated.businessRole,
       stakeholderType: updated.stakeholderType,
       permissions: updated.permissions,
       division: updated.division,
@@ -1539,6 +1650,8 @@ apiRouter.post('/leads/resume-upload', rateLimitPublic(5, 15 * 60 * 1000), expre
     return;
   }
 
+  const publicSubmissionId=cleanText(req.get('X-Public-Submission-ID'),128);
+  if(!/^web_[A-Za-z0-9_-]{20,128}$/.test(publicSubmissionId)){res.status(400).json({success:false,error:'A valid submission identifier is required for the attachment.'});return;}
   const body = req.body;
   if (!Buffer.isBuffer(body) || body.length === 0) {
     res.status(400).json({ success: false, error: 'A non-empty resume file is required.' });
@@ -1588,6 +1701,13 @@ apiRouter.post('/leads/resume-upload', rateLimitPublic(5, 15 * 60 * 1000), expre
     return;
   }
 
+  const contentSha256=crypto.createHash('sha256').update(body).digest('hex');
+  const existingUpload=async()=>getDataSourceMode()==='postgres'?(await getPostgresPool().query("SELECT id,name,mime_type,size_bytes,content_sha256,status FROM documents WHERE metadata->>'publicSubmissionId'=$1 AND metadata->>'publicUploadType'=$2 AND status<>'archived' LIMIT 1",[publicSubmissionId,'resume'])).rows[0]:null;
+  const replayUpload=(row:any)=>{
+    if(row.status!=='ready'||String(row.content_sha256)!==contentSha256){res.status(409).json({success:false,error:'This attachment identifier is already used. Retry with the same file or start a new submission.'});return;}
+    res.json({success:true,documentId:row.id,resumeUrl:'/api/documents/'+encodeURIComponent(row.id)+'/content',filename:row.name,mimeType:row.mime_type,sizeBytes:Number(row.size_bytes),replayed:true});
+  };
+  try{const existing=await existingUpload();if(existing){replayUpload(existing);return;}}catch(error){console.error('[Public Upload] Lookup failed:',safeErrorDiagnostic(error));res.status(503).json({success:false,error:'Upload temporarily unavailable. Retry using the same submission identifier.'});return;}
   const now = new Date().toISOString();
   const documentId = `doc_public_resume_${Date.now()}_${crypto.randomBytes(8).toString('hex')}`;
   const storageKey = crypto.randomBytes(32).toString('hex');
@@ -1601,12 +1721,11 @@ apiRouter.post('/leads/resume-upload', rateLimitPublic(5, 15 * 60 * 1000), expre
     storageSha256 = crypto.createHash('sha256').update(encryptedPayload).digest('hex');
     await storage.put(storageKey, encryptedPayload);
   } catch (error) {
-    console.error('[Public Resume] Storage failed:', error);
+    console.error('[Public Resume] Storage failed:', safeErrorDiagnostic(error));
     res.status(500).json({ success: false, error: 'Resume storage failed.' });
     return;
   }
 
-  const contentSha256 = crypto.createHash('sha256').update(body).digest('hex');
   const document = {
     id: documentId,
     name: filename,
@@ -1634,7 +1753,7 @@ apiRouter.post('/leads/resume-upload', rateLimitPublic(5, 15 * 60 * 1000), expre
     createdAt: now,
     updatedAt: now,
     metadata: {
-      publicUpload: true,
+      publicUpload: true, publicSubmissionId, publicUploadType:'resume',
       originalFilename: filename
     }
   };
@@ -1647,7 +1766,7 @@ apiRouter.post('/leads/resume-upload', rateLimitPublic(5, 15 * 60 * 1000), expre
         actorRole: 'public_lead',
         ip: req.ip,
         userAgent: req.headers['user-agent'] as string,
-        details: `Stored public recruitment resume "${filename}" (${body.length} bytes).`,
+        details: 'Stored restricted recruitment attachment.',
         severity: 'info'
       });
     } else {
@@ -1658,10 +1777,9 @@ apiRouter.post('/leads/resume-upload', rateLimitPublic(5, 15 * 60 * 1000), expre
       saveDatabase(db);
     }
   } catch (error) {
-    try { await storage.delete(storageKey); } catch (cleanupError) {
-      console.error('[Public Resume] Failed to clean up orphaned upload:', cleanupError);
-    }
-    console.error('[Public Resume] Metadata persistence failed:', error);
+    try{const existing=await existingUpload();if(existing){replayUpload(existing);return;}}catch{}
+    // Preserve the object on uncertain metadata commit; reconcile separately.
+    console.error('[Public Resume] Metadata persistence failed:', safeErrorDiagnostic(error));
     res.status(500).json({ success: false, error: 'Resume metadata could not be saved.' });
     return;
   }
@@ -1684,6 +1802,8 @@ apiRouter.post('/leads/brief-upload', rateLimitPublic(5, 15 * 60 * 1000), expres
     return;
   }
 
+  const publicSubmissionId=cleanText(req.get('X-Public-Submission-ID'),128);
+  if(!/^web_[A-Za-z0-9_-]{20,128}$/.test(publicSubmissionId)){res.status(400).json({success:false,error:'A valid submission identifier is required for the attachment.'});return;}
   const body = req.body;
   if (!Buffer.isBuffer(body) || body.length === 0) {
     res.status(400).json({ success: false, error: 'A non-empty project brief is required.' });
@@ -1723,6 +1843,13 @@ apiRouter.post('/leads/brief-upload', rateLimitPublic(5, 15 * 60 * 1000), expres
     return;
   }
 
+  const contentSha256=crypto.createHash('sha256').update(body).digest('hex');
+  const existingUpload=async()=>getDataSourceMode()==='postgres'?(await getPostgresPool().query("SELECT id,name,mime_type,size_bytes,content_sha256,status FROM documents WHERE metadata->>'publicSubmissionId'=$1 AND metadata->>'publicUploadType'=$2 AND status<>'archived' LIMIT 1",[publicSubmissionId,'project_brief'])).rows[0]:null;
+  const replayUpload=(row:any)=>{
+    if(row.status!=='ready'||String(row.content_sha256)!==contentSha256){res.status(409).json({success:false,error:'This attachment identifier is already used. Retry with the same file or start a new submission.'});return;}
+    res.json({success:true,documentId:row.id,briefUrl:'/api/documents/'+encodeURIComponent(row.id)+'/content',filename:row.name,mimeType:row.mime_type,sizeBytes:Number(row.size_bytes),replayed:true});
+  };
+  try{const existing=await existingUpload();if(existing){replayUpload(existing);return;}}catch(error){console.error('[Public Upload] Lookup failed:',safeErrorDiagnostic(error));res.status(503).json({success:false,error:'Upload temporarily unavailable. Retry using the same submission identifier.'});return;}
   const now = new Date().toISOString();
   const documentId = `doc_public_brief_${Date.now()}_${crypto.randomBytes(8).toString('hex')}`;
   const storageKey = crypto.randomBytes(32).toString('hex');
@@ -1735,12 +1862,11 @@ apiRouter.post('/leads/brief-upload', rateLimitPublic(5, 15 * 60 * 1000), expres
     storageSha256 = crypto.createHash('sha256').update(encryptedPayload).digest('hex');
     await storage.put(storageKey, encryptedPayload);
   } catch (error) {
-    console.error('[Public Project Brief] Storage failed:', error);
+    console.error('[Public Project Brief] Storage failed:', safeErrorDiagnostic(error));
     res.status(500).json({ success: false, error: 'Project brief storage failed.' });
     return;
   }
 
-  const contentSha256 = crypto.createHash('sha256').update(body).digest('hex');
   const document = {
     id: documentId,
     name: filename,
@@ -1767,7 +1893,7 @@ apiRouter.post('/leads/brief-upload', rateLimitPublic(5, 15 * 60 * 1000), expres
     integrityCheckedAt: now,
     createdAt: now,
     updatedAt: now,
-    metadata: { publicUpload: true, publicUploadType: 'project_brief', originalFilename: filename }
+    metadata: { publicUpload: true, publicSubmissionId, publicUploadType: 'project_brief', originalFilename: filename }
   };
 
   try {
@@ -1789,8 +1915,8 @@ apiRouter.post('/leads/brief-upload', rateLimitPublic(5, 15 * 60 * 1000), expres
       saveDatabase(db);
     }
   } catch (error) {
-    try { await storage.delete(storageKey); } catch {}
-    console.error('[Public Project Brief] Metadata persistence failed:', error);
+    try{const existing=await existingUpload();if(existing){replayUpload(existing);return;}}catch{}
+    // Preserve the object on uncertain metadata commit; reconcile separately.
     res.status(500).json({ success: false, error: 'Project brief metadata could not be saved.' });
     return;
   }
@@ -1806,78 +1932,10 @@ apiRouter.post('/leads/brief-upload', rateLimitPublic(5, 15 * 60 * 1000), expres
   });
 });
 
-const cleanupPublicResumeForLeadFailure = async (resumeUrl: unknown): Promise<void> => {
-  const match = typeof resumeUrl === 'string'
-    ? resumeUrl.match(/^\/api\/documents\/([^/]+)\/content$/)
-    : null;
-  if (!match) return;
-
-  const documentId = decodeURIComponent(match[1]);
-  try {
-    if (getDataSourceMode() === 'postgres') {
-      const document = await postgresDocumentRepository.findById(documentId);
-      if (document?.metadata?.publicUpload && document.storageKey) {
-        try { await getDocumentStorage().delete(document.storageKey); } catch (storageError) {
-          console.error('[Public Lead] Failed to clean up orphaned resume storage:', storageError);
-        }
-      }
-      await postgresDocumentRepository.delete(documentId, {
-        action: 'PUBLIC_RESUME_ORPHAN_CLEANUP',
-        actor: 'public_recruitment',
-        actorRole: 'system',
-        details: `Removed orphaned public resume document ${documentId} after lead submission failure.`,
-        severity: 'warning'
-      });
-      return;
-    }
-
-    const db = getDatabase();
-    const document = (db.documents || []).find((item: any) => item.id === documentId);
-    if (!document?.metadata?.publicUpload) return;
-    if (document.storageKey) {
-      try { await getDocumentStorage().delete(document.storageKey); } catch (storageError) {
-        console.error('[Public Lead] Failed to clean up orphaned resume storage:', storageError);
-      }
-    }
-    db.documents = (db.documents || []).filter((item: any) => item.id !== documentId);
-    saveDatabase(db);
-  } catch (cleanupError) {
-    console.error('[Public Lead] Orphaned resume cleanup failed:', cleanupError);
-  }
-};
+const cleanupPublicResumeForLeadFailure = async (_url:unknown):Promise<void>=>{ /* Retain uploaded objects for authorized orphan review; never delete from a failed public submission. */ };
 
 
-const cleanupPublicBriefForLeadFailure = async (briefUrl: unknown): Promise<void> => {
-  const match = typeof briefUrl === 'string' ? briefUrl.match(/^\/api\/documents\/([^/]+)\/content$/) : null;
-  if (!match) return;
-  const documentId = decodeURIComponent(match[1]);
-  try {
-    if (getDataSourceMode() === 'postgres') {
-      const document = await postgresDocumentRepository.findById(documentId);
-      if (document?.metadata?.publicUploadType === 'project_brief' && document.storageKey) {
-        try { await getDocumentStorage().delete(document.storageKey); } catch {}
-      }
-      await postgresDocumentRepository.delete(documentId, {
-        action: 'PUBLIC_PROJECT_BRIEF_ORPHAN_CLEANUP',
-        actor: 'public_contact',
-        actorRole: 'system',
-        details: `Removed orphaned public project brief document ${documentId} after lead submission failure.`,
-        severity: 'warning'
-      });
-      return;
-    }
-    const db = getDatabase();
-    const document = (db.documents || []).find((item: any) => item.id === documentId);
-    if (!document?.metadata?.publicUploadType || document.metadata.publicUploadType !== 'project_brief') return;
-    if (document.storageKey) {
-      try { await getDocumentStorage().delete(document.storageKey); } catch {}
-    }
-    db.documents = (db.documents || []).filter((item: any) => item.id !== documentId);
-    saveDatabase(db);
-  } catch (cleanupError) {
-    console.error('[Public Lead] Project brief orphan cleanup failed:', cleanupError);
-  }
-};
+const cleanupPublicBriefForLeadFailure = async (_url:unknown):Promise<void>=>{ /* Retain uploaded objects for authorized orphan review; never delete from a failed public submission. */ };
 
 apiRouter.post('/leads/submit', rateLimitPublic(10, 60 * 1000), async (req: Request, res: Response): Promise<void> => {
   const {
@@ -1894,6 +1952,7 @@ apiRouter.post('/leads/submit', rateLimitPublic(10, 60 * 1000), async (req: Requ
     rateCard,
     specialty,
     positionTitle,
+    positionId,
     experienceYears,
     tools,
     resumeUrl,
@@ -1940,21 +1999,6 @@ apiRouter.post('/leads/submit', rateLimitPublic(10, 60 * 1000), async (req: Requ
     return;
   }
 
-  if (cleanSubmissionId) {
-    const existingLead = getDataSourceMode() === 'postgres'
-      ? await postgresLeadRepository.findById(cleanSubmissionId)
-      : getDatabase().leads.find((lead: any) => lead.id === cleanSubmissionId);
-
-    if (existingLead) {
-      res.json({
-        success: true,
-        message: existingLead.type === 'career' ? 'Job application submitted successfully.' : 'Inquiry submitted successfully.',
-        id: existingLead.id,
-        replayed: true
-      });
-      return;
-    }
-  }
 
   const now = new Date().toISOString();
   const normalizedServices = normalizeStringArray(services, 20, 120);
@@ -1963,7 +2007,7 @@ apiRouter.post('/leads/submit', rateLimitPublic(10, 60 * 1000), async (req: Requ
     res.status(400).json({ success: false, error: 'Invalid submission type.' });
     return;
   }
-  const newLead = {
+  const newLead: any = {
     id: cleanSubmissionId || `lead_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
     fullName: cleanText(fullName, 160),
     email: cleanEmail,
@@ -1979,6 +2023,7 @@ apiRouter.post('/leads/submit', rateLimitPublic(10, 60 * 1000), async (req: Requ
     rateCard: cleanText(rateCard, 120),
     specialty: cleanText(specialty, 160),
     positionTitle: cleanText(positionTitle, 160),
+    positionId:cleanText(positionId,160)||undefined,
     experienceYears: cleanText(experienceYears, 80),
     tools: cleanText(tools, 500),
     resumeUrl: cleanInternalDocumentUrl(resumeUrl),
@@ -1993,6 +2038,16 @@ apiRouter.post('/leads/submit', rateLimitPublic(10, 60 * 1000), async (req: Requ
     updatedAt: now
   };
 
+  if((resumeUrl&&!newLead.resumeUrl)||(briefUrl&&!newLead.briefUrl)||((newLead.resumeUrl||newLead.briefUrl)&&!cleanSubmissionId)){res.status(400).json({success:false,error:'Attachment requires a valid bound submission identifier.'});return;}
+  newLead.submissionFingerprint=submissionFingerprint(newLead);
+  const replyExisting=(existing:any)=>{
+    if(!sameSubmission(existing,newLead)){res.status(409).json({success:false,error:'Submission identifier already used for a different or unverified request.'});return;}
+    res.json({success:true,message:newLead.type==='career'?'Job application submitted successfully.':'Inquiry submitted successfully.',id:newLead.id,replayed:true});
+  };
+  if(cleanSubmissionId){
+    const existing=getDataSourceMode()==='postgres'?await postgresLeadRepository.findById(cleanSubmissionId):getDatabase().leads.find((l:any)=>l.id===cleanSubmissionId);
+    if(existing){replyExisting(existing);return;}
+  }
   let jsonDb: ReturnType<typeof getDatabase> | undefined;
   let notificationSettings: {
     isTelegramActive: boolean;
@@ -2006,16 +2061,15 @@ apiRouter.post('/leads/submit', rateLimitPublic(10, 60 * 1000), async (req: Requ
         newLead,
         {
           action: 'LEAD_SUBMISSION',
-          actor: cleanEmail,
+          actor: newLead.type==='career'?'public_applicant':cleanEmail,
           actorRole: 'public_lead',
           ip: req.ip,
           userAgent: req.headers['user-agent'] as string,
-          details: `New inbound lead received from ${newLead.fullName} (${cleanEmail}).`,
+          details: newLead.type==='career'?'New restricted applicant submission received.':`New inbound lead received from ${newLead.fullName} (${cleanEmail}).`,
           severity: 'info'
         }
       );
-      const postgresNotificationSettings = await postgresNotificationSettingsRepository.get();
-      notificationSettings = postgresNotificationSettings;
+      notificationSettings = {isTelegramActive:false,telegramChatId:''};
     } else {
       jsonDb = getDatabase();
       jsonDb.leads.unshift(newLead);
@@ -2031,49 +2085,44 @@ apiRouter.post('/leads/submit', rateLimitPublic(10, 60 * 1000), async (req: Requ
           ? await postgresLeadRepository.findById(cleanSubmissionId)
           : getDatabase().leads.find((lead: any) => lead.id === cleanSubmissionId);
 
-        if (existingLead) {
-          res.json({
-            success: true,
-            message: existingLead.type === 'career' ? 'Job application submitted successfully.' : 'Inquiry submitted successfully.',
-            id: existingLead.id,
-            replayed: true
-          });
-          return;
-        }
+        if(existingLead){replyExisting(existingLead);return;}
+
       } catch (lookupError) {
-        console.error('[Public Lead] Idempotency lookup failed after persistence error:', lookupError);
+        console.error('[Public Lead] Idempotency lookup failed after persistence error:', safeErrorDiagnostic(lookupError));
       }
     }
 
+    if(error instanceof Error&&error.message==='PUBLIC_CAREER_POSITION_UNAVAILABLE'){res.status(409).json({success:false,error:'This career position is no longer accepting applications.'});return;}
+    if(error instanceof Error&&error.message==='PUBLIC_ATTACHMENT_BINDING_INVALID'){res.status(409).json({success:false,error:'Attachment does not match this submission. Upload it with the same submission identifier.'});return;}
     await cleanupPublicResumeForLeadFailure(resumeUrl);
     await cleanupPublicBriefForLeadFailure(briefUrl);
-    console.error('[Public Lead] Lead persistence failed:', error);
+    console.error('[Public Lead] Lead persistence failed:', safeErrorDiagnostic(error));
     res.status(500).json({ success: false, error: 'Submission could not be saved. Please try again.' });
     return;
   }
 
-  void dispatchLeadTelegramNotification(newLead, notificationSettings);
+  // External notification providers remain disabled; internal delivery uses the durable outbox.
 
   const careerSubmission = newLead.type === 'career';
-  pushNotification(getDataSourceMode() === 'json' ? jsonDb : undefined, {
+  if(jsonDb)pushNotification(jsonDb, {
     title: careerSubmission ? 'New job application' : 'New inbound lead',
     message: careerSubmission
-      ? `${newLead.fullName} applied for ${newLead.positionTitle || 'a role'}.`
+      ? 'Review the new application in Careers.'
       : `${newLead.fullName}${newLead.company ? ` from ${newLead.company}` : ''} submitted a new inquiry.`,
     type: 'lead',
     severity: 'info',
-    linkUrl: '/admin/inbox'
+    linkUrl: careerSubmission?'/admin/cms/careers?tab=applicants':'/admin/inbox'
   });
 
   if (jsonDb) saveDatabase(jsonDb);
 
   if (getDataSourceMode() === 'json') recordAuditLog({
     action: 'LEAD_SUBMISSION',
-    actor: cleanEmail,
+    actor: newLead.type==='career'?'public_applicant':cleanEmail,
     actorRole: 'public_lead',
     ip: req.ip,
     userAgent: req.headers['user-agent'] as string,
-    details: `New inbound lead received from ${newLead.fullName} (${cleanEmail}).`,
+    details: newLead.type==='career'?'New restricted applicant submission received.':`New inbound lead received from ${newLead.fullName} (${cleanEmail}).`,
     severity: 'info'
   });
 
@@ -2084,8 +2133,165 @@ apiRouter.post('/leads/submit', rateLimitPublic(10, 60 * 1000), async (req: Requ
   });
 });
 
+function followUpError(res:Response,error:unknown){
+ const code=error instanceof Error?error.message:'';
+ const conflict=['FOLLOW_UP_ALREADY_SCHEDULED','FOLLOW_UP_ID_CONFLICT','FOLLOW_UP_VERSION_CONFLICT','FOLLOW_UP_HISTORY_IMMUTABLE'].includes(code);
+ const invalid=['FOLLOW_UP_DATE_INVALID','FOLLOW_UP_INPUT_INVALID','FOLLOW_UP_ASSIGNEE_INVALID','FOLLOW_UP_INQUIRY_INVALID','FOLLOW_UP_VIEW_INVALID','FOLLOW_UP_OUTCOME_REQUIRED'].includes(code);
+ res.status(code==='FOLLOW_UP_NOT_FOUND'?404:conflict?409:invalid?400:503).json({success:false,code:conflict||invalid||code==='FOLLOW_UP_NOT_FOUND'?code:'FOLLOW_UP_UNAVAILABLE',
+ error:conflict?'Follow-up already exists or has changed; refresh before retrying.':invalid?'Select a valid inquiry, active owner, future schedule or outcome.':code==='FOLLOW_UP_NOT_FOUND'?'Follow-up not found.':'Follow-up source is unavailable.'});
+}
+apiRouter.get('/inbox/follow-ups/options',requireAuth,requirePermission('canManageCrm'),async(_req,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Follow-up source unavailable.'});return;}
+ try{res.json({success:true,...await postgresFollowUpRepository.options()});}catch(error){followUpError(res,error);}
+});
+apiRouter.get('/inbox/follow-ups',requireAuth,requirePermission('canManageCrm'),async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Follow-up source unavailable.'});return;}
+ try{const view=followUpView(req.query.view||'today'),page=Math.max(1,Math.min(10000,Number.parseInt(String(req.query.page||'1'),10)||1)),pageSize=Math.max(1,Math.min(100,Number.parseInt(String(req.query.pageSize||'20'),10)||20));
+ res.json({success:true,page,pageSize,...await postgresFollowUpRepository.list(view,cleanText(req.query.search,160),cleanText(req.query.assigneeId,120),page,pageSize)});}catch(error){followUpError(res,error);}
+});
+apiRouter.post('/inbox/follow-ups',requireAuth,requirePermission('canManageCrm'),async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Follow-up source unavailable.'});return;}
+ try{const data=req.body||{};const result=await postgresFollowUpRepository.create({id:cleanText(data.id,120),leadId:cleanText(data.leadId,120),assigneeId:cleanText(data.assigneeId,120),scheduledAt:cleanText(data.scheduledAt,80),note:cleanText(data.note,2000)},req.user!,makeAuditEntry(req,'FOLLOW_UP_CREATED','Created an internal inquiry follow-up.'));
+ res.status(result.replayed?200:201).json({success:true,...result});}catch(error){followUpError(res,error);}
+});
+apiRouter.put('/inbox/follow-ups/:id',requireAuth,requirePermission('canManageCrm'),async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Follow-up source unavailable.'});return;}
+ try{const data=req.body||{};const item=await postgresFollowUpRepository.change(req.params.id,{version:Number(data.version),action:data.action,scheduledAt:data.scheduledAt,assigneeId:data.assigneeId,note:data.note,outcome:data.outcome},req.user!,makeAuditEntry(req,'FOLLOW_UP_UPDATED','Recorded an internal follow-up change.'));
+ res.json({success:true,item});}catch(error){followUpError(res,error);}
+});
+
+// Scoped foundation for the upcoming Sales & CRM workspace. No blanket CRM grant.
+function requireScopedSales(req:AuthenticatedRequest,res:Response,next:express.NextFunction){
+ if(req.user?.accessLevel!=='Staff'||req.user.businessRole!=='Sales Officer'){res.status(403).json({success:false,error:'Assigned sales access required.'});return;}
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Canonical sales source unavailable.'});return;}next();
+}
+function requireSalesManagementOrOfficer(req:AuthenticatedRequest,res:Response,next:express.NextFunction){
+ if(req.user?.accessLevel==='Staff'&&req.user.businessRole==='Sales Officer')return requireScopedSales(req,res,next);
+ return requirePermission('canManageCrm')(req,res,next);
+}
+apiRouter.get('/sales/owners',requireAuth,requirePermission('canManageCrm'),async(req:AuthenticatedRequest,res)=>{
+ if(!canManageProjectPortfolio(req.user)||getDataSourceMode()!=='postgres'){res.status(403).json({success:false,error:'Sales assignment requires management access.'});return;}
+ const {rows}=await getPostgresPool().query("SELECT id,name FROM users WHERE status='active' AND access_level='Staff' AND business_role='Sales Officer' ORDER BY name,id");
+ res.json({success:true,owners:rows});
+});
+function commercialDraftError(error:unknown,res:Response):boolean{
+ const code=error instanceof Error?error.message:'';
+ if(code==='COMMERCIAL_DRAFT_NOT_FOUND'){res.status(404).json({success:false,error:'Draft not found.'});return true;}
+ if(['COMMERCIAL_DRAFT_INVALID','COMMERCIAL_DRAFT_REQUIRED_FIELDS'].includes(code)){res.status(400).json({success:false,error:'Complete the required fields and enter valid contact/account information.'});return true;}
+ if(['COMMERCIAL_DRAFT_CONSUMED','COMMERCIAL_DRAFT_VERSION_CONFLICT','COMMERCIAL_DRAFT_RECORD_UNAVAILABLE','SALES_PROSPECT_CONFLICT','SALES_PROSPECT_DUPLICATE','SALES_OWNER_INVALID','CLIENT_IDENTITY_CONFLICT'].includes(code)){res.status(409).json({success:false,error:'Draft or canonical record changed, already exists, or owner is unavailable. Review the existing register before retrying.'});return true;}
+ return false;
+}
+function prospectDraftAccess(req:AuthenticatedRequest,res:Response):boolean{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Canonical draft source unavailable.'});return false;}
+ const officer=req.user!.accessLevel==='Staff'&&req.user!.businessRole==='Sales Officer';
+ if(!officer&&!canManageProjectPortfolio(req.user)){res.status(403).json({success:false,error:'Sales creation requires management access.'});return false;}
+ return true;
+}
+apiRouter.get('/sales/prospect-drafts',requireAuth,requireSalesManagementOrOfficer,async(req:AuthenticatedRequest,res)=>{
+ if(!prospectDraftAccess(req,res))return;
+ res.json({success:true,drafts:await listCommercialDrafts('prospect',req.user!.id)});
+});
+apiRouter.put('/sales/prospect-drafts/:id',requireAuth,requireSalesManagementOrOfficer,async(req:AuthenticatedRequest,res)=>{
+ if(!prospectDraftAccess(req,res))return;
+ const officer=req.user!.accessLevel==='Staff'&&req.user!.businessRole==='Sales Officer';
+ try{const draft=await saveCommercialDraft('prospect',req.user!.id,req.params.id,Number(req.body?.version),req.body?.payload,makeAuditEntry(req,'COMMERCIAL_DRAFT_SAVED','Saved private prospect input.'),officer?req.user!.id:undefined);res.json({success:true,draft});}
+ catch(error){if(!commercialDraftError(error,res))throw error;}
+});
+apiRouter.post('/sales/prospect-drafts/:id/submit',requireAuth,requireSalesManagementOrOfficer,async(req:AuthenticatedRequest,res)=>{
+ if(!prospectDraftAccess(req,res))return;
+ const actor=req.user!.id,officer=req.user!.accessLevel==='Staff'&&req.user!.businessRole==='Sales Officer',audit=makeAuditEntry(req,'SALES_PROSPECT_CREATED','Created a canonical manual inquiry from a private draft.');
+ try{
+  const result=await submitCommercialDraft('prospect',actor,req.params.id,Number(req.body?.version),async(db,p,id)=>{
+   const fullName=cleanText(p.fullName,160),email=cleanText(p.email,254).toLowerCase(),message=cleanText(p.message,3000);
+   if(!fullName||!isValidEmail(email)||!message)throw Error('COMMERCIAL_DRAFT_REQUIRED_FIELDS');
+   const made=await postgresLeadRepository.createSalesProspect({id,fullName,email,message,company:cleanText(p.company,200),phone:cleanText(p.phone,80),ownerId:officer?actor:cleanText(p.ownerId,120)||null},actor,audit,officer,db);
+   return made.lead;
+  },async(db,id)=>{const lead=await postgresLeadRepository.findById(id,db);return lead?.type==='inquiry'&&(!officer||lead.salesOwnerUserId===actor)?lead:null;},audit);
+  res.status(result.replayed?200:201).json({success:true,lead:result.record,replayed:result.replayed});
+ }catch(error){if(!commercialDraftError(error,res))throw error;}
+});
+
+apiRouter.post('/sales/prospects',requireAuth,requireSalesManagementOrOfficer,async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Canonical sales source unavailable.'});return;}
+ const b=req.body||{},officer=req.user!.accessLevel==='Staff'&&req.user!.businessRole==='Sales Officer';
+ if(!officer&&!canManageProjectPortfolio(req.user)){res.status(403).json({success:false,error:'Sales creation requires management access.'});return;}
+ const id=cleanText(b.id,100),fullName=cleanText(b.fullName,160),email=cleanText(b.email,254).toLowerCase(),message=cleanText(b.message,3000);
+ if(!/^lead_[a-zA-Z0-9_-]{16,90}$/.test(id)||!fullName||!/^\S+@\S+\.\S+$/.test(email)||!message){res.status(400).json({success:false,error:'Name, valid email and inquiry need are required.'});return;}
+ try{const result=await postgresLeadRepository.createSalesProspect({id,fullName,email,company:cleanText(b.company,200),phone:cleanText(b.phone,80),message,ownerId:officer?req.user!.id:cleanText(b.ownerId,120)||null},req.user!.id,makeAuditEntry(req,'SALES_PROSPECT_CREATED','Created a canonical manual inquiry.'),officer);
+ res.status(result.replayed?200:201).json({success:true,...result});}catch(error){if(error instanceof Error&&['SALES_PROSPECT_CONFLICT','SALES_PROSPECT_DUPLICATE','SALES_OWNER_INVALID'].includes(error.message)){res.status(409).json({success:false,error:'Inquiry already exists, request has changed or owner is unavailable.'});return;}throw error;}
+});
+apiRouter.post('/sales/leads/:id/convert',requireAuth,requirePermission('canManageCrm'),async(req:AuthenticatedRequest,res)=>{
+ if(!canManageProjectPortfolio(req.user)||getDataSourceMode()!=='postgres'){res.status(403).json({success:false,error:'Project and client management authority required.'});return;}
+ const lead=await postgresLeadRepository.findById(req.params.id);
+ if(!lead||lead.type!=='inquiry'){res.status(404).json({success:false,error:'Inquiry not found.'});return;}
+ const now=new Date().toISOString(),client={id:'cli_'+crypto.randomUUID().replace(/-/g,''),name:lead.fullName,company:lead.company||lead.fullName,email:lead.email,phone:lead.phone||'',status:'active',createdAt:now,updatedAt:now};
+ const deal={id:'deal_'+crypto.randomUUID().replace(/-/g,''),title:cleanText(req.body?.title,200)||lead.company||lead.fullName,clientName:lead.fullName,company:lead.company||lead.fullName,stage:'new',priority:'medium',value:0,probability:0,owner:req.user!.name||req.user!.username,source:lead.source||'Manual prospect',createdAt:now,updatedAt:now};
+ try{const result=await postgresCrmDealRepository.convertLead(lead,client,deal,false,makeAuditEntry(req,'LEAD_CONVERTED','Qualified inquiry linked to canonical client and deal.'),true);res.status(result.replayed?200:201).json({success:true,...result});}
+ catch(error){if(error instanceof Error&&(/^(SALES_|CLIENT_IDENTITY_)/.test(error.message)||error.message.includes('already been converted'))){res.status(409).json({success:false,error:'Qualified inquiry and consistent client/deal identity required.'});return;}throw error;}
+});
+apiRouter.get('/sales/targets',requireAuth,requireSalesManagementOrOfficer,async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Sales targets unavailable.'});return;}
+ const month=cleanText(req.query.month,7);if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)){res.status(400).json({success:false,error:'Valid month required.'});return;}
+ const owner=req.user!.businessRole==='Sales Officer'?req.user!.id:null;
+ res.json({success:true,targets:await listSalesTargets(month,owner)});
+});
+apiRouter.put('/sales/targets',requireAuth,requirePermission('canManageCrm'),async(req:AuthenticatedRequest,res)=>{
+ if(!canManageProjectPortfolio(req.user)||getDataSourceMode()!=='postgres'){res.status(403).json({success:false,error:'Sales management authority required.'});return;}
+ const b=req.body||{};try{const target=await saveSalesTarget({ownerId:cleanText(b.ownerId,120),month:cleanText(b.month,7),metric:b.metric,currency:cleanText(b.currency,3),target:String(b.target??''),version:Number(b.version)},req.user!.id,makeAuditEntry(req,'SALES_TARGET_RECORDED','Recorded a versioned monthly sales target.'));res.json({success:true,target});}
+ catch(error){const code=error instanceof Error?error.message:'';if(code.startsWith('SALES_TARGET_')){res.status(code==='SALES_TARGET_VERSION_CONFLICT'?409:400).json({success:false,error:'Invalid or changed target. Review the current period and owner.'});return;}throw error;}
+});
+apiRouter.put('/sales/deals/:id/stage',requireAuth,requireSalesManagementOrOfficer,async(req:AuthenticatedRequest,res)=>{
+ const officer=req.user!.businessRole==='Sales Officer'&&req.user!.accessLevel==='Staff';
+ if(getDataSourceMode()!=='postgres'||!officer&&!canManageProjectPortfolio(req.user)){res.status(403).json({success:false,error:'Sales stage access required.'});return;}
+ const stage=cleanText(req.body?.stage,30),expectedUpdatedAt=cleanText(req.body?.expectedUpdatedAt,80);
+ if(!CRM_STAGES.includes(stage as any)||!Number.isFinite(Date.parse(expectedUpdatedAt))){res.status(400).json({success:false,error:'Valid stage and current version required.'});return;}
+ try{const deal=await postgresCrmDealRepository.update(req.params.id,{stage,...(stage==='lost'?{notes:cleanText(req.body?.reason,2000)}:{})},makeAuditEntry(req,'CRM_DEAL_UPDATED','Recorded a commercial pipeline stage.'),{userId:req.user!.id,name:req.user!.name},{ownerId:officer?req.user!.id:undefined,expectedUpdatedAt:new Date(expectedUpdatedAt).toISOString()});if(!deal){res.status(404).json({success:false,error:'Assigned deal not found.'});return;}res.json({success:true,deal});}
+ catch(error){if(error instanceof Error&&error.message.startsWith('SALES_DEAL_')){res.status(409).json({success:false,error:'Deal changed, is closed, or requires recorded customer evidence.'});return;}throw error;}
+});
+apiRouter.get('/sales/workspace',requireAuth,(req:AuthenticatedRequest,res,next)=>{
+ if(req.user?.accessLevel==='Staff'&&req.user.businessRole==='Sales Officer'||isFinanceMaker(req.user))return next();
+ return requirePermission('canManageCrm')(req,res,next);
+},async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Sales source unavailable.'});return;}
+ const user=req.user!,view=cleanText(req.query.view,30),search=cleanText(req.query.search,160),status=cleanText(req.query.status,40),sort=cleanText(req.query.sort,20),page=Math.max(1,Math.min(100000,Number.parseInt(String(req.query.page||'1'),10)||1)),pageSize=Math.max(1,Math.min(100,Number.parseInt(String(req.query.pageSize||'50'),10)||50));
+ const options={view,search,status,sort,page,pageSize};
+ if(user.accessLevel==='Staff'&&user.businessRole==='Sales Officer'){
+  res.json({success:true,scope:'officer',...await salesWorkspace({kind:'officer',userId:user.id},options)});return;
+ }
+ if(isFinanceMaker(user)){
+  res.json({success:true,scope:'finance',...await salesWorkspace({kind:'finance',clientIds:[...await financeMakerClientIds(user)]},options)});return;
+ }
+ res.json({success:true,scope:'management',...await salesWorkspace({kind:'management'},options)});
+});
+apiRouter.put('/sales/leads/:id/qualification',requireAuth,requireScopedSales,async(req:AuthenticatedRequest,res)=>{
+ const b=req.body||{};try{const qualification=await postgresQualificationRepository.save(req.params.id,{decision:cleanText(b.decision,30),need:cleanText(b.need,2000),scope:cleanText(b.scope,3000),nextStep:cleanText(b.nextStep,1000),version:Number(b.version)},req.user!.id,makeAuditEntry(req,'INQUIRY_QUALIFICATION','Recorded assigned inquiry qualification.'),req.user!.id);res.json({success:true,qualification});}catch(error){if(error instanceof Error&&error.message==='QUALIFICATION_INQUIRY_INVALID'){res.status(404).json({success:false,error:'Assigned inquiry not found.'});return;}quotationWorkflowError(res,error);}
+});
+apiRouter.post('/sales/follow-ups',requireAuth,requireScopedSales,async(req:AuthenticatedRequest,res)=>{
+ try{const b=req.body||{};const result=await postgresFollowUpRepository.create({id:cleanText(b.id,120),leadId:cleanText(b.leadId,120),assigneeId:req.user!.id,scheduledAt:cleanText(b.scheduledAt,80),note:cleanText(b.note,2000)},req.user!,makeAuditEntry(req,'FOLLOW_UP_CREATED','Created assigned inquiry follow-up.'),true);res.status(result.replayed?200:201).json({success:true,...result});}catch(error){followUpError(res,error);}
+});
+apiRouter.put('/sales/follow-ups/:id',requireAuth,requireScopedSales,async(req:AuthenticatedRequest,res)=>{
+ try{const b=req.body||{};const item=await postgresFollowUpRepository.change(req.params.id,{version:Number(b.version),action:b.action,scheduledAt:b.scheduledAt,note:b.note,outcome:b.outcome},req.user!,makeAuditEntry(req,'FOLLOW_UP_UPDATED','Updated assigned inquiry follow-up.'),true);res.json({success:true,item});}catch(error){followUpError(res,error);}
+});
+apiRouter.get('/sales/leads',requireAuth,requireScopedSales,async(req:AuthenticatedRequest,res)=>{
+ res.json({success:true,leads:await postgresLeadRepository.scopedSalesLeads(req.user!.id)});
+});
+apiRouter.put('/sales/leads/:id/assignment',requireAuth,requirePermission('canManageCrm'),async(req:AuthenticatedRequest,res)=>{
+ if(!canManageProjectPortfolio(req.user)||getDataSourceMode()!=='postgres'){res.status(403).json({success:false,error:'Sales assignment requires management access.'});return;}
+ try{const lead=await postgresLeadRepository.assignSalesOwner(req.params.id,cleanText(req.body?.ownerId,120),makeAuditEntry(req,'SALES_OWNER_ASSIGNED','Canonical sales owner was assigned.'));
+ if(!lead){res.status(404).json({success:false,error:'Inquiry not found.'});return;}res.json({success:true,lead});}
+ catch(error){if(error instanceof Error&&error.message==='SALES_OWNER_INVALID'){res.status(400).json({success:false,error:'Select an active Sales Officer.'});return;}throw error;}
+});
+apiRouter.put('/sales/leads/:id',requireAuth,requireScopedSales,async(req:AuthenticatedRequest,res)=>{
+ const body=req.body||{},patch:Record<string,unknown>={};
+ if(body.internalNotes!==undefined)patch.internalNotes=cleanText(body.internalNotes,5000);
+ if(body.priority!==undefined){if(!['urgent','high','normal','low'].includes(body.priority)){res.status(400).json({success:false,error:'Invalid priority.'});return;}patch.priority=body.priority;}
+ if(body.starred!==undefined)patch.starred=Boolean(body.starred);
+ if(!Object.keys(patch).length){res.status(400).json({success:false,error:'No supported sales update.'});return;}
+ const lead=await postgresLeadRepository.scopedSalesUpdate(req.params.id,req.user!.id,patch,makeAuditEntry(req,'SCOPED_SALES_LEAD_UPDATED','Assigned inquiry updated.'));
+ if(!lead){res.status(404).json({success:false,error:'Assigned inquiry not found.'});return;}res.json({success:true,lead});
+});
 apiRouter.get('/leads', requireAuth, requirePermission('canManageCrm'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-  const leads = getDataSourceMode() === 'postgres' ? await postgresLeadRepository.list() : (await loadApplicationDatabase()).leads;
+  const leads = getDataSourceMode() === 'postgres' ? await postgresLeadRepository.list() : (await loadApplicationDatabase()).leads.filter(lead=>!isCareerLead(lead));
   res.json({ success: true, leads });
 });
 
@@ -2099,6 +2305,7 @@ apiRouter.put('/leads/:id', requireAuth, requirePermission('canManageCrm'), asyn
     'availability', 'location', 'priority', 'assignedTo', 'internalNotes',
     'tags', 'starred'
   ]);
+  if(isCareerLead({type:patch.type})){res.status(409).json({success:false,error:'Recruitment records must remain separate.'});return;}
   if (patch.email !== undefined) patch.email = cleanText(patch.email, 254).toLowerCase();
   if (patch.fullName !== undefined) patch.fullName = cleanText(patch.fullName, 160);
   if (patch.company !== undefined) patch.company = cleanText(patch.company, 200);
@@ -2125,15 +2332,15 @@ apiRouter.put('/leads/:id', requireAuth, requirePermission('canManageCrm'), asyn
   }
   if (patch.status !== undefined) {
     const nextStatus = String(patch.status);
-    if (!['new', 'in-review', 'contacted', 'closed', 'screening', 'shortlisted', 'interview', 'hired', 'rejected', 'withdrawn'].includes(nextStatus)) {
+    if (!businessLeadStatuses.has(nextStatus)) {
       res.status(400).json({ success: false, error: 'Invalid inbox status.' });
       return;
     }
   }
 
   if (getDataSourceMode() === 'postgres') {
-    const lead = await postgresLeadRepository.update(id, patch, makeAuditEntry(req, 'LEAD_UPDATED', `Updated lead ${patch.fullName || id} (status: ${patch.status || 'unchanged'}).`, 'info'));
-    if (!lead) {
+    let lead;try{lead=await postgresLeadRepository.update(id, patch, makeAuditEntry(req, 'LEAD_UPDATED', `Updated lead ${id}.`, 'info'));}catch(error){if(error instanceof Error&&['LEAD_TYPE_IMMUTABLE','INVALID_LEAD_STATUS','LEAD_CONVERTED_HISTORY'].includes(error.message)){res.status(409).json({success:false,error:'Lead type, status or conversion history is restricted.'});return;}throw error;}
+    if (!lead || isCareerLead(lead)) {
       res.status(404).json({ success: false, error: 'Lead not found.' });
       return;
     }
@@ -2142,11 +2349,12 @@ apiRouter.put('/leads/:id', requireAuth, requirePermission('canManageCrm'), asyn
   }
 
   const db = getDatabase();
-  const idx = db.leads.findIndex(l => l.id === id);
+  const idx = db.leads.findIndex(l => l.id === id&&!isCareerLead(l));
   if (idx === -1) {
     res.status(404).json({ success: false, error: 'Lead not found.' });
     return;
   }
+  try{validateLeadPatch(db.leads[idx],patch,'business');}catch{res.status(409).json({success:false,error:'Lead type, status or conversion history is restricted.'});return;}
   db.leads[idx] = { ...db.leads[idx], ...patch, updatedAt: new Date().toISOString() };
   saveDatabase(db);
   recordAuditLog({ action: 'LEAD_UPDATED', actor: req.user!.username, actorRole: req.user!.role, ip: req.ip, userAgent: req.headers['user-agent'] as string, details: `Updated lead ${db.leads[idx].fullName} (status: ${db.leads[idx].status}).`, severity: 'info' });
@@ -2161,13 +2369,13 @@ apiRouter.delete('/leads/:id', requireAuth, requirePermission('canManageCrm'), a
       res.status(404).json({ success: false, error: 'Lead not found.' });
       return;
     }
-    try { await postgresLeadRepository.delete(id, makeAuditEntry(req, 'LEAD_DELETED', `Deleted lead ${lead.fullName} (${lead.email}).`, 'warning')); } catch(error) { if(error instanceof Error&&error.message==='LEAD_IS_CLOSED'){res.status(409).json({success:false,error:'Closed leads are retained as business history and cannot be deleted.'});return;} throw error; }
+    try { const deleted=await postgresLeadRepository.delete(id, makeAuditEntry(req, 'LEAD_DELETED', `Deleted lead ${lead.fullName} (${lead.email}).`, 'warning')); if(!deleted){res.status(404).json({success:false,error:'Lead not found.'});return;} } catch(error) { if(error instanceof Error&&['LEAD_IS_CLOSED','LEAD_HAS_FOLLOWUPS','LEAD_HAS_SERVICE_REQUEST'].includes(error.message)){res.status(409).json({success:false,error:'Closed or linked Inbox messages are retained as business history and cannot be deleted.'});return;} throw error; }
     res.json({ success: true, message: 'Lead removed.' });
     return;
   }
 
   const db = getDatabase();
-  const lead = db.leads.find(l => l.id === id);
+  const lead = db.leads.find(l => l.id === id&&!isCareerLead(l));
   if (!lead) {
     res.status(404).json({ success: false, error: 'Lead not found.' });
     return;
@@ -2179,13 +2387,60 @@ apiRouter.delete('/leads/:id', requireAuth, requirePermission('canManageCrm'), a
 });
 
 
+
+function requireApplicantScope(req:AuthenticatedRequest,res:Response,next:express.NextFunction){
+ if(!canManageApplicants(req.user)){res.status(403).json({success:false,error:'Recruitment access denied.'});return;}
+ next();
+}
+apiRouter.get('/cms/careers/applicants',requireAuth,requirePermission('canManageCrm'),requireApplicantScope,async(_req,res)=>{
+ const leads=getDataSourceMode()==='postgres'?await postgresLeadRepository.list('applicant'):getDatabase().leads.filter(isCareerLead);
+ res.json({success:true,leads});
+});
+apiRouter.put('/cms/careers/applicants/:id',requireAuth,requirePermission('canManageCrm'),requireApplicantScope,async(req:AuthenticatedRequest,res)=>{
+ const patch=pickFields(req.body||{},['status','internalNotes','expectedStatus','decisionReason']);
+ if(patch.status!==undefined&&!['new','screening','shortlisted','interview','hired','rejected','withdrawn'].includes(String(patch.status))){res.status(400).json({success:false,error:'Invalid applicant status.'});return;}
+ if(patch.internalNotes!==undefined)patch.internalNotes=cleanText(patch.internalNotes,5000);
+ try {
+ if(getDataSourceMode()==='postgres'){
+  const result=await postgresLeadRepository.update(req.params.id,patch,makeAuditEntry(req,'APPLICANT_UPDATED','Updated restricted applicant record.'),'applicant');
+  if(!result){res.status(404).json({success:false,error:'Applicant not found.'});return;}
+  res.json({success:true,lead:result});return;
+ }
+ const db=getDatabase(),index=db.leads.findIndex(x=>x.id===req.params.id&&isCareerLead(x));
+ if(index<0){res.status(404).json({success:false,error:'Applicant not found.'});return;}
+ const updatedAt=new Date().toISOString();
+ const changes=applicantDecisionPatch(db.leads[index],patch,req.user!.id,updatedAt);
+ db.leads[index]={...db.leads[index],...changes,updatedAt};saveDatabase(db);
+ recordAuditLog({action:'APPLICANT_UPDATED',actor:req.user!.username,actorRole:req.user!.role,details:'Updated restricted applicant record.',severity:'info'});
+ res.json({success:true,lead:db.leads[index]});
+ }catch(error){
+  const code=error instanceof Error?error.message:'';
+  if(['APPLICANT_STATUS_CONFLICT','APPLICANT_TRANSITION_INVALID','APPLICANT_REASON_REQUIRED','APPLICANT_REVIEWER_REQUIRED'].includes(code)){
+   const message=code==='APPLICANT_REASON_REQUIRED'?'Record a decision reason.':code==='APPLICANT_STATUS_CONFLICT'?'Applicant status changed. Refresh before updating.':'Applicant status transition is not allowed.';
+   res.status(409).json({success:false,error:message});return;
+  }
+  throw error;
+ }
+});
+apiRouter.delete('/cms/careers/applicants/:id',requireAuth,requirePermission('canManageCrm'),requireApplicantScope,async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()==='postgres'){
+  const removed=await postgresLeadRepository.delete(req.params.id,makeAuditEntry(req,'APPLICANT_DELETED','Deleted restricted applicant record.','warning'),'applicant');
+  if(!removed){res.status(404).json({success:false,error:'Applicant not found.'});return;}
+ }else{
+  const db=getDatabase(),index=db.leads.findIndex(x=>x.id===req.params.id&&isCareerLead(x));
+  if(index<0){res.status(404).json({success:false,error:'Applicant not found.'});return;}
+  db.leads.splice(index,1);saveDatabase(db);recordAuditLog({action:'APPLICANT_DELETED',actor:req.user!.username,actorRole:req.user!.role,details:'Deleted restricted applicant record.',severity:'warning'});
+ }
+ res.json({success:true});
+});
+
 apiRouter.post('/leads/:id/convert-to-client', requireAuth, requirePermission('canManageClients'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const { id } = req.params;
   const audit = makeAuditEntry(req, 'LEAD_CONVERTED_TO_CLIENT', `Converted inbound lead ${id} to a client record.`, 'info');
 
   if (getDataSourceMode() === 'postgres') {
     const lead = await postgresLeadRepository.findById(id);
-    if (!lead) {
+    if (!lead || isCareerLead(lead)) {
       res.status(404).json({ success: false, error: 'Lead not found.' });
       return;
     }
@@ -2193,7 +2448,7 @@ apiRouter.post('/leads/:id/convert-to-client', requireAuth, requirePermission('c
       res.status(409).json({ success: false, error: 'Only client inquiries can be converted to clients.' });
       return;
     }
-    const converted = await postgresLeadRepository.convertToClient(id, audit);
+    let converted;try{converted=await postgresLeadRepository.convertToClient(id,audit);}catch(error){if(error instanceof Error&&['CLIENT_IDENTITY_CONFLICT','CLIENT_IDENTITY_REQUIRED','LEAD_CONVERSION_LINK_BROKEN','LEAD_INQUIRY_REQUIRED'].includes(error.message)){res.status(409).json({success:false,error:'Client identity or existing conversion requires review.'});return;}throw error;}
     if (!converted) {
       res.status(404).json({ success: false, error: 'Lead not found.' });
       return;
@@ -2210,7 +2465,7 @@ apiRouter.post('/leads/:id/convert-to-client', requireAuth, requirePermission('c
 
   const db = getDatabase();
   const lead = (db.leads || []).find((item: any) => String(item.id) === String(id));
-  if (!lead) {
+  if (!lead || isCareerLead(lead)) {
     res.status(404).json({ success: false, error: 'Lead not found.' });
     return;
   }
@@ -2230,9 +2485,7 @@ apiRouter.post('/leads/:id/convert-to-client', requireAuth, requirePermission('c
   }
 
   const normalizedEmail = String(lead.email || '').trim().toLowerCase();
-  let clientRecord = normalizedEmail
-    ? (db.clients || []).find((item: any) => String(item.email || '').trim().toLowerCase() === normalizedEmail)
-    : undefined;
+  let clientRecord:any;try{clientRecord=chooseClientIdentity(db.clients||[],normalizedEmail,normalizeIdentity(lead.company));}catch{res.status(409).json({success:false,error:'Client identity requires review.'});return;}
   const created = !clientRecord;
   const now = new Date().toISOString();
   if (!clientRecord) {
@@ -2260,6 +2513,7 @@ apiRouter.post('/leads/:id/convert-to-client', requireAuth, requirePermission('c
     if (!db.clients) db.clients = [];
     db.clients.push(clientRecord);
   }
+  Object.assign(clientRecord,sourceHistory(clientRecord,lead,now));
   lead.convertedClientId = clientRecord.id;
   lead.convertedAt = now;
   lead.conversionType = created ? 'created-client' : 'linked-existing-client';
@@ -2274,11 +2528,12 @@ apiRouter.post('/leads/:id/convert', requireAuth, requirePermission('canManageCr
   const { id } = req.params;
   if (getDataSourceMode() === 'postgres') {
     const lead = await postgresLeadRepository.findById(id);
-    if (!lead) {
+    if (!lead || isCareerLead(lead)) {
       res.status(404).json({ success: false, error: 'Lead not found.' });
       return;
     }
 
+    if(lead.type&&lead.type!=='inquiry'){res.status(409).json({success:false,error:'Only client inquiries can be converted.'});return;}
     const existingClient = (await postgresClientRepository.list()).find((client) => client.email.toLowerCase() === String(lead.email).toLowerCase());
     const client = existingClient || {
       id: `cli_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
@@ -2321,7 +2576,7 @@ apiRouter.post('/leads/:id/convert', requireAuth, requirePermission('canManageCr
         res.json({ success: true, client: existingClient, deal: createdDeal.deal });
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Lead conversion could not be completed.';
-        if (message.includes('already been converted') || message.includes('during conversion')) {
+        if (message.includes('already been converted') || message.includes('during conversion') || ['CLIENT_IDENTITY_CONFLICT','CLIENT_IDENTITY_REQUIRED'].includes(message)) {
           res.status(409).json({ success: false, error: message });
           return;
         }
@@ -2335,7 +2590,7 @@ apiRouter.post('/leads/:id/convert', requireAuth, requirePermission('canManageCr
       res.json({ success: true, client, deal: converted.deal });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Lead conversion could not be completed.';
-      if (message.includes('already been converted') || message.includes('during conversion')) {
+      if (message.includes('already been converted') || message.includes('during conversion') || ['CLIENT_IDENTITY_CONFLICT','CLIENT_IDENTITY_REQUIRED'].includes(message)) {
         res.status(409).json({ success: false, error: message });
         return;
       }
@@ -2346,7 +2601,7 @@ apiRouter.post('/leads/:id/convert', requireAuth, requirePermission('canManageCr
 
   const db = getDatabase();
   const lead = db.leads.find(l => l.id === id);
-  if (!lead) {
+  if (!lead || isCareerLead(lead)) {
     res.status(404).json({ success: false, error: 'Lead not found.' });
     return;
   }
@@ -2476,11 +2731,27 @@ function resolveJsonClientIdForContract(db: any, contract: any): string | null {
   return matches.length === 1 ? String(matches[0].id) : null;
 }
 
-apiRouter.get('/crm/deals', requireAuth, requirePermission('canManageCrm'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+function requireCommercialRead(req:AuthenticatedRequest,res:Response,next:express.NextFunction){
+ if(isFinanceMaker(req.user)){
+   if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Scoped client source unavailable.'});return;}next();return;
+ }
+ return requireAnyPermission('canManageClients','canManageCrm')(req,res,next);
+}
+function requireScopedCrmRead(req:AuthenticatedRequest,res:Response,next:express.NextFunction){
+ if(isFinanceMaker(req.user)){return requireCommercialRead(req,res,next);}
+ return requirePermission('canManageCrm')(req,res,next);
+}
+async function financeMakerClientIds(user:StoredUser):Promise<Set<string>>{
+ const scope=await projectRecordScope(user);
+ const records=await postgresProjectRepository.list();
+ return new Set(records.filter(p=>canReadProjectRecord(p,scope)).map(p=>String(p.clientId||'')).filter(Boolean));
+}
+apiRouter.get('/crm/deals', requireAuth, requireScopedCrmRead, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const deals = getDataSourceMode() === 'postgres'
     ? await postgresCrmDealRepository.list()
     : (await loadApplicationDatabase()).crmDeals;
-  res.json({ success: true, deals });
+  const scope=isFinanceMaker(req.user)?await financeMakerClientIds(req.user!):null;
+  res.json({ success: true, deals:scope?deals.filter(d=>scope.has(String(d.clientId||''))):deals });
 });
 
 apiRouter.post('/crm/deals', requireAuth, requirePermission('canManageCrm'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
@@ -2694,7 +2965,7 @@ apiRouter.delete('/crm/deals/:id', requireAuth, requirePermission('canManageCrm'
 // 4. CLIENTS MANAGEMENT
 // ----------------------------------------------------
 
-apiRouter.get('/clients', requireAuth, requireAnyPermission('canManageClients', 'canManageCrm'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+apiRouter.get('/clients', requireAuth, requireCommercialRead, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const clients = getDataSourceMode() === 'postgres'
     ? await postgresClientRepository.list()
     : getDatabase().clients.map((client: any) => ({
@@ -2703,18 +2974,20 @@ apiRouter.get('/clients', requireAuth, requireAnyPermission('canManageClients', 
           ? client.slug.trim()
           : createClientSlug(String(client.company || client.clientName || ''), String(client.id || ''))
       }));
-  res.json({ success: true, clients });
+  const scope=isFinanceMaker(req.user)?await financeMakerClientIds(req.user!):null;
+  res.json({ success: true, clients:scope?clients.filter(c=>scope.has(String(c.id))):clients });
 });
 
 const CLIENT_INTERACTION_TYPES: readonly ClientInteractionType[] = ['call', 'email', 'meeting', 'message', 'note'];
 
-apiRouter.get('/clients/:id/interactions', requireAuth, requireAnyPermission('canManageClients', 'canManageCrm'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+apiRouter.get('/clients/:id/interactions', requireAuth, requireCommercialRead, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const clientId = cleanText(req.params.id, 120);
   if (!clientId) {
     res.status(400).json({ success: false, error: 'Client ID is required.' });
     return;
   }
 
+  if(isFinanceMaker(req.user)&&!(await financeMakerClientIds(req.user!)).has(clientId)){res.status(404).json({success:false,error:'Client not found.'});return;}
   let exists: boolean;
   if (getDataSourceMode() === 'postgres') {
     exists = Boolean(await postgresClientRepository.findById(clientId));
@@ -2821,6 +3094,30 @@ apiRouter.post('/clients/:id/interactions', requireAuth, requireAnyPermission('c
   res.status(201).json({ success: true, interaction });
 });
 
+function clientDraftAccess(res:Response):boolean{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Canonical draft source unavailable.'});return false;}return true;
+}
+apiRouter.get('/clients/creation-drafts',requireAuth,requirePermission('canManageClients'),async(req:AuthenticatedRequest,res)=>{
+ if(!clientDraftAccess(res))return;res.json({success:true,drafts:await listCommercialDrafts('client',req.user!.id)});
+});
+apiRouter.put('/clients/creation-drafts/:id',requireAuth,requirePermission('canManageClients'),async(req:AuthenticatedRequest,res)=>{
+ if(!clientDraftAccess(res))return;
+ try{const draft=await saveCommercialDraft('client',req.user!.id,req.params.id,Number(req.body?.version),req.body?.payload,makeAuditEntry(req,'COMMERCIAL_DRAFT_SAVED','Saved private client input.'));res.json({success:true,draft});}catch(error){if(!commercialDraftError(error,res))throw error;}
+});
+apiRouter.post('/clients/creation-drafts/:id/submit',requireAuth,requirePermission('canManageClients'),async(req:AuthenticatedRequest,res)=>{
+ if(!clientDraftAccess(res))return;const audit=makeAuditEntry(req,'CLIENT_CREATED','Created a canonical client from a private draft.');
+ try{
+  const result=await submitCommercialDraft('client',req.user!.id,req.params.id,Number(req.body?.version),async(db,p,id)=>{
+   const name=cleanText(p.name,160),company=cleanText(p.company,200),email=cleanText(p.email,254).toLowerCase(),website=cleanOptionalUrl(p.website);
+   if(!name||!company||(email&&!isValidEmail(email))||(p.website&&(!website||new URL(website).username||new URL(website).password)))throw Error('COMMERCIAL_DRAFT_REQUIRED_FIELDS');
+   const status=p.status==='prospect'?'lead':p.status==='on_hold'?'inactive':p.status||'lead';
+   const now=new Date().toISOString();
+   return postgresClientRepository.create({id,slug:createClientSlug(company,id),name,company,email,phone:cleanText(p.phone,40),website,location:cleanText(p.location,160),industry:cleanText(p.industry,160),status:status as 'active'|'completed'|'lead'|'inactive',totalSpend:Number(p.totalSpend)||0,projectsCount:Number(p.projectsCount)||0,contactPersonRole:cleanText(p.contactPersonRole,160),notes:cleanText(p.notes,3000),slaDailyAdSpendBudget:Number(p.slaDailyAdSpendBudget)||0,currentDailyAdSpend:Number(p.currentDailyAdSpend)||0,createdAt:now,updatedAt:now},audit,db);
+  },(db,id)=>postgresClientRepository.findById(id,db),audit);
+  res.status(result.replayed?200:201).json({success:true,client:result.record,replayed:result.replayed});
+ }catch(error){if(!commercialDraftError(error,res))throw error;}
+});
+
 apiRouter.post('/clients', requireAuth, requirePermission('canManageClients'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const clientData = req.body || {};
   const db = getDataSourceMode() === 'json' ? getDatabase() : undefined;
@@ -2836,7 +3133,7 @@ apiRouter.post('/clients', requireAuth, requirePermission('canManageClients'), a
     res.status(400).json({ success: false, error: 'Invalid client email address.' });
     return;
   }
-  if (clientData.status !== undefined && !['active','inactive','prospect','on_hold'].includes(String(clientData.status))) {
+  if (clientData.status !== undefined && !['active','inactive','prospect','on_hold','completed','lead'].includes(String(clientData.status))) {
     res.status(400).json({ success: false, error: 'Invalid client status.' });
     return;
   }
@@ -2867,8 +3164,8 @@ apiRouter.post('/clients', requireAuth, requirePermission('canManageClients'), a
     updatedAt: new Date().toISOString()
   };
   if (getDataSourceMode() === 'postgres') {
-    const client = await postgresClientRepository.create(newClient as any, makeAuditEntry(req, 'CLIENT_CREATED', `Created client "${newClient.company || newClient.clientName}".`, 'info'));
-        res.json({ success: true, client });
+    try{const client = await postgresClientRepository.create(newClient as any, makeAuditEntry(req, 'CLIENT_CREATED', `Created client "${newClient.company || newClient.clientName}".`, 'info'));
+        res.json({ success: true, client });}catch(error){if(!commercialDraftError(error,res))throw error;}
     return;
   }
   db!.clients.unshift(newClient);
@@ -2898,6 +3195,7 @@ apiRouter.put('/clients/:id', requireAuth, requirePermission('canManageClients')
   const { id } = req.params;
   const updates = req.body || {};
   if (getDataSourceMode() === 'postgres') {
+    if(Object.keys(updates).some(key=>key==='activeRetainer'||key.startsWith('retainer'))){res.status(409).json({success:false,error:'Retainer terms and usage require a signed agreement and a verified billing cycle.'});return;}
     const patch = pickFields(updates || {}, ['name','company','companyName','clientName','email','phone','website','location','industry','status','contactPersonRole','notes','avatarUrl','slaDailyAdSpendBudget','currentDailyAdSpend','tier','activeRetainer','retainerId','retainerTier','retainerMonthlyValue','retainerCommittedHours','retainerOverageRate','retainerCycle','retainerRenewal']);
     if (patch.email !== undefined) patch.email = cleanText(patch.email, 254).toLowerCase();
     if (patch.email && !isValidEmail(patch.email)) { res.status(400).json({ success: false, error: 'Invalid client email address.' }); return; }
@@ -2916,12 +3214,13 @@ apiRouter.put('/clients/:id', requireAuth, requirePermission('canManageClients')
     if (patch.retainerTier !== undefined && !['tier-1','tier-2','tier-3'].includes(String(patch.retainerTier))) { res.status(400).json({ success: false, error: 'Invalid retainer tier.' }); return; }
     if (patch.retainerCycle !== undefined && !['monthly','quarterly','annual'].includes(String(patch.retainerCycle))) { res.status(400).json({ success: false, error: 'Invalid retainer cycle.' }); return; }
     if (patch.retainerRenewal !== undefined && !isValidDate(patch.retainerRenewal)) { res.status(400).json({ success: false, error: 'Invalid retainer renewal date.' }); return; }
-    const updated = await postgresClientRepository.update(
+    let updated;
+    try { updated = await postgresClientRepository.update(
       id,
       patch as any,
       makeAuditEntry(req, 'CLIENT_UPDATED', `Updated client ${id}.`, 'info'),
       { userId: req.user!.id, name: req.user!.name || req.user!.username }
-    );
+    ); }catch(error){if(commercialDraftError(error,res))return;throw error;}
     if (!updated) { res.status(404).json({ success: false, error: 'Client not found.' }); return; }
         res.json({ success: true, client: updated });
     return;
@@ -3067,6 +3366,70 @@ function contractAudit(req: AuthenticatedRequest, action: string, details: strin
   return makeAuditEntry(req, action, details, severity);
 }
 
+function handoffError(res:Response,error:unknown){
+ const code=error instanceof Error?error.message:'';
+ const known=/^(CONTRACT_|ONBOARDING_)[A-Z_]+$/.test(code);
+ res.status(code.includes('ACCESS_DENIED')||code.includes('INDEPENDENT_REVIEW')?403:known?409:503).json({success:false,code:known?code:'HANDOFF_UNAVAILABLE',error:known?'Contract or onboarding evidence requires review. '+code:'Contract workflow is temporarily unavailable.'});
+}
+apiRouter.post('/crm/proposals/:id/create-sow',requireAuth,requireAnyPermission('canManageClients','canManageCrm'),async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Contract source unavailable.'});return;}
+ try{const result=await postgresContractHandoffRepository.fromQuotation(req.params.id,makeAuditEntry(req,'SOW_FROM_QUOTATION','Created or retrieved linked SOW.'));res.json({success:true,...result});}catch(error){handoffError(res,error);}
+});
+apiRouter.get('/clients/onboarding',requireAuth,requireAnyPermission('canManageClients','canManageCrm','canManageProjects'),async(req:AuthenticatedRequest,res)=>{
+ if(!canManageProjectPortfolio(req.user)&&!req.user?.permissions?.canManageClients&&!req.user?.permissions?.canManageCrm){res.status(403).json({success:false,error:'Onboarding access is restricted.'});return;}
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Onboarding source unavailable.'});return;}
+ try{const [items,owners]=await Promise.all([postgresContractHandoffRepository.listOnboarding(),postgresContractHandoffRepository.onboardingOwners()]);res.json({success:true,items,owners});}catch(error){handoffError(res,error);}
+});
+apiRouter.put('/contracts/:id/onboarding',requireAuth,requireAnyPermission('canManageClients','canManageCrm'),async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Onboarding source unavailable.'});return;}
+ const b=req.body||{};try{const item=await postgresContractHandoffRepository.saveOnboarding(req.params.id,{version:Number(b.version),contactVerified:b.contactVerified===true,scopeVerified:b.scopeVerified===true,ownerId:cleanText(b.ownerId,120),kickoffDate:cleanText(b.kickoffDate,10),targetEndDate:cleanText(b.targetEndDate,10),internalBudget:b.internalBudget===null||b.internalBudget===undefined||b.internalBudget===''||typeof b.internalBudget==='boolean'?NaN:Number(b.internalBudget),reviewNote:cleanText(b.reviewNote,2000)},makeAuditEntry(req,'ONBOARDING_REVIEWED','Recorded onboarding evidence.'));res.json({success:true,item});}catch(error){handoffError(res,error);}
+});
+apiRouter.post('/contracts/:id/handoff',requireAuth,requirePermission('canManageProjects'),async(req:AuthenticatedRequest,res)=>{
+ if(!canManageProjectPortfolio(req.user)){res.status(403).json({success:false,error:'Project portfolio authority required.'});return;}
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Onboarding source unavailable.'});return;}
+ try{const result=await postgresContractHandoffRepository.handoff(req.params.id,Number(req.body?.version),makeAuditEntry(req,'CONTRACT_PROJECT_HANDOFF','Created planning project from reviewed onboarding.'));res.json({success:true,...result});}catch(error){handoffError(res,error);}
+});
+
+function serviceWorkflowError(res:Response,error:unknown){
+ const code=error instanceof Error?error.message:'';const known=/^SERVICE_[A-Z_]+$/.test(code);
+ res.status(known?(code.includes('ACCESS_DENIED')?403:409):503).json({success:false,code:known?code:'SERVICE_UNAVAILABLE',error:known?code:'Client service source is temporarily unavailable.'});
+}
+apiRouter.post('/contracts/:id/renewal',requireAuth,requireAnyPermission('canManageClients','canManageCrm'),async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Renewal source unavailable.'});return;}const b=req.body||{};
+ try{res.json({success:true,...await postgresClientServiceRepository.renew(req.params.id,{startDate:cleanText(b.startDate,10),endDate:cleanText(b.endDate,10),note:cleanText(b.note,2000)},makeAuditEntry(req,'CONTRACT_RENEWAL_CREATED','Created or retrieved renewal draft.'))});}catch(error){serviceWorkflowError(res,error);}
+});
+apiRouter.get('/clients/retainer-cycles',requireAuth,requireAnyPermission('canManageClients','canManageCrm','canViewFinancials'),async(_req,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Retainer usage source unavailable.'});return;}
+ try{res.json({success:true,cycles:await postgresClientServiceRepository.cycles()});}catch(error){serviceWorkflowError(res,error);}
+});
+apiRouter.post('/contracts/:id/retainer-cycles',requireAuth,requirePermission('canManageClients'),async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Retainer source unavailable.'});return;}const b=req.body||{};
+ try{res.json({success:true,...await postgresClientServiceRepository.createCycle(req.params.id,{projectId:cleanText(b.projectId,120),startDate:cleanText(b.startDate,10),endDate:cleanText(b.endDate,10),includedMinutes:Number(b.includedMinutes),cycleType:cleanText(b.cycleType,30),note:cleanText(b.note,2000)},makeAuditEntry(req,'RETAINER_CYCLE_CREATED','Recorded verified retainer cycle.'))});}catch(error){serviceWorkflowError(res,error);}
+});
+apiRouter.get('/clients/service-context',requireAuth,requireAnyPermission('canManageClients','canManageCrm'),async(_req,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Service context unavailable.'});return;}
+ try{res.json({success:true,...await postgresClientServiceRepository.context()});}catch(error){serviceWorkflowError(res,error);}
+});
+apiRouter.get('/clients/service-policies',requireAuth,requireAnyPermission('canManageClients','canManageCrm'),async(_req,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Service policy source unavailable.'});return;}
+ try{res.json({success:true,policies:await postgresClientServiceRepository.policies()});}catch(error){serviceWorkflowError(res,error);}
+});
+apiRouter.put('/contracts/:id/service-policy',requireAuth,requirePermission('canManageClients'),async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Service policy source unavailable.'});return;}const b=req.body||{};
+ try{res.json({success:true,policy:await postgresClientServiceRepository.savePolicy(req.params.id,{version:Number(b.version),responseMinutes:Number(b.responseMinutes),resolutionMinutes:Number(b.resolutionMinutes),note:cleanText(b.note,2000)},makeAuditEntry(req,'SERVICE_POLICY_RECORDED','Recorded continuous service targets.'))});}catch(error){serviceWorkflowError(res,error);}
+});
+apiRouter.get('/clients/service-requests',requireAuth,requireAnyPermission('canManageClients','canManageCrm'),async(_req,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Service request source unavailable.'});return;}
+ try{res.json({success:true,requests:await postgresClientServiceRepository.listRequests()});}catch(error){serviceWorkflowError(res,error);}
+});
+apiRouter.post('/leads/:id/link-service-request',requireAuth,requirePermission('canManageCrm'),async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Service request source unavailable.'});return;}const b=req.body||{};
+ try{res.json({success:true,...await postgresClientServiceRepository.linkRequest(req.params.id,{contractId:cleanText(b.contractId,120),projectId:cleanText(b.projectId,120),requestType:cleanText(b.requestType,40),ownerId:cleanText(b.ownerId,120),priority:cleanText(b.priority,20),note:cleanText(b.note,2000)},makeAuditEntry(req,'SERVICE_REQUEST_LINKED','Linked Inbox request to client agreement.'))});}catch(error){serviceWorkflowError(res,error);}
+});
+apiRouter.post('/clients/service-requests/:id/transition',requireAuth,requireAnyPermission('canManageClients','canManageCrm'),async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Service request source unavailable.'});return;}const b=req.body||{};
+ try{res.json({success:true,request:await postgresClientServiceRepository.transition(req.params.id,{version:Number(b.version),action:cleanText(b.action,40),note:cleanText(b.note,2000),reference:cleanText(b.reference,500),occurredAt:cleanText(b.occurredAt,80)},makeAuditEntry(req,'SERVICE_REQUEST_EVENT','Recorded actual service workflow event.'))});}catch(error){serviceWorkflowError(res,error);}
+});
 apiRouter.get('/contracts', requireAuth, requireAnyPermission('canManageProjects', 'canManageCrm', 'canManageClients'), async (_req: AuthenticatedRequest, res: Response): Promise<void> => {
   res.json({ success: true, contracts: await listClientContracts() });
 });
@@ -3176,7 +3539,7 @@ apiRouter.post('/contracts', requireAuth, requireAnyPermission('canManageProject
 
   let created: any;
   if (getDataSourceMode() === 'postgres') {
-    created = await postgresContractRepository.create(contract, contractAudit(req, 'CLIENT_CONTRACT_CREATED', 'Created contract ' + contract.contractNumber + '.', 'info'));
+    try{created=await postgresContractRepository.create(contract,contractAudit(req,'CLIENT_CONTRACT_CREATED','Created contract '+contract.contractNumber+'.','info'));}catch(error){handoffError(res,error);return;}
   } else {
     const db: any = getDatabase();
     if (!Array.isArray(db.contracts)) db.contracts = [];
@@ -3267,7 +3630,7 @@ apiRouter.put('/contracts/:id', requireAuth, requireAnyPermission('canManageProj
   const next = { ...current, ...updates, updatedAt: new Date().toISOString() };
   let updated: any;
   if (getDataSourceMode() === 'postgres') {
-    updated = await postgresContractRepository.update(id, next, contractAudit(req, 'CLIENT_CONTRACT_UPDATED', 'Updated draft contract ' + current.contractNumber + '.', 'info'));
+    try{updated=await postgresContractRepository.update(id,{...updates,expectedVersion:Number(req.body?.expectedVersion??current.workflowVersion)},contractAudit(req,'CLIENT_CONTRACT_UPDATED','Updated draft contract '+current.contractNumber+'.','info'));}catch(error){handoffError(res,error);return;}
   } else {
     const db: any = getDatabase();
     const index = (db.contracts || []).findIndex((item: any) => String(item.id) === id);
@@ -3302,7 +3665,10 @@ apiRouter.post('/contracts/:id/transition', requireAuth, requireAnyPermission('c
   let updated: any;
   const details = 'Moved contract ' + current.contractNumber + ' from ' + current.status + ' to ' + targetStatus + '.';
   if (getDataSourceMode() === 'postgres') {
-    updated = await postgresContractRepository.update(id, patch, contractAudit(req, 'CLIENT_CONTRACT_STATUS_CHANGED', details, 'info'));
+    try{
+      if(targetStatus==='signed'){updated=await postgresContractHandoffRepository.sign(id,{documentId:cleanText(req.body?.documentId,120),storageVersion:Number(req.body?.storageVersion),expectedVersion:Number(req.body?.expectedVersion??current.workflowVersion),note},contractAudit(req,'CLIENT_CONTRACT_SIGNED',details,'info'));}
+      else updated=await postgresContractRepository.update(id,{...patch,expectedVersion:Number(req.body?.expectedVersion??current.workflowVersion)},contractAudit(req,'CLIENT_CONTRACT_STATUS_CHANGED',details,'info'));
+    }catch(error){handoffError(res,error);return;}
   } else {
     const db: any = getDatabase();
     const index = (db.contracts || []).findIndex((item: any) => String(item.id) === id);
@@ -3342,7 +3708,7 @@ apiRouter.delete('/contracts/:id', requireAuth, requireAnyPermission('canManageP
     return;
   }
   if (getDataSourceMode() === 'postgres') {
-    await postgresContractRepository.delete(id, contractAudit(req, 'CLIENT_CONTRACT_DELETED', 'Deleted draft contract ' + current.contractNumber + '.', 'warning'));
+    try{await postgresContractRepository.delete(id,contractAudit(req,'CLIENT_CONTRACT_DELETED','Deleted draft contract '+current.contractNumber+'.','warning'));}catch(error){handoffError(res,error);return;}
   } else {
     const db: any = getDatabase();
     db.contracts = (db.contracts || []).filter((item: any) => String(item.id) !== id);
@@ -3383,9 +3749,34 @@ function normalizeProjectResourceAllocations(value: unknown): Array<{
 // 6. PROJECTS MANAGEMENT
 // ----------------------------------------------------
 
+function deliveryError(res:Response,error:unknown){
+ const code=error instanceof Error?error.message:'';const known=/^(DELIVERY_|PROJECT_|TASK_)[A-Z_]+$/.test(code);
+ res.status(known?(code.includes('ACCESS_DENIED')||code.includes('INDEPENDENT_REVIEW')?403:409):503).json({success:false,code:known?code:'DELIVERY_UNAVAILABLE',error:known?code:'Delivery workflow is temporarily unavailable.'});
+}
+apiRouter.get('/projects/:id/delivery-reviews',requireAuth,requireAnyPermission('canManageProjects','canManageKanbanTasks'),async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Delivery review source unavailable.'});return;}
+ try{res.json({success:true,...await postgresProjectDeliveryRepository.list(req.params.id,await projectRecordScope(req.user!),makeAuditEntry(req,'DELIVERY_READ','Read project delivery records.'))});}catch(error){deliveryError(res,error);}
+});
+apiRouter.post('/projects/:id/delivery-reviews',requireAuth,requireAnyPermission('canManageProjects','canManageKanbanTasks'),async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Delivery review source unavailable.'});return;}
+ const b=req.body||{};
+ try{const result=await postgresProjectDeliveryRepository.submit(req.params.id,{title:cleanText(b.title,200),requestId:cleanText(b.requestId,120),supersedesId:cleanText(b.supersedesId,120),milestoneId:cleanText(b.milestoneId,120),documentId:cleanText(b.documentId,120),storageVersion:Number(b.storageVersion),note:cleanText(b.note,2000)},await projectRecordScope(req.user!),makeAuditEntry(req,'DELIVERY_SUBMITTED','Recorded versioned delivery evidence.'));res.json({success:true,...result});}catch(error){deliveryError(res,error);}
+});
+apiRouter.post('/projects/:id/delivery-reviews/:deliveryId/transition',requireAuth,requirePermission('canManageProjects'),async(req:AuthenticatedRequest,res)=>{
+ if(!canManageProjectPortfolio(req.user)){res.status(403).json({success:false,error:'Portfolio review authority required.'});return;}
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Delivery review source unavailable.'});return;}
+ const b=req.body||{};
+ try{const result=await postgresProjectDeliveryRepository.transition(req.params.id,req.params.deliveryId,{action:b.action,version:Number(b.version),note:cleanText(b.note,2000),documentId:cleanText(b.documentId,120),storageVersion:Number(b.storageVersion),revisionOwnerId:cleanText(b.revisionOwnerId,120),revisionDueDate:cleanText(b.revisionDueDate,10)},makeAuditEntry(req,'DELIVERY_REVIEW_TRANSITION','Recorded delivery workflow decision.'));res.json({success:true,...result});}catch(error){deliveryError(res,error);}
+});
+apiRouter.post('/projects/:id/close-review',requireAuth,requirePermission('canManageProjects'),async(req:AuthenticatedRequest,res)=>{
+ if(!canManageProjectPortfolio(req.user)){res.status(403).json({success:false,error:'Portfolio review authority required.'});return;}
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Delivery review source unavailable.'});return;}
+ try{res.json({success:true,...await postgresProjectDeliveryRepository.close(req.params.id,{note:cleanText(req.body?.note,2000),expectedUpdatedAt:cleanText(req.body?.expectedUpdatedAt,80)},makeAuditEntry(req,'PROJECT_CLOSURE_REVIEWED','Completed project after verified acceptance.'))});}catch(error){deliveryError(res,error);}
+});
 apiRouter.get('/projects', requireAuth, requireAnyPermission('canManageProjects', 'canManageKanbanTasks'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  const scope=await projectRecordScope(req.user!);
   if (getDataSourceMode() === 'postgres') {
-    res.json({ success: true, projects: await postgresProjectRepository.list() });
+    res.json({ success: true, projects: filterProjectRecords(await postgresProjectRepository.list(),scope) });
     return;
   }
   const db = getDatabase();
@@ -3394,11 +3785,27 @@ apiRouter.get('/projects', requireAuth, requireAnyPermission('canManageProjects'
     ...project,
     tasks: mergeJsonProjectTasks(project, globalTasks),
   }));
-  res.json({ success: true, projects });
+  res.json({ success: true, projects:filterProjectRecords(projects,scope) });
 });
 
+function requireProjectDraftManagement(req:AuthenticatedRequest,res:Response,next:express.NextFunction){
+ if(!canManageProjectPortfolio(req.user)){res.status(403).json({success:false,error:'Project portfolio authority required.'});return;}
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Draft source unavailable.'});return;}next();
+}
+function projectDraftError(res:Response,error:unknown){const code=error instanceof Error?error.message:'';res.status(code==='PROJECT_DRAFT_NOT_FOUND'?404:code.startsWith('PROJECT_')?409:503).json({success:false,error:code.startsWith('PROJECT_')?code:'Project draft source unavailable; review before retrying.'});}
+apiRouter.get('/projects/drafts',requireAuth,requirePermission('canManageProjects'),requireProjectDraftManagement,async(req:AuthenticatedRequest,res)=>{
+ res.json({success:true,drafts:await listProjectCreationDrafts(req.user!.id)});
+});
+apiRouter.put('/projects/drafts/:id',requireAuth,requirePermission('canManageProjects'),requireProjectDraftManagement,async(req:AuthenticatedRequest,res)=>{
+ try{const draft=await saveProjectCreationDraft(req.params.id,req.user!.id,Number(req.body?.version),req.body?.payload,makeAuditEntry(req,'PROJECT_DRAFT_SAVED','Saved versioned planning draft.'));res.json({success:true,draft});}catch(error){projectDraftError(res,error);}
+});
+apiRouter.post('/projects/drafts/:id/submit',requireAuth,requirePermission('canManageProjects'),requireProjectDraftManagement,async(req:AuthenticatedRequest,res)=>{
+ try{const outcome=await postgresProjectRepository.submitCreationDraft(req.params.id,req.user!.id,Number(req.body?.version),makeAuditEntry(req,'PROJECT_DRAFT_SUBMITTED','Submitted guided project creation.'));res.status(outcome.replayed?200:201).json({success:true,...outcome});}catch(error){projectDraftError(res,error);}
+});
 apiRouter.post('/projects', requireAuth, requirePermission('canManageProjects'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  if(!canManageProjectPortfolio(req.user)){res.status(403).json({success:false,error:'Project portfolio authority required.'});return;}
   const projectData = req.body || {};
+  if(getDataSourceMode()==='postgres'&&['startDate','targetEndDate'].some(key=>projectData[key]!==undefined&&projectData[key]!==''&&!isValidDate(projectData[key]))){res.status(400).json({success:false,error:'Invalid project date.'});return;}
   const progressPercent = Math.min(100, Math.max(0, Number(projectData.progressPercent) || 0));
   const budget = Number(projectData.budget);
   if (!Number.isFinite(budget) || budget < 0 || budget > 100_000_000_000) {
@@ -3454,7 +3861,7 @@ apiRouter.post('/projects', requireAuth, requirePermission('canManageProjects'),
         res.status(400).json({ success: false, error: 'Invalid task status.' });
         return;
       }
-      if (!['low','medium','high','urgent'].includes(String(task?.priority || 'medium'))) {
+      if (!validTaskPriority(String(task?.priority || 'medium'))) {
         res.status(400).json({ success: false, error: 'Invalid task priority.' });
         return;
       }
@@ -3466,8 +3873,10 @@ apiRouter.post('/projects', requireAuth, requirePermission('canManageProjects'),
     return;
   }
   if (getDataSourceMode() === 'postgres') {
-    const project = await postgresProjectRepository.create(newProject as any, makeAuditEntry(req, 'PROJECT_CREATED', `Created project "${newProject.name}".`, 'info'));
-    res.json({ success: true, project });
+    try {
+      const project = await postgresProjectRepository.create({...newProject,executionPlanVersion:1,teamLeadUserId:cleanText(projectData.teamLeadUserId,120)||undefined,resourceAllocations:projectData.resourceAllocations||[]} as any, makeAuditEntry(req, 'PROJECT_CREATED', `Created project "${newProject.name}".`, 'info'));
+      res.json({ success: true, project });
+    }catch(error){const code=error instanceof Error?error.message:'';res.status(/^(PROJECT_|TASK_)/.test(code)?409:503).json({success:false,error:/^(PROJECT_|TASK_)/.test(code)?code:'Project creation could not be confirmed.'});}
     return;
   }
   const db = getDatabase();
@@ -3488,10 +3897,12 @@ apiRouter.post('/projects', requireAuth, requirePermission('canManageProjects'),
 apiRouter.put('/projects/:id', requireAuth, requirePermission('canManageProjects'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const { id } = req.params;
   const updates = req.body || {};
+  const scope=await projectRecordScope(req.user!);
+  try{assertContributorProjectPatch(updates,scope);}catch{res.status(403).json({success:false,error:'Project financial and planning fields are restricted.'});return;}
   if (getDataSourceMode() === 'postgres') {
     const existingProject = await postgresProjectRepository.findById(id);
-    if (!existingProject) { res.status(404).json({ success: false, error: 'Project not found.' }); return; }
-    const patch = pickFields(updates, ['title','name','client','clientId','clientName','clientCompany','clientEmail','serviceCategory','status','health','budget','progressPercent','startDate','targetEndDate','teamLead','teamMembers','resourceAllocations','techStack','repositoryUrl','figmaUrl','liveStagingUrl','notes','tasks','milestones','crmLeadId','updatedAt']);
+    if (!existingProject || (!scope.all&&!isProjectMember(existingProject,scope))) { res.status(404).json({ success: false, error: 'Project not found.' }); return; }
+    const patch = pickFields(updates, ['title','name','client','clientId','clientName','clientCompany','clientEmail','serviceCategory','status','health','budget','progressPercent','startDate','targetEndDate','teamLead','teamMembers','teamLeadUserId','resourceAllocations','techStack','repositoryUrl','figmaUrl','liveStagingUrl','notes','tasks','milestones','crmLeadId','updatedAt']);
     if (patch.resourceAllocations !== undefined) {
       const allocations = normalizeProjectResourceAllocations(patch.resourceAllocations);
       if (!allocations) { res.status(400).json({ success: false, error: 'Resource plans require a member, valid start/end dates, and allocation from 1% to 100%.' }); return; }
@@ -3533,9 +3944,9 @@ apiRouter.put('/projects/:id', requireAuth, requirePermission('canManageProjects
     }
     if (patch.milestones !== undefined) patch.milestones = Array.isArray(patch.milestones) ? patch.milestones.slice(0, 50) : [];
     try {
-      const project = await postgresProjectRepository.update(id, patch as any, makeAuditEntry(req, 'PROJECT_UPDATED', `Updated project ${id}.`));
+      const project = await postgresProjectRepository.update(id, patch as any, makeAuditEntry(req, 'PROJECT_UPDATED', `Updated project ${id}.`),scope);
       if (!project) { res.status(404).json({ success: false, error: 'Project not found.' }); return; }
-      res.json({ success: true, project });
+      res.json({ success: true, project:scopedProjectRecord(project,scope) });
     } catch (error) {
       if (error instanceof ProjectConcurrencyError) { res.status(409).json({ success: false, error: error.message, code: 'PROJECT_CONFLICT' }); return; }
       if (error instanceof Error && error.message === 'TASK_HAS_TIME_LOGS') { res.status(409).json({ success: false, error: 'A task with time logs cannot be removed from the project.', code: 'TASK_HAS_TIME_LOGS' }); return; }
@@ -3543,13 +3954,14 @@ apiRouter.put('/projects/:id', requireAuth, requirePermission('canManageProjects
         res.status(400).json({ success: false, error: error.message });
         return;
       }
+      if(error instanceof Error&&/^(PROJECT_|TASK_)[A-Z_]+$/.test(error.message)){res.status(error.message.includes('SCOPE_DENIED')?403:409).json({success:false,error:error.message,code:error.message});return;}
       throw error;
     }
     return;
   }
   const db = getDatabase();
   const idx = db.projects.findIndex(p => p.id === id);
-  if (idx === -1) { res.status(404).json({ success: false, error: 'Project not found.' }); return; }
+  if (idx === -1 || (!scope.all&&!isProjectMember(db.projects[idx],scope))) { res.status(404).json({ success: false, error: 'Project not found.' }); return; }
   const patch = pickFields(updates || {}, ['title', 'name', 'client', 'clientId', 'clientName', 'clientCompany', 'clientEmail', 'serviceCategory', 'status', 'health', 'budget', 'progressPercent', 'startDate', 'targetEndDate', 'teamLead', 'teamMembers', 'resourceAllocations', 'techStack', 'repositoryUrl', 'figmaUrl', 'liveStagingUrl', 'notes', 'tasks']);
     if (patch.resourceAllocations !== undefined) {
       const allocations = normalizeProjectResourceAllocations(patch.resourceAllocations);
@@ -3604,7 +4016,7 @@ apiRouter.put('/projects/:id', requireAuth, requirePermission('canManageProjects
         res.status(400).json({ success: false, error: 'Invalid task status.' });
         return;
       }
-      if (!['low','medium','high','urgent'].includes(String(task?.priority || 'medium'))) {
+      if (!validTaskPriority(String(task?.priority || 'medium'))) {
         res.status(400).json({ success: false, error: 'Invalid task priority.' });
         return;
       }
@@ -3649,16 +4061,17 @@ apiRouter.put('/projects/:id', requireAuth, requirePermission('canManageProjects
   }
   saveDatabase(db);
   recordAuditLog({ action: 'PROJECT_UPDATED', actor: req.user!.username, actorRole: req.user!.role, ip: req.ip, userAgent: req.headers['user-agent'] as string, details: `Updated project ${id}.`, severity: 'info' });
-  res.json({ success: true, project: db.projects[idx] });
+  res.json({ success: true, project: scopedProjectRecord(db.projects[idx],scope) });
 });
 
 apiRouter.delete('/projects/:id', requireAuth, requirePermission('canManageProjects'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  if(!canManageProjectPortfolio(req.user)){res.status(403).json({success:false,error:'Project portfolio authority required.'});return;}
   const { id } = req.params;
   if (getDataSourceMode() === 'postgres') {
     const project = await postgresProjectRepository.findById(id);
     if (!project) { res.status(404).json({ success: false, error: 'Project not found.' }); return; }
     let deleted:boolean;
-    try { deleted=await postgresProjectRepository.delete(id, makeAuditEntry(req, 'PROJECT_DELETED', `Deleted project "${project.name}".`, 'warning')); } catch(error) { if(error instanceof Error&&error.message==='PROJECT_HAS_BUSINESS_RECORDS'){res.status(409).json({success:false,error:'Project has business records and cannot be deleted.'});return;} throw error; }
+    try { deleted=await postgresProjectRepository.delete(id, makeAuditEntry(req, 'PROJECT_DELETED', `Deleted project "${project.name}".`, 'warning')); } catch(error) { if(error instanceof Error&&['PROJECT_HAS_BUSINESS_RECORDS','PROJECT_REVIEW_LOCKED'].includes(error.message)){res.status(409).json({success:false,error:'Project has business or review records and cannot be deleted.'});return;} throw error; }
     if (!deleted) { res.status(404).json({ success: false, error: 'Project not found.' }); return; }
     res.json({ success: true, message: 'Project removed.' });
     return;
@@ -3756,8 +4169,19 @@ function buildInvoiceFinancials(items: ReturnType<typeof normalizeInvoiceItems>,
 }
 
 
+function financeInputDraftError(res:Response,error:unknown){const code=error instanceof Error?error.message:'';res.status(code==='FINANCE_INPUT_DRAFT_NOT_FOUND'?404:code.startsWith('FINANCE_INPUT_DRAFT_')?409:503).json({success:false,error:code.startsWith('FINANCE_INPUT_DRAFT_')?code:'Unsubmitted Finance input unavailable.'});}
+apiRouter.get('/finance/input-drafts',requireAuth,requirePermission('canManageInvoices'),async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Finance draft source unavailable.'});return;}
+ try{res.json({success:true,drafts:await listFinanceInputDrafts(req.user!.id,cleanText(req.query.kind,80))});}catch(error){financeInputDraftError(res,error);}
+});
+apiRouter.put('/finance/input-drafts/:id',requireAuth,requirePermission('canManageInvoices'),async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Finance draft source unavailable.'});return;}
+ try{const draft=await saveFinanceInputDraft({id:req.params.id,version:Number(req.body?.version),ownerId:req.user!.id,kind:cleanText(req.body?.kind,80)},req.body?.payload,makeAuditEntry(req,'FINANCE_INPUT_DRAFT_SAVED','Saved unsubmitted financial input.'));res.json({success:true,draft});}catch(error){financeInputDraftError(res,error);}
+});
 apiRouter.post('/finance/invoices', requireAuth, requirePermission('canManageInvoices'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-  const input = req.body || {};
+  let input=req.body||{},draft:FinanceInputBinding|undefined;
+  if(input.financeDraft){if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Finance draft source unavailable.'});return;}try{const staged=await loadFinanceInputSubmission(input.financeDraft,req.user!.id,'invoice');if(staged){input={...staged.payload,status:'draft'};draft=staged.binding;}}catch(error){financeInputDraftError(res,error);return;}}
+  if((input.issueDate!==undefined&&!validFinanceDay(input.issueDate))||(input.dueDate!==undefined&&!validFinanceDay(input.dueDate))){res.status(400).json({success:false,error:'Valid invoice issue and due dates are required.'});return;}
   const items = normalizeInvoiceItems(input.items);
   if (items.length === 0) {
     res.status(400).json({ success: false, error: 'At least one valid invoice line item is required.' });
@@ -3837,9 +4261,10 @@ apiRouter.post('/finance/invoices', requireAuth, requirePermission('canManageInv
   (invoice as any).clientId = resolvedClientId || undefined;
   if (getDataSourceMode() === 'postgres') {
     try {
-      const saved = await postgresInvoiceRepository.create(invoice, makeAuditEntry(req, 'INVOICE_CREATED', `Created invoice ${invoice.invoiceNumber} for ${invoice.clientName} (Total: ${invoice.total}).`));
+      const saved = await postgresInvoiceRepository.create(invoice, makeAuditEntry(req, 'INVOICE_CREATED', `Created invoice ${invoice.invoiceNumber} for ${invoice.clientName} (Total: ${invoice.total}).`),draft);
       res.json({ success: true, invoice: saved }); return;
     } catch (error) {
+      if(error instanceof Error&&error.message.startsWith('FINANCE_INPUT_DRAFT_')){financeInputDraftError(res,error);return;}
       const message = error instanceof Error ? error.message : 'Invoice could not be created.';
       res.status(message.includes('duplicate') ? 409 : 400).json({ success: false, error: message }); return;
     }
@@ -3862,6 +4287,7 @@ apiRouter.post('/finance/invoices', requireAuth, requirePermission('canManageInv
 });
 
 apiRouter.put('/finance/invoices/:id', requireAuth, requirePermission('canManageInvoices'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  if((req.body?.issueDate!==undefined&&!validFinanceDay(req.body.issueDate))||(req.body?.dueDate!==undefined&&!validFinanceDay(req.body.dueDate))){res.status(400).json({success:false,error:'Valid invoice issue and due dates are required.'});return;}
   const { id } = req.params;
   const input = req.body || {};
   if (getDataSourceMode() === 'postgres') {
@@ -3894,7 +4320,7 @@ apiRouter.put('/finance/invoices/:id', requireAuth, requirePermission('canManage
       res.json({ success: true, invoice: saved }); return;
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Invoice could not be updated.';
-      res.status(message.includes('modified') || message.includes('Cancelled') || message.includes('PAID_INVOICE_LINKAGE_IMMUTABLE') || message.includes('PAID_INVOICE_TOTAL_IMMUTABLE') || message.includes('PAID_INVOICE_ITEMS_IMMUTABLE') || message.includes('PAID_INVOICE_FINANCIAL_FIELDS_IMMUTABLE') || message==='INVOICE_POSTED_LEDGER_REVERSAL_REQUIRED' ? 409 : 400).json({ success: false, error: message==='INVOICE_POSTED_LEDGER_REVERSAL_REQUIRED' ? 'This invoice has a posted General Journal entry. Accounting fields are locked; create and approve a reversal or adjustment journal first.' : message }); return;
+      res.status(message.includes('modified') || message.includes('Cancelled') || message.includes('PAID_INVOICE_LINKAGE_IMMUTABLE') || message.includes('PAID_INVOICE_TOTAL_IMMUTABLE') || message.includes('PAID_INVOICE_ITEMS_IMMUTABLE') || message.includes('PAID_INVOICE_FINANCIAL_FIELDS_IMMUTABLE') || ['INVOICE_POSTED_LEDGER_REVERSAL_REQUIRED','ISSUED_INVOICE_IMMUTABLE','ISSUED_INVOICE_ITEMS_IMMUTABLE'].includes(message) ? 409 : 400).json({ success: false, error: message==='INVOICE_POSTED_LEDGER_REVERSAL_REQUIRED' ? 'This invoice has a posted General Journal entry. Accounting fields are locked; create and approve a reversal or adjustment journal first.' : message }); return;
     }
   }
 
@@ -4005,9 +4431,15 @@ apiRouter.put('/finance/invoices/:id', requireAuth, requirePermission('canManage
   res.json({ success: true, invoice: db.invoices[idx] });
 });
 
+apiRouter.post('/finance/invoices/:id/reconcile-project', requireAuth, requirePermission('canManageInvoices'), async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Project reconciliation requires PostgreSQL.'});return;}
+ try{const invoice=await postgresInvoiceRepository.reconcileProject(req.params.id,makeAuditEntry(req,'INVOICE_PROJECT_RECONCILED','Canonical invoice project linkage reconciled.'));if(!invoice){res.status(404).json({success:false,error:'Invoice not found.'});return;}res.json({success:true,invoice});}catch(e){const message=e instanceof Error?e.message:'Invoice reconciliation failed.';res.status(409).json({success:false,error:message});}
+});
 apiRouter.post('/finance/invoices/:id/pay', requireAuth, requirePermission('canManageInvoices'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const { id } = req.params;
   const input = req.body || {};
+  try{if(minorUnits(input.amount)<=0)throw Error();}catch{res.status(400).json({success:false,error:'Payment must be an exact positive amount with at most two decimals.'});return;}
+  if(!validFinanceDay(input.date)||input.date>financeToday()||!String(input.reference||'').trim()||!PAYMENT_METHODS.has(String(input.method))){res.status(400).json({success:false,error:'Record the actual receipt date, payment method and transaction reference.'});return;}
   const payAmount = Number(input.amount);
 
   if (!Number.isFinite(payAmount) || payAmount <= 0) {
@@ -4038,7 +4470,7 @@ apiRouter.post('/finance/invoices/:id/pay', requireAuth, requirePermission('canM
       res.json({ success:true, invoice:saved, payment: replayed ? undefined : payment, replayed: replayed }); return;
     } catch(error) {
       const message=error instanceof Error?error.message:'Payment could not be recorded.';
-      const conflict = message.includes('exceeds') || message.includes('Cancelled') || message === 'IDEMPOTENCY_KEY_REUSE_CONFLICT' || message === 'INVOICE_PAYMENT_LEDGER_INCONSISTENT' || (typeof error === 'object' && error !== null && 'code' in error && (error as { code?: string }).code === '23505');
+      const conflict = message.includes('exceeds') || message.includes('Cancelled') || message === 'IDEMPOTENCY_KEY_REUSE_CONFLICT' || ['INVOICE_PAYMENT_LEDGER_INCONSISTENT','INVOICE_NOT_ISSUED','INVOICE_PAYMENT_REFERENCE_DUPLICATE'].includes(message) || (typeof error === 'object' && error !== null && 'code' in error && (error as { code?: string }).code === '23505');
       res.status(conflict ? 409 : 400).json({success:false,error:message}); return;
     }
   }
@@ -4184,14 +4616,16 @@ apiRouter.get('/finance/expenses', requireAuth, requirePermission('canViewFinanc
       : getDatabase().expenses.filter((expense: any) => expense.status !== 'voided');
     res.json({ success: true, expenses });
   } catch (error) {
-    console.error('[Expenses] Failed to load expenses:', error);
+    console.error('[Expenses] Failed to load expenses:', safeErrorDiagnostic(error));
     res.status(503).json({ success: false, error: 'Expense data is temporarily unavailable.' });
   }
 });
 
 apiRouter.post('/finance/expenses', requireAuth, requirePermission('canManageInvoices'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-  const exp = req.body || {};
+  let exp=req.body||{},draft:FinanceInputBinding|undefined;
+  if(exp.financeDraft){if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Finance draft source unavailable.'});return;}try{const staged=await loadFinanceInputSubmission(exp.financeDraft,req.user!.id,'expense');if(staged){exp=staged.payload;draft=staged.binding;}}catch(error){financeInputDraftError(res,error);return;}}
   const amount = Number(exp.amount);
+  if(getDataSourceMode()==='postgres'){try{minorUnits(exp.amount);if(!validFinanceDay(exp.date)||exp.date>financeToday())throw Error('EXPENSE_DATE_INVALID');}catch(error){res.status(400).json({success:false,error:error instanceof Error?error.message:'Invalid expense'});return;}}
   if (!Number.isFinite(amount) || amount <= 0 || amount > 100_000_000_000) {
     res.status(400).json({ success: false, error: 'Expense amount must be a valid positive amount.' });
     return;
@@ -4245,6 +4679,7 @@ apiRouter.post('/finance/expenses', requireAuth, requirePermission('canManageInv
   const paidDate = cleanText(exp.paidDate, 10);
   const paymentMethod = cleanText(exp.paymentMethod || 'bank_transfer', 30).toLowerCase();
   const paymentAccountCode = cleanText(exp.paymentAccountCode, 4);
+  if(getDataSourceMode()==='postgres'&&(paymentStatus!=='unpaid'||exp.paidDate||exp.payments?.length||exp.metadata?.payments?.length||exp.vendorBillId||exp.metadata?.vendorBillId)){res.status(409).json({success:false,error:'Record an unpaid expense for independent approval. Vendor bill payments belong in their own register.'});return;}
   if (!['unpaid', 'paid'].includes(paymentStatus)) {
     res.status(400).json({ success: false, error: 'Expense payment status must be unpaid or paid.' });
     return;
@@ -4286,7 +4721,9 @@ apiRouter.post('/finance/expenses', requireAuth, requirePermission('canManageInv
     paymentMethod,
     paymentAccountCode: paymentStatus === 'paid' && paymentMethod !== 'credit_card' ? paymentAccountCode : undefined,
     payments: paymentStatus === 'paid' ? [{ id: initialPaymentId, amount: Math.round(amount * 100) / 100, date: paidDate, method: paymentMethod, paymentAccountCode: paymentMethod !== 'credit_card' ? paymentAccountCode : undefined, reference: cleanText(exp.paymentReference || exp.reference || '', 160), notes: cleanText(exp.paymentNotes || '', 500), recordedBy: req.user!.name || req.user!.username }] : [],
+    evidenceReference: cleanText(exp.evidenceReference||exp.receiptUrl||vendorPaymentMetadata?.reference,500),
     metadata: {
+      ...(String(exp.receiptUrl||'').startsWith('https://')?{receiptUrl:cleanText(exp.receiptUrl,1000)}:{}),
       ...(vendorPaymentMetadata ? { vendorPayment: vendorPaymentMetadata } : {}),
       paymentStatus,
       paidDate: paymentStatus === 'paid' ? paidDate : undefined,
@@ -4336,12 +4773,13 @@ apiRouter.post('/finance/expenses', requireAuth, requirePermission('canManageInv
 
   if (getDataSourceMode() === 'postgres') {
     try {
-      const expense = await postgresExpenseRepository.create(newExpense, makeAuditEntry(req, 'EXPENSE_CREATED', `Created expense "${newExpense.description || newExpense.id}" (${newExpense.currency} ${newExpense.amount}).`));
+      const expense = await postgresExpenseRepository.create(newExpense, makeAuditEntry(req, 'EXPENSE_CREATED', `Created expense "${newExpense.description || newExpense.id}" (${newExpense.currency} ${newExpense.amount}).`),draft);
       const replayed = expense.__idempotentReplay === true;
       if (replayed) delete expense.__idempotentReplay;
       res.json({ success:true, expense, replayed });
     } catch (error) {
       if (error instanceof ExpenseProjectNotFoundError || (error instanceof Error && ['EXPENSE_IDEMPOTENCY_KEY_REUSE_CONFLICT', 'VENDOR_NOT_FOUND'].includes(error.message))) { res.status(409).json({ success:false,error:error.message }); return; }
+      if(error instanceof Error&&error.message.startsWith('FINANCE_INPUT_DRAFT_')){financeInputDraftError(res,error);return;}
       const message = error instanceof Error ? error.message : 'Expense could not be created.';
       res.status(message.startsWith('FINANCE_PERIOD_CLOSED:') ? 409 : 400).json({ success:false,error:message });
     }
@@ -4369,9 +4807,46 @@ apiRouter.post('/finance/expenses', requireAuth, requirePermission('canManageInv
   res.json({success:true,expense:newExpense});
 });
 
+// Only the provisioned CEO may read or decide the actual Finance review queue.
+apiRouter.get('/finance/approval-center',requireAuth,requireFinanceApprovalOwner,async(req:AuthenticatedRequest,res)=>{
+ if(!ensureFinanceWorkbookPostgres(res))return;
+ try{res.json({success:true,...await listFinanceReviewCenter(req.user!.id)});}catch(error){console.error('[Finance Review]',safeErrorDiagnostic(error));res.status(503).json({success:false,error:'Approval source unavailable.'});}
+});
+apiRouter.post('/finance/approval-center/decision',requireAuth,requireFinanceApprovalOwner,async(req:AuthenticatedRequest,res)=>{
+ if(!ensureFinanceWorkbookPostgres(res))return;
+ const kind=String(req.body?.kind||'') as ReviewKind,id=cleanText(req.body?.id,160),version=Number(req.body?.version),action=req.body?.action,reason=cleanText(req.body?.reason,500);
+ if(!FINANCE_REVIEW_KINDS.includes(kind)||!id||!Number.isInteger(version)||version<1||!['approve','reject'].includes(action)||!reason){res.status(400).json({success:false,error:'Record, current version, decision and reason are required.'});return;}
+ try{
+  if(kind==='quotation'){const result=await postgresProposalRepository.transition(id,{action:action==='approve'?'approve':'return',version,reference:reason},makeAuditEntry(req,'QUOTATION_OWNER_REVIEW','Recorded owner review of quotation '+id+'.','warning'));res.json({success:true,result});return;}
+  if(kind==='vendor-agreement'){const result=await postgresVendorEngagements.agreementAction(id,{action:action==='approve'?'approve':'return',version,reason},makeAuditEntry(req,'VENDOR_AGREEMENT_OWNER_REVIEW','Recorded owner review of restricted vendor agreement.','warning'));res.json({success:true,result});return;}
+  if(action==='reject'){const result=await returnFinanceReview(kind,id,version,req.user!.id,reason,makeAuditEntry(req,'FINANCE_REVIEW_RETURNED','Returned '+kind+' '+id+' version '+version+' for correction.','warning'));res.json({success:true,result});return;}
+  const audit=makeAuditEntry(req,'FINANCE_REVIEW_APPROVED','Approved '+kind+' '+id+' version '+version+'. Reason: '+reason,'warning');
+  if(kind==='expense'){const result=await postgresExpenseRepository.approve(id,req.user!.id,version,cleanText(req.body?.evidenceReference,500),audit);res.json({success:true,result});return;}
+  const result=await postgresFinanceWorkbookRepository.approve(kind,id,financeWorkbookActor(req),audit,reason,version);res.json({success:true,result});
+ }catch(error){
+  if(error instanceof FinanceReviewConflict||error instanceof ExpenseImmutableError||error instanceof ExpenseVersionConflictError){res.status(409).json({success:false,error:error.message});return;}
+  if(error instanceof ExpenseNotFoundError){res.status(404).json({success:false,error:error.message});return;}
+  if(kind==='quotation'){quotationWorkflowError(res,error);return;}
+  if(kind==='vendor-agreement'){vendorWorkflowError(error,res);return;}
+  if(kind==='expense'){res.status(400).json({success:false,error:error instanceof Error?error.message:'Expense approval failed.'});return;}
+  financeWorkbookError(res,error);
+ }
+});
+
+apiRouter.post('/finance/expenses/:id/approve',requireAuth,requireFinanceApprovalOwner,async(req:AuthenticatedRequest,res:Response):Promise<void>=>{
+  if(!ensureFinanceWorkbookPostgres(res))return;
+  try{
+    const expense=await postgresExpenseRepository.approve(req.params.id,req.user!.id,Number(req.body?.version),cleanText(req.body?.evidenceReference,500),makeAuditEntry(req,'EXPENSE_APPROVED','Independently approved expense '+req.params.id+'.','warning'));
+    res.json({success:true,expense});
+  }catch(error){
+    res.status(error instanceof ExpenseNotFoundError?404:error instanceof ExpenseImmutableError||error instanceof ExpenseVersionConflictError?409:400).json({success:false,error:error instanceof Error?error.message:'Expense approval failed.'});
+  }
+});
+
 apiRouter.post('/finance/expenses/:id/payments', requireAuth, requirePermission('canManageInvoices'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const body = req.body || {};
   const amount = Number(body.amount);
+  if(getDataSourceMode()==='postgres'){try{minorUnits(body.amount);}catch(error){res.status(400).json({success:false,error:'Payment amount precision is invalid.'});return;}}
   const date = cleanText(body.date, 10);
   const method = cleanText(body.method, 30).toLowerCase();
   const paymentAccountCode = cleanText(body.paymentAccountCode, 4);
@@ -4384,7 +4859,7 @@ apiRouter.post('/finance/expenses/:id/payments', requireAuth, requirePermission(
     res.status(400).json({ success: false, error: 'A valid actual payment date is required.' });
     return;
   }
-  if (date > new Date().toISOString().slice(0, 10)) {
+  if (date > financeToday()) {
     res.status(400).json({ success: false, error: 'Actual payment date cannot be in the future.' });
     return;
   }
@@ -4553,8 +5028,13 @@ apiRouter.get('/finance/project-profitability', requireAuth, async (req: Authent
       aggregate.outstanding += getInvoiceOutstanding(invoice);
     }
 
-    for (const expense of expenses as any[]) {
-      if (String(expense.status || '').toLowerCase() === 'voided') continue;
+    if(getDataSourceMode()==='postgres'){
+      for(const project of projects as any[]){
+        const costs=await postgresFinanceWorkbookRepository.projectCostRollup(String(project.id));
+        for(const [nativeCurrency,amount] of Object.entries(costs.actualCostsByCurrency)){const aggregate=getAggregate(String(project.id),nativeCurrency);if(aggregate)aggregate.recordedCosts=Number(amount);}
+      }
+    }else for (const expense of expenses as any[]) {
+      if (!isRecordedExpense(expense)) continue;
       const aggregate = getAggregate(String(expense.projectId || expense.project_id || ''), expense.currency);
       if (!aggregate) continue;
       aggregate.recordedCosts += Math.max(0, Number(expense.amount) || 0);
@@ -4581,9 +5061,22 @@ apiRouter.get('/finance/project-profitability', requireAuth, async (req: Authent
     // vendor and employee-level rows/rates are never serialized to this view.
     res.json({ success: true, projects: result });
   } catch (error) {
-    console.error('[Project Profitability] Aggregate report failed:', error);
+    console.error('[Project Profitability] Aggregate report failed:', safeErrorDiagnostic(error));
     res.status(503).json({ success: false, error: 'Project profitability is temporarily unavailable.' });
   }
+});
+
+apiRouter.get('/system/display-reference',requireAuth,async(_req,res)=>{
+ res.set('Cache-Control','no-store');
+ try{const snapshot=getDataSourceMode()==='postgres'?await readReviewedReference():UNAVAILABLE_REFERENCE;res.json({success:true,snapshot,status:referenceRateStatus(snapshot)});}
+ catch(error){console.error('[Display Reference] Read failed:',safeErrorDiagnostic(error));res.status(503).json({success:false,error:'Display reference unavailable.'});}
+});
+apiRouter.post('/system/display-reference',requireAuth,requirePermission('canAccessServerAndApi'),async(req:AuthenticatedRequest,res)=>{
+ res.set('Cache-Control','no-store');
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Display reference storage is unavailable.'});return;}
+ try{const snapshot=await storeReviewedReference(req.body?.xml,req.body?.reviewed,{action:'DISPLAY_REFERENCE_RECORDED',actor:req.user!.name,actorRole:req.user!.role,actorUserId:req.user!.id,details:'Reviewed display reference',ip:req.ip});res.json({success:true,snapshot,status:referenceRateStatus(snapshot)});}
+ catch(error){const code=error instanceof Error?error.message:'';if(code.startsWith('DISPLAY_REFERENCE_')){res.status(code==='DISPLAY_REFERENCE_INVALID'?400:409).json({success:false,error:code==='DISPLAY_REFERENCE_INVALID'?'Choose a fresh daily ECB XML and confirm review.':'A newer or conflicting reviewed reference already exists.'});return;}
+ console.error('[Display Reference] Write failed:',safeErrorDiagnostic(error));res.status(503).json({success:false,error:'Display reference could not be confirmed. Check the current reference before retrying.'});}
 });
 
 apiRouter.get('/finance/metrics', requireAuth, requirePermission('canViewFinancials'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
@@ -4618,42 +5111,19 @@ apiRouter.get('/finance/metrics', requireAuth, requirePermission('canViewFinanci
       return byCurrency.get(currency);
     };
 
-    for (const inv of invoices) {
-      const bucket = getBucket(inv.currency);
-      const total = Math.max(0, Number(inv.total) || 0);
-      const paid = Math.min(total, getInvoicePaidAmount(inv));
-      const balance = Math.max(0, total - paid);
-      const rawStatus = String(inv.status || 'draft');
-      const due = inv.dueDate ? new Date(String(inv.dueDate) + 'T00:00:00') : null;
-      const pastDue = balance > 0 && rawStatus !== 'draft' && rawStatus !== 'cancelled'
-        && !!due && !Number.isNaN(due.getTime()) && due.getTime() < today.getTime();
-      const effectiveStatus = rawStatus === 'cancelled'
-        ? 'cancelled'
-        : total > 0 && balance <= 0
-          ? 'paid'
-          : paid > 0 && balance > 0
-            ? 'partially_paid'
-            : pastDue
-              ? 'overdue'
-              : rawStatus;
-
-      if (effectiveStatus !== 'draft' && effectiveStatus !== 'cancelled') {
-        bucket.totalBilled += total;
-        bucket.totalOutstanding += balance;
-        bucket.totalRevenueCollected += paid;
-      }
-
-      if (effectiveStatus === 'paid') bucket.paidCount++;
-      else if (effectiveStatus === 'partially_paid') bucket.partiallyPaidCount++;
-      else if (effectiveStatus === 'overdue') {
-        bucket.overdueCount++;
-        bucket.totalOverdue += balance;
-      } else if (effectiveStatus === 'draft') {
-        bucket.draftCount++;
-      }
+    for(const inv of invoices){
+      if(String(inv.type||'invoice').toLowerCase()!=='invoice')continue;
+      const bucket=getBucket(inv.currency);
+      const {issued,total,paid,balance,overdue}=nativeInvoiceAmounts(inv,jakartaDate());
+      if(!issued){if(inv.status==='draft')bucket.draftCount++;continue;}
+      bucket.totalBilled+=total;bucket.totalOutstanding+=balance;bucket.totalRevenueCollected+=paid;
+      if(balance<=0&&total>0)bucket.paidCount++;
+      else if(paid>0)bucket.partiallyPaidCount++;
+      if(overdue){bucket.overdueCount++;bucket.totalOverdue+=balance;}
     }
 
     for (const exp of expenses) {
+      if(!isRecordedExpense(exp))continue;
       const bucket = getBucket(exp.currency);
       const amount = Math.max(0, Number(exp.amount) || 0);
       bucket.totalExpense += amount;
@@ -4699,8 +5169,8 @@ apiRouter.get('/finance/metrics', requireAuth, requirePermission('canViewFinanci
         operatingProfit,
         profitMargin,
         operatingMargin,
-        totalInvoicesCount: invoices.filter((invoice: any) => String(invoice.currency || 'IDR').toUpperCase() === currency).length,
-        issuedInvoiceCount: invoices.filter((invoice: any) => String(invoice.currency || 'IDR').toUpperCase() === currency && !['draft', 'cancelled'].includes(String(invoice.status || 'draft'))).length,
+        totalInvoicesCount: invoices.filter((invoice: any) => String(invoice.currency || 'IDR').toUpperCase() === currency && String(invoice.type||'invoice').toLowerCase()==='invoice').length,
+        issuedInvoiceCount: invoices.filter((invoice: any) => String(invoice.currency || 'IDR').toUpperCase() === currency && isIssuedInvoice(invoice)).length,
         paidCount: primary.paidCount,
         partiallyPaidCount: primary.partiallyPaidCount,
         overdueCount: primary.overdueCount,
@@ -4709,7 +5179,7 @@ apiRouter.get('/finance/metrics', requireAuth, requirePermission('canViewFinanci
       }
     });
   } catch (error) {
-    console.error('[Finance Metrics] Failed:', error);
+    console.error('[Finance Metrics] Failed:', safeErrorDiagnostic(error));
     res.status(503).json({ success: false, error: 'Financial metrics are temporarily unavailable.' });
   }
 });
@@ -4742,7 +5212,7 @@ function financeWorkbookError(res: Response, error: unknown): void {
     res.status(409).json({ success: false, error: 'A Finance record with the same business reference already exists.' });
     return;
   }
-  console.error('[Finance Workbook] Request failed:', error);
+  console.error('[Finance Workbook] Request failed:', safeErrorDiagnostic(error));
   res.status(503).json({ success: false, error: 'Finance workbook service is temporarily unavailable.' });
 }
 
@@ -4768,7 +5238,19 @@ function ensureFinanceWorkbookPostgres(res: Response): boolean {
   return false;
 }
 
+apiRouter.get('/finance/workbook-snapshot',requireAuth,requirePermission('canViewFinancials'),async(req:AuthenticatedRequest,res)=>{
+ if(!ensureFinanceWorkbookPostgres(res))return;
+ const types=['chart-of-accounts','cash-bank-opening','cash-bank-transaction','cash-reconciliation','petty-cash-voucher','vendor-bill','vendor-bill-payment','operational-budget','project-finance','team-fee','project-allocation','journal-entry','monthly-closing','balance-sheet-opening','monthly-closing-lock'] as const;
+ const result:Record<string,{records?:unknown[];error?:string}>={};
+ // A bounded batch of three instead of fifteen independent HTTP requests.
+ for(let i=0;i<types.length;i+=3)await Promise.all(types.slice(i,i+3).map(async type=>{
+  if(type==='team-fee'&&isProjectManagerRole(req.user!)){result[type]={error:'Individual team fees are restricted to Finance.'};return;}
+  try{result[type]={records:await postgresFinanceWorkbookRepository.list(type)};}catch(error){console.error('[Finance Snapshot]',safeErrorDiagnostic(error));result[type]={error:'Source temporarily unavailable.'};}
+ }));
+ res.json({success:true,sources:result});
+});
 apiRouter.get('/finance/workbook/:type', requireAuth, requirePermission('canViewFinancials'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  if(req.params.type==='team-fee'&&isProjectManagerRole(req.user!)){res.status(403).json({success:false,error:'Individual team fees are restricted to Finance. Project managers may view project-level aggregates.'});return;}
   if (!postgresFinanceWorkbookRepository.isRecordType(req.params.type)) {
     res.status(400).json({ success: false, error: 'Unsupported Finance workbook register.' });
     return;
@@ -4786,7 +5268,7 @@ apiRouter.get('/finance/workbook/:type', requireAuth, requirePermission('canView
   }
 });
 
-apiRouter.post('/finance/workbook/periods/:period/close', requireAuth, requirePermission('canApproveBudgets'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+apiRouter.post('/finance/workbook/periods/:period/close', requireAuth, requireFinanceApprovalOwner, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   if (!ensureFinanceWorkbookPostgres(res)) return;
   try {
     const period = String(req.params.period || '').slice(0, 7);
@@ -4821,21 +5303,7 @@ apiRouter.post('/finance/workbook/periods/:period/close', requireAuth, requirePe
         const sourceId = String(item.payload.sourceId || '');
         if (sourceType && sourceId) postedSources.set(sourceType + '|' + sourceId, item);
       }
-      const sourceSnapshot = (value: Record<string, any>): string => JSON.stringify({
-        date: String(value.date || ''),
-        reference: String(value.reference || ''),
-        description: String(value.description || ''),
-        projectId: String(value.projectId || ''),
-        relatedSourceId: String(value.relatedSourceId || ''),
-        notes: String(value.notes || ''),
-        lines: (Array.isArray(value.lines) ? value.lines : []).map((line: Record<string, any>) => ({
-          accountCode: String(line.accountCode || ''),
-          accountName: String(line.accountName || ''),
-          debit: Number(line.debit) || 0,
-          credit: Number(line.credit) || 0,
-          notes: String(line.notes || '')
-        }))
-      });
+      const sourceSnapshot=financeSourceAccountingSnapshot;
       const issues: string[] = [];
       for (const draft of plan.drafts) {
         if (String(draft.date || '').slice(0, 7) !== period) continue;
@@ -4854,6 +5322,16 @@ apiRouter.post('/finance/workbook/periods/:period/close', requireAuth, requirePe
         issues.push((skipped.reference || skipped.description || skipped.sourceId) + ': ' + skipped.reason);
       }
       const monthEnd = new Date(Date.UTC(Number(period.slice(0,4)),Number(period.slice(5,7)),0)).toISOString().slice(0,10);
+      for(const exception of financeReconciliationExceptions(plan,existingJournals,monthEnd)){
+        if(exception.kind==='orphan_posted'||exception.reason.startsWith('Multiple journal'))issues.push(exception.reference+': '+exception.reason);
+      }
+      const postedThroughMonth=existingJournals.filter(j=>j.status==='posted'&&String(j.payload.date||'')<=monthEnd);
+      for(const code of ['1300','2000']){
+        const lineBalance=(lines:unknown)=>Array.isArray(lines)?lines.filter(l=>String(l.accountCode)===code).reduce((sum,l)=>sum+minorUnits(l.debit||0)-minorUnits(l.credit||0),0):0;
+        const actual=postedThroughMonth.reduce((sum,j)=>sum+lineBalance(j.payload.lines),0);
+        const expected=plan.drafts.filter(d=>String(d.date||'')<=monthEnd).reduce((sum,d)=>sum+lineBalance(d.lines),0);
+        if(actual!==expected)issues.push((code==='1300'?'Accounts Receivable':'Accounts Payable')+' ledger differs against reconciled source obligations by '+((actual-expected)/100).toFixed(2)+' IDR.');
+      }
       const reconciliationByAccount = new Map<string,(typeof cashReconciliations)[number]>();
       for (const record of cashReconciliations) {
         if (String(record.payload.reconciliationMonth || record.periodKey || '') !== period) continue;
@@ -4883,8 +5361,8 @@ apiRouter.post('/finance/workbook/periods/:period/close', requireAuth, requirePe
         }
         return Math.round(balance*100)/100;
       };
-      for (const code of reconcilable) if (Math.abs(postedBalanceAsOf(code,monthEnd)) > 0.01) requiredAccounts.add(code);
-      const bankOpening = cashBankOpenings.find((record) => String(record.payload.accountCode || '') === '1000');
+      for (const code of reconcilable) if (Math.abs(postedBalanceAsOf(code,monthEnd)) > 0) requiredAccounts.add(code);
+      const bankOpening = cashBankOpenings.find((record) => record.status==='active'&&String(record.payload.accountCode || '') === '1000');
       if (!bankOpening) {
         issues.push('Cash & Bank opening balance (account 1000) is missing; record an opening balance before month-end reconciliation.');
       } else if (String(bankOpening.payload.openingDate || '') > monthEnd) {
@@ -4907,7 +5385,8 @@ apiRouter.post('/finance/workbook/periods/:period/close', requireAuth, requirePe
         const statementBalance = Number(record.payload.statementBalance);
         const ledgerBalance = postedBalanceAsOf(code,statementDate);
         const difference = Math.round((ledgerBalance-statementBalance)*100)/100;
-        if (Math.abs(difference) > 0.01) {
+        if (record.payload.verificationState!=='verified') issues.push(accountName+' ('+code+') needs current independent reconciliation review.');
+        if (Math.abs(difference) > 0) {
           issues.push(accountName+' ('+code+') differs from the posted GL by '+difference.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+' IDR. Resolve outstanding transactions or correct the reconciliation.');
         }
       }
@@ -4957,21 +5436,7 @@ apiRouter.post('/finance/workbook/journal-drafts/sync', requireAuth, requirePerm
       const id = String(record.payload.sourceId || '');
       if (type && id) existingSourceRecords.set(type + '|' + id, record);
     }
-    const snapshot = (value: Record<string, any>): string => JSON.stringify({
-      date: String(value.date || ''),
-      reference: String(value.reference || ''),
-      description: String(value.description || ''),
-      projectId: String(value.projectId || ''),
-      relatedSourceId: String(value.relatedSourceId || ''),
-      notes: String(value.notes || ''),
-      lines: (Array.isArray(value.lines) ? value.lines : []).map((line: Record<string, any>) => ({
-        accountCode: String(line.accountCode || ''),
-        accountName: String(line.accountName || ''),
-        debit: Number(line.debit) || 0,
-        credit: Number(line.credit) || 0,
-        notes: String(line.notes || '')
-      }))
-    });
+    const snapshot=financeSourceAccountingSnapshot;
     let created = 0;
     let updated = 0;
     let alreadyPresent = 0;
@@ -5074,32 +5539,36 @@ apiRouter.post('/finance/workbook/journal-drafts/sync', requireAuth, requirePerm
       failedSources: failed.slice(0, 10)
     });
   } catch (error) {
-    console.error('[Finance Source Journal Drafts] Sync failed:', error);
+    console.error('[Finance Source Journal Drafts] Sync failed:', safeErrorDiagnostic(error));
     res.status(503).json({ success: false, error: 'Source journal drafts could not be generated. Check the connected Finance sources and retry.' });
   }
 });
 
 apiRouter.post('/finance/workbook/:type', requireAuth, requirePermission('canManageInvoices'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  if(req.params.type==='team-fee'&&isProjectManagerRole(req.user!)){res.status(403).json({success:false,error:'Individual team fees are restricted to Finance. Project managers may view project-level aggregates.'});return;}
   if (!postgresFinanceWorkbookRepository.isRecordType(req.params.type) || req.params.type === 'monthly-closing-lock') {
     res.status(400).json({ success: false, error: 'Unsupported Finance workbook register.' });
     return;
   }
   if (!ensureFinanceWorkbookPostgres(res)) return;
   try {
-    const payload = req.body?.payload ?? req.body;
+    let payload=req.body?.payload??req.body,draft:FinanceInputBinding|undefined;
+    if(req.body?.financeDraft){const staged=await loadFinanceInputSubmission(req.body.financeDraft,req.user!.id,'workbook:'+req.params.type);if(staged){payload=staged.payload;draft=staged.binding;}}
     const record = await postgresFinanceWorkbookRepository.create(
       req.params.type,
       payload,
       financeWorkbookActor(req),
-      financeWorkbookAudit(req, 'FINANCE_WORKBOOK_RECORD_CREATED', 'Created ' + req.params.type + ' record in the Excel-aligned Finance workflow.')
+      financeWorkbookAudit(req, 'FINANCE_WORKBOOK_RECORD_CREATED', 'Created ' + req.params.type + ' record in the Excel-aligned Finance workflow.'),false,draft
     );
     res.status(201).json({ success: true, record });
   } catch (error) {
+    if(error instanceof Error&&error.message.startsWith('FINANCE_INPUT_DRAFT_')){financeInputDraftError(res,error);return;}
     financeWorkbookError(res, error);
   }
 });
 
 apiRouter.put('/finance/workbook/:type/:id', requireAuth, requirePermission('canManageInvoices'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  if(req.params.type==='team-fee'&&isProjectManagerRole(req.user!)){res.status(403).json({success:false,error:'Individual team fees are restricted to Finance. Project managers may view project-level aggregates.'});return;}
   if (!postgresFinanceWorkbookRepository.isRecordType(req.params.type) || req.params.type === 'monthly-closing-lock') {
     res.status(400).json({ success: false, error: 'Unsupported Finance workbook register.' });
     return;
@@ -5121,8 +5590,16 @@ apiRouter.put('/finance/workbook/:type/:id', requireAuth, requirePermission('can
   }
 });
 
-apiRouter.post('/finance/workbook/:type/:id/approve', requireAuth, requirePermission('canApproveBudgets'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-  if (!postgresFinanceWorkbookRepository.isRecordType(req.params.type) || !['petty-cash-voucher','journal-entry','monthly-closing'].includes(req.params.type)) {
+apiRouter.post('/finance/workbook/journal-entry/:id/reversal',requireAuth,requirePermission('canManageInvoices'),async(req:AuthenticatedRequest,res:Response):Promise<void>=>{
+  if(!ensureFinanceWorkbookPostgres(res))return;
+  try{
+    const record=await postgresFinanceWorkbookRepository.createReversal(req.params.id,req.body,financeWorkbookActor(req),financeWorkbookAudit(req,'FINANCE_JOURNAL_REVERSAL_DRAFT','Created reversal draft for '+req.params.id+'.','warning'));
+    res.json({success:true,record});
+  }catch(error){financeWorkbookError(res,error);}
+});
+
+apiRouter.post('/finance/workbook/:type/:id/approve', requireAuth, requireFinanceApprovalOwner, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  if (!postgresFinanceWorkbookRepository.isRecordType(req.params.type) || !['petty-cash-voucher','journal-entry','monthly-closing','vendor-bill','cash-bank-opening','cash-reconciliation','operational-budget'].includes(req.params.type)) {
     res.status(400).json({ success: false, error: 'This Finance record type does not support approval.' });
     return;
   }
@@ -5154,7 +5631,8 @@ apiRouter.post('/finance/workbook/:type/:id/approve', requireAuth, requirePermis
           req.params.id,
           financeWorkbookActor(req),
           financeWorkbookAudit(req, 'FINANCE_WORKBOOK_RECORD_APPROVED', 'Approved ' + req.params.type + ' record ' + req.params.id + '.', 'warning'),
-          typeof req.body?.notes === 'string' ? req.body.notes : ''
+          typeof req.body?.notes === 'string' ? req.body.notes : '',
+          ['vendor-bill','cash-bank-opening','cash-reconciliation','operational-budget'].includes(req.params.type)?Number(req.body?.version):undefined
         );
     res.json({ success: true, record });
   } catch (error) {
@@ -5163,6 +5641,7 @@ apiRouter.post('/finance/workbook/:type/:id/approve', requireAuth, requirePermis
 });
 
 apiRouter.delete('/finance/workbook/:type/:id', requireAuth, requirePermission('canManageInvoices'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  if(req.params.type==='team-fee'&&isProjectManagerRole(req.user!)){res.status(403).json({success:false,error:'Individual team fees are restricted to Finance. Project managers may view project-level aggregates.'});return;}
   if (!postgresFinanceWorkbookRepository.isRecordType(req.params.type) || req.params.type === 'monthly-closing-lock') {
     res.status(400).json({ success: false, error: 'Unsupported Finance workbook register.' });
     return;
@@ -5194,6 +5673,17 @@ function canViewConfidentialVendorRates(user: StoredUser): boolean {
   if (isProjectManagerRole(user)) return false;
   return Boolean(user.permissions?.canViewFinancials);
 }
+function requireVendorCommercial(req:AuthenticatedRequest,res:Response,next:express.NextFunction){if(req.user?.accessLevel==='Admin'&&req.method!=='GET'){res.status(403).json({success:false,error:'Operational administrators have read-only financial access.'});return;}if(!canViewConfidentialVendorRates(req.user!)||!isMasterAdministrator(req.user!)&&!req.user!.permissions?.canManageVendors&&!isFinanceMaker(req.user)){res.status(403).json({success:false,error:'Confidential vendor agreement access denied.'});return;}if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Vendor workflow requires PostgreSQL.'});return;}next();}
+function requireVendorEngagement(req:AuthenticatedRequest,res:Response,next:express.NextFunction){if(!canManageProjectPortfolio(req.user)&&!(canViewConfidentialVendorRates(req.user!)&&req.user!.permissions?.canManageVendors)){res.status(403).json({success:false,error:'Vendor engagement access denied.'});return;}if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Vendor workflow requires PostgreSQL.'});return;}next();}
+function vendorWorkflowError(e:unknown,res:Response){if(e instanceof VendorAgreementConflict){res.status(409).json({success:false,error:e.message});return;}throw e;}
+apiRouter.get('/vendor-agreements',requireAuth,requireVendorCommercial,async(_req,res)=>res.json({success:true,agreements:await postgresVendorEngagements.agreements()}));
+apiRouter.get('/vendor-agreements/vendors',requireAuth,requireVendorCommercial,async(_req,res)=>res.json({success:true,vendors:(await getPostgresPool().query("SELECT id,name FROM vendors WHERE status='active' ORDER BY name,id")).rows}));
+apiRouter.post('/vendor-agreements',requireAuth,requireVendorCommercial,async(req:AuthenticatedRequest,res)=>{try{res.status(201).json({success:true,agreement:await postgresVendorEngagements.createAgreement(req.body||{},makeAuditEntry(req,'VENDOR_AGREEMENT_CREATED','Restricted vendor agreement drafted.'))});}catch(e){vendorWorkflowError(e,res);}});
+apiRouter.post('/vendor-agreements/:id/action',requireAuth,requireVendorCommercial,async(req:AuthenticatedRequest,res)=>{try{if(['approve','activate','return'].includes(String(req.body?.action||''))&&!isFinanceApprovalOwner(req.user)){res.status(403).json({success:false,error:'Financial vendor approval requires the designated owner.'});return;}res.json({success:true,agreement:await postgresVendorEngagements.agreementAction(req.params.id,req.body||{},makeAuditEntry(req,'VENDOR_AGREEMENT_UPDATED','Restricted vendor agreement state changed.'))});}catch(e){vendorWorkflowError(e,res);}});
+apiRouter.get('/vendor-engagements/options',requireAuth,requireVendorEngagement,async(_req,res)=>res.json({success:true,...await postgresVendorEngagements.engagementOptions()}));
+apiRouter.get('/vendor-engagements',requireAuth,requireVendorEngagement,async(_req,res)=>res.json({success:true,engagements:await postgresVendorEngagements.engagements()}));
+apiRouter.post('/vendor-engagements',requireAuth,requireVendorEngagement,async(req:AuthenticatedRequest,res)=>{try{res.status(201).json({success:true,engagement:await postgresVendorEngagements.createEngagement(req.body||{},makeAuditEntry(req,'VENDOR_ENGAGEMENT_CREATED','Vendor engagement drafted.'))});}catch(e){vendorWorkflowError(e,res);}});
+apiRouter.post('/vendor-engagements/:id/action',requireAuth,requireVendorEngagement,async(req:AuthenticatedRequest,res)=>{try{res.json({success:true,engagement:await postgresVendorEngagements.engagementAction(req.params.id,req.body||{},makeAuditEntry(req,'VENDOR_ENGAGEMENT_UPDATED','Operational engagement state changed.'))});}catch(e){vendorWorkflowError(e,res);}});
 
 const CONFIDENTIAL_VENDOR_RATE_FIELDS = new Set([
   'hourlyrate', 'hourly_rate', 'costrate', 'cost_rate',
@@ -5229,8 +5719,8 @@ apiRouter.get('/vendors', requireAuth, requireAnyPermission('canManageVendors', 
 });
 
 apiRouter.post('/vendors', requireAuth, requirePermission('canManageVendors'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-  if (isProjectManagerRole(req.user!)) {
-    res.status(403).json({ success: false, error: 'Project managers cannot create or manage confidential vendor rate records.' });
+  if (isProjectManagerRole(req.user!)||req.user!.accessLevel==='Admin') {
+    res.status(403).json({ success: false, error: 'Operational roles cannot create confidential vendor rate records.' });
     return;
   }
   const vendorData = req.body || {};
@@ -5287,10 +5777,10 @@ apiRouter.post('/vendors', requireAuth, requirePermission('canManageVendors'), a
 apiRouter.put('/vendors/:id', requireAuth, requirePermission('canManageVendors'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const { id } = req.params;
   const updates = req.body || {};
-  if (isProjectManagerRole(req.user!)) {
+  if (isProjectManagerRole(req.user!)||req.user!.accessLevel==='Admin') {
     const sensitiveKeys = Object.keys(updates as Record<string, unknown>).map((key) => key.toLowerCase().replace(/[\\s-]/g, '_'));
     const sensitiveCompactKeys = sensitiveKeys.map((key) => key.replace(/_/g, ''));
-    if (sensitiveKeys.some((key) => CONFIDENTIAL_VENDOR_RATE_FIELDS.has(key)) || sensitiveCompactKeys.some((key) => CONFIDENTIAL_VENDOR_RATE_FIELDS.has(key)) || 'contracts' in (updates as Record<string, unknown>)) {
+    if (sensitiveKeys.some((key) => CONFIDENTIAL_VENDOR_RATE_FIELDS.has(key)) || sensitiveCompactKeys.some((key) => CONFIDENTIAL_VENDOR_RATE_FIELDS.has(key)) || ['contracts','currency','monthlySpend','paymentTerms'].some(key=>key in updates)) {
       res.status(403).json({ success: false, error: 'Project managers cannot modify confidential vendor rates or contracts.' });
       return;
     }
@@ -5346,8 +5836,8 @@ apiRouter.put('/vendors/:id', requireAuth, requirePermission('canManageVendors')
 
 apiRouter.delete('/vendors/:id', requireAuth, requirePermission('canManageVendors'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const { id } = req.params;
-  if (isProjectManagerRole(req.user!)) {
-    res.status(403).json({ success: false, error: 'Project managers cannot delete confidential vendor rate or contract records.' });
+  if (isProjectManagerRole(req.user!)||req.user!.accessLevel==='Admin') {
+    res.status(403).json({ success: false, error: 'Operational roles cannot delete confidential vendor rate or contract records.' });
     return;
   }
   if (getDataSourceMode() === 'postgres') {
@@ -5362,7 +5852,7 @@ apiRouter.delete('/vendors/:id', requireAuth, requirePermission('canManageVendor
         res.status(409).json({ success: false, error: 'Vendor has linked financial records and cannot be deleted.' });
         return;
       }
-      console.error('[Vendors] Failed to delete vendor:', error);
+      console.error('[Vendors] Failed to delete vendor:', safeErrorDiagnostic(error));
       res.status(503).json({ success: false, error: 'Vendor could not be deleted right now.' });
     }
     return;
@@ -5379,6 +5869,30 @@ apiRouter.delete('/vendors/:id', requireAuth, requirePermission('canManageVendor
 // ----------------------------------------------------
 // 8. CMS (Services, Projects, Testimonials, Settings)
 // ----------------------------------------------------
+// The editorial lifecycle requires atomic PostgreSQL records. Legacy JSON remains readable.
+apiRouter.use((req:AuthenticatedRequest,res:Response,next:express.NextFunction)=>{
+ if(getDataSourceMode()!=='postgres'&&['POST','PUT','PATCH','DELETE'].includes(req.method)&&/^\/cms\/(services|projects|testimonials|insights|careers)(?:\/[^/]+)?\/?$/.test(req.path)&&!req.path.startsWith('/cms/careers/applicants')){res.status(503).json({success:false,error:'Editorial changes require PostgreSQL.'});return;}
+ next();
+});
+function requireCaseStudyAuthor(req:AuthenticatedRequest,res:Response,next:express.NextFunction){
+ if(isFinanceMaker(req.user)&&(req.path.startsWith('/cms/projects')||req.params.kind==='project')){
+   if(req.method==='DELETE'||req.path.startsWith('/cms/editorial')&&req.method==='POST'&&req.body?.action!=='submit'){res.status(403).json({success:false,error:'Draft author cannot review, publish or delete content.'});return;}
+   if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Scoped editorial author access requires PostgreSQL.'});return;}
+   next();return;
+ }
+ return requirePermission('canManageCmsContent')(req,res,next);
+}
+apiRouter.get('/cms/editorial/:kind/:id',requireAuth,requireCaseStudyAuthor,async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Editorial workflow requires PostgreSQL.'});return;}
+ if(!editorialKinds.includes(req.params.kind as EditorialKind)){res.status(400).json({success:false,error:'Invalid content kind.'});return;}
+ const state=await postgresCmsEditorial.read(req.params.kind as EditorialKind,req.params.id,req.user!.id,isFinanceMaker(req.user));
+ if(!state){res.status(404).json({success:false,error:'Content not found.'});return;}res.json({success:true,state});
+});
+apiRouter.post('/cms/editorial/:kind/:id',requireAuth,requireCaseStudyAuthor,async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Editorial workflow requires PostgreSQL.'});return;}
+ if(!editorialKinds.includes(req.params.kind as EditorialKind)){res.status(400).json({success:false,error:'Invalid content kind.'});return;}
+ try{const state=await postgresCmsEditorial.transition(req.params.kind as EditorialKind,req.params.id,String(req.body?.action||''),req.body?.version,cleanText(req.body?.reason,1000),makeAuditEntry(req,'CMS_EDITORIAL_TRANSITION','Editorial state changed.'),isFinanceMaker(req.user));if(!state){res.status(404).json({success:false,error:'Content not found.'});return;}res.json({success:true,state});}catch(error){if(error instanceof EditorialConflict){res.status(409).json({success:false,error:error.message});return;}throw error;}
+});
 registerInsightRoutes(apiRouter);
 
 // CMS Services (Public GET for published services, protected for drafts)
@@ -5390,7 +5904,7 @@ apiRouter.get('/cms/services', rateLimitPublic(), async (req: Request, res: Resp
     : getDatabase().cmsServices;
   // Public requests only receive explicitly published records. Missing status is not consent to publish.
   const services = canManage
-    ? source
+    ? (getDataSourceMode()==='postgres'?await adminEditorialStages('service',source):source)
     : source.filter((item: any) =>
         item.isPublished === true
         && String(item.slug || item.id || '').replace(/^seed_srv_/, '') !== 'mobile-app-design'
@@ -5432,8 +5946,8 @@ apiRouter.post('/cms/services', requireAuth, requirePermission('canManageCmsCont
     type: serviceType,
     category,
     title,
-    // New records remain drafts until an editor explicitly opts in to publication.
-    isPublished: item.isPublished === true,
+    // New records enter editorial review as drafts.
+    isPublished: false,
     createdAt: now,
     updatedAt: now
   };
@@ -5534,11 +6048,26 @@ apiRouter.get('/cms/projects', rateLimitPublic(), async (req: Request, res: Resp
     ? await postgresCmsRepository.list('project')
     : getDatabase().cmsProjects;
   // Treat records without the newer flag as legacy content. Explicit drafts stay private.
-  const projects = canManage ? source : source.filter((item: any) => item.isPublished !== false);
+  if(isFinanceMaker(user)&&getDataSourceMode()==='postgres'){
+    const {rows}=await getPostgresPool().query("SELECT record_id FROM cms_editorial_reviews WHERE kind='project' AND author_id=$1",[user!.id]);
+    const allowed=new Set(rows.map(row=>row.record_id));
+    res.json({success:true,projects:await adminEditorialStages('project',source.filter(item=>allowed.has(item.id)))});return;
+  }
+  const projects = canManage ? (getDataSourceMode()==='postgres'?await adminEditorialStages('project',source):source) : source.filter((item: any) => item.isPublished !== false);
   res.json({ success: true, projects });
 });
 
-apiRouter.post('/cms/projects', requireAuth, requirePermission('canManageCmsContent'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+apiRouter.get('/cms/projects/source-options',requireAuth,requireCaseStudyAuthor,async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Linked project source unavailable.'});return;}
+ const scope=await projectRecordScope(req.user!),projects=await postgresProjectRepository.list();
+ res.json({success:true,projects:projects.filter(p=>canReadProjectRecord(p,scope)).map(p=>({id:p.id,name:p.name,clientCompany:p.clientCompany,serviceCategory:p.serviceCategory}))});
+});
+apiRouter.post('/cms/projects/from-project',requireAuth,requireCaseStudyAuthor,async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Linked project source unavailable.'});return;}
+ try{const result=await postgresCmsRepository.createFromAgencyProject(cleanText(req.body?.projectId,120),await projectRecordScope(req.user!),isFinanceMaker(req.user),makeAuditEntry(req,'CMS_PROJECT_CREATED','Created linked case study editorial draft.'));res.status(result.replayed?200:201).json({success:true,...result});}
+ catch(error){const code=error instanceof Error?error.message:'';res.status(code==='CMS_SOURCE_PROJECT_NOT_FOUND'?404:code==='CMS_SOURCE_PROJECT_ALREADY_LINKED'?409:503).json({success:false,error:code==='CMS_SOURCE_PROJECT_NOT_FOUND'?'Authorized project not found.':code==='CMS_SOURCE_PROJECT_ALREADY_LINKED'?'A linked case study already exists. Contact its author.':'Case study draft unavailable.'});}
+});
+apiRouter.post('/cms/projects', requireAuth, requireCaseStudyAuthor, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const item = req.body || {};
   let newProj: Record<string, any>;
   try {
@@ -5560,7 +6089,7 @@ apiRouter.post('/cms/projects', requireAuth, requirePermission('canManageCmsCont
       slug,
       title,
       // New projects start as drafts; legacy records without a flag remain compatible above.
-      isPublished: item.isPublished === true,
+      isPublished: false,
       createdAt: now,
       updatedAt: now
     };
@@ -5582,7 +6111,7 @@ apiRouter.post('/cms/projects', requireAuth, requirePermission('canManageCmsCont
   res.json({ success: true, project: newProj });
 });
 
-apiRouter.put('/cms/projects/:id', requireAuth, requirePermission('canManageCmsContent'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+apiRouter.put('/cms/projects/:id', requireAuth, requireCaseStudyAuthor, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const { id } = req.params;
   let patch: Record<string, unknown>;
   try {
@@ -5601,7 +6130,7 @@ apiRouter.put('/cms/projects/:id', requireAuth, requirePermission('canManageCmsC
     patch.slug = await resolveCmsProjectSlug(patch.slug, patch.title, id);
   }
   if (getDataSourceMode() === 'postgres') {
-    const project = await postgresCmsRepository.update('project', id, patch, makeAuditEntry(req, 'CMS_PROJECT_UPDATED', `Updated CMS project "${patch.title || id}".`, 'info'));
+    const project = await postgresCmsRepository.update('project', id, patch, makeAuditEntry(req, 'CMS_PROJECT_UPDATED', `Updated CMS project "${patch.title || id}".`, 'info'),isFinanceMaker(req.user));
     if (!project) { res.status(404).json({ success: false, error: 'Project not found.' }); return; }
     if (getDataSourceMode() === 'json') recordAuditLog({ action: 'CMS_PROJECT_UPDATED', actor: req.user!.username, actorRole: req.user!.role, ip: req.ip, userAgent: req.headers['user-agent'] as string, details: `Updated CMS project "${project.title || id}".`, severity: 'info' });
     res.json({ success: true, project });
@@ -5616,7 +6145,7 @@ apiRouter.put('/cms/projects/:id', requireAuth, requirePermission('canManageCmsC
   res.json({ success: true, project: db.cmsProjects[idx] });
 });
 
-apiRouter.delete('/cms/projects/:id', requireAuth, requirePermission('canManageCmsContent'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+apiRouter.delete('/cms/projects/:id', requireAuth, requireCaseStudyAuthor, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const { id } = req.params;
   if (getDataSourceMode() === 'postgres') {
     const project = await postgresCmsRepository.findById('project', req.params.id);
@@ -5643,7 +6172,7 @@ apiRouter.get('/cms/testimonials', rateLimitPublic(), async (req: Request, res: 
     ? await postgresCmsRepository.list('testimonial')
     : getDatabase().cmsTestimonials;
   // Older testimonials may predate the publication flag; only explicit drafts stay private.
-  const testimonials = canManage ? source : source.filter((item: any) => item.isPublished !== false);
+  const testimonials = canManage ? (getDataSourceMode()==='postgres'?await adminEditorialStages('testimonial',source):source) : source.filter((item: any) => item.isPublished !== false);
   res.json({ success: true, testimonials });
 });
 
@@ -5662,8 +6191,8 @@ apiRouter.post('/cms/testimonials', requireAuth, requirePermission('canManageCms
     location: cleanText(item.location, 160),
     rating: Number.isFinite(rating) ? Math.min(5, Math.max(0, rating)) : 5,
     avatar: cleanOptionalUrl(item.avatar),
-    // Newly submitted testimonials stay private until an editor explicitly publishes them.
-    isPublished: item.isPublished === true,
+    // New testimonials remain private until editorial approval and publication.
+    isPublished: false,
     createdAt: now,
     updatedAt: now
   };
@@ -5718,18 +6247,19 @@ apiRouter.delete('/cms/testimonials/:id', requireAuth, requirePermission('canMan
   res.json({ success: true, message: 'Testimonial deleted.' });
 });
 
-// CMS Careers: persisted in the existing CMS settings store, with the current live roles as first-run defaults.
+// CMS Careers: the persisted editorial source is authoritative, including a valid empty registry.
 async function readCmsCareerPositions(): Promise<CareerPosition[]> {
   const settings = getDataSourceMode() === 'postgres'
     ? await postgresCmsRepository.getSettings()
     : getDatabase().cmsSettings;
   const stored = settings?.careerPositions;
-  const source = Array.isArray(stored) ? stored : DEFAULT_CAREER_POSITIONS;
+  const source = Array.isArray(stored) ? stored : [];
   return source.map((item: unknown) => normalizeCareerPosition(item));
 }
 
 async function writeCmsCareerPositions(
   req: AuthenticatedRequest,
+  expected: CareerPosition[],
   positions: CareerPosition[],
   action: string,
   details: string,
@@ -5737,7 +6267,7 @@ async function writeCmsCareerPositions(
 ): Promise<void> {
   const patch = { careerPositions: positions };
   if (getDataSourceMode() === 'postgres') {
-    await postgresCmsRepository.updateSettings(patch, makeAuditEntry(req, action, details, severity));
+    await postgresCmsRepository.updateCareerPositions(expected,positions,makeAuditEntry(req, action, details, severity));
     return;
   }
 
@@ -5772,10 +6302,11 @@ function uniqueCareerSlug(candidate: string, positions: CareerPosition[], exclud
 apiRouter.get('/cms/careers', rateLimitPublic(), async (req: Request, res: Response): Promise<void> => {
   const user = (req as AuthenticatedRequest).user;
   const canManage = Boolean(user && (isMasterAdministrator(user) || user.permissions?.canManageCmsContent));
-  const positions = await readCmsCareerPositions();
+  const positions = canManage ? await readCmsCareerPositions() : (getDataSourceMode()==='postgres'?await postgresCmsRepository.getSettings():getDatabase().cmsSettings)?.careerPositions;
+  const publicPositions=Array.isArray(positions)?positions.filter(p=>p.isPublished===true).map(item=>normalizeCareerPosition(item)):[];
   res.json({
     success: true,
-    positions: canManage ? positions : positions.filter(position => position.isPublished)
+    positions: canManage ? (getDataSourceMode()==='postgres'?await adminEditorialStages('career',positions):positions) : publicPositions
   });
 });
 
@@ -5784,6 +6315,7 @@ apiRouter.post('/cms/careers', requireAuth, requirePermission('canManageCmsConte
   const now = new Date().toISOString();
   let position = normalizeCareerPosition({
     ...(req.body || {}),
+    isPublished: false,
     id: `job_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
     createdAt: now,
     updatedAt: now
@@ -5798,7 +6330,7 @@ apiRouter.post('/cms/careers', requireAuth, requirePermission('canManageCmsConte
     return;
   }
   const next = [position, ...current];
-  await writeCmsCareerPositions(req, next, 'CMS_CAREER_CREATED', `Created career position "${position.title}".`);
+  await writeCmsCareerPositions(req, current, next, 'CMS_CAREER_CREATED', `Created career position "${position.title}".`);
   res.status(201).json({ success: true, position });
 });
 
@@ -5817,6 +6349,7 @@ apiRouter.put('/cms/careers/:id', requireAuth, requirePermission('canManageCmsCo
   }
   position = {
     ...position,
+    isPublished: false,
     id: existing.id,
     createdAt: existing.createdAt,
     updatedAt: new Date().toISOString(),
@@ -5828,7 +6361,7 @@ apiRouter.put('/cms/careers/:id', requireAuth, requirePermission('canManageCmsCo
   }
 
   const next = current.map(item => item.id === existing.id ? position : item);
-  await writeCmsCareerPositions(req, next, 'CMS_CAREER_UPDATED', `Updated career position "${position.title}".`);
+  await writeCmsCareerPositions(req, current, next, 'CMS_CAREER_UPDATED', `Updated career position "${position.title}".`);
   res.json({ success: true, position });
 });
 
@@ -5840,7 +6373,7 @@ apiRouter.delete('/cms/careers/:id', requireAuth, requirePermission('canManageCm
     return;
   }
   const next = current.filter(item => item.id !== position.id);
-  await writeCmsCareerPositions(req, next, 'CMS_CAREER_DELETED', `Deleted career position "${position.title}".`, 'warning');
+  await writeCmsCareerPositions(req, current, next, 'CMS_CAREER_DELETED', `Deleted career position "${position.title}".`, 'warning');
   res.json({ success: true, message: 'Career position deleted.' });
 });
 
@@ -5908,6 +6441,16 @@ apiRouter.get('/audit-logs/integrity', requireAuth, requirePermission('canViewSe
 // 10. NOTIFICATION SETTINGS (Secrets kept strictly on server)
 // ----------------------------------------------------
 
+apiRouter.get('/notifications/delivery-history',requireAuth,requirePermission('canAccessServerAndApi'),async(req:AuthenticatedRequest,res:Response):Promise<void>=>{
+  if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Delivery history requires PostgreSQL.'});return;}
+  try{res.set('Cache-Control','no-store');res.json({success:true,...await notificationDeliveryHistory({status:String(req.query.status||''),limit:Number(req.query.limit),offset:Number(req.query.offset)})});}
+  catch{res.status(503).json({success:false,error:'Delivery history unavailable.'});}
+});
+apiRouter.post('/notifications/delivery-history/:id/review',requireAuth,requirePermission('canAccessServerAndApi'),async(req:AuthenticatedRequest,res:Response):Promise<void>=>{
+  if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Delivery review requires PostgreSQL.'});return;}
+  try{await reviewNotificationDelivery(req.params.id,cleanText(req.body?.note,500),makeAuditEntry(req,'INTERNAL_NOTIFICATION_DELIVERY_REVIEWED','Reviewed unsuccessful notification delivery '+req.params.id+'.','warning'));res.json({success:true});}
+  catch{res.status(409).json({success:false,error:'Only failed or uncertain delivery may be reviewed with a note. Review does not resend.'});}
+});
 apiRouter.get('/notifications/settings', requireAuth, requirePermission('canAccessServerAndApi'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const postgresMode = getDataSourceMode() === 'postgres';
   const jsonNotificationSettings = postgresMode ? undefined : getDatabase().notificationSettings;
@@ -5924,8 +6467,8 @@ apiRouter.get('/notifications/settings', requireAuth, requirePermission('canAcce
       targetEmail: s.targetEmail,
       formspreeEndpoint: s.formspreeEndpoint,
       telegramChatId: s.telegramChatId,
-      isEmailActive: s.isEmailActive,
-      isTelegramActive: s.isTelegramActive,
+      isEmailActive: s.isEmailActive && externalProviderEnabled('email'),
+      isTelegramActive: s.isTelegramActive && externalProviderEnabled('telegram'),
       hasTelegramToken
     }
   });
@@ -5933,6 +6476,7 @@ apiRouter.get('/notifications/settings', requireAuth, requirePermission('canAcce
 
 apiRouter.put('/notifications/settings', requireAuth, requirePermission('canAccessServerAndApi'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const { targetEmail, formspreeEndpoint, telegramChatId, isEmailActive, isTelegramActive } = req.body;
+  if(isEmailActive===true||isTelegramActive===true){res.status(409).json({success:false,error:'External notification channels are disabled for the initial release.'});return;}
   if (getDataSourceMode() === 'postgres') {
     const current = await postgresNotificationSettingsRepository.get();
     const nextTargetEmail = targetEmail !== undefined ? cleanText(targetEmail, 254).toLowerCase() : current.targetEmail;
@@ -5944,8 +6488,8 @@ apiRouter.put('/notifications/settings', requireAuth, requirePermission('canAcce
       targetEmail: nextTargetEmail,
       formspreeEndpoint: nextFormspreeEndpoint,
       telegramChatId: nextTelegramChatId,
-      isEmailActive: isEmailActive !== undefined ? Boolean(isEmailActive) : current.isEmailActive,
-      isTelegramActive: isTelegramActive !== undefined ? Boolean(isTelegramActive) : current.isTelegramActive
+      isEmailActive: false,
+      isTelegramActive: false
     }, makeAuditEntry(req, 'SETTINGS_UPDATED', 'Updated notification and dispatch channel settings.', 'info'));
 
     res.json({ success: true, message: 'Notification settings saved.' });
@@ -5964,8 +6508,8 @@ apiRouter.put('/notifications/settings', requireAuth, requirePermission('canAcce
     formspreeEndpoint: nextFormspreeEndpoint,
     telegramBotToken: current.telegramBotToken,
     telegramChatId: nextTelegramChatId,
-    isEmailActive: isEmailActive !== undefined ? Boolean(isEmailActive) : current.isEmailActive,
-    isTelegramActive: isTelegramActive !== undefined ? Boolean(isTelegramActive) : current.isTelegramActive,
+    isEmailActive: false,
+    isTelegramActive: false,
     updatedAt: new Date().toISOString()
   };
   saveDatabase(db);
@@ -5983,6 +6527,7 @@ apiRouter.post('/ai/generate', requireAuth, requirePermission('canAccessServerAn
     return;
   }
 
+  if(!externalProviderEnabled('gemini')){res.status(503).json({success:false,error:'Gemini is disabled for the initial release.'});return;}
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     res.status(503).json({
@@ -6022,6 +6567,7 @@ apiRouter.post('/ai/generate', requireAuth, requirePermission('canAccessServerAn
               }
             ]
           }),
+          redirect:'error',
           signal: controller.signal
         }
       );
@@ -6181,14 +6727,48 @@ apiRouter.post('/migration/import-local', requireAuth, requirePermission('canRun
 // 13. PROPOSALS & QUOTATIONS (PART 12)
 // ----------------------------------------------------
 
-apiRouter.get('/crm/proposals', requireAuth, requirePermission('canManageCrm'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-  if (getDataSourceMode() === 'postgres') { const proposals = await postgresProposalRepository.list(); res.json({ success: true, proposals }); return; }
+function quotationWorkflowError(res:Response,error:unknown){
+ const code=error instanceof Error?error.message:'';
+ const known=/^(QUOTATION_|QUALIFICATION_|PROPOSAL_)[A-Z_]+$/.test(code);
+ const status=code==='QUOTATION_NOT_FOUND'?404:known?409:503;
+ res.status(status).json({success:false,code:known?code:'QUOTATION_UNAVAILABLE',error:known?'Quotation or inquiry workflow requires validation. '+code:'Quotation workflow is unavailable.'});
+}
+apiRouter.get('/leads/:id/qualification',requireAuth,requirePermission('canManageCrm'),async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Qualification source unavailable.'});return;}
+ try{const lead=await postgresLeadRepository.findById(req.params.id);if(!lead||lead.type&&lead.type!=='inquiry'){res.status(404).json({success:false,error:'Inquiry not found.'});return;}
+ res.json({success:true,qualification:await postgresQualificationRepository.get(req.params.id)});}catch(error){quotationWorkflowError(res,error);}
+});
+apiRouter.put('/leads/:id/qualification',requireAuth,requirePermission('canManageCrm'),async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Qualification source unavailable.'});return;}
+ const b=req.body||{};try{const qualification=await postgresQualificationRepository.save(req.params.id,{decision:cleanText(b.decision,30),need:cleanText(b.need,2000),scope:cleanText(b.scope,3000),nextStep:cleanText(b.nextStep,1000),version:Number(b.version)},req.user!.id,makeAuditEntry(req,'INQUIRY_QUALIFICATION','Recorded inquiry qualification.'));
+ res.json({success:true,qualification});}catch(error){quotationWorkflowError(res,error);}
+});
+apiRouter.post('/crm/proposals/:id/transition',requireAuth,requirePermission('canManageCrm'),async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Quotation workflow source unavailable.'});return;}
+ const b=req.body||{};
+ if(['approve','return'].includes(b.action)&&!isFinanceApprovalOwner(req.user)){res.status(403).json({success:false,error:'Financial quotation approval requires the designated owner.'});return;}
+ try{const proposal=await postgresProposalRepository.transition(req.params.id,{action:b.action,version:Number(b.version),reference:cleanText(b.reference,500)},makeAuditEntry(req,'QUOTATION_TRANSITION','Recorded authorized quotation workflow action.'));res.json({success:true,proposal});}catch(error){quotationWorkflowError(res,error);}
+});
+
+apiRouter.get('/crm/proposals', requireAuth, requireScopedCrmRead, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  if (getDataSourceMode() === 'postgres') { const proposals = await postgresProposalRepository.list(); const scope=isFinanceMaker(req.user)?await financeMakerClientIds(req.user!):null;res.json({success:true,proposals:scope?proposals.filter(p=>scope.has(String(p.clientId||''))):proposals});return; }
   const db = getDatabase();
   res.json({ success: true, proposals: db.proposals || [] });
 });
 
-apiRouter.post('/crm/proposals', requireAuth, requirePermission('canManageCrm'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-  const data = req.body;
+apiRouter.post('/crm/proposals', requireAuth, requirePermission('canManageCrm'), createQuotationDraft);
+apiRouter.post('/sales/quotations',requireAuth,requireScopedSales,createQuotationDraft);
+apiRouter.post('/sales/quotations/:id/submit',requireAuth,requireScopedSales,async(req:AuthenticatedRequest,res)=>{
+ try{const proposal=await postgresProposalRepository.transition(req.params.id,{action:'submit',version:Number(req.body?.version)},makeAuditEntry(req,'QUOTATION_TRANSITION','Submitted assigned quotation draft for independent review.'),req.user!.id);res.json({success:true,proposal});}catch(error){quotationWorkflowError(res,error);}
+});
+apiRouter.post('/sales/quotations/:id/transition',requireAuth,requireScopedSales,async(req:AuthenticatedRequest,res)=>{
+ const action=req.body?.action;if(!['record_sent','accept','reject'].includes(action)){res.status(403).json({success:false,error:'Independent review is not delegated to Sales.'});return;}
+ try{const proposal=await postgresProposalRepository.transition(req.params.id,{action,version:Number(req.body?.version),reference:cleanText(req.body?.reference,500)},makeAuditEntry(req,'QUOTATION_TRANSITION','Recorded assigned quotation customer evidence.'),req.user!.id);res.json({success:true,proposal});}catch(error){quotationWorkflowError(res,error);}
+});
+async function createQuotationDraft(req: AuthenticatedRequest, res: Response): Promise<void> {
+  const scoped=req.path==='/sales/quotations';
+  const data = req.body||{};
+  if(scoped&&(!data.requestId||!data.sourceLeadId||!data.clientId||!data.dealId||data.projectId||getDataSourceMode()!=='postgres')){res.status(400).json({success:false,error:'Assigned inquiry, linked client and deal, and request ID required.'});return;}
   const db = getDataSourceMode() === 'json' ? getDatabase() : undefined;
 
   const rawItems = Array.isArray(data.items) ? data.items : [];
@@ -6209,23 +6789,27 @@ apiRouter.post('/crm/proposals', requireAuth, requirePermission('canManageCrm'),
   const tax = Math.round(taxableAmount * (taxPercent / 100));
   const total = taxableAmount + tax;
   const requestedStatus = String(data.status || 'Draft');
-  const statusValues = new Set(['Draft','Internal Review','Sent']);
+  const statusValues = new Set(['Draft']);
   if (!statusValues.has(requestedStatus)) {
     res.status(requestedStatus === 'Approved' || requestedStatus === 'Rejected' ? 403 : 409).json({
       success: false,
       error: requestedStatus === 'Accepted'
-        ? 'Accepted status can only be created by the proposal-to-invoice workflow.'
+        ? 'Customer acceptance must use the evidence-backed quotation workflow.'
         : 'Proposal approval status must use the approval workflow.'
     });
     return;
   }
   const status = requestedStatus;
   const currency = data.currency === 'USD' ? 'USD' : 'IDR';
+  const requestId=cleanText(data.requestId,100);
+  if(requestId&&!/^prop_[a-zA-Z0-9_-]{16,90}$/.test(requestId)){res.status(400).json({success:false,error:'Invalid quotation request ID.'});return;}
   const newProposal = {
-    id: `prop_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+    id: requestId||`prop_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
     slug: slugifyFinanceRecord(data.slug || ((data.company || data.clientName || 'proposal') + '-' + (data.title || data.proposalNumber || 'record'))),
     proposalNumber: cleanText(data.proposalNumber || `PROP-KAPI-${new Date().getFullYear()}-${crypto.randomInt(1000, 1000000)}`, 80),
     title: cleanText(data.title || 'Digital Engineering Proposal', 240),
+    clientId:cleanText(data.clientId,120),
+    sourceLeadId:cleanText(data.sourceLeadId,120),
     clientName: cleanText(data.clientName || 'Prospective Client', 160),
     company: cleanText(data.company, 200),
     dealId: cleanText(data.dealId, 120),
@@ -6249,7 +6833,7 @@ apiRouter.post('/crm/proposals', requireAuth, requirePermission('canManageCrm'),
     updatedAt: new Date().toISOString()
   };
 
-  if (getDataSourceMode() === 'postgres') { const proposal = await postgresProposalRepository.create(newProposal, makeAuditEntry(req, 'PROPOSAL_CREATED', `Created proposal ${newProposal.proposalNumber} (Total: ${newProposal.total}).`)); res.json({ success: true, proposal }); return; }
+  if(getDataSourceMode()==='postgres'){try{const proposal=await postgresProposalRepository.create(newProposal,makeAuditEntry(req,'PROPOSAL_CREATED','Created quotation draft.'),scoped?req.user!.id:undefined);res.json({success:true,proposal});}catch(error){quotationWorkflowError(res,error);}return;}
 
   if (!db?.proposals) db!.proposals = [];
   db!.proposals.unshift(newProposal);
@@ -6266,16 +6850,25 @@ apiRouter.post('/crm/proposals', requireAuth, requirePermission('canManageCrm'),
   });
 
   res.json({ success: true, proposal: newProposal });
-});
+}
 
-apiRouter.put('/crm/proposals/:id', requireAuth, requirePermission('canManageCrm'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+apiRouter.get('/sales/quotations/:id',requireAuth,requireSalesManagementOrOfficer,async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Quotation source unavailable.'});return;}
+ const officer=req.user!.accessLevel==='Staff'&&req.user!.businessRole==='Sales Officer';
+ const proposal=officer?await postgresProposalRepository.findBySalesOwner(req.params.id,req.user!.id):await postgresProposalRepository.findById(req.params.id);
+ if(!proposal){res.status(404).json({success:false,error:'Quotation not found.'});return;}res.json({success:true,proposal});
+});
+apiRouter.put('/crm/proposals/:id', requireAuth, requirePermission('canManageCrm'), updateQuotationDraft);
+apiRouter.put('/sales/quotations/:id',requireAuth,requireScopedSales,updateQuotationDraft);
+async function updateQuotationDraft(req: AuthenticatedRequest,res:Response):Promise<void>{
+  const scoped=req.path.startsWith('/sales/quotations/');
   const { id } = req.params;
   const updates = req.body || {};
   const db = getDataSourceMode() === 'json' ? getDatabase() : undefined;
   const idx = db?.proposals?.findIndex(p => p.id === id) ?? -1;
 
   if (getDataSourceMode() === 'postgres') {
-    const existing = await postgresProposalRepository.findById(id);
+    const existing = scoped?await postgresProposalRepository.findBySalesOwner(id,req.user!.id):await postgresProposalRepository.findById(id);
     if (!existing) { res.status(404).json({ success: false, error: 'Proposal not found.' }); return; }
     const items = Array.isArray(updates.items) ? updates.items.slice(0, 100).map((item: any) => ({
       id: cleanText(item?.id || crypto.randomBytes(4).toString('hex'), 80),
@@ -6290,7 +6883,7 @@ apiRouter.put('/crm/proposals/:id', requireAuth, requirePermission('canManageCrm
     const taxableAmount = Math.max(0, subtotal - discount);
     const tax = Math.round(taxableAmount * (taxPercent / 100));
     const total = taxableAmount + tax;
-    const patch = pickFields(updates, ['proposalNumber','title','clientName','company','dealId','projectId','currency','validityPeriod','paymentTerms','status','notes','sentDate']);
+    const patch = pickFields(updates, scoped?['title','currency','validityPeriod','paymentTerms','notes']:['proposalNumber','title','clientName','company','dealId','projectId','currency','validityPeriod','paymentTerms','status','notes','sentDate']);
     if (patch.proposalNumber !== undefined && !/^[A-Za-z0-9._/-]{1,80}$/.test(String(patch.proposalNumber))) { res.status(400).json({ success: false, error: 'Invalid proposal number.' }); return; }
     for (const key of ['title','clientName','company','dealId','projectId','validityPeriod','paymentTerms','notes'] as const) if (patch[key] !== undefined) patch[key] = cleanText(patch[key], key === 'notes' ? 3000 : 300);
     if (patch.currency !== undefined && !['IDR','USD'].includes(String(patch.currency))) { res.status(400).json({ success: false, error: 'Invalid proposal currency.' }); return; }
@@ -6300,18 +6893,18 @@ apiRouter.put('/crm/proposals/:id', requireAuth, requirePermission('canManageCrm
       return;
     }
     if (patch.status === 'Accepted' && String(existing.status) !== 'Accepted') {
-      res.status(409).json({ success: false, error: 'Accepted status can only be created by the proposal-to-invoice workflow.' });
+      res.status(409).json({ success: false, error: 'Customer acceptance must use the evidence-backed quotation workflow.' });
       return;
     }
     if (patch.sentDate !== undefined && patch.sentDate !== null && !isValidDate(patch.sentDate)) { res.status(400).json({ success: false, error: 'Invalid proposal sent date.' }); return; }
     let proposal;
     try {
-      proposal = await postgresProposalRepository.update(id, { ...patch, items, subtotal, discount, taxPercent, tax, total }, makeAuditEntry(req, 'PROPOSAL_UPDATED', `Updated proposal ${id}.`));
+      proposal = await postgresProposalRepository.update(id, { ...patch, expectedVersion:Number(updates.expectedVersion), items, subtotal, discount, taxPercent, tax, total }, makeAuditEntry(req, 'PROPOSAL_UPDATED', `Updated proposal ${id}.`),scoped?req.user!.id:undefined);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Proposal could not be updated.';
       if (message === 'ACCEPTED_PROPOSAL_IMMUTABLE') { res.status(409).json({ success: false, error: 'Accepted proposals cannot be reopened or moved to another status.' }); return; }
-      if (message === 'ACCEPTED_PROPOSAL_WORKFLOW_ONLY') { res.status(409).json({ success: false, error: 'Accepted status can only be created by the proposal-to-invoice workflow.' }); return; }
-      throw error;
+      if (message === 'ACCEPTED_PROPOSAL_WORKFLOW_ONLY') { res.status(409).json({ success: false, error: 'Customer acceptance must use the evidence-backed quotation workflow.' }); return; }
+      quotationWorkflowError(res,error);return;
     }
     res.json({ success: true, proposal }); return;
   }
@@ -6334,7 +6927,7 @@ apiRouter.put('/crm/proposals/:id', requireAuth, requirePermission('canManageCrm
       return;
     }
     if (requestedStatus === 'Accepted' && String(existing.status) !== 'Accepted') {
-      res.status(409).json({ success: false, error: 'Accepted status can only be created by the proposal-to-invoice workflow.' });
+      res.status(409).json({ success: false, error: 'Customer acceptance must use the evidence-backed quotation workflow.' });
       return;
     }
     if (String(existing.status) === 'Accepted' && requestedStatus !== 'Accepted') {
@@ -6384,7 +6977,7 @@ apiRouter.put('/crm/proposals/:id', requireAuth, requirePermission('canManageCrm
     return;
   }
   if (patch.status === 'Accepted' && String(existing.status) !== 'Accepted') {
-    res.status(409).json({ success: false, error: 'Accepted status can only be created by the proposal-to-invoice workflow.' });
+    res.status(409).json({ success: false, error: 'Customer acceptance must use the evidence-backed quotation workflow.' });
     return;
   }
   if (['Approved', 'Rejected'].includes(String(patch.status)) && !Boolean(req.user!.permissions?.canApproveBudgets) && !isMasterAdministrator(req.user)) {
@@ -6418,18 +7011,12 @@ apiRouter.put('/crm/proposals/:id', requireAuth, requirePermission('canManageCrm
     severity: 'info'
   });
   res.json({ success: true, proposal: db!.proposals[idx] });
-});
+}
 
-apiRouter.post('/crm/proposals/:id/approve', requireAuth, requirePermission('canApproveBudgets'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+apiRouter.post('/crm/proposals/:id/approve', requireAuth, requireFinanceApprovalOwner, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const { id } = req.params;
   if (getDataSourceMode() === 'postgres') {
-    const current = await postgresProposalRepository.findById(id);
-    if (!current) { res.status(404).json({ success: false, error: 'Proposal not found.' }); return; }
-    if (!['Draft','Internal Review','Sent'].includes(String(current.status))) { res.status(409).json({ success: false, error: 'Only draft, internal review, or sent proposals can be approved.' }); return; }
-    const approved = await postgresProposalRepository.approve(id, makeAuditEntry(req, 'PROPOSAL_APPROVED', `Approved proposal ${current.proposalNumber}.`));
-
-    res.json({ success: true, proposal: approved });
-    return;
+    try{const approved=await postgresProposalRepository.approve(id,makeAuditEntry(req,'PROPOSAL_APPROVED','Approved reviewed quotation.'),Number(req.body?.version));res.json({success:true,proposal:approved});}catch(error){quotationWorkflowError(res,error);}return;
   }
   const db = getDatabase();
   const prop = (db.proposals || []).find(p => p.id === id);
@@ -6625,30 +7212,7 @@ function mergeJsonTaskCollection(db: any): any[] {
   );
 }
 
-function canManageTimeLogsAcrossProjects(user: StoredUser): boolean {
-  if (isMasterAdministrator(user)) return true;
-  const role = String(user.role || '').trim().toLowerCase();
-  // Delivery contributors should see/track assigned work even where their
-  // operational role grants task-management permissions for normal workflows.
-  if (/creative|operational staff|freelancer|internal staff/.test(role)) return false;
-  return Boolean(user.permissions?.canManageProjects);
-}
-
-function isTimeLogTaskAssignedToUser(task: any, user: StoredUser): boolean {
-  const identities = [user.id, user.username, user.name, user.email]
-    .map((value) => String(value || '').trim().toLowerCase())
-    .filter(Boolean);
-  if (!identities.length) return false;
-  const assignedValues = [
-    task?.assigneeUserId,
-    task?.assignee_user_id,
-    task?.assignedToId,
-    task?.assigneeId,
-    task?.assignedTo,
-    task?.assignee,
-  ];
-  return assignedValues.some((value) => identities.includes(String(value || '').trim().toLowerCase()));
-}
+function canManageTimeLogsAcrossProjects(user:StoredUser):boolean{return canManageProjectPortfolio(user);}
 
 async function listProjectsForTimeLogOptions(): Promise<any[]> {
   if (getDataSourceMode() === 'postgres') return await postgresProjectRepository.list();
@@ -6698,21 +7262,26 @@ apiRouter.get('/projects/tasks', requireAuth, requireAnyPermission('canManageKan
   const tasks = getDataSourceMode() === 'postgres'
     ? await postgresTaskRepository.list()
     : mergeJsonTaskCollection(getDatabase());
-  res.json({ success: true, tasks });
+  res.json({success:true,tasks:filterTaskRecords(tasks,await projectRecordScope(req.user!))});
 });
 
 apiRouter.post('/projects/tasks', requireAuth, requirePermission('canManageKanbanTasks'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const taskData = req.body || {};
+  const scope=await projectRecordScope(req.user!);
   const dueDate = String(taskData.dueDate || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10));
   const estimatedHours = normalizeNumber(taskData.estimatedHours ?? 8, 0, 10000, 8);
   const actualHours = normalizeNumber(taskData.actualHours ?? 0, 0, 10000, 0);
-  const priority = ['low','medium','high','urgent'].includes(String(taskData.priority)) ? String(taskData.priority) : 'medium';
+  const priority = validTaskPriority(String(taskData.priority)) ? String(taskData.priority) : 'medium';
   const status = ['todo','in_progress','review','done'].includes(String(taskData.status)) ? String(taskData.status) : 'todo';
   if (!taskData.title || !isValidDate(dueDate) || estimatedHours === null || actualHours === null) {
     res.status(400).json({ success: false, error: 'Task title, due date, and valid hour values are required.' }); return;
   }
+  const requestId=cleanText(taskData.requestId,120);
+  if(requestId&&!/^[A-Za-z0-9_-]{12,120}$/.test(requestId)){res.status(400).json({success:false,error:'Invalid task request ID.'});return;}
+  if(taskData.dependencyIds!==undefined&&(!Array.isArray(taskData.dependencyIds)||taskData.dependencyIds.length>50)){res.status(400).json({success:false,error:'Invalid task dependencies.'});return;}
   const newTask = {
-    id: `task_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+    id: requestId?'task_'+crypto.createHash('sha256').update(req.user!.id+'|'+requestId).digest('hex').slice(0,40):`task_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+    requestId:requestId||undefined,executionVersion:1,dependencyIds:taskData.dependencyIds||[],milestoneId:cleanText(taskData.milestoneId,120),
     title: cleanText(taskData.title, 240),
     projectId: cleanText(taskData.projectId, 120),
     projectName: cleanText(taskData.projectName || 'General Delivery', 200),
@@ -6727,11 +7296,11 @@ apiRouter.post('/projects/tasks', requireAuth, requirePermission('canManageKanba
   };
   if (getDataSourceMode() === 'postgres') {
     try {
-      const task = await postgresTaskRepository.create(newTask, makeAuditEntry(req, 'TASK_CREATED', `Created task "${newTask.title}".`));
-      res.json({ success: true, task }); return;
+      const task = await postgresTaskRepository.create(newTask, makeAuditEntry(req, 'TASK_CREATED', `Created task "${newTask.title}".`),scope);
+      res.json({ success: true, task: scope.all?task:scopedTaskRecord(task) }); return;
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Task could not be created.';
-      res.status(message === 'Project not found.' ? 404 : message === 'ASSIGNEE_NOT_FOUND' ? 400 : 409).json({ success: false, error: message }); return;
+      res.status(message === 'Project not found.' ? 404 : message === 'ASSIGNEE_NOT_FOUND' ? 400 : ['PROJECT_SCOPE_DENIED','TASK_SCOPE_DENIED'].includes(message)?403:409).json({ success: false, error: message }); return;
     }
   }
   const db = getDatabase();
@@ -6739,6 +7308,7 @@ apiRouter.post('/projects/tasks', requireAuth, requirePermission('canManageKanba
   const taskProject = taskProjectId
     ? (Array.isArray(db.projects) ? db.projects : []).find((project: any) => String(project?.id || '') === taskProjectId)
     : undefined;
+  if(!scope.all&&(!taskProject||!canReadProjectRecord({...taskProject,tasks:mergeJsonProjectTasks(taskProject,db.tasks||[])},scope)||!scope.identities.includes(newTask.assignee.trim().toLowerCase()))){res.status(403).json({success:false,error:'Task creation restricted to your assigned projects and account.'});return;}
   if (taskProjectId && !taskProject) {
     res.status(404).json({ success: false, error: 'Project not found.' });
     return;
@@ -6756,24 +7326,27 @@ apiRouter.post('/projects/tasks', requireAuth, requirePermission('canManageKanba
 apiRouter.put('/projects/tasks/:id', requireAuth, requirePermission('canManageKanbanTasks'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const { id } = req.params;
   const updates = req.body || {};
-  const patch = pickFields(updates, ['title','description','projectId','projectName','assignee','priority','status','dueDate','estimatedHours','actualHours','tags','subtasks','updatedAt']);
+  const scope=await projectRecordScope(req.user!);
+  const patch = pickFields(updates, ['title','description','projectId','projectName','assignee','priority','status','dueDate','estimatedHours','actualHours','tags','subtasks','updatedAt','dependencyIds','milestoneId']);
   for (const key of ['title','description','projectId','projectName','assignee'] as const) if (patch[key] !== undefined) patch[key] = cleanText(patch[key], key === 'description' ? 3000 : 240);
   if (patch.status !== undefined && !['todo','in_progress','review','done'].includes(String(patch.status))) { res.status(400).json({ success: false, error: 'Invalid task status.' }); return; }
-  if (patch.priority !== undefined && !['low','medium','high','urgent'].includes(String(patch.priority))) { res.status(400).json({ success: false, error: 'Invalid task priority.' }); return; }
+  if (patch.priority !== undefined && !validTaskPriority(String(patch.priority))) { res.status(400).json({ success: false, error: 'Invalid task priority.' }); return; }
   if (patch.dueDate !== undefined && !isValidDate(patch.dueDate)) { res.status(400).json({ success: false, error: 'Invalid task due date.' }); return; }
   for (const key of ['estimatedHours','actualHours'] as const) {
     if (patch[key] !== undefined) { const numeric = normalizeNumber(patch[key], 0, 10000); if (numeric === null) { res.status(400).json({ success: false, error: `Invalid task hours for ${key}.` }); return; } patch[key] = numeric; }
   }
+  if(patch.dependencyIds!==undefined&&(!Array.isArray(patch.dependencyIds)||patch.dependencyIds.length>50)){res.status(400).json({success:false,error:'Invalid task dependencies.'});return;}
+  if(patch.milestoneId!==undefined)patch.milestoneId=cleanText(patch.milestoneId,120);
   if (patch.tags !== undefined) patch.tags = normalizeStringArray(patch.tags, 30, 80);
   if (patch.subtasks !== undefined) patch.subtasks = Array.isArray(patch.subtasks) ? patch.subtasks.slice(0, 50) : [];
   if (getDataSourceMode() === 'postgres') {
     try {
-      const task = await postgresTaskRepository.update(id, patch, makeAuditEntry(req, 'TASK_UPDATED', `Updated task ${id}.`));
+      const task = await postgresTaskRepository.update(id, patch, makeAuditEntry(req, 'TASK_UPDATED', `Updated task ${id}.`),scope,{required:Boolean(req.user!.accessLevel),input:updates.inlineTime,actorId:req.user!.id});
       if (!task) { res.status(404).json({ success: false, error: 'Task not found.' }); return; }
-      res.json({ success: true, task }); return;
+      res.json({ success: true, task: scope.all?task:scopedTaskRecord(task) }); return;
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Task could not be updated.';
-      res.status(message.includes('modified since') ? 409 : message.endsWith('not found.') ? 404 : 409).json({ success: false, error: message }); return;
+      res.status(message.includes('modified since') ? 409 : message.endsWith('not found.') ? 404 : ['TASK_SCOPE_DENIED','TASK_MOVE_SCOPE_DENIED'].includes(message)?403:409).json({ success: false, error: message }); return;
     }
   }
   const db = getDatabase();
@@ -6791,6 +7364,8 @@ apiRouter.put('/projects/tasks/:id', requireAuth, requirePermission('canManageKa
   }
   const existingTask = globalIndex >= 0 ? db.tasks[globalIndex] : embeddedTask;
   if (!existingTask) { res.status(404).json({ success: false, error: 'Task not found.' }); return; }
+  if(!scope.all&&!isTaskAssignedToScope(existingTask,scope)){res.status(404).json({success:false,error:'Task not found.'});return;}
+  if(!scope.all&&((patch.projectId!==undefined&&patch.projectId!==existingTask.projectId)||(patch.assignee!==undefined&&!scope.identities.includes(String(patch.assignee).trim().toLowerCase())))){res.status(403).json({success:false,error:'Task cannot be moved or reassigned.'});return;}
   const previousProjectId = String(existingTask.projectId || embeddedProjectId || '');
   const nextProjectId = String(patch.projectId !== undefined ? patch.projectId : previousProjectId);
   if (nextProjectId && !(Array.isArray(db.projects) ? db.projects : []).some((project: any) => String(project?.id || '') === nextProjectId)) {
@@ -6814,13 +7389,14 @@ apiRouter.put('/projects/tasks/:id', requireAuth, requirePermission('canManageKa
 
 apiRouter.delete('/projects/tasks/:id', requireAuth, requirePermission('canManageKanbanTasks'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const { id } = req.params;
+  const scope=await projectRecordScope(req.user!);
   if (getDataSourceMode() === 'postgres') {
     try {
-      const deleted = await postgresTaskRepository.delete(id, makeAuditEntry(req, 'TASK_DELETED', `Deleted task ${id}.`, 'warning'));
+      const deleted = await postgresTaskRepository.delete(id, makeAuditEntry(req, 'TASK_DELETED', `Deleted task ${id}.`, 'warning'),scope);
       if (!deleted) { res.status(404).json({ success: false, error: 'Task not found.' }); return; }
     } catch (error) {
-      if (error instanceof Error && error.message === 'TASK_HAS_TIME_LOGS') {
-        res.status(409).json({ success: false, error: 'Task has time logs and cannot be deleted.' });
+      if (error instanceof Error && ['TASK_HAS_TIME_LOGS','TASK_DEPENDENCY_IN_USE','TASK_PROJECT_REVIEW_LOCKED'].includes(error.message)) {
+        res.status(409).json({ success: false, error: error.message==='TASK_DEPENDENCY_IN_USE'?'Task is a prerequisite for another task.':error.message==='TASK_PROJECT_REVIEW_LOCKED'?'This project is locked during review or closure.':'Task has time logs and cannot be deleted.' });
         return;
       }
       throw error;
@@ -6828,6 +7404,7 @@ apiRouter.delete('/projects/tasks/:id', requireAuth, requirePermission('canManag
     res.json({ success: true, message: 'Task deleted.' }); return;
   }
   const db = getDatabase();
+  if(!scope.all&&!mergeJsonTaskCollection(db).some((task:any)=>String(task.id)===id&&isTaskAssignedToScope(task,scope))){res.status(404).json({success:false,error:'Task not found.'});return;}
   const existsGlobally = (Array.isArray(db.tasks) ? db.tasks : []).some((task: any) => String(task?.id || '') === id);
   const existsInProject = (Array.isArray(db.projects) ? db.projects : []).some((project: any) =>
     (Array.isArray(project?.tasks) ? project.tasks : []).some((task: any) => String(task?.id || '') === id)
@@ -6846,13 +7423,14 @@ apiRouter.delete('/projects/tasks/:id', requireAuth, requirePermission('canManag
 
 // Time Tracking
 apiRouter.get('/projects/timelog-options', requireAuth, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-  const canSeeAllProjects = canManageTimeLogsAcrossProjects(req.user!);
+  const scope=await projectRecordScope(req.user!);
+  const canSeeAllProjects = scope.all;
   const projects = await listProjectsForTimeLogOptions();
   const options = projects.flatMap((project: any) => {
     const tasks = Array.isArray(project?.tasks) ? project.tasks : [];
     const visibleTasks = canSeeAllProjects
       ? tasks
-      : tasks.filter((task: any) => isTimeLogTaskAssignedToUser(task, req.user!));
+      : tasks.filter((task: any) => isTaskAssignedToScope(task,scope));
     if (!canSeeAllProjects && visibleTasks.length === 0) return [];
     return [{
       id: String(project.id || ''),
@@ -6866,9 +7444,25 @@ apiRouter.get('/projects/timelog-options', requireAuth, async (req: Authenticate
   res.json({ success: true, projects: options });
 });
 
+function requireTimesheetSource(_req:AuthenticatedRequest,res:Response,next:express.NextFunction){if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Timesheet workflow requires PostgreSQL.'});return;}next();}
+function requireTimesheetReviewer(req:AuthenticatedRequest,res:Response,next:express.NextFunction){if(!canManageProjectPortfolio(req.user)){res.status(403).json({success:false,error:'Timesheet reviewer access denied.'});return;}next();}
+function timesheetError(e:unknown,res:Response){if(e instanceof TimesheetConflict){res.status(409).json({success:false,error:e.message});return;}throw e;}
+apiRouter.get('/timesheets/my',requireAuth,requireTimesheetSource,async(req:AuthenticatedRequest,res)=>{try{res.json({success:true,...await postgresTimesheetRepository.read(req.user!.id,req.query.week)});}catch(e){timesheetError(e,res);}});
+apiRouter.post('/timesheets/my/submit',requireAuth,requireTimesheetSource,async(req:AuthenticatedRequest,res)=>{try{const sheet=await postgresTimesheetRepository.submit(req.user!.id,req.body?.week,req.body?.version,makeAuditEntry(req,'TIMESHEET_SUBMITTED','Weekly timesheet submitted.'));res.json({success:true,sheet});}catch(e){timesheetError(e,res);}});
+apiRouter.get('/timesheets/control',requireAuth,requireTimesheetSource,requireTimesheetReviewer,async(req:AuthenticatedRequest,res)=>{try{res.json({success:true,sheets:await postgresTimesheetRepository.list(req.query.week)});}catch(e){timesheetError(e,res);}});
+apiRouter.get('/timesheets/control/:member',requireAuth,requireTimesheetSource,requireTimesheetReviewer,async(req:AuthenticatedRequest,res)=>{try{const result=await postgresTimesheetRepository.read(req.params.member,req.query.week);if(!result.sheet){res.status(404).json({success:false,error:'Timesheet has not been submitted.'});return;}res.json({success:true,...result});}catch(e){timesheetError(e,res);}});
+apiRouter.post('/timesheets/control/:member/review',requireAuth,requireTimesheetSource,requireTimesheetReviewer,async(req:AuthenticatedRequest,res)=>{try{res.json({success:true,sheet:await postgresTimesheetRepository.review(req.params.member,req.body?.week,req.body||{},makeAuditEntry(req,'TIMESHEET_REVIEWED','Weekly timesheet reviewed.'))});}catch(e){timesheetError(e,res);}});
+apiRouter.get('/projects/time-handoffs/my',requireAuth,requireAnyPermission('canManageKanbanTasks','canManageProjects'),async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Task time source unavailable.'});return;}
+ res.json({success:true,items:await listDeferredTaskTime(req.user!.id)});
+});
+apiRouter.put('/projects/time-handoffs/:id',requireAuth,requireAnyPermission('canManageKanbanTasks','canManageProjects'),async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Task time source unavailable.'});return;}
+ try{res.json({success:true,...await resolveDeferredTaskTime(req.params.id,req.user!.id,req.body||{},makeAuditEntry(req,'TASK_DEFERRED_TIME_RESOLVED','Resolved assigned task time.'))});}catch(error){const code=error instanceof Error?error.message:'';res.status(code==='TASK_TIME_NOT_FOUND'?404:409).json({success:false,error:code==='TIMESHEET_PERIOD_PROTECTED'?'Timesheet is submitted or locked. Use the correction workflow.':code.startsWith('TASK_TIME_')?code:'Time entry could not be confirmed.'});}
+});
 apiRouter.get('/projects/timelogs', requireAuth, requireAnyPermission('canManageKanbanTasks', 'canManageProjects'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const timeLogs = getDataSourceMode() === 'postgres' ? await postgresTimeLogRepository.list() : getDatabase().timeLogs || [];
-  res.json({ success: true, timeLogs });
+  res.json({success:true,timeLogs:filterTimeLogRecords(timeLogs,await projectRecordScope(req.user!))});
 });
 
 apiRouter.post('/projects/timelogs', requireAuth, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
@@ -6880,7 +7474,8 @@ apiRouter.post('/projects/timelogs', requireAuth, async (req: AuthenticatedReque
     return;
   }
 
-  const canLogAnyProject = canManageTimeLogsAcrossProjects(req.user!);
+  const scope=await projectRecordScope(req.user!);
+  const canLogAnyProject=scope.all;
   let taskId = cleanText(logData.taskId, 120);
   let projectId = cleanText(logData.projectId, 120);
   let projectName = cleanText(logData.projectName || 'General', 200);
@@ -6911,7 +7506,7 @@ apiRouter.post('/projects/timelogs', requireAuth, async (req: AuthenticatedReque
       res.status(403).json({ success: false, error: 'Only assigned project tasks can be tracked for your account.' });
       return;
     }
-    if (!canLogAnyProject && !isTimeLogTaskAssignedToUser(task, req.user!)) {
+    if (!canLogAnyProject && !isTaskAssignedToScope(task,scope)) {
       res.status(403).json({ success: false, error: 'You can only log time against tasks assigned to your account.' });
       return;
     }
@@ -6949,11 +7544,11 @@ apiRouter.post('/projects/timelogs', requireAuth, async (req: AuthenticatedReque
 
   if (getDataSourceMode() === 'postgres') {
     try {
-      const timeLog = await postgresTimeLogRepository.create(newLog, makeAuditEntry(req, 'TIMELOG_CREATED', `Created ${durationMinutes} minute time entry for ${newLog.projectName}.`, 'info'));
+      const timeLog = await postgresTimeLogRepository.create(newLog, makeAuditEntry(req, 'TIMELOG_CREATED', `Created ${durationMinutes} minute time entry for ${newLog.projectName}.`, 'info'),scope.all?undefined:scope.userId);
       res.json({ success: true, timeLog }); return;
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Time entry could not be created.';
-      res.status(message.endsWith('not found.') ? 404 : 409).json({ success: false, error: message }); return;
+      res.status(message.endsWith('not found.') ? 404 : message==='TIMELOG_SCOPE_DENIED'?403:409).json({ success: false, error: message }); return;
     }
   }
   const db = getDatabase();
@@ -6964,7 +7559,7 @@ apiRouter.post('/projects/timelogs', requireAuth, async (req: AuthenticatedReque
 
 apiRouter.delete('/projects/timelogs/:id', requireAuth, requireAnyPermission('canManageKanbanTasks', 'canManageProjects'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const { id } = req.params;
-  const canManageAllTimeLogs = Boolean(req.user!.permissions?.canManageProjects);
+  const canManageAllTimeLogs=canManageProjectPortfolio(req.user);
   const hasMasterTimeLogAuthority = isMasterAdministrator(req.user);
   if (getDataSourceMode() === 'postgres') {
     const existing = await postgresTimeLogRepository.findById(id);
@@ -6973,7 +7568,7 @@ apiRouter.delete('/projects/timelogs/:id', requireAuth, requireAnyPermission('ca
       res.status(403).json({ success: false, error: 'You can only delete your own time entries.' });
       return;
     }
-    const deleted = await postgresTimeLogRepository.delete(id, makeAuditEntry(req, 'TIMELOG_DELETED', `Deleted time entry ${id}.`, 'warning'));
+    let deleted:boolean;try{deleted=await postgresTimeLogRepository.delete(id, makeAuditEntry(req, 'TIMELOG_DELETED', `Deleted time entry ${id}.`, 'warning'),canManageAllTimeLogs?undefined:req.user!.id);}catch(e){if((e as any)?.message==='TIMESHEET_PERIOD_PROTECTED'){res.status(409).json({success:false,error:'Submitted, approved or locked timesheet entries cannot be deleted.'});return;}throw e;}
     if (!deleted) { res.status(404).json({ success: false, error: 'Time entry not found.' }); return; }
     res.json({ success: true, message: 'Time entry deleted.' }); return;
   }
@@ -6993,22 +7588,25 @@ apiRouter.delete('/projects/timelogs/:id', requireAuth, requireAnyPermission('ca
 // ----------------------------------------------------
 
 apiRouter.get('/approvals', requireAuth, requireAnyPermission('canApproveBudgets', 'canManageProjects', 'canViewFinancials'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  if(!canManageProjectPortfolio(req.user)&&!req.user!.permissions?.canApproveBudgets&&!req.user!.permissions?.canViewFinancials){res.status(403).json({success:false,error:'Approval access denied.'});return;}
   if (getDataSourceMode() === 'postgres') {
     const approvals = await postgresApprovalRepository.list();
-    res.json({ success: true, approvals });
+    res.json({ success: true, approvals:approvals.filter(item=>isMasterAdministrator(req.user)||req.user!.permissions?.canViewFinancials||!['Invoice','Expense'].includes(String(item.type))) });
     return;
   }
   const db = getDatabase();
-  res.json({ success: true, approvals: db.approvals || [] });
+  res.json({ success: true, approvals: (db.approvals || []).filter(item=>isMasterAdministrator(req.user)||req.user!.permissions?.canViewFinancials||!['Invoice','Expense'].includes(String(item.type))) });
 });
 
 apiRouter.post('/approvals', requireAuth, requireAnyPermission('canManageProjects', 'canApproveBudgets'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  if(!canManageProjectPortfolio(req.user)&&!req.user!.permissions?.canApproveBudgets&&!req.user!.permissions?.canViewFinancials){res.status(403).json({success:false,error:'Approval access denied.'});return;}
   const data = req.body || {};
   const type = String(data.type || 'Invoice').trim();
   if (!['Invoice','Proposal','Project','Expense'].includes(type)) {
     res.status(400).json({ success: false, error: 'Unsupported approval type.' });
     return;
   }
+  if (['Invoice','Expense'].includes(type) && !mayRecordFinance(req.user)) {res.status(403).json({success:false,error:'Finance recording access required.'});return;}
   const referenceId = String(data.referenceId || '').trim().slice(0, 120);
   const title = String(data.title || 'Approval Request').trim().slice(0, 200);
   const reason = String(data.reason || 'Standard operational review').trim().slice(0, 2000);
@@ -7052,7 +7650,7 @@ apiRouter.post('/approvals', requireAuth, requireAnyPermission('canManageProject
       }
       throw error;
     }
-    pushNotification(undefined, { title: 'Approval request pending', message: `${newApproval.title} requires an independent review.`, type: 'approval', severity: riskLevel === 'Critical' ? 'critical' : riskLevel === 'High' ? 'warning' : 'info', linkUrl: '/admin/approvals' });
+    // The approval transaction has queued the internal notification.
 
     res.status(201).json({ success: true, approval });
     return;
@@ -7079,6 +7677,7 @@ apiRouter.post('/approvals/:id/action', requireAuth, requirePermission('canAppro
     const item = await postgresApprovalRepository.findById(id);
     if (!item) { res.status(404).json({ success: false, error: 'Approval item not found.' }); return; }
     if (item.status !== 'Pending') { res.status(409).json({ success: false, error: 'This approval request has already been resolved.' }); return; }
+    if (['Invoice','Expense'].includes(String(item.type)) && !isFinanceApprovalOwner(req.user)) {res.status(403).json({success:false,error:'Finance approval owner required.'});return;}
     if (item.requesterId === req.user!.id) {
       await writeAuditLog(makeAuditEntry(req, 'APPROVAL_SELF_ACTION_BLOCKED', `Blocked self-approval action "${action}" on approval item "${item.title}".`, 'warning'));
       res.status(403).json({ success: false, error: 'Maker-checker control: the requester cannot approve or reject their own request.' });
@@ -7109,6 +7708,7 @@ apiRouter.post('/approvals/:id/action', requireAuth, requirePermission('canAppro
   const item = (db.approvals || []).find(a => a.id === id);
   if (!item) { res.status(404).json({ success: false, error: 'Approval item not found.' }); return; }
   if (item.status !== 'Pending') { res.status(409).json({ success: false, error: 'This approval request has already been resolved.' }); return; }
+    if (['Invoice','Expense'].includes(String(item.type)) && !isFinanceApprovalOwner(req.user)) {res.status(403).json({success:false,error:'Finance approval owner required.'});return;}
   let requesterId = item.requesterId;
   if (!requesterId && item.requester) {
     const legacyRequester = db.users.find(u => u.name === item.requester || u.username === item.requester);
@@ -7165,13 +7765,17 @@ function publicDocument(document: any): any {
   return safeDocument;
 }
 
-function canAccessDocument(req: AuthenticatedRequest, document: any): boolean {
-  if (!req.user || isMasterAdministrator(req.user)) return true;
+function canAccessDocument(req: AuthenticatedRequest, document: any, projectIds: ReadonlySet<string>): boolean {
+  if (!req.user) return false;
+  if (isMasterAdministrator(req.user))return true;
+  if(document?.relatedEntity==='Vendor'&&!canViewConfidentialVendorRates(req.user))return false;
+  if(isRecruitmentDocument(document)&&!canManageApplicants(req.user))return false;
+  if(document?.relatedEntity==='Project'&&!canManageProjectPortfolio(req.user)&&!projectIds.has(String(document.relatedId||'')))return false;
 
   // Publicly uploaded documents contain client/candidate-submitted data and must
   // never inherit the broad legacy document fallback. Restrict them to CRM or
   // technical administrators unless an explicit ACL grants access.
-  if (document?.metadata?.publicUpload === true) {
+  if (isPublicLeadUpload(document)&&!isRecruitmentDocument(document)) {
     if (!req.user.permissions?.canManageCrm && !req.user.permissions?.canAccessServerAndApi) return false;
   }
 
@@ -7180,8 +7784,12 @@ function canAccessDocument(req: AuthenticatedRequest, document: any): boolean {
     ? document.accessUserIds.map((id: unknown) => String(id))
     : [];
 
+  if(req.user.accessLevel&&['Head of Finance','Creative Staff','IT Development Staff','Associate Project Manager','Creative Director','Designer','Developer'].includes(req.user.businessRole||'')){
+    if(ownerUserId===req.user.id||accessUserIds.includes(req.user.id))return true;
+    return document?.relatedEntity==='Project'&&projectIds.has(String(document.relatedId||''))&&!ownerUserId&&accessUserIds.length===0;
+  }
   // Legacy records without an explicit access list keep module-permission access.
-  if (!ownerUserId && accessUserIds.length === 0) return true;
+  if (!ownerUserId && accessUserIds.length === 0) return (document?.relatedEntity==='Project'&&projectIds.has(String(document.relatedId||'')))||canManageProjectPortfolio(req.user)||Boolean(req.user.permissions?.canManageCrm||req.user.permissions?.canViewFinancials||req.user.permissions?.canAccessServerAndApi);
 
   return ownerUserId === req.user.id || accessUserIds.includes(req.user.id);
 }
@@ -7202,17 +7810,22 @@ export function redactSensitiveAiInput(value: unknown, maxLength = 4000): string
   return text;
 }
 
-function requireDocumentObjectAccess(req: AuthenticatedRequest, res: Response, document?: any): boolean {
+async function documentProjectIds(req:AuthenticatedRequest):Promise<ReadonlySet<string>>{
+  if(!req.user||canManageProjectPortfolio(req.user))return new Set();
+  const scope=await projectRecordScope(req.user);
+  return new Set((await listProjectsForTimeLogOptions()).filter((p:any)=>canReadProjectRecord(p,scope)).map((p:any)=>String(p.id)));
+}
+async function requireDocumentObjectAccess(req: AuthenticatedRequest, res: Response, document?: any): Promise<boolean> {
   if (!document) return true;
 
-  if (!canAccessDocument(req, document)) {
+  if (!canAccessDocument(req, document,await documentProjectIds(req))) {
     void writeAuditLog({
       action: 'DOCUMENT_ACCESS_DENIED',
       actor: req.user?.username || 'anonymous',
       actorRole: req.user?.role || 'visitor',
       ip: req.ip,
       userAgent: req.headers['user-agent'] as string,
-      details: `Object-level document access denied for "${document.name || req.params.id}".`,
+      details: 'Object-level document access denied.',
       severity: 'warning'
     });
     res.status(403).json({ success: false, error: 'Document access denied.' });
@@ -7222,49 +7835,6 @@ function requireDocumentObjectAccess(req: AuthenticatedRequest, res: Response, d
   return true;
 }
 
-function getDocumentEncryptionKey(): Buffer {
-  const raw = process.env.KAPITECH_DATA_ENCRYPTION_KEY?.trim() || '';
-  const key = /^[0-9a-f]{64}$/i.test(raw)
-    ? Buffer.from(raw, 'hex')
-    : Buffer.from(raw, 'base64');
-  if (key.length !== 32) {
-    throw new Error('Document encryption key is not configured correctly.');
-  }
-  return key;
-}
-
-function encryptPrivateDocument(buffer: Buffer): Buffer {
-  const iv = crypto.randomBytes(12);
-  const cipher = crypto.createCipheriv('aes-256-gcm', getDocumentEncryptionKey(), iv);
-  const encrypted = Buffer.concat([cipher.update(buffer), cipher.final()]);
-  const authTag = cipher.getAuthTag();
-  return Buffer.from(
-    'KAPI-FILE-V1:' + JSON.stringify({
-      iv: iv.toString('base64'),
-      authTag: authTag.toString('base64'),
-      data: encrypted.toString('base64')
-    }),
-    'utf8'
-  );
-}
-
-function decryptPrivateDocument(payload: Buffer): Buffer {
-  const raw = payload.toString('utf8');
-  if (!raw.startsWith('KAPI-FILE-V1:')) {
-    throw new Error('Private document encryption header is invalid.');
-  }
-  const envelope = JSON.parse(raw.slice('KAPI-FILE-V1:'.length));
-  const decipher = crypto.createDecipheriv(
-    'aes-256-gcm',
-    getDocumentEncryptionKey(),
-    Buffer.from(envelope.iv, 'base64')
-  );
-  decipher.setAuthTag(Buffer.from(envelope.authTag, 'base64'));
-  return Buffer.concat([
-    decipher.update(Buffer.from(envelope.data, 'base64')),
-    decipher.final()
-  ]);
-}
 
 const documentAccessMiddleware = requireAnyPermission(
   'canManageProjects',
@@ -7282,10 +7852,11 @@ apiRouter.get('/documents', requireAuth, documentAccessMiddleware, async (req: A
   const documents = getDataSourceMode() === 'postgres'
     ? await postgresDocumentRepository.list()
     : getDatabase().documents || [];
+  const projectIds=await documentProjectIds(req);
   res.json({
     success: true,
     documents: documents
-      .filter((document: any) => canAccessDocument(req, document))
+      .filter((document: any) => canAccessDocument(req, document,projectIds))
       .map(publicDocument)
   });
 });
@@ -7311,7 +7882,7 @@ apiRouter.post('/documents', requireAuth, documentMutationMiddleware, async (req
 
   const relatedEntity = cleanText(data.relatedEntity || 'General', 200);
   const relatedId = cleanText(data.relatedId || '', 120);
-  if (!['General', 'Client', 'Project'].includes(relatedEntity)) {
+  if (!['General', 'Client', 'Project', 'Vendor'].includes(relatedEntity)) {
     res.status(400).json({ success: false, error: 'Select a supported document relationship type.' });
     return;
   }
@@ -7325,7 +7896,9 @@ apiRouter.post('/documents', requireAuth, documentMutationMiddleware, async (req
     return;
   }
 
-  if (relatedEntity === 'Client' || relatedEntity === 'Project') {
+  if(relatedEntity==='Project'&&!canManageProjectPortfolio(req.user)&&!(await documentProjectIds(req)).has(relatedId)){res.status(404).json({success:false,error:'Related project not found.'});return;}
+  if(relatedEntity==='Vendor'&&(!canViewConfidentialVendorRates(req.user!)||getDataSourceMode()!=='postgres')){res.status(403).json({success:false,error:'Private vendor documents require authorized commercial access.'});return;}
+  if (relatedEntity === 'Client' || relatedEntity === 'Project' || relatedEntity==='Vendor') {
     if (!relatedId) {
       res.status(400).json({ success: false, error: 'Select an existing client or project record for this document.' });
       return;
@@ -7335,6 +7908,8 @@ apiRouter.post('/documents', requireAuth, documentMutationMiddleware, async (req
     if (getDataSourceMode() === 'postgres') {
       if (relatedEntity === 'Client') {
         relatedRecordExists = Boolean(await postgresClientRepository.findById(relatedId));
+      } else if(relatedEntity==='Vendor') {
+        relatedRecordExists=Boolean(await postgresVendorRepository.findById(relatedId));
       } else {
         const linkedProjects = await postgresProjectRepository.list();
         relatedRecordExists = linkedProjects.some((project: any) => String(project.id) === relatedId);
@@ -7414,7 +7989,7 @@ apiRouter.put('/documents/:id/content', requireAuth, documentMutationMiddleware,
     res.status(404).json({ success: false, error: 'Document not found.' });
     return;
   }
-  if (!requireDocumentObjectAccess(req, res, document)) return;
+  if (!await requireDocumentObjectAccess(req, res, document)) return;
 
   if (document.sourceType !== 'private_file' || !document.storageKey) {
     res.status(409).json({ success: false, error: 'This document is an external link and has no private file content.' });
@@ -7444,78 +8019,46 @@ apiRouter.put('/documents/:id/content', requireAuth, documentMutationMiddleware,
   }
 
   const storage = getDocumentStorage();
-  const previousStorageKey = String(document.storageKey || '');
   const nextStorageKey = crypto.randomBytes(32).toString('hex');
-  let encryptedPayload: Buffer;
-  let storageSha256: string;
+  const version = Number(document.storageVersion || 1);
+  const postgres = getDataSourceMode() === 'postgres';
+  const expected=req.get('if-match');
+  if(postgres&&expected!==`"${version}"`){res.status(expected?409:428).json({success:false,error:'Refresh the document version before uploading.'});return;}
   try {
-    encryptedPayload = encryptPrivateDocument(body);
-    storageSha256 = crypto.createHash('sha256').update(encryptedPayload).digest('hex');
-    await storage.put(nextStorageKey, encryptedPayload);
-  } catch (error) {
-    console.error('[Documents] Private object upload failed:', error);
-    res.status(500).json({ success: false, error: 'Private document storage failed.' });
-    return;
-  }
-
-  try {
-    const contentSha256 = crypto.createHash('sha256').update(body).digest('hex');
-    const patch = {
-      mimeType,
-      type: mimeType.split('/').pop()?.toUpperCase() || document.type || 'FILE',
-      sizeBytes: body.length,
-      size: humanFileSize(body.length),
-      status: 'ready',
-      contentSha256,
-      storageSha256,
-      storageKey: nextStorageKey,
-      storageVersion: Number(document.storageVersion || 1) + 1,
-      storageProvider: storage.provider,
-      integrityCheckedAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      uploadedAt: new Date().toISOString()
+    const encryptedPayload=encryptPrivateDocument(body);
+    const storageSha256=crypto.createHash('sha256').update(encryptedPayload).digest('hex');
+    const contentSha256=crypto.createHash('sha256').update(body).digest('hex');
+    const patch={
+      mimeType,type:mimeType.split('/').pop()?.toUpperCase()||document.type||'FILE',
+      sizeBytes:body.length,size:humanFileSize(body.length),status:'ready',
+      contentSha256,storageSha256,storageKey:nextStorageKey,storageVersion:version+1,
+      storageProvider:storage.provider,integrityCheckedAt:new Date().toISOString(),
+      updatedAt:new Date().toISOString(),uploadedAt:new Date().toISOString()
     };
-    const updated = getDataSourceMode() === 'postgres'
-      ? await postgresDocumentRepository.update(id, patch, makeAuditEntry(req, 'DOCUMENT_UPLOADED', `Uploaded private document "${document.name}" (${body.length} bytes).`, 'info'))
-      : (() => {
-          const db = getDatabase();
-          const index = (db.documents || []).findIndex((item: any) => item.id === id);
-          if (index < 0) return null;
-          db.documents[index] = { ...db.documents[index], ...patch };
-          saveDatabase(db);
-          return db.documents[index];
-        })();
-
-    if (!updated) {
-      try { await storage.delete(nextStorageKey); } catch (cleanupError) {
-        console.error('[Documents] Uploaded orphan object cleanup failed:', cleanupError);
-      }
-      res.status(404).json({ success: false, error: 'Document not found.' });
-      return;
+    if(postgres)await postgresDocumentRepository.reserveUpload(id,version,nextStorageKey,req.user!.id,patch,
+      makeAuditEntry(req,'DOCUMENT_UPLOAD_RESERVED',`Reserved upload for ${id}.`));
+    await storage.put(nextStorageKey,encryptedPayload);
+    const stored=await storage.get(nextStorageKey);
+    if(!stored||crypto.createHash('sha256').update(stored.body).digest('hex')!==storageSha256)throw Error('DOCUMENT_UPLOAD_INTEGRITY_FAILED');
+    const audit=makeAuditEntry(req,'DOCUMENT_UPLOADED',`Uploaded private document ${id} (${body.length} bytes).`);
+    if(postgres){
+      // Recheck current object access before confirmation; uncertain outcomes remain pending.
+      const current=await postgresDocumentRepository.findById(id);
+      if(!current||!await requireDocumentObjectAccess(req,res,current))return;
+      const updated=await postgresDocumentRepository.confirmUpload(id,version,nextStorageKey,req.user!.id,patch,audit);
+      res.json({success:true,document:publicDocument(updated)});return;
     }
-
-    if (getDataSourceMode() !== 'postgres') recordAuditLog({
-      action: 'DOCUMENT_UPLOADED',
-      actor: req.user!.username,
-      actorRole: req.user!.role,
-      ip: req.ip,
-      userAgent: req.headers['user-agent'] as string,
-      details: `Uploaded private document "${document.name}" (${body.length} bytes).`,
-      severity: 'info'
-    });
-
-    if (previousStorageKey && previousStorageKey !== nextStorageKey) {
-      try { await storage.delete(previousStorageKey); }
-      catch (cleanupError) { console.warn('[Documents] Previous private object cleanup failed:', cleanupError); }
-    }
-
-    res.json({ success: true, document: publicDocument(updated) });
-  } catch (error) {
-    console.error('[Documents] Private upload metadata update failed:', error);
-    try { await storage.delete(nextStorageKey); } catch (cleanupError) {
-      console.error('[Documents] Failed to clean up uploaded object after metadata failure:', cleanupError);
-    }
-    res.status(500).json({ success: false, error: 'Private document storage failed.' });
+    const db=getDatabase();
+    const index=(db.documents||[]).findIndex((item:any)=>item.id===id);
+    if(index<0||Number(db.documents[index].storageVersion||1)!==version){res.status(409).json({success:false,error:'Document changed during upload.'});return;}
+    db.documents[index]={...db.documents[index],...patch};
+    saveDatabase(db);recordAuditLog(audit);
+    res.json({success:true,document:publicDocument(db.documents[index])});
+  }catch(error){
+    const message=error instanceof Error?error.message:'';
+    const conflict=['DOCUMENT_VERSION_CONFLICT','DOCUMENT_UPLOAD_PENDING','DOCUMENT_NOT_FOUND','DOCUMENT_INTEGRITY_REVIEW_REQUIRED','DOCUMENT_UPLOAD_RESERVATION_MISMATCH','DOCUMENT_VENDOR_AGREEMENT_PINNED'].includes(message);
+    // Do not delete a potentially committed or partially written object; inspect it in recovery.
+    res.status(conflict?409:503).json({success:false,error:conflict?'Document version or pending upload requires review.':'Upload outcome requires verification. Refresh the document before retrying.'});
   }
 });
 
@@ -7529,15 +8072,18 @@ apiRouter.get('/documents/:id/content', requireAuth, documentAccessMiddleware, a
     res.status(404).json({ success: false, error: 'Document not found.' });
     return;
   }
-  if (!requireDocumentObjectAccess(req, res, document)) return;
+  if (!await requireDocumentObjectAccess(req, res, document)) return;
 
   if (document.sourceType !== 'private_file' || document.status !== 'ready') {
     res.status(409).json({ success: false, error: 'Private document content is not available.' });
     return;
   }
 
-  const storage = getDocumentStorage();
   try {
+    if (!/^[a-f0-9]{64}$/.test(String(document.storageSha256||'')) || !/^[a-f0-9]{64}$/.test(String(document.contentSha256||''))) {
+      res.status(409).json({success:false,error:'Private document integrity evidence is missing.'});return;
+    }
+    const storage = getDocumentStorage();
     const stored = await storage.get(document.storageKey);
 
     if (document.storageSha256 && stored.storageSha256 !== String(document.storageSha256)) {
@@ -7588,14 +8134,6 @@ apiRouter.get('/documents/:id/content', requireAuth, documentAccessMiddleware, a
       return;
     }
 
-    res.setHeader('Cache-Control', 'private, no-store');
-    res.setHeader('Content-Type', document.mimeType || 'application/octet-stream');
-    res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(String(document.name || 'document'))}`);
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('X-Download-Options', 'noopen');
-    res.setHeader('Content-Length', content.length);
-    res.end(content);
-
     if (getDataSourceMode() === 'postgres') {
       await postgresAuditLogRepository.append(makeAuditEntry(
         req,
@@ -7614,8 +8152,16 @@ apiRouter.get('/documents/:id/content', requireAuth, documentAccessMiddleware, a
         severity: 'info'
       });
     }
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Content-Type', document.mimeType || 'application/octet-stream');
+    res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(String(document.name || 'document'))}`);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Download-Options', 'noopen');
+    res.setHeader('Content-Length', content.length);
+    res.end(content);
+
   } catch (error) {
-    console.error('[Documents] Private download failed:', error);
+    console.error('[Documents] Private download failed:', safeErrorDiagnostic(error));
     if (!res.headersSent) {
       res.status(500).json({ success: false, error: 'Document delivery failed.' });
     }
@@ -7632,38 +8178,15 @@ apiRouter.delete('/documents/:id', requireAuth, documentMutationMiddleware, asyn
     res.status(404).json({ success: false, error: 'Document not found.' });
     return;
   }
-  if (!requireDocumentObjectAccess(req, res, document)) return;
+  if (!await requireDocumentObjectAccess(req, res, document)) return;
 
   if (getDataSourceMode() === 'postgres') {
-    const storageKey = String(document.storageKey || '');
     try {
-      const deleted = await postgresDocumentRepository.delete(
-        id,
-        makeAuditEntry(req, 'DOCUMENT_DELETED', `Deleted document "${document.name}".`, 'warning')
-      );
-      if (!deleted) {
-        res.status(404).json({ success: false, error: 'Document not found.' });
-        return;
-      }
-      if (storageKey) {
-        try {
-          await getDocumentStorage().delete(storageKey);
-        } catch (storageError) {
-          console.error('[Documents] Postgres document storage cleanup failed:', storageError);
-          res.status(202).json({
-            success: true,
-            message: 'Document record deleted. Private storage cleanup requires retry.',
-            cleanupPending: true
-          });
-          return;
-        }
-      }
-      res.json({ success: true, message: 'Document removed.', cleanupPending: false });
-      return;
-    } catch (error) {
-      console.error('[Documents] PostgreSQL document deletion failed:', error);
-      res.status(500).json({ success: false, error: 'Document could not be deleted safely.' });
-      return;
+      const deleted=await postgresDocumentRepository.delete(id,makeAuditEntry(req,'DOCUMENT_ARCHIVED',`Archived document ${id}; private versions retained.`,'warning'));
+      if(!deleted){res.status(404).json({success:false,error:'Document not found.'});return;}
+      res.json({success:true,message:'Document removed from the active vault. Private versions retained.',cleanupPending:false});return;
+    }catch(error){
+      res.status(error instanceof Error&&['DOCUMENT_UPLOAD_PENDING','DOCUMENT_VENDOR_AGREEMENT_PINNED'].includes(error.message)?409:500).json({success:false,error:'Document could not be archived safely.'});return;
     }
   }
 
@@ -7672,7 +8195,7 @@ apiRouter.delete('/documents/:id', requireAuth, documentMutationMiddleware, asyn
     try {
       await getDocumentStorage().delete(storageKey);
     } catch (error) {
-      console.error('[Documents] Failed to remove private content:', error);
+      console.error('[Documents] Failed to remove private content:', safeErrorDiagnostic(error));
       res.status(500).json({ success: false, error: 'Private document content could not be removed safely.' });
       return;
     }
@@ -7697,22 +8220,10 @@ apiRouter.delete('/documents/:id', requireAuth, documentMutationMiddleware, asyn
 
 apiRouter.get('/system/document-vault/status', requireAuth, requireAnyPermission('canViewSecurityAuditLogs', 'canAccessServerAndApi'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   if (getDataSourceMode() !== 'postgres') {
-    res.json({ success: true, status: { datasource: 'json', objectStorageConfigured: false, integrityMetadata: false, productionReady: false } });
-    return;
+    res.json({ success: true, status: { datasource: 'json', objectStorageConfigured: false, integrityMetadata: false, productionReady: false } });return;
   }
-  try {
-    const documents = await postgresDocumentRepository.list();
-    const privateFiles = documents.filter(document => document.sourceType === 'private_file');
-    const checksummed = privateFiles.filter(document => document.storageSha256 && document.contentSha256);
-    const storage = getDocumentStorage();
-    const health = await storage.healthCheck();
-    const objectStorageConfigured = health.configured;
-    const productionReady = health.ok && objectStorageConfigured && privateFiles.every(document => document.storageProvider === storage.provider && document.storageSha256 && document.contentSha256);
-    res.json({ success: true, status: { datasource: 'postgres', storageProvider: storage.provider, objectStorageConfigured, storageHealth: health, privateDocumentCount: privateFiles.length, integrityMetadataCoveragePercent: privateFiles.length ? Math.round(checksummed.length / privateFiles.length * 100) : 100, productionReady } });
-  } catch (error) {
-    console.error('[Documents] Vault status failed:', error);
-    res.status(500).json({ success: false, error: 'Document vault status is unavailable.' });
-  }
+  const status=await getDocumentVaultHealth();
+  res.json({success:true,status:{datasource:'postgres',...status,productionReady:status.ready}});
 });
 
 // ----------------------------------------------------
@@ -7759,7 +8270,7 @@ apiRouter.post('/system/backups', requireAuth, backupAccessMiddleware, (req: Aut
       }
     });
   } catch (error) {
-    console.error('[Backup] Manual backup failed:', error);
+    console.error('[Backup] Manual backup failed:', safeErrorDiagnostic(error));
     res.status(500).json({ success: false, error: 'Database backup could not be created.' });
   }
 });
@@ -7813,7 +8324,7 @@ apiRouter.get('/system/backups/download', requireAuth, backupAccessMiddleware, (
       severity: 'warning'
     });
   } catch (error) {
-    console.error('[Backup] Encrypted backup download failed:', error);
+    console.error('[Backup] Encrypted backup download failed:', safeErrorDiagnostic(error));
     res.status(500).json({ success: false, error: 'Database backup download failed.' });
   }
 });
@@ -7832,7 +8343,7 @@ apiRouter.get('/system/backups/integrity', requireAuth, backupAccessMiddleware, 
       integrity
     });
   } catch (error) {
-    console.error('[Backup] Backup integrity check failed:', error);
+    console.error('[Backup] Backup integrity check failed:', safeErrorDiagnostic(error));
     res.status(500).json({ success: false, error: 'Database backup integrity status is unavailable.' });
   }
 });
@@ -7869,19 +8380,18 @@ apiRouter.get('/system/backups', requireAuth, backupAccessMiddleware, (req: Auth
       privateDocumentEncryption: isDataEncryptionEnabled()
     });
   } catch (error) {
-    console.error('[Backup] Backup listing failed:', error);
+    console.error('[Backup] Backup listing failed:', safeErrorDiagnostic(error));
     res.status(500).json({ success: false, error: 'Database backup status is unavailable.' });
   }
 });
 
 apiRouter.get('/system/security/status', requireAuth, requireAnyPermission('canViewSecurityAuditLogs', 'canAccessServerAndApi'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const users = getDataSourceMode() === 'postgres'
-      ? await postgresAuthRepository.listUsers()
-      : (Array.isArray(getDatabase().users) ? getDatabase().users : []);
-    const activeUserCount = users.filter(user => user.status === 'active').length;
-    const mfaEnabledCount = users.filter(user => user.status === 'active' && user.mfaEnabled).length;
     const postgresMode = getDataSourceMode() === 'postgres';
+    const users = postgresMode?[]:(Array.isArray(getDatabase().users)?getDatabase().users:[]);
+    const mfaEvidence=postgresMode?await postgresMfaEvidence():null;
+    const activeUserCount=mfaEvidence?mfaEvidence.activeUserCount:users.filter(user=>user.status==='active').length;
+    const mfaEnabledCount=mfaEvidence?mfaEvidence.enabledCount:users.filter(user=>user.status==='active'&&user.mfaEnabled&&user.mfaSecret).length;
     const backupHealth = postgresMode ? getPostgresBackupHealth() : null;
     const backups = postgresMode ? [] : listDatabaseBackups();
     const latestBackup = backups[0];
@@ -7893,8 +8403,9 @@ apiRouter.get('/system/security/status', requireAuth, requireAnyPermission('canV
     res.json({
       success: true,
       status: {
-        encryptionAtRest: postgresMode ? true : isDataEncryptionEnabled(),
-        privateDocumentEncryption: postgresMode ? true : isDataEncryptionEnabled(),
+        encryptionAtRest: postgresMode ? providerEncryptionEvidence().reviewedEvidence : isDataEncryptionEnabled(),
+        encryptionProviderEvidence:postgresMode?providerEncryptionEvidence():null,
+        privateDocumentEncryption: isDataEncryptionEnabled(),
         mfaRequired: true,
         activeUserCount,
         mfaEnabledCount,
@@ -7914,7 +8425,7 @@ apiRouter.get('/system/security/status', requireAuth, requireAnyPermission('canV
       }
     });
   } catch (error) {
-    console.error('[Security] Security posture check failed:', error);
+    console.error('[Security] Security posture check failed:', safeErrorDiagnostic(error));
     res.status(500).json({ success: false, error: 'Security posture status is unavailable.' });
   }
 });
@@ -7923,122 +8434,107 @@ apiRouter.get('/system/security/status', requireAuth, requireAnyPermission('canV
 // 17. PRODUCTION READINESS GATE
 // ----------------------------------------------------
 
-apiRouter.get('/system/production-readiness', requireAuth, requireAnyPermission('canViewSecurityAuditLogs', 'canAccessServerAndApi'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-  const postgresMode = getDataSourceMode() === 'postgres';
-  if (!postgresMode) {
-    res.status(409).json({
-      success: false,
-      productionReady: false,
-      gates: {
-        runtime: false,
-        encryption: false,
-        relationalReconciliation: false,
-        postgres: false,
-        migrations: false,
-        mfa: false,
-        backupDr: false,
-        documentStorage: false,
-        notifications: false
-      },
-      status: {
-        datasource: 'json',
-        reason: 'Production cutover requires KAPITECH_DATA_SOURCE=postgres.'
-      }
-    });
-    return;
-  }
-
-  try {
-    const [connection, users, documents, storageHealth, notificationSettings] = await Promise.all([
-      checkPostgresConnection(),
-      postgresAuthRepository.listUsers(),
-      postgresDocumentRepository.list(),
-      getDocumentStorage().healthCheck(),
-      postgresNotificationSettingsRepository.get()
+// Server-owned read-only policy/reference projections, not editable settings.
+apiRouter.get('/system/settings/effective/:key',requireAuth,requirePermission('canAccessServerAndApi'),rateLimitAuthenticated(60,60*1000),async(req:AuthenticatedRequest,res:Response)=>{
+ res.set('Cache-Control','no-store');
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Effective settings source unavailable.'});return;}
+ if(!/^[a-z0-9-]{1,48}$/.test(req.params.key)){res.status(404).json({success:false,error:'Settings worksheet not found.'});return;}
+ const policy=await settingsEffectivePolicy(req.params.key);
+ if(!policy){res.status(404).json({success:false,error:'Settings worksheet not found.'});return;}
+ res.json({success:true,policy});
+});
+apiRouter.get('/system/integration-diagnostics',requireAuth,(req:AuthenticatedRequest,res:Response,next:express.NextFunction)=>{if(req.user?.accessLevel==='Technical'&&req.user.businessRole==='Systems Engineer'){next();return;}return requirePermission('canAccessServerAndApi')(req,res,next);},async(req:AuthenticatedRequest,res:Response):Promise<void>=>{
+  res.set('Cache-Control','no-store');
+  const evidence:LocalIntegrationEvidence={postgres:getDataSourceMode()==='postgres'};
+  try{evidence.encryptionOk=isDataEncryptionEnabled();}catch{}
+  try{const backup=getPostgresBackupHealth();evidence.backupConfigured=backup.configured;evidence.backupVerified=backup.backupFresh&&backup.integrity.valid&&backup.integrity.restoreVerified;}catch{}
+  if(evidence.postgres){
+    await Promise.allSettled([
+      (async()=>{evidence.databaseOk=(await checkPostgresConnection()).ok;})(),
+      (async()=>{const required=await loadPostgresMigrations();const applied=(await getPostgresPool().query('SELECT version,checksum FROM schema_migrations')).rows;const checks=new Map(applied.map(r=>[r.version,r.checksum]));evidence.migrationsOk=required.length>0&&checks.size===required.length&&required.every(r=>checks.get(r.version)===r.checksum);})(),
+      (async()=>{const {rows}=await getPostgresPool().query("SELECT count(*) FILTER(WHERE delivered_at IS NULL AND delivery_status<>'reviewed' AND (delivery_status IN ('failed','uncertain') OR created_at<NOW()-interval '15 minutes'))::int AS stale FROM notification_outbox");evidence.outboxOk=true;evidence.outboxStale=Number(rows[0].stale);})(),
+      (async()=>{const settings=await postgresNotificationSettingsRepository.get();evidence.notificationSettings={telegramConfigured:Boolean(settings.telegramChatId?.trim()),emailConfigured:Boolean(settings.targetEmail?.trim()&&settings.formspreeEndpoint?.trim()),telegramRequested:settings.isTelegramActive,emailRequested:settings.isEmailActive};})(),
+      (async()=>{await getPostgresPool().query('SELECT 1 FROM cms_settings LIMIT 1');evidence.cmsOk=true;})(),
+      (async()=>{evidence.reference=await readReviewedReference();})()
     ]);
+  }
+  res.json({success:true,...integrationDiagnostics(process.env,evidence)});
+});
 
-    let appliedMigrations: string[] = [];
-    let appliedMigrationChecksums: Record<string, string> = {};
-    let migrationCheckError: string | undefined;
-    try {
-      const { rows } = await getPostgresPool().query<{ version: string; checksum: string }>(
-        'SELECT version, checksum FROM schema_migrations ORDER BY version'
-      );
-      appliedMigrations = rows.map(row => String(row.version));
-      appliedMigrationChecksums = Object.fromEntries(
-        rows.map(row => [String(row.version), String(row.checksum || '')])
-      );
-    } catch (error) {
-      migrationCheckError = error instanceof Error ? error.message : 'Migration status unavailable.';
-    }
-
-    let requiredMigrationVersions: string[] = [];
-    let requiredMigrationChecksums: Record<string, string> = {};
-    let migrationDefinitionCheckError: string | undefined;
-    try {
-      const migrations = await loadPostgresMigrations();
-      requiredMigrationVersions = migrations.map(migration => migration.version);
-      requiredMigrationChecksums = Object.fromEntries(
-        migrations.map(migration => [migration.version, migration.checksum])
-      );
-    } catch (error) {
-      migrationDefinitionCheckError = error instanceof Error ? error.message : 'Migration definitions unavailable.';
-    }
-
-    const migrationVersionComplete = !migrationCheckError
-      && !migrationDefinitionCheckError
-      && requiredMigrationVersions.length === appliedMigrations.length
-      && requiredMigrationVersions.every(version => Object.prototype.hasOwnProperty.call(appliedMigrationChecksums, version));
-
-    const migrationChecksumComplete = migrationVersionComplete
-      && requiredMigrationVersions.every(version => requiredMigrationChecksums[version] === appliedMigrationChecksums[version]);
-
-    const migrationComplete = migrationChecksumComplete;
-
-    const activeUsers = users.filter(user => user.status === 'active');
-    const mfaEnabledCount = activeUsers.filter(user => user.mfaEnabled).length;
-    const mfaComplete = activeUsers.length > 0 && mfaEnabledCount === activeUsers.length;
-
-    const backup = getPostgresBackupHealth();
-
-    const privateFiles = documents.filter(document => document.sourceType === 'private_file');
-    const checksummed = privateFiles.filter(document => document.storageSha256 && document.contentSha256);
-    const documentIntegrityComplete = privateFiles.length === checksummed.length;
-    const storage = getDocumentStorage();
-    const documentObjectIntegrityResults = privateFiles.length === 0
-      ? []
-      : await Promise.all(
-          privateFiles.map(async document => ({
-            id: String(document.id),
-            valid: Boolean(
-              document.storageKey &&
-              document.storageSha256 &&
-              await storage.verify(String(document.storageKey), String(document.storageSha256))
-            )
-          }))
-        );
-    const documentObjectsVerified = documentObjectIntegrityResults.every(result => result.valid);
-    const documentStorageReady = storageHealth.configured && storageHealth.ok && documentIntegrityComplete && documentObjectsVerified;
-
-    const runtimeReady =
-      isProductionRuntime() &&
-      /^https:\/\//i.test(String(process.env.APP_URL || '').trim()) &&
-      Boolean(process.env.KAPITECH_DATA_SOURCE === 'postgres');
-
-    const encryptionReady = isDataEncryptionEnabled();
-
-    const telegramConfigured = !notificationSettings.isTelegramActive
-      || Boolean(
-        process.env.KAPITECH_TELEGRAM_BOT_TOKEN?.trim()
-        && (process.env.KAPITECH_TELEGRAM_CHAT_ID?.trim() || notificationSettings.telegramChatId?.trim())
-      );
-    const emailNotificationConfigured = !notificationSettings.isEmailActive
-      || Boolean(notificationSettings.targetEmail?.trim() && notificationSettings.formspreeEndpoint?.trim());
-    const notificationsReady = telegramConfigured && emailNotificationConfigured;
-
+apiRouter.get('/system/production-readiness', requireAuth, requireAnyPermission('canViewSecurityAuditLogs', 'canAccessServerAndApi'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  if(getDataSourceMode()!=='postgres'){
+    res.status(409).json({success:false,productionReady:false,gates:{runtime:false,encryption:false,relationalReconciliation:false,postgres:false,migrations:false,mfa:false,backupDr:false,documentStorage:false,notifications:false,auditLog:false,schemaIsolation:false},
+      status:{datasource:'json',reason:'Production cutover requires KAPITECH_DATA_SOURCE=postgres.'}});return;
+  }
+  // Each evidence source is isolated. A broken provider, SQL query or key must
+  // never erase the other status fields or turn missing evidence into readiness.
+  const safeCheck=async<T extends {ready:boolean}>(name:string,check:()=>Promise<T>|T):Promise<T|{ready:false;error:string}>=>{
+    try{return await check();}catch(error){console.error('[Readiness] '+name+' unavailable:',safeErrorDiagnostic(error));return {ready:false,error:name+' evidence is unavailable.'};}
+  };
+  const checks=await Promise.all([
+    safeCheck('Runtime',()=>({ready:isProductionRuntime()&&/^https:\/\//i.test(String(process.env.APP_URL||'').trim())&&process.env.KAPITECH_DATA_SOURCE==='postgres',nodeEnvProduction:isProductionRuntime(),appUrlHttps:/^https:\/\//i.test(String(process.env.APP_URL||'').trim()),dataSourcePostgres:true})),
+    safeCheck('Encryption',()=>{const providerEncryption=providerEncryptionEvidence(),key=isDataEncryptionEnabled();return {ready:key&&providerEncryption.reviewedEvidence,configured:key&&providerEncryption.reviewedEvidence,providerReview:providerEncryption,applicationKeyConfigured:key,algorithm:'AES-256-GCM'};}),
+    safeCheck('PostgreSQL',async()=>{const result=await checkPostgresConnection();return {...result,ready:result.ok};}),
+    safeCheck('Migrations',async()=>{
+      const [rowsResult,requiredResult]=await Promise.allSettled([getPostgresPool().query<{version:string;checksum:string}>('SELECT version, checksum FROM schema_migrations ORDER BY version'),loadPostgresMigrations()]);
+      const appliedMigrations=rowsResult.status==='fulfilled'?rowsResult.value.rows:[],required=requiredResult.status==='fulfilled'?requiredResult.value:[];
+      const appliedMigrationChecksums=Object.fromEntries(appliedMigrations.map(r=>[r.version,r.checksum]));
+      const requiredMigrationChecksums=Object.fromEntries(required.map(m=>[m.version,m.checksum]));
+      const migrationVersionComplete=rowsResult.status==='fulfilled'&&requiredResult.status==='fulfilled'&&required.length>0&&required.length===appliedMigrations.length&&required.every(m=>Object.hasOwn(appliedMigrationChecksums,m.version));
+      const migrationChecksumComplete=migrationVersionComplete&&required.every(m=>requiredMigrationChecksums[m.version]===appliedMigrationChecksums[m.version]);
+      const databaseIdentity=rowsResult.status==='fulfilled'?(await getPostgresPool().query('SELECT datname,oid::text AS oid FROM pg_database WHERE datname=current_database()')).rows[0]:null;
+      const databaseBinding=databaseIdentity?migrationReviewBinding(databaseIdentity.datname,databaseIdentity.oid):'';
+      const releaseSha256=migrationReleaseFingerprint(required);
+      const reviewedVariants=required.filter(m=>appliedMigrationChecksums[m.version]!==m.checksum&&hasReviewedMigrationVariant({version:m.version,applied:appliedMigrationChecksums[m.version],required:m.checksum,requiredCount:required.length,databaseBinding,releaseSha256})).map(m=>m.version);
+      const migrationComplete=migrationChecksumComplete||(migrationVersionComplete&&required.every(m=>m.checksum===appliedMigrationChecksums[m.version]||reviewedVariants.includes(m.version)));
+      return {ready:migrationComplete,requiredMigrationCount:required.length,required:required.map(m=>m.version),applied:appliedMigrations.map(r=>r.version),checksumComplete:migrationChecksumComplete,reviewedVariants,databaseBinding,releaseSha256,complete:migrationComplete,error:rowsResult.status==='rejected'||requiredResult.status==='rejected'?'Migration inventory unavailable.':null};
+    }),
+    safeCheck('MFA',postgresMfaEvidence),
+    safeCheck('Backup and recovery',()=>{const backup=getPostgresBackupHealth();const backupDrReady = Boolean(backup.configured && backup.backupFresh && backup.integrity.valid && backup.integrity.restoreVerified);return {...backup,ready:backupDrReady};}),
+    safeCheck('Document vault',getDocumentVaultHealth),
+    safeCheck('Notifications',async()=>{
+      const notificationSettings=await postgresNotificationSettingsRepository.get();
+      const telegramConfigured=!notificationSettings.isTelegramActive||Boolean(process.env.KAPITECH_TELEGRAM_BOT_TOKEN?.trim()&&(process.env.KAPITECH_TELEGRAM_CHAT_ID?.trim()||notificationSettings.telegramChatId?.trim()));
+      const emailNotificationConfigured=!notificationSettings.isEmailActive||Boolean(notificationSettings.targetEmail?.trim()&&notificationSettings.formspreeEndpoint?.trim());
+      const {rows}=await getPostgresPool().query("SELECT count(*) FILTER(WHERE delivered_at IS NULL AND delivery_status<>'reviewed' AND (delivery_status IN ('failed','uncertain') OR created_at<NOW()-interval '15 minutes'))::int AS stale FROM notification_outbox");
+      const notificationsReady = !notificationSettings.isTelegramActive&&!notificationSettings.isEmailActive;
+      return {ready:notificationsReady&&Number(rows[0].stale)===0,telegramActive:notificationSettings.isTelegramActive,telegramConfigured,emailActive:notificationSettings.isEmailActive,emailConfigured:emailNotificationConfigured,staleInternalEvents:Number(rows[0].stale)};
+    }),
+    safeCheck('Audit log',async()=>{const result=await postgresAuditLogRepository.verifyChain();return {...result,ready:result.valid&&result.checked>0};}),
+    safeCheck('Schema isolation',async()=>{const result=await inspectSchemaIsolation(getPostgresPool());return {...result,ready:result.valid};}),
+    safeCheck('Relational reconciliation',async()=>{
     const reconciliationVerifiedAt = process.env.KAPITECH_RELATIONAL_RECONCILIATION_VERIFIED_AT?.trim() || '';
     const reconciliationSourceSha256 = process.env.KAPITECH_RELATIONAL_RECONCILIATION_SOURCE_SHA256?.trim().toLowerCase() || '';
     const reconciliationDate = reconciliationVerifiedAt ? new Date(reconciliationVerifiedAt) : null;
+    const reconciliationMode=process.env.KAPITECH_RELATIONAL_RECONCILIATION_MODE?.trim()||'encrypted-json';
+    if(reconciliationMode==='postgres-native'){
+      // Explicit PostgreSQL-to-PostgreSQL path for existing deployed AMS. Never
+      // fall back to a JSON import or declare parity without actual reviewed evidence.
+      const pool=getPostgresPool();
+      const [identity,inventory,runs,required]=await Promise.all([
+        pool.query<{datname:string;oid:string}>('SELECT datname,oid::text AS oid FROM pg_database WHERE datname=current_database()'),
+        pool.query<{version:string;checksum:string;applied_at:Date|string}>('SELECT version,checksum,applied_at FROM schema_migrations'),
+        pool.query<{id:string;source_kind:string;source_sha256:string;status:string;completed_at:Date|string|null;report:unknown;latest_at:Date|string}>(
+          "SELECT id, source_kind, source_sha256, status, completed_at, report, GREATEST(COALESCE(completed_at, started_at), started_at) AS latest_at FROM migration_runs WHERE source_kind = 'postgres-native' ORDER BY latest_at DESC, id DESC LIMIT 2"),
+        loadPostgresMigrations()
+      ]);
+      const row=runs.rows[0],db=identity.rows[0];
+      if(row&&runs.rows[1]&&new Date(row.latest_at).getTime()===new Date(runs.rows[1].latest_at).getTime())return {ready:false,complete:false,sourceKind:'postgres-native',reason:'Ambiguous latest native reconciliation runs.'};
+      if(!row||!db||!row.completed_at)return {ready:false,complete:false,sourceKind:'postgres-native',reason:'Reviewed native PostgreSQL reconciliation run is missing.'};
+      let report=row.report;
+      if(typeof report==='string'){try{report=JSON.parse(report);}catch{return {ready:false,complete:false,sourceKind:'postgres-native',reason:'Native reconciliation report is invalid.'};}}
+      const result=readNativeReconciliationEvidence({
+        production:isProductionRuntime(),databaseBinding:migrationReviewBinding(db.datname,db.oid),
+        required,applied:inventory.rows.map(m=>({version:String(m.version),checksum:String(m.checksum).trim().toLowerCase()})),
+        sourceSha256:reconciliationSourceSha256,verifiedAt:reconciliationVerifiedAt,now:Date.now(),
+        targetMigrationAppliedAt:new Date(Math.max(...inventory.rows.map(m=>new Date(m.applied_at).getTime()))).toISOString(),
+        run:{id:row.id,sourceKind:row.source_kind,rowSourceSha256:String(row.source_sha256||'').trim().toLowerCase(),status:row.status,completedAt:new Date(row.completed_at).toISOString(),report}
+      });
+      // Return only gate verdict/bindings, not evidence contents or reviewer IDs.
+      return {ready:result.valid,complete:result.valid,sourceKind:'postgres-native',sourceBound:result.sourceBound,historyBound:result.historyBound,reviewBound:result.reviewBound,reason:result.reason||null};
+    }
+    if(reconciliationMode!=='encrypted-json')return {ready:false,complete:false,reason:'Unsupported relational reconciliation source kind.'};
+
     const reconciliationSignoffReady = Boolean(
       reconciliationDate &&
       !Number.isNaN(reconciliationDate.getTime()) &&
@@ -8083,13 +8579,12 @@ apiRouter.get('/system/production-readiness', requireAuth, requireAnyPermission(
         };
       }
     } catch (error) {
-      console.error('[Readiness] Reconciliation history check failed:', error);
+      console.error('[Readiness] Reconciliation history check failed:', safeErrorDiagnostic(error));
     }
 
     const reconciliationRunReady = Boolean(
       latestReconciliation?.status === 'succeeded' &&
-      Object.keys(latestReconciliation.checks).length > 0 &&
-      Object.values(latestReconciliation.checks).every(value => value === true)
+      completeReconciliationChecks(latestReconciliation.checks)
     );
     const reconciliationSourceBound = Boolean(
       latestReconciliation?.sourceKind === 'encrypted-json' &&
@@ -8101,7 +8596,7 @@ apiRouter.get('/system/production-readiness', requireAuth, requireAnyPermission(
     const reconciliationCompletedBeforeSignoff = Boolean(
       latestReconciliation?.completedAt &&
       reconciliationDate &&
-      new Date(latestReconciliation.completedAt).getTime() <= reconciliationDate.getTime()
+      validReconciliationTime(latestReconciliation.completedAt,reconciliationDate.toISOString())
     );
     const reconciliationReady =
       reconciliationSignoffReady &&
@@ -8109,93 +8604,16 @@ apiRouter.get('/system/production-readiness', requireAuth, requireAnyPermission(
       reconciliationSourceBound &&
       reconciliationCompletedBeforeSignoff;
 
-    const backupDrReady = Boolean(
-      backup.configured &&
-      backup.backupFresh &&
-      backup.integrity.valid &&
-      backup.integrity.restoreVerified
-    );
+    return {ready:reconciliationReady,verifiedAt:reconciliationVerifiedAt||null,sourceSha256:reconciliationSourceSha256||null,
+      signoffComplete:reconciliationSignoffReady,sourceBound:reconciliationSourceBound,databaseSourceSha256:latestReconciliation?.rowSourceSha256||null,
+      completedBeforeSignoff:reconciliationCompletedBeforeSignoff,run:latestReconciliation,runComplete:reconciliationRunReady,complete:reconciliationReady};
 
-    const gates = {
-      runtime: runtimeReady,
-      encryption: encryptionReady,
-      relationalReconciliation: reconciliationReady,
-      postgres: connection.ok,
-      migrations: migrationComplete,
-      mfa: mfaComplete,
-      backupDr: backupDrReady,
-      documentStorage: documentStorageReady,
-      notifications: notificationsReady
-    };
-
-    const productionReady = Object.values(gates).every(Boolean);
-
-    res.status(productionReady ? 200 : 409).json({
-      success: productionReady,
-      productionReady,
-      gates,
-      status: {
-        datasource: 'postgres',
-        runtime: {
-          nodeEnvProduction: isProductionRuntime(),
-          appUrlHttps: /^https:\/\//i.test(String(process.env.APP_URL || '').trim()),
-          dataSourcePostgres: true
-        },
-        encryption: {
-          configured: encryptionReady,
-          algorithm: 'AES-256-GCM'
-        },
-        relationalReconciliation: {
-          verifiedAt: reconciliationVerifiedAt || null,
-          sourceSha256: reconciliationSourceSha256 || null,
-          signoffComplete: reconciliationSignoffReady,
-          sourceBound: reconciliationSourceBound,
-          databaseSourceSha256: latestReconciliation?.rowSourceSha256 || null,
-          completedBeforeSignoff: reconciliationCompletedBeforeSignoff,
-          run: latestReconciliation,
-          runComplete: reconciliationRunReady,
-          complete: reconciliationReady
-        },
-        postgres: connection,
-        migrations: {
-          requiredMigrationCount: requiredMigrationVersions.length,
-          required: requiredMigrationVersions,
-          applied: appliedMigrations,
-          checksumComplete: migrationChecksumComplete,
-          complete: migrationComplete,
-          error: migrationCheckError || migrationDefinitionCheckError || null
-        },
-        mfa: {
-          activeUserCount: activeUsers.length,
-          enabledCount: mfaEnabledCount,
-          coveragePercent: activeUsers.length ? Math.round((mfaEnabledCount / activeUsers.length) * 100) : 0,
-          complete: mfaComplete
-        },
-        backupDr: backup,
-        notifications: {
-          telegramActive: notificationSettings.isTelegramActive,
-          telegramConfigured,
-          emailActive: notificationSettings.isEmailActive,
-          emailConfigured: emailNotificationConfigured,
-          ready: notificationsReady
-        },
-        documentStorage: {
-          provider: storageHealth.provider,
-          health: storageHealth,
-          privateDocumentCount: privateFiles.length,
-          integrityMetadataCoveragePercent: privateFiles.length
-            ? Math.round((checksummed.length / privateFiles.length) * 100)
-            : 100,
-          objectIntegrityVerified: documentObjectsVerified,
-          objectIntegrityFailures: documentObjectIntegrityResults.filter(result => !result.valid).map(result => result.id),
-          ready: documentStorageReady
-        }
-      }
-    });
-  } catch (error) {
-    console.error('[Readiness] Production readiness check failed:', error);
-    res.status(503).json({ success: false, productionReady: false, error: 'Production readiness status is unavailable.' });
-  }
+    })
+  ] as const);
+  const [runtime,encryption,postgres,migrations,mfa,backupDr,documentStorage,notifications,auditLog,schemaIsolation,relationalReconciliation]=checks;
+  const gates={runtime:runtime.ready,encryption:encryption.ready,relationalReconciliation:relationalReconciliation.ready,postgres:postgres.ready,migrations:migrations.ready,mfa:mfa.ready,backupDr:backupDr.ready,documentStorage:documentStorage.ready,notifications:notifications.ready,auditLog:auditLog.ready,schemaIsolation:schemaIsolation.ready};
+  const productionReady=Object.values(gates).every(Boolean);
+  res.status(productionReady?200:409).json({success:productionReady,productionReady,gates,status:{datasource:'postgres',runtime,encryption,postgres,migrations,mfa,backupDr,documentStorage,notifications,auditLog,schemaIsolation,relationalReconciliation}});
 });
 
 // 17. UNIFIED NOTIFICATIONS CENTER
@@ -8206,36 +8624,41 @@ apiRouter.get('/system/production-readiness', requireAuth, requireAnyPermission(
 // ----------------------------------------------------
 
 apiRouter.get('/notifications', requireAuth, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-  const isMaster = isMasterAdministrator(req.user);
-  const canViewFinance = isMaster || Boolean(req.user!.permissions?.canViewFinancials || req.user!.permissions?.canManageInvoices);
-  const canViewCrm = isMaster || Boolean(req.user!.permissions?.canManageCrm);
-  const canViewApprovals = isMaster || Boolean(req.user!.permissions?.canApproveBudgets || req.user!.permissions?.canManageProjects);
-  let source: any[] = [];
-  if (getDataSourceMode() === 'postgres') {
-    try {
-      source = await postgresNotificationRepository.list();
-    } catch (error) {
-      // PostgreSQL is authoritative in production. Never mix JSON compatibility data
-      // into a PostgreSQL response because that can hide a failed read and show stale records.
-      console.error('Notification repository unavailable:', error);
-      res.status(503).json({
-        success: false,
-        error: 'Notification service is temporarily unavailable. Please retry.'
-      });
-      return;
-    }
-  } else {
-    source = getDatabase().notifications || [];
+  const limit=Math.min(500,Math.max(1,Number.parseInt(String(req.query.limit||'500'),10)||500));
+  let cursor:{createdAt:string;id:string}|undefined;
+  if(req.query.cursor){
+    try{
+      const parsed=JSON.parse(Buffer.from(String(req.query.cursor),'base64url').toString('utf8'));
+      if(typeof parsed.createdAt!=='string'||!Number.isFinite(Date.parse(parsed.createdAt))||typeof parsed.id!=='string'||parsed.id.length>240)throw Error();
+      cursor=parsed;
+    }catch{res.status(400).json({success:false,error:'Invalid notification cursor.'});return;}
   }
-
-  const notifications = source.filter((notification) => canViewNotification(req.user!, notification)).map((notification) => ({
-    ...notification,
-    read: Array.isArray(notification.readBy)
-      ? notification.readBy.includes(req.user!.id)
-      : Boolean(notification.read)
-  }));
-
-  res.json({ success: true, notifications });
+  if(getDataSourceMode()==='postgres'){
+    try{
+      await drainInternalNotifications();
+      const page=await postgresNotificationRepository.listForUser(req.user!.id,getHiddenNotificationTypes(req.user!),limit,cursor,getRecipientOnlyNotificationTypes(req.user!));
+      const notifications=page.notifications.filter(n=>canViewNotification(req.user!,n)).map(n=>({...n,read:n.readBy.includes(req.user!.id)}));
+      // Old internal allocation notices stored a generic Team destination. Resolve only the assigned
+      // directive corresponding to this user's already authorized outbox event; no other data is exposed.
+      if(isPeopleOfficer(req.user)){
+        const candidateIds=notifications.filter(n=>n.title==='Team allocation requested').map(n=>n.id);
+        if(candidateIds.length){
+          const {rows}=await getPostgresPool().query("SELECT o.notification_id,d.id FROM notification_outbox o JOIN resource_allocation_directives d ON o.event_key='live:'||encode(sha256(convert_to('allocation:'||d.id||':'||d.assignee_id,'UTF8')),'hex') WHERE o.notification_id=ANY($1::text[]) AND d.assignee_id=$2 AND o.payload->>'recipientUserId'=$2",[candidateIds,req.user!.id]);
+          const links=new Map(rows.map(r=>[r.notification_id,'/admin/team?directive='+encodeURIComponent(r.id)]));
+          for(const n of notifications){const exact=links.get(n.id);if(exact)n.linkUrl=exact;}
+        }
+      }
+      res.json({success:true,notifications,total:page.total,unread:page.unread,priority:page.priority,nextCursor:page.nextCursor?Buffer.from(JSON.stringify(page.nextCursor)).toString('base64url'):null});return;
+    }catch{
+      res.status(503).json({success:false,error:'Notification service is temporarily unavailable. Please retry.'});return;
+    }
+  }
+  const source=(getDatabase().notifications||[]).filter(n=>canViewNotification(req.user!,n)).map(n=>({...n,read:Array.isArray(n.readBy)?n.readBy.includes(req.user!.id):Boolean(n.read)}));
+  source.sort((a,b)=>String(b.timestamp).localeCompare(String(a.timestamp))||String(b.id).localeCompare(String(a.id)));
+  const remaining=cursor?source.filter(n=>String(n.timestamp)<cursor!.createdAt||(String(n.timestamp)===cursor!.createdAt&&n.id<cursor!.id)):source;
+  const notifications=remaining.slice(0,limit),last=notifications.at(-1);
+  res.json({success:true,notifications,total:source.length,unread:source.filter(n=>!n.read).length,priority:source.filter(n=>['warning','danger','critical'].includes(n.severity)).length,
+    nextCursor:remaining.length>limit&&last?Buffer.from(JSON.stringify({createdAt:last.timestamp,id:last.id})).toString('base64url'):null});
 });
 
 apiRouter.post('/notifications/:id/read', requireAuth, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
@@ -8250,7 +8673,7 @@ apiRouter.post('/notifications/:id/read', requireAuth, async (req: Authenticated
       await postgresAuditLogRepository.append(makeAuditEntry(
         req,
         'ACCESS_DENIED',
-        `Notification access denied for "${id}".`,
+        "Notification access denied.",
         'warning'
       ));
       res.status(403).json({ success: false, error: 'Notification access denied.' });
@@ -8279,7 +8702,7 @@ apiRouter.post('/notifications/:id/read', requireAuth, async (req: Authenticated
       actorRole: req.user!.role,
       ip: req.ip,
       userAgent: req.headers['user-agent'] as string,
-      details: `Notification access denied for "${id}".`,
+      details: "Notification access denied.",
       severity: 'warning'
     });
     res.status(403).json({ success: false, error: 'Notification access denied.' });
@@ -8302,7 +8725,7 @@ apiRouter.post('/notifications/:id/read', requireAuth, async (req: Authenticated
 
 apiRouter.post('/notifications/mark-all-read', requireAuth, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   if (getDataSourceMode() === 'postgres') {
-    await postgresNotificationRepository.markAllRead(req.user!.id, getHiddenNotificationTypes(req.user!), makeAuditEntry(req, 'NOTIFICATIONS_MARKED_ALL_READ', 'Marked all accessible notifications as read.', 'info'));
+    await postgresNotificationRepository.markAllRead(req.user!.id, getHiddenNotificationTypes(req.user!), makeAuditEntry(req, 'NOTIFICATIONS_MARKED_ALL_READ', 'Marked all accessible notifications as read.', 'info'),getRecipientOnlyNotificationTypes(req.user!));
 
     res.json({ success: true });
     return;
@@ -8333,6 +8756,7 @@ apiRouter.post('/notifications/mark-all-read', requireAuth, async (req: Authenti
 
 apiRouter.get('/search', requireAuth, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const q = String(req.query.q || '').trim().toLowerCase();
+  if(q.length>SEARCH_QUERY_LIMIT){res.status(400).json({success:false,error:'Search query exceeds the supported length.'});return;}
   if (!q) {
     res.json({ success: true, results: [] });
     return;
@@ -8350,25 +8774,20 @@ apiRouter.get('/search', requireAuth, async (req: AuthenticatedRequest, res: Res
     req.user!.permissions.canApproveBudgets
   );
 
-  const db = usePostgres ? undefined : getDatabase();
-  const [leads, deals, clients, projects, invoices, proposals] = usePostgres
-    ? await Promise.all([
-        canCrm ? postgresLeadRepository.list() : Promise.resolve([]),
-        canCrm ? postgresCrmDealRepository.list() : Promise.resolve([]),
-        canClients ? postgresClientRepository.list() : Promise.resolve([]),
-        canProjects ? postgresProjectRepository.list() : Promise.resolve([]),
-        canFinance ? postgresInvoiceRepository.list() : Promise.resolve([]),
-        canProposals ? postgresProposalRepository.list() : Promise.resolve([])
-      ])
-    : [
-        canCrm ? (db!.leads || []) : [],
-        canCrm ? (db!.crmDeals || []) : [],
-        canClients ? (db!.clients || []) : [],
-        canProjects ? (db!.projects || []) : [],
-        canFinance ? (db!.invoices || []) : [],
-        canProposals ? (db!.proposals || []) : []
-      ];
+  if(usePostgres){
+    try{
+      const scope=canProjects?await projectRecordScope(req.user!):{all:false,userId:req.user!.id,identities:[]};
+      const results=await postgresGlobalSearch(q,{crm:canCrm,clients:canClients,projects:canProjects,finance:canFinance,proposals:canProposals},scope);
+      res.json({success:true,results});return;
+    }catch(error){console.error('[Search] Query unavailable:',safeErrorDiagnostic(error));res.status(503).json({success:false,error:'Search temporarily unavailable.'});return;}
+  }
+  const db=getDatabase();
+  const [leads,deals,clients,projects,invoices,proposals]=[
+    canCrm?(db.leads||[]).filter(lead=>!isCareerLead(lead)):[],canCrm?(db.crmDeals||[]):[],canClients?(db.clients||[]):[],canProjects?(db.projects||[]):[],canFinance?(db.invoices||[]):[],canProposals?(db.proposals||[]):[]
+  ];
 
+  const scope=await projectRecordScope(req.user!);
+  const scopedProjects=filterProjectRecords(projects as any[],scope);
   const results: any[] = [];
 
   for (const lead of leads as any[]) {
@@ -8427,7 +8846,7 @@ apiRouter.get('/search', requireAuth, async (req: AuthenticatedRequest, res: Res
     }
   }
 
-  for (const proj of projects as any[]) {
+  for (const proj of scopedProjects) {
     if (
       (proj.title && String(proj.title).toLowerCase().includes(q)) ||
       (proj.name && String(proj.name).toLowerCase().includes(q)) ||
@@ -8497,21 +8916,21 @@ const handleOverview = async (req: AuthenticatedRequest, res: Response): Promise
     const canViewFinancials=isMaster||Boolean(req.user!.permissions?.canViewFinancials);
     const canViewCrm=isMaster||Boolean(req.user!.permissions?.canManageCrm);
     const canViewProjects=isMaster||Boolean(req.user!.permissions?.canManageProjects||req.user!.permissions?.canManageKanbanTasks);
-    const canViewApprovals=isMaster||Boolean(req.user!.permissions?.canApproveBudgets||req.user!.permissions?.canManageProjects);
+    const canViewApprovals=isMaster||Boolean(req.user!.permissions?.canApproveBudgets)||canManageProjectPortfolio(req.user);
     const canViewAudit=isMaster||Boolean(req.user!.permissions?.canViewSecurityAuditLogs);
     const [
       leads,
       deals,
       proposals,
-      approvals,
-      projects,
-      tasks,
+      rawApprovals,
+      rawProjects,
+      rawTasks,
       invoices,
       expenses,
       recentActivity
     ] = await Promise.all([
       canViewCrm
-        ? (usePostgres ? postgresLeadRepository.list() : Promise.resolve(db!.leads || []))
+        ? (usePostgres ? postgresLeadRepository.list() : Promise.resolve((db!.leads || []).filter(lead=>!isCareerLead(lead))))
         : [],
       canViewCrm
         ? (usePostgres ? postgresCrmDealRepository.list() : Promise.resolve(db!.crmDeals || []))
@@ -8542,21 +8961,39 @@ const handleOverview = async (req: AuthenticatedRequest, res: Response): Promise
             : Promise.resolve((db!.auditLogs || []).slice(0, 10)))
         : []
     ]);
+    const approvals=rawApprovals.filter(item=>canViewFinancials||!['Invoice','Expense'].includes(String(item.type)));
+    const scope=await projectRecordScope(req.user!);
+    const projects=filterProjectRecords(rawProjects as any[],scope),tasks=filterTaskRecords(rawTasks as any[],scope);
     const now=new Date(),monthKey=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit'}).format(now);
     const openLeadsCount=canViewCrm?leads.filter(l=>l.status==='new'||l.status==='in_review').length:0;
     const activeDeals=canViewCrm?deals.filter(d=>d.stage!=='won'&&d.stage!=='lost'):[],dealsInPipelineCount=activeDeals.length,activePipelineValue=activeDeals.reduce((s,d)=>s+(Number(d.value)||0),0);
     const proposalsAwaitingCount=proposals.filter(p=>['Draft','Internal Review','Sent'].includes(String(p.status))).length;
     const activeProjectsList=projects.filter(p=>!['completed','Completed','archived','Archived'].includes(String(p.status))),activeProjectsCount=activeProjectsList.length,projectsAtRiskCount=projects.filter(p=>['At Risk','Delayed','Blocked'].includes(String(p.health))).length;
     const financeByCurrency=new Map<string,any>();const bucket=(v:unknown)=>{const currency=String(v||'IDR').toUpperCase();if(!financeByCurrency.has(currency))financeByCurrency.set(currency,{currency,revenueCollected:0,totalBilled:0,outstandingReceivables:0,overdueReceivables:0,operatingExpenses:0,revenueThisMonth:0,monthlyOperatingExpenses:0,overdueInvoicesCount:0});return financeByCurrency.get(currency);};
-    for(const inv of invoices){const b=bucket(inv.currency);b.totalBilled+=Number(inv.total)||0;b.revenueCollected+=getInvoicePaidAmount(inv);if(inv.status!=='paid'&&inv.status!=='cancelled'){const bal=getInvoiceBalanceDue(inv);b.outstandingReceivables+=bal;if(inv.dueDate&&new Date(inv.dueDate)<now){b.overdueReceivables+=bal;b.overdueInvoicesCount++;}}for(const p of Array.isArray(inv.payments)?inv.payments:[])if(String(p.date||'').startsWith(monthKey))b.revenueThisMonth+=Number(p.amount)||0;}
-    for(const exp of expenses){const b=bucket(exp.currency);const amount=Number(exp.amount)||0;b.operatingExpenses+=amount;if(String(exp.date||'').startsWith(monthKey))b.monthlyOperatingExpenses+=amount;}
+    for(const inv of invoices){const m=nativeInvoiceAmounts(inv,jakartaDate(now));if(!m.issued)continue;
+      const b=bucket(inv.currency);b.totalBilled+=m.total;b.revenueCollected+=m.paid;b.outstandingReceivables+=m.balance;
+      if(m.overdue){b.overdueReceivables+=m.balance;b.overdueInvoicesCount++;}
+      for(const p of Array.isArray(inv.payments)?inv.payments:[])if(String(p.date||'').startsWith(monthKey))b.revenueThisMonth+=Math.max(0,Number(p.amount)||0);
+    }
+    for(const exp of expenses){if(!isRecordedExpense(exp))continue;const b=bucket(exp.currency);const amount=Math.max(0,Number(exp.amount)||0);if(String(exp.type||'OpEx')!=='CapEx'){b.operatingExpenses+=amount;if(String(exp.date||'').startsWith(monthKey))b.monthlyOperatingExpenses+=amount;}}
+
     const currency=String(req.query.currency||'IDR').toUpperCase(),primary=financeByCurrency.get(currency)||bucket(currency),netOperatingProfitThisMonth=primary.revenueThisMonth-primary.monthlyOperatingExpenses,netMarginThisMonth=primary.revenueThisMonth>0?Number(((netOperatingProfitThisMonth/primary.revenueThisMonth)*100).toFixed(1)):0;
     const pendingApprovalsCount=approvals.filter(a=>a.status==='Pending').length,overdueTasksCount=tasks.filter(t=>t.status!=='done'&&t.dueDate&&new Date(t.dueDate)<now).length;
     const pipelineByStage=canViewCrm?CRM_STAGES.map(stage=>{const ds=deals.filter(d=>d.stage===stage);return{stage,count:ds.length,value:ds.reduce((s,d)=>s+(Number(d.value)||0),0)}}):[];
     const attentionItems:any[]=[];if(canViewFinancials&&primary.overdueInvoicesCount>0)attentionItems.push({id:'att_invoices_overdue',title:primary.overdueInvoicesCount+' Invoices Overdue',description:'Follow-up required on unpaid accounts totaling '+primary.currency+' '+primary.overdueReceivables.toLocaleString(),severity:'danger',category:'Finance',linkUrl:'/admin/invoicing'});if(canViewApprovals&&pendingApprovalsCount>0)attentionItems.push({id:'att_pending_approvals',title:pendingApprovalsCount+' Executive Approvals Awaiting Review',description:'Budget and operational approvals are waiting for review.',severity:'warning',category:'Operations',linkUrl:'/admin/approvals'});if(canViewProjects&&projectsAtRiskCount>0)attentionItems.push({id:'att_projects_risk',title:projectsAtRiskCount+' Projects Flagged At Risk',description:'Delivery timeline or resource constraints require attention.',severity:'danger',category:'Delivery',linkUrl:'/admin/projects'});if(canViewProjects&&overdueTasksCount>0)attentionItems.push({id:'att_tasks_overdue',title:overdueTasksCount+' Tasks Overdue in Active Sprints',description:'Tasks passed their due dates and may require rescheduling.',severity:'warning',category:'Delivery',linkUrl:'/admin/projects'});if(canViewCrm&&openLeadsCount>3)attentionItems.push({id:'att_leads_new',title:openLeadsCount+' Inbound Inquiries Unassigned',description:'Website inquiries are waiting for qualification.',severity:'info',category:'Sales',linkUrl:'/admin/inbox'});
     res.json({success:true,metrics:{currency,revenueCollected:canViewFinancials?primary.revenueCollected:null,totalBilled:canViewFinancials?primary.totalBilled:null,outstandingReceivables:canViewFinancials?primary.outstandingReceivables:null,overdueReceivables:canViewFinancials?primary.overdueReceivables:null,activePipeline:canViewCrm?activePipelineValue:null,activeProjects:canViewProjects?activeProjectsCount:0,projectsAtRisk:canViewProjects?projectsAtRiskCount:0,pendingApprovals:canViewApprovals?pendingApprovalsCount:0,overdueTasks:canViewProjects?overdueTasksCount:0,openLeads:canViewCrm?openLeadsCount:0,byCurrency:Array.from(financeByCurrency.values())},todayAtKapitech:{openLeadsCount:canViewCrm?openLeadsCount:0,dealsInPipelineCount:canViewCrm?dealsInPipelineCount:0,pipelineValue:canViewFinancials?activePipelineValue:null,proposalsAwaitingCount:(canViewCrm||canViewFinancials||canViewApprovals)?proposalsAwaitingCount:0,projectsAtRiskCount:canViewProjects?projectsAtRiskCount:0,overdueInvoicesCount:canViewFinancials?primary.overdueInvoicesCount:0,cashOutstanding:canViewFinancials?primary.outstandingReceivables:null,currency},financials:canViewFinancials?{currency,revenueThisMonth:primary.revenueThisMonth,cashCollected:primary.revenueThisMonth,outstandingReceivables:primary.outstandingReceivables,operatingExpenses:primary.monthlyOperatingExpenses,netOperatingProfit:netOperatingProfitThisMonth,margin:netMarginThisMonth}:{currency,revenueThisMonth:null,cashCollected:null,outstandingReceivables:null,operatingExpenses:null,netOperatingProfit:null,margin:null},pipelineByStage,attentionItems,projects:canViewProjects?activeProjectsList.slice(0,10):[],recentActivity});
-  }catch(error){console.error('[Dashboard Overview] Failed:',error);res.status(503).json({success:false,error:'Dashboard data is temporarily unavailable.'});}
+  }catch(error){console.error('[Dashboard Overview] Failed:',safeErrorDiagnostic(error));res.status(503).json({success:false,error:'Dashboard data is temporarily unavailable.'});}
 };
 
 apiRouter.get('/dashboard/overview', requireAuth, handleOverview);
+// The bank adapter is prepared but intentionally unavailable to any AMS
+// user or callback sender until separate provider enrollment and approval.
+apiRouter.get('/integrations/kopra/preparation',requireAuth,requireMaster,(_req,res)=>res.json({success:true,...mandiriReadiness()}));
+apiRouter.post('/integrations/kopra/callback',requireAuth,requireMaster,(_req,res)=>res.status(503).json({success:false,error:'Kopra H2H callback processing is disabled pending bank UAT and activation approval.'}));
+apiRouter.get('/live/workspace',requireAuth,(req:AuthenticatedRequest,res)=>{if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Live source unavailable.'});return;}openLiveWorkspace(req,res);});
+apiRouter.get('/dashboard/personal',requireAuth,async(req:AuthenticatedRequest,res)=>{
+ if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Personal workspace source unavailable.'});return;}
+ try{res.json({success:true,...await personalOverview(req.user!)});}catch(error){console.error('[Personal Overview]',safeErrorDiagnostic(error));res.status(503).json({success:false,error:'Personal workspace source unavailable.'});}
+});
+
 apiRouter.get('/executive/overview', requireAuth, handleOverview);

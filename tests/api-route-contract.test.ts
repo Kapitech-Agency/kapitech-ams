@@ -86,8 +86,8 @@ test('Frontend API client literal endpoints exist on the server route surface', 
 test('Public CMS endpoints preserve legacy content and hide explicit drafts', async () => {
   const source = await fs.readFile(path.join(root, 'server/routes.ts'), 'utf8');
   assert.match(source, /const services = canManage[\s\S]{0,220}item\.isPublished === true/);
-  assert.match(source, /const projects = canManage \? source : source\.filter\(\(item: any\) => item\.isPublished !== false\)/);
-  assert.match(source, /const testimonials = canManage \? source : source\.filter\(\(item: any\) => item\.isPublished !== false\)/);
+  assert.match(source, /const projects = canManage[\s\S]{0,150}adminEditorialStages\('project',source\)[\s\S]{0,50}: source\.filter\(\(item: any\) => item\.isPublished !== false\)/);
+  assert.match(source, /const testimonials = canManage[\s\S]{0,150}adminEditorialStages\('testimonial',source\)[\s\S]{0,50}: source\.filter\(\(item: any\) => item\.isPublished !== false\)/);
   assert.match(source, /replace\(\/\^seed_srv_\//);
   assert.match(source, /mobile-app-design/);
 });
@@ -99,7 +99,8 @@ test('Lead-to-client conversion is permission-checked, transactional, and idempo
   assert.match(routes, /apiRouter\.post\('\/leads\/:id\/convert-to-client', requireAuth, requirePermission\('canManageClients'\)/);
   assert.match(routes, /Only client inquiries can be converted to clients/);
   assert.match(repository, /SELECT \* FROM leads WHERE id = \$1 FOR UPDATE/);
-  assert.match(repository, /pg_advisory_xact_lock/);
+  assert.match(repository, /lockCanonicalClientIdentity/);
+  const controls=await fs.readFile(path.join(root,'server/inquiry-controls.ts'),'utf8');assert.match(controls,/pg_advisory_xact_lock/);assert.match(controls,/FOR UPDATE/);
   assert.match(repository, /convertedClientId/);
   assert.match(repository, /appendWithinTransaction/);
   assert.match(apiClient, /\/leads\/\$\{id\}\/convert-to-client/);

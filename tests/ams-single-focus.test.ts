@@ -32,7 +32,7 @@ test('AMS has one global named focus layer with field-border and inset-action tr
 });
 test('no competing focus-paint declarations remain in module CSS; compound and popup fields identify one owner',async()=>{
   for(const file of await cssFiles('src')){
-    if(file==='src/index.css')continue;
+    if(path.normalize(file)===path.normalize('src/index.css'))continue;
     const css=postcss.parse(await read(file));
     css.walkRules(rule=>{
       if(!/:focus(?:-visible|-within)?\b/.test(rule.selector)||rule.selector.includes('::after')||rule.selector.includes('::before')||rule.selector.includes('circle:focus-visible'))return;

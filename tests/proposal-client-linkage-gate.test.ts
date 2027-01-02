@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 const read=(p:string)=>fs.readFileSync(p,'utf8');
-test('proposal creation derives client linkage from project or deal',()=>{
+test('proposal creation requires canonical client and verifies project or deal linkage',()=>{
  const s=read('server/postgres-proposal-repository.ts');
- assert.match(s,/let resolvedClientId = p\.clientId \? String\(p\.clientId\) : null/);
+ assert.match(s,/let resolvedClientId = String\(p\.clientId\)/);
  assert.match(s,/projectClientId/);
  assert.match(s,/dealClientId/);
  assert.match(s,/resolvedClientId/);

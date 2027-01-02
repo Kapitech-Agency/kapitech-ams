@@ -132,6 +132,8 @@ export const InvoiceStatusDropdown: React.FC<InvoiceStatusDropdownProps> = ({
           }
         }}
         ref={triggerRef}
+        role="combobox"
+        aria-label={`Invoice status: ${current.label}`}
         aria-haspopup="listbox"
         data-ams-focus-control="field"
         aria-expanded={isOpen}
@@ -174,6 +176,7 @@ export const InvoiceStatusDropdown: React.FC<InvoiceStatusDropdownProps> = ({
                 id={listboxId + '-option-' + selectableStatuses.indexOf(item)}
                 type="button"
                 role="option"
+                tabIndex={-1}
                 aria-selected={isSelected}
                 onClick={() => {
                   onChange(item);
@@ -185,7 +188,7 @@ export const InvoiceStatusDropdown: React.FC<InvoiceStatusDropdownProps> = ({
                 onMouseEnter={() => setActiveIndex(selectableStatuses.indexOf(item))}
                 className={`ams-dropdown-item w-full flex items-center justify-between min-h-10 sm:min-h-9 px-2.5 py-2 text-left transition-colors     ${
                   isSelected
-                    ? 'bg-accent/10 text-fg font-semibold'
+                    ? 'bg-panel-hover text-fg font-semibold'
                     : 'text-muted hover:text-fg hover:bg-panel'
                 }`}
               >
@@ -194,7 +197,7 @@ export const InvoiceStatusDropdown: React.FC<InvoiceStatusDropdownProps> = ({
                   <span className="truncate">{config.label}</span>
                 </span>
                 {isSelected && (
-                  <Check size={13} className="text-accent-text ml-2 shrink-0" />
+                  <Check size={13} className="text-fg ml-2 shrink-0" />
                 )}
               </button>
             );

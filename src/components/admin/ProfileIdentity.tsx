@@ -1,3 +1,5 @@
+import {ShieldCheck} from '../../lib/untitled-ui-icon-bridge';
+import {InfoDisclosureSummary} from '../ui/InfoDisclosureSummary';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Briefcase,
@@ -42,9 +44,13 @@ interface ProfileIdentityProps {
   profile: PublicProfileData;
   size?: 'sm' | 'md' | 'lg';
   compact?: boolean;
+  /** Render a selected identity's modal without an additional visible trigger. */
+  detachedPreview?: boolean;
+  onPreviewDismiss?: () => void;
   className?: string;
   showRole?: boolean;
   onEdit?: () => void;
+  onSessions?: () => void;
   onLogout?: () => void;
   directOpen?: boolean;
   actionMenu?: boolean;
@@ -107,9 +113,12 @@ export const ProfileIdentity: React.FC<ProfileIdentityProps> = ({
   profile,
   size = 'md',
   compact = false,
+  detachedPreview = false,
+  onPreviewDismiss,
   className,
   showRole = true,
   onEdit,
+  onSessions,
   onLogout,
   directOpen = false,
   actionMenu = false,
@@ -120,7 +129,7 @@ export const ProfileIdentity: React.FC<ProfileIdentityProps> = ({
   onToggleTheme,
   slug = 'profile',
 }) => {
-  const [quickOpen, setQuickOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(detachedPreview);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -162,6 +171,7 @@ export const ProfileIdentity: React.FC<ProfileIdentityProps> = ({
     setMenuOpen(false);
     setQuickOpen(false);
     setFullOpen(false);
+    onPreviewDismiss?.();
   };
 
   const closeActionMenu = () => {
@@ -223,7 +233,7 @@ export const ProfileIdentity: React.FC<ProfileIdentityProps> = ({
 
   return (
     <div ref={menuRef} className="relative inline-flex">
-      <button
+      {!detachedPreview && <button
         ref={triggerRef}
         type="button"
         data-ams-feature-slug={slug}
@@ -246,6 +256,7 @@ export const ProfileIdentity: React.FC<ProfileIdentityProps> = ({
         aria-expanded={actionMenu ? menuOpen : undefined}
         aria-controls={actionMenu ? slug + '-action-menu' : undefined}
         aria-label={actionMenu ? 'Open profile menu for ' + profile.name : 'Open profile for ' + profile.name}
+        title={compact ? profile.name : undefined}
       >
         <UserAvatar
           name={profile.name}
@@ -264,7 +275,7 @@ export const ProfileIdentity: React.FC<ProfileIdentityProps> = ({
           </span>
         )}
         {actionMenu && showMenuChevron && <ChevronDown size={15} className={`ams-profile-menu-chevron shrink-0 text-muted ${menuOpen ? 'rotate-180' : ''}`} aria-hidden="true"/>}
-      </button>
+      </button>}
 
       {actionMenu && menuOpen && (
         <div
@@ -297,6 +308,7 @@ export const ProfileIdentity: React.FC<ProfileIdentityProps> = ({
             <Settings size={16} aria-hidden="true" />
             <span>Edit profile</span>
           </button>}
+          {onSessions && <button type="button" role="menuitem" onClick={() => { closeActionMenu(); onSessions(); }} className="ams-account-menu-item"><ShieldCheck size={16} aria-hidden="true"/><span>Active sessions</span></button>}
           {onToggleTheme && <button type="button" role="menuitem" onClick={() => { closeActionMenu(); onToggleTheme(); }}
             className="ams-account-menu-item">
             {theme === 'dark' ? <Sun size={16} aria-hidden="true"/> : <Moon size={16} aria-hidden="true"/>}
@@ -321,14 +333,14 @@ export const ProfileIdentity: React.FC<ProfileIdentityProps> = ({
 
       <Modal
         open={quickOpen}
-        onClose={() => setQuickOpen(false)}
+        onClose={closeAll}
         size="sm"
         slug={slug + '-quick-view'}
         title="Profile"
         description="Quick profile overview."
         footer={(
           <>
-            <Button type="button" variant="secondary" onClick={() => setQuickOpen(false)}>
+            <Button type="button" variant="secondary" onClick={closeAll}>
               Close
             </Button>
             <Button
@@ -493,7 +505,7 @@ export const ProfileIdentity: React.FC<ProfileIdentityProps> = ({
                 { label: 'Primary phone', value: profile.phone },
                 { label: 'Last sign-in', value: formattedLastActive },
               ]} />
-              {profile.id && <details className="ams-account-identifier"><summary>Account identifier</summary><p>{profile.id}</p></details>}
+              {profile.id && <details className="ams-account-identifier"><InfoDisclosureSummary compact>Account identifier</InfoDisclosureSummary><p>{profile.id}</p></details>}
             </AccountProfileSection>
             <AccountProfileSection title="Personal details" description="Optional information you can manage through Edit profile.">
               {profile.personalEmail || profile.additionalPhone || profile.bio ? <>

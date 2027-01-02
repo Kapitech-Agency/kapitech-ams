@@ -10,11 +10,12 @@ const read = (file: string) => fs.readFile(path.join(root, file), 'utf8');
 test('Dashboard Overview automatically refreshes visible data without a manual action and keeps last values visible', async () => {
   const source = await read('src/components/admin/GlobalExecutiveDashboard.tsx');
   assert.ok(!source.includes('ariaLabel="Refresh dashboard data"'));
-  assert.ok(source.includes('window.setInterval(requestVisibleRefresh, 30000)'));
-  assert.ok(source.includes("document.visibilityState !== 'visible' || refreshBusy.current"));
-  assert.ok(source.includes("window.addEventListener('focus', requestVisibleRefresh)"));
-  assert.ok(source.includes("document.addEventListener('visibilitychange', requestVisibleRefresh)"));
-  assert.ok(source.includes("window.clearInterval(interval)"));
+  assert.match(source,/useLiveRefresh\(\['dashboard'\]/);
+  assert.match(source,/defer:\(\)=>refreshBusy.current/);
+  const sync=await read('src/lib/liveWorkspace.ts');
+  assert.match(sync,/document.visibilityState==='hidden'/);
+  assert.match(sync,/new EventSource\('\/api\/live\/workspace'\)/);
+  assert.match(sync,/currentStatus!=='connected'/);
   assert.match(source, /Refreshing dashboard sources\. Previously loaded values remain visible\./);
   assert.match(source, /data-ams-feature-slug="dashboard-refresh-warning"/);
   assert.match(source, /data-ams-feature-slug="dashboard-summary-stale"/);

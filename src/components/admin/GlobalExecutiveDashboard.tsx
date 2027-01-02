@@ -1,3 +1,11 @@
+import {InfoDisclosureSummary} from '../ui/InfoDisclosureSummary';
+import {getWorkspaceDateOnly} from '../../lib/projectDeadlineFilters';
+import {compareRecordedKpi, recentKpiSeries} from '../../lib/kpiComparison';
+import {KpiComparisonLabel, MetricMiniChart, KpiCardIndicator} from './AdminModulePrimitives';
+import {ReceivablesIcon,ExpensesIcon,OutstandingReceivablesIcon} from '../../lib/untitled-ui-icon-bridge';
+import {useLiveRefresh} from '../../lib/liveWorkspace';
+import {PersonalOverviewPanel} from './PersonalOverview';
+import {FinanceApprovalCenter} from './FinanceApprovalCenter';
 import React, { useEffect, useMemo, useState } from 'react';
 import './GlobalExecutiveDashboard.css';
 import './DashboardTasklyWorkspace.css';
@@ -31,7 +39,7 @@ import {
   ReceiptText,
   Users,
 } from 'lucide-react';
-import { AdminModuleHeader, AdminPageShell, AdminPanel, AdminStatusBadge, AdminTablePagination, AdminWorkspaceTabs } from './AdminModulePrimitives';
+import { AdminModuleHeader, AdminPageShell, AdminPanel, AdminDataTableShell, AdminStatusBadge, AdminTablePagination, AdminWorkspaceTabs } from './AdminModulePrimitives';
 import { DashboardControl, DashboardFilterGroup } from './DashboardControls';
 import { CustomSelect } from '../ui/CustomSelect';
 import { DropdownPortal } from '../ui/DropdownPortal';
@@ -39,7 +47,7 @@ import { DonutChart, TrendChart, type DonutPoint, type TrendPoint } from '../cha
 import { api } from '../../lib/apiClient';
 import { getAdminSession, hasAdminPermission } from '../../lib/adminAuth';
 import { canAccessAmsRoute, getAmsRole } from '../../lib/amsNavigationAccess';
-import { formatReportingPeriodLabel, getReportingPeriodRange, getReportingYearOptions, type ReportingPeriodMode } from '../../lib/reportingPeriods';
+import { formatReportingPeriodLabel, getReportingPeriodRange, getReportingYearOptions, getPreviousReportingPeriodValue, type ReportingPeriodMode } from '../../lib/reportingPeriods';
 import { getInvoiceDate, getInvoiceOutstanding, getPaymentRows, isIssuedInvoice } from '../../lib/financeWorkbook';
 import { isInboxActionable, isInboxHighPriority, isInboxUnassigned } from '../../lib/inboxTriage';
 import { normalizeContactSubmission, type ContactSubmission } from '../../lib/submissions';
@@ -87,6 +95,7 @@ type DashboardWorkTask = {
   priority: 'urgent' | 'high' | 'medium' | 'low';
   dueDate: string;
   assigneeLabel: string;
+  assigneeId: string;
   assigned: boolean;
   blocked: boolean;
 };
@@ -408,7 +417,7 @@ const localDateKey = (date: Date) => {
 
 const buildProjectDeliveryBreakdown = (source: any[]) => {
   const active = source.filter((project) => !isFinishedWork(project.status) && !isFinishedWork(project.health));
-  const today = localDateKey(new Date());
+  const today = getWorkspaceDateOnly();
   const overdue = active.filter((project) => {
     const due = dateKey(project.targetEndDate || project.endDate || project.dueDate || project.deadline);
     return due && due < today;
@@ -431,7 +440,7 @@ type FinancialTrendSpec = { label: string; start: string; end: string };
 
 const isDashboardExpenseEligible = (expense: any) => {
   const status = String(expense.status || '').toLowerCase();
-  return !['voided', 'cancelled', 'canceled', 'deleted'].includes(status);
+  return !['draft','pending','pending_review','rejected','voided', 'cancelled', 'canceled', 'deleted'].includes(status);
 };
 
 const aggregateFinancialTrend = (specs: FinancialTrendSpec[], invoices: any[], expenses: any[]) =>
@@ -671,7 +680,7 @@ const PerformanceView: React.FC<{
   const blockedTasks = tasks.filter((task) =>
     !isFinishedWork(task.status) && String(task.status || '').toLowerCase().includes('block')
   ).length;
-  const today = localDateKey(new Date());
+  const today = getWorkspaceDateOnly();
   const overdueTasks = tasks.filter((task) => {
     const due = dateKey(task.dueDate || task.deadline);
     return due && due < today && !isFinishedWork(task.status);
@@ -1062,7 +1071,7 @@ const PerformanceView: React.FC<{
                         presentation="maven"
                       />
                       <details className="mt-3 rounded-control border border-line bg-bg px-3 py-2">
-                        <summary className="cursor-pointer text-xs font-medium text-fg">View exact period values</summary>
+                        <InfoDisclosureSummary compact>Exact period values</InfoDisclosureSummary>
                         <div className="mt-2 overflow-x-auto">
                           <table className="w-full min-w-[280px] text-xs">
                             <thead className="text-muted">
@@ -1274,10 +1283,10 @@ const AnalyticsView: React.FC<{
   return (
     <>
       <section className="ams-dashboard-glance-grid ams-dashboard-glance-grid--analytics" data-ams-feature-slug="dashboard-analytics-glance" aria-label="Analytics at a glance">
-        {canOpenInvoiceRegister ? <DashboardGlanceMetric label="Issued invoices" value={financialTrendHasRecords && inCurrencyIssuedInvoices.length > 0 ? formatLiveMoney(periodInvoicedTotal,currency) : '—'} detail={financialDataAvailable ? financialTrendHasRecords && inCurrencyIssuedInvoices.length > 0 ? financialPeriodLabel : 'No eligible invoice values' : 'Financial source unavailable'} href="/admin/finance?tab=accounts-receivable" icon={<ReceiptText size={16}/>} tone="finance"/> : null}
-        {canOpenExpenseRegister ? <DashboardGlanceMetric label="Recorded expenses" value={financialTrendHasRecords && inCurrencyExpenses.length > 0 ? formatLiveMoney(periodExpenseTotal,currency) : '—'} detail={financialDataAvailable ? financialTrendHasRecords && inCurrencyExpenses.length > 0 ? financialPeriodLabel : 'No eligible expense values' : 'Financial source unavailable'} href="/admin/finance?tab=expenses" icon={<CircleDollarSign size={16}/>} tone="delivery"/> : null}
-        {canOpenProjects ? <DashboardGlanceMetric label="Project records" value={snapshot.projects === null ? '—' : projectStatusTotal} detail={snapshot.projects === null ? 'Project source unavailable' : (activeProjects ?? 0)+' active projects'} href="/admin/projects?projects=all" icon={<FolderKanban size={16}/>} tone="projects"/> : null}
-        {canOpenInbox ? <DashboardGlanceMetric label="Sales inquiries" value={snapshot.inboxLeads === null ? '—' : inquiryRecords.length} detail={snapshot.inboxLeads === null ? 'Inbox source unavailable' : openInquiryCount+' open inquiries'} href="/admin/inbox?view=client" icon={<Users size={16}/>} tone="inbox"/> : null}
+        {canOpenInvoiceRegister ? <DashboardGlanceMetric label="Issued invoices" series={financialTrendHasRecords && inCurrencyIssuedInvoices.length ? financialTrend.map(p=>p.primary) : undefined} period={financialPeriodLabel} value={financialTrendHasRecords && inCurrencyIssuedInvoices.length > 0 ? formatLiveMoney(periodInvoicedTotal,currency) : '—'} detail={financialDataAvailable ? financialTrendHasRecords && inCurrencyIssuedInvoices.length > 0 ? financialPeriodLabel : 'No eligible invoice values' : 'Financial source unavailable'} href="/admin/finance?tab=accounts-receivable" icon={<ReceiptText size={16}/>} tone="finance"/> : null}
+        {canOpenExpenseRegister ? <DashboardGlanceMetric label="Recorded expenses" series={financialTrendHasRecords && inCurrencyExpenses.length ? financialTrend.map(p=>p.secondary ?? 0) : undefined} period={financialPeriodLabel} value={financialTrendHasRecords && inCurrencyExpenses.length > 0 ? formatLiveMoney(periodExpenseTotal,currency) : '—'} detail={financialDataAvailable ? financialTrendHasRecords && inCurrencyExpenses.length > 0 ? financialPeriodLabel : 'No eligible expense values' : 'Financial source unavailable'} href="/admin/finance?tab=expenses" icon={<ExpensesIcon size={16}/>} tone="delivery"/> : null}
+        {canOpenProjects ? <DashboardGlanceMetric label="Project records" series={recentKpiSeries<any>(snapshot.projects,p=>p.createdAt||p.created_at)} period="30d · project creation" value={snapshot.projects === null ? '—' : projectStatusTotal} detail={snapshot.projects === null ? 'Project source unavailable' : (activeProjects ?? 0)+' active projects'} href="/admin/projects?projects=all" icon={<FolderKanban size={16}/>} tone="projects"/> : null}
+        {canOpenInbox ? <DashboardGlanceMetric label="Sales inquiries" series={datedInquiryCount>0?inquiryVolumeTrend.data.map(p=>p.primary):undefined} period={inquiryPeriodLabel+" · new inquiries"} value={snapshot.inboxLeads === null ? '—' : inquiryRecords.length} detail={snapshot.inboxLeads === null ? 'Inbox source unavailable' : openInquiryCount+' open inquiries'} href="/admin/inbox?view=client" icon={<Users size={16}/>} tone="inbox"/> : null}
       </section>
       <div className="ams-dashboard-analytics-workspace" data-ams-feature-slug="dashboard-analytics-workspace">
       <div className="ams-v2-analytics-layout">
@@ -1336,7 +1345,7 @@ const AnalyticsView: React.FC<{
 
                 {financialTrendHasRecords && financialTrend.length > 0 ? (
                   <details className="mt-3 rounded-control border border-line bg-bg px-3 py-2" data-ams-feature-slug="dashboard-analytics-exact-values">
-                    <summary className="cursor-pointer text-[11px] font-medium text-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">View exact period values · {currency}</summary>
+                    <InfoDisclosureSummary compact>Exact period values · {currency}</InfoDisclosureSummary>
                     <div className="mt-2 overflow-x-auto rounded-control border border-line" role="region" aria-label="Exact invoice and expense values by period" tabIndex={0}>
                       <table className="w-full min-w-[680px] border-collapse text-left text-xs" aria-label="Exact invoice and expense values by period">
                         <thead className="bg-bg text-muted">
@@ -1422,12 +1431,12 @@ const AnalyticsView: React.FC<{
                     <p className="mt-1 text-[11px] leading-4 text-muted">Issued invoices with an outstanding balance</p>
                   </div>
                 </div>
-                <div className="space-y-1">
-                  <h3 className="text-xs font-medium text-fg">Definition and source</h3>
-                  <p className="text-xs leading-5 text-muted">
+                <details className="ams-dashboard-inquiry-source border-t border-line pt-3 text-xs leading-5 text-muted">
+                  <InfoDisclosureSummary>Definition and source</InfoDisclosureSummary>
+                  <p className="mt-2 text-xs leading-5 text-muted">
                     Source: current AMS invoice records. The balance excludes paid, draft, cancelled, and voided statuses, and uses available balance fields with the existing invoice amount and paid amount fallback. This current snapshot is not filtered by the selected financial trend period.
                   </p>
-                </div>
+                </details>
               </div>
             )}
           </AdminPanel>
@@ -1457,25 +1466,25 @@ const AnalyticsView: React.FC<{
                 description="No projects to group by status."
               />
             ) : (
-              <div className="space-y-4">
+              <div className="ams-analytics-project-status-body space-y-3">
                 <div className="ams-dashboard-analytics-project-kpis grid gap-2">
-                  <div className="min-w-0 rounded-control border border-line bg-bg p-3">
+                  <div className="min-w-0 rounded-control border border-line bg-bg px-3 py-2">
                     <p className="text-[10px] leading-4 text-muted">Active projects</p>
                     <p className="mt-1 text-xl font-semibold tabular-nums text-fg">{activeProjects}</p>
                     <p className="mt-1 text-[10px] text-muted">Current portfolio</p>
                   </div>
-                  <div className="min-w-0 rounded-control border border-line bg-bg p-3">
+                  <div className="min-w-0 rounded-control border border-line bg-bg px-3 py-2">
                     <p className="text-[10px] leading-4 text-muted">Project records</p>
                     <p className="mt-1 text-xl font-semibold tabular-nums text-fg">{projectStatusTotal}</p>
                     <p className="mt-1 text-[10px] text-muted">All saved states</p>
                   </div>
-                  <div className="min-w-0 rounded-control border border-line bg-bg p-3">
+                  <div className="min-w-0 rounded-control border border-line bg-bg px-3 py-2">
                     <p className="text-[10px] leading-4 text-muted">Status groups</p>
                     <p className="mt-1 text-xl font-semibold tabular-nums text-fg">{projectStatusGroups.length}</p>
                     <p className="mt-1 text-[10px] text-muted">Current labels</p>
                   </div>
                 </div>
-                <div className="space-y-3" aria-label="Project distribution by current status">
+                <div className="space-y-2" aria-label="Project distribution by current status">
                   <div>
                     <h3 className="text-sm font-semibold text-fg">Projects by current status</h3>
                     <p className="mt-1 text-[11px] text-muted">Each project appears in one saved status group.</p>
@@ -1486,11 +1495,11 @@ const AnalyticsView: React.FC<{
                     return (
                       <div key={group.status} className="space-y-1.5">
                         <div className="flex items-center justify-between gap-3">
-                          <span className="min-w-0 break-words text-xs font-medium text-fg">{group.status}</span>
+                          <span className="min-w-0 break-words text-xs font-medium text-fg">{group.status.replace(/[_-]+/g, ' ').replace(/^./, char => char.toUpperCase())}</span>
                           <span className="shrink-0 text-xs tabular-nums text-muted">{group.count} <span className="text-[10px]">· {percentage}%</span></span>
                         </div>
                         <div className="h-2 overflow-hidden rounded-full bg-line" role="img" aria-label={group.status + ': ' + group.count + ' projects, ' + percentage + ' percent of current project records'}>
-                          <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: width + '%' }} />
+                          <div className={'h-full rounded-full transition-[width] '+(/completed|closed|done/i.test(group.status)?'bg-success':/overdue|blocked|risk|hold|delayed/i.test(group.status)?'bg-warning':/active|progress|review/i.test(group.status)?'bg-info':'bg-muted')} style={{ width: width + '%' }} />
                         </div>
                       </div>
                     );
@@ -1511,13 +1520,13 @@ const AnalyticsView: React.FC<{
               <AdminPanel headerDivider={false} title="Inquiry pipeline" description={snapshot.inboxLeads === null ? "Current sales inquiries" : inquiryRecords.length + (inquiryRecords.length === 1 ? " current sales inquiry" : " current sales inquiries")} className="ams-overview-panel" bodyClassName="px-4 pb-4" actions={<DashboardCardAction to="/admin/inbox?view=client" label="Open Inbox" />}>
                 {snapshot.inboxLeads === null ? <DashboardUnavailable title="Inquiry source unavailable" description="No sales counts can be confirmed." compact/> : (
                   <div className="ams-v2-pipeline-summary ams-v2-pipeline-compact">
-                    {inquiryRecords.length > 0 ? <div className="ams-v2-progress-track" role="img" aria-label={openInquiryCount + ' open out of ' + inquiryRecords.length + ' sales inquiry records'}><span style={{width:openInquiryCount/inquiryRecords.length*100+'%'}}/></div> : <p className="ams-v2-progress-note">No inquiry records yet</p>}
+                    {inquiryRecords.length > 0 ? <><div className="ams-v2-pipeline-share"><strong>{Math.round(openInquiryCount/inquiryRecords.length*100)}%</strong><span>of current inquiries are open</span></div><div className="ams-v2-progress-track" role="img" aria-label={openInquiryCount + ' open out of ' + inquiryRecords.length + ' sales inquiry records'}><span style={{width:openInquiryCount/inquiryRecords.length*100+'%'}}/></div></> : <p className="ams-v2-progress-note">No inquiry records yet</p>}
                     <div className="ams-v2-pipeline-indicators">
                       <div className="ams-v2-pipeline-line"><span>Open inquiries</span><b>{openInquiryCount}</b></div>
                       <div className="ams-v2-pipeline-line"><span>Linked to client</span><b>{linkedInquiryCount}</b></div>
                     </div>
                     <div className="ams-v2-pipeline-action">
-                      <DashboardControl variant="quiet" size="standard" trailingIcon={<ChevronRight size={14}/>} showArrow={false} className="ams-v2-panel-link ams-v2-inquiry-review-action" ariaExpanded={inquiryDetailsOpen} ariaControls="dashboard-inquiry-details" onClick={() => { setInquiryDetailsOpen(true); requestAnimationFrame(() => document.getElementById('dashboard-inquiry-details')?.scrollIntoView({block:'start'})); }}>Review detailed breakdown</DashboardControl>
+                      <DashboardControl variant="action" size="standard" trailingIcon={<ChevronRight size={14}/>} showArrow={false} className="ams-v2-panel-link ams-v2-inquiry-review-action" ariaExpanded={inquiryDetailsOpen} ariaControls="dashboard-inquiry-details" onClick={() => { setInquiryDetailsOpen(true); requestAnimationFrame(() => document.getElementById('dashboard-inquiry-details')?.scrollIntoView({block:'start'})); }}>Review detailed breakdown</DashboardControl>
                     </div>
                   </div>
                 )}
@@ -1528,7 +1537,7 @@ const AnalyticsView: React.FC<{
       </div>
       {canOpenInbox ? (
         <details id="dashboard-inquiry-details" className="ams-v2-analysis-disclosure" open={inquiryDetailsOpen} onToggle={event=>setInquiryDetailsOpen(event.currentTarget.open)}>
-          <summary>Detailed sales inquiry analysis <ChevronDown size={16}/></summary>
+          <InfoDisclosureSummary>Detailed sales inquiry analysis</InfoDisclosureSummary>
         <section className="min-w-0" data-ams-feature-slug="dashboard-analytics-inquiry-pipeline-report" aria-label="Inquiry pipeline report">
           <AdminPanel headerDivider={false}
             className="h-full ams-overview-panel ams-v2-inquiry-report"
@@ -1661,7 +1670,7 @@ const AnalyticsView: React.FC<{
                   </section>
                 </div>
                 <details className="ams-dashboard-inquiry-source border-t border-line pt-3 text-xs leading-5 text-muted">
-                  <summary className="cursor-pointer font-medium text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Source &amp; definitions</summary>
+                  <InfoDisclosureSummary>Source &amp; definitions</InfoDisclosureSummary>
                   <p className="mt-2">Source: canonical AMS Inbox submissions. Only records with type “inquiry” are included; Careers applicants, vendors and newsletter subscriptions are excluded. Status is the current record status. Client linkage requires a saved Client Directory ID. No conversion rate or booked revenue is inferred.</p>
                 </details>
               </div>
@@ -1776,8 +1785,7 @@ const DashboardCalendarPeriodFilter: React.FC<DashboardCalendarPeriodFilterProps
         anchorRef={triggerRef}
         onClose={() => setOpen(false)}
         align="right"
-        matchAnchorWidth
-        className="ams-popover-surface ams-calendar-period-filter__panel ams-dashboard-matched-popover"
+        className="ams-popover-surface ams-calendar-period-filter__panel"
       >
         <div id={panelId} className="ams-calendar-period-filter__panel-content" role="group" aria-label={ariaLabel + ' calendar'}>
           <div className="ams-calendar-period-filter__panel-heading">
@@ -1825,15 +1833,18 @@ const DashboardCalendarPeriodFilter: React.FC<DashboardCalendarPeriodFilterProps
 
 /** Compact, source-bound overview metric. The entire card is a single real
  * drill-down, never an inert shortcut or simulated KPI. */
-const DashboardGlanceMetric: React.FC<{label:string; value:string|number; detail:string; href:string; icon:React.ReactNode; tone:'finance'|'delivery'|'projects'|'inbox'; emphasized?:boolean}> = ({label,value,detail,href,icon,tone,emphasized=false}) => (
-  <Link to={href} className={['ams-dashboard-glance-card','ams-dashboard-glance-card--'+tone,emphasized?'is-emphasized':''].filter(Boolean).join(' ')} aria-label={label+': '+value+'. '+detail+'. Open workspace'}>
+const DashboardGlanceMetric: React.FC<{label:string; value:string|number; detail:string; href:string; icon:React.ReactNode; tone:'finance'|'delivery'|'projects'|'inbox'; emphasized?:boolean; series?:number[]; period?:string}> = ({label,value,detail,href,icon,tone,emphasized=false,series,period}) => (
+  <Link to={href} data-ams-kpi-variant={Array.isArray(series)&&series.length>=2&&series.every(Number.isFinite)?'chart-01':'icon-01'} className={['ams-dashboard-glance-card','ams-dashboard-glance-card--'+tone,emphasized?'is-emphasized':''].filter(Boolean).join(' ')} aria-label={label+': '+value+'. '+detail+'. Open workspace'}>
     <div className="ams-dashboard-glance-card__heading">
-      <span className="ams-dashboard-glance-card__icon" aria-hidden="true">{icon}</span>
+      {!(Array.isArray(series)&&series.length>=2&&series.every(Number.isFinite))&&<span className="ams-dashboard-glance-card__icon" aria-hidden="true">{icon}</span>}
       <span>{label}</span>
       <ArrowUpRight size={14} className="ams-dashboard-glance-card__arrow" aria-hidden="true"/>
     </div>
-    <div className="ams-dashboard-glance-card__value">{value}</div>
-    <p className="ams-dashboard-glance-card__detail">{detail}</p>
+    <div className={'ams-kpi-card-body '+(typeof value==='string'&&value.length>6?'is-wide-value':'')}>
+      <div className="ams-kpi-card-value ams-dashboard-glance-card__value">{value}</div>
+      <div className="ams-kpi-card-summary"><KpiCardIndicator value={value} series={series} context={detail} indicatorTone={tone==='delivery'?'success':tone==='projects'?'warning':'info'}/><p className="ams-dashboard-glance-card__detail sr-only">{detail}</p></div>
+      {Array.isArray(series)&&series.length>=2&&series.every(Number.isFinite)?<MetricMiniChart values={series} label={label} periodLabel={period} toneClassName={tone==='delivery'?'text-success':tone==='projects'?'text-warning':'text-info'}/>:<span className="sr-only">Trend unavailable.</span>}
+    </div>
   </Link>
 );
 
@@ -1916,21 +1927,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
   const refreshBusy = React.useRef(false);
   const lastRefreshStarted = React.useRef(0);
 
-  useEffect(() => {
-    const requestVisibleRefresh = () => {
-      if (document.visibilityState !== 'visible' || refreshBusy.current || Date.now() - lastRefreshStarted.current < 5000) return;
-      refreshBusy.current = true;
-      setRefreshRequest((current) => current + 1);
-    };
-    const interval = window.setInterval(requestVisibleRefresh, 30000);
-    window.addEventListener('focus', requestVisibleRefresh);
-    document.addEventListener('visibilitychange', requestVisibleRefresh);
-    return () => {
-      window.clearInterval(interval);
-      window.removeEventListener('focus', requestVisibleRefresh);
-      document.removeEventListener('visibilitychange', requestVisibleRefresh);
-    };
-  }, []);
+  useLiveRefresh(['dashboard'],()=>{refreshBusy.current=true;setRefreshRequest(n=>n+1);},{defer:()=>refreshBusy.current,minInterval:5000,allowDialogs:true});
 
   useEffect(() => {
     let active = true;
@@ -2034,7 +2031,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
   }, [refreshRequest, canOpenClientDirectory, canOpenInbox, canOpenQuotationRegister]);
 
   const financeCurrency = String(dashboardOverview.financials?.currency || dashboardOverview.metrics?.currency || 'IDR').toUpperCase();
-  const currentDayKey = localDateKey(new Date());
+  const currentDayKey = getWorkspaceDateOnly();
   const overviewFinancialPeriodStart = overviewFinancePeriodRange?.startDate || shiftDashboardDate(currentDayKey, -29);
   const overviewFinancialPeriodEnd = overviewFinancePeriodRange?.endDate || currentDayKey;
   const overviewTimePeriodStart = overviewTimePeriodRange?.startDate || shiftDashboardDate(currentDayKey, -29);
@@ -2300,7 +2297,8 @@ export const GlobalExecutiveDashboard: React.FC = () => {
       const rawStatus = String(task?.status || 'todo').toLowerCase();
       const rawPriority = String(task?.priority || 'medium').toLowerCase();
       const assigneeId = String(task?.assigneeUserId || task?.assigneeId || '');
-      const assigneeName = String(task?.assigneeName || task?.assignee || task?.assignedTo || '').trim();
+      const recordedAssignee = String(task?.assignee || task?.assignedTo || '').trim();
+      const assigneeName = String(task?.assigneeName || (recordedAssignee!==assigneeId ? recordedAssignee : '') || '').trim();
       const assigned = Boolean(assigneeId || assigneeName);
       const dueCandidate = dateKey(task?.dueDate || task?.due_date || task?.deadline);
       const dueDate = isValidDashboardDate(dueCandidate) ? dueCandidate : '';
@@ -2318,6 +2316,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
         priority: (['urgent', 'high', 'medium', 'low'].includes(rawPriority) ? rawPriority : 'medium') as DashboardWorkTask['priority'],
         dueDate,
         assigneeLabel: assigneeName || (assigneeId ? 'Assigned · name unavailable' : 'Unassigned'),
+        assigneeId,
         assigned,
         blocked: isDashboardTaskBlocked(task)
       };
@@ -2640,10 +2639,10 @@ export const GlobalExecutiveDashboard: React.FC = () => {
   }, 0);
 
   const taskLoadByAssignee = useMemo(() => {
-    const groups = new Map<string, { label: string; total: number; overdue: number; blocked: number; review: number }>();
+    const groups = new Map<string, { key: string; label: string; total: number; overdue: number; blocked: number; review: number }>();
     for (const task of activeDashboardTasks) {
-      const key = task.assigned ? task.assigneeLabel : 'Unassigned';
-      const item = groups.get(key) || { label: key, total: 0, overdue: 0, blocked: 0, review: 0 };
+      const key = task.assigned ? task.assigneeId || task.assigneeLabel : 'Unassigned';
+      const item = groups.get(key) || { key, label: task.assigneeLabel, total: 0, overdue: 0, blocked: 0, review: 0 };
       item.total += 1;
       item.overdue += dashboardTaskIsOverdue(task, currentDayKey) ? 1 : 0;
       item.blocked += task.blocked ? 1 : 0;
@@ -2720,6 +2719,13 @@ export const GlobalExecutiveDashboard: React.FC = () => {
         return { ...bucket, cashReceived, recordedExpenses };
       })
     : [];
+  const priorFinanceRange=getReportingPeriodRange(getPreviousReportingPeriodValue(overviewFinancePeriodValue,overviewFinancePeriodMode),overviewFinancePeriodMode,'en-GB');
+  const priorFinanceLabel=(priorFinanceRange?.label||'Previous period')+(overviewFinancePeriodRange&&overviewFinancePeriodRange.endDate>currentDayKey?' (current period in progress)':'');
+  const matchesPrior=(date:unknown)=>{const day=dateKey(date);return Boolean(priorFinanceRange&&isValidDashboardDate(day)&&day>=priorFinanceRange.startDate&&day<=priorFinanceRange.endDate);};
+  const priorFinancePayments=issuedInvoicesInSelectedCurrency.flatMap(invoice=>getPaymentRows(invoice).filter(payment=>matchesPrior(payment.date)));
+  const priorFinanceExpenses=financeExpenseRows.filter(expense=>matchesPrior(expense.date||expense.expenseDate||expense.createdAt));
+  const cashComparison=compareRecordedKpi(overviewFinancePeriodRange&&cashValueAvailable?livePeriodCashCollected:null,priorFinanceRange&&priorFinancePayments.length?priorFinancePayments.reduce((sum,payment)=>sum+Math.max(0,Number(payment.amount)||0),0):null,priorFinanceLabel,amount=>formatLiveMoney(amount,financeCurrency),'higher-positive');
+  const expensesComparison=compareRecordedKpi(overviewFinancePeriodRange&&expensesValueAvailable?livePeriodExpenses:null,priorFinanceRange&&priorFinanceExpenses.length?priorFinanceExpenses.reduce((sum,expense)=>sum+Math.max(0,Number(expense.amount)||0),0):null,priorFinanceLabel,amount=>formatLiveMoney(amount,financeCurrency),'higher-attention');
   const overviewCashMovementMaximum = Math.max(1, ...overviewMoneyMovementRows.map((bucket) => bucket.cashReceived));
   const overviewExpenseMovementMaximum = Math.max(1, ...overviewMoneyMovementRows.map((bucket) => bucket.recordedExpenses));
   const overviewFinanceTrendHasRecords = hasFinancialTrendEvidence(overviewFinanceTrendRows, issuedInvoicesInSelectedCurrency, financeExpenseRows);
@@ -2773,7 +2779,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
     : dashboardDayLabel + ' · Review your delivery priorities and client commitments.';
 
   const mobileLeadSignal = compactDashboard && canOpenInbox && inboxTriageSummary.state === 'ready' && (inboxTriageSummary.unassignedCount ?? 0) > 0;
-  const inboxGlance = canOpenInbox ? <DashboardGlanceMetric label="Unassigned messages"
+  const inboxGlance = canOpenInbox ? <DashboardGlanceMetric label="Unassigned messages" series={recentKpiSeries<ContactSubmission>(operationalSnapshot.inboxLeads?.filter(m=>m.status!=='closed'&&isInboxUnassigned(m)),m=>m.createdAt)} period="30d · unassigned receipts"
               value={inboxTriageSummary.unassignedCount ?? '—'}
               detail={inboxTriageSummary.state === 'ready' ? inboxTriageSummary.newCount+' new messages' : inboxTriageSummary.state === 'loading' ? 'Loading inquiries' : 'Inbox source unavailable'}
               href="/admin/inbox?view=messages&saved=unassigned" icon={<Users size={16}/>} tone="inbox" emphasized={inboxTriageSummary.state==='ready' && (inboxTriageSummary.unassignedCount ?? 0)>0} /> : null;
@@ -2826,12 +2832,16 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                   { label: 'Clients', icon: <Users size={13} aria-hidden="true" />, href: '/admin/clients/all-clients' },
                   { label: 'Documents', icon: <FileText size={13} aria-hidden="true" />, href: '/admin/documents' }
                 ].filter((action) => canOpenDashboardRoute(action.href)).map((action) => (
-                  <DashboardControl to={action.href} variant="shortcut" size="standard" icon={action.icon} showArrow={false} className="ams-dashboard-header-shortcut" ariaLabel={'Open '+action.label} title={'Open '+action.label}>{action.label}</DashboardControl>
+                  <DashboardControl key={action.href} to={action.href} variant="shortcut" size="standard" icon={action.icon} showArrow={false} className="ams-dashboard-header-shortcut" ariaLabel={'Open '+action.label} title={'Open '+action.label}>{action.label}</DashboardControl>
                 ))}
               </nav>
         {(canOpenInvoiceRegister || canOpenExpenseRegister) && <DashboardReferenceCurrency state={reference}/>}
       </section>
 
+      {view!=='analytics'&&(dashboardUser?.accessLevel==='Super Admin'||dashboardUser?.financeApprovalOwner===true)&&<div className="ams-dashboard-personal-actions">
+        {dashboardUser?.accessLevel==='Super Admin'&&<PersonalOverviewPanel compact/>}
+        {dashboardUser?.financeApprovalOwner===true&&<FinanceApprovalCenter/>}
+      </div>}
       {isRefreshing && !dashboardOverview.loading && !operationalSnapshot.loading ? (
         <p className="sr-only" role="status" data-ams-feature-slug="dashboard-refreshing-status">
           Refreshing dashboard sources. Previously loaded values remain visible.
@@ -2852,9 +2862,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
               Previously loaded values remain visible; unavailable sources are not treated as zero.
             </p>
             <details className="min-w-0 max-w-full">
-              <summary className="min-h-9 cursor-pointer py-1 font-medium text-warning underline decoration-warning/40 underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                View refresh details
-              </summary>
+              <InfoDisclosureSummary compact>Refresh details</InfoDisclosureSummary>
               <p className="mt-1 max-w-full break-words leading-4">{refreshNotice}</p>
             </details>
           </div>
@@ -2865,20 +2873,21 @@ export const GlobalExecutiveDashboard: React.FC = () => {
         <>
           <section className="ams-dashboard-glance-grid" data-ams-feature-slug="dashboard-operational-glance" aria-label="Agency at a glance">
             {mobileLeadSignal && inboxGlance}
-            {canOpenTasks ? <DashboardGlanceMetric label="Due today"
+            {canOpenTasks ? <DashboardGlanceMetric label="Due today" series={recentKpiSeries<DashboardWorkTask>(operationalSnapshot.tasks===null?null:activeDashboardTasks,t=>t.dueDate,()=>1,currentDayKey)} period="30d · open task due dates"
               value={tasksDueToday ?? '—'}
               detail={tasksDueToday === null ? (operationalSnapshot.loading ? 'Loading tasks' : 'Task source unavailable') : allTaskOverdueCount > 0 ? allTaskOverdueCount + ' overdue' : 'Tasks with a recorded due date'}
               href="/admin/tasks?taskscope=due" icon={<CalendarDays size={17}/>} tone="finance" /> : null}
-            {canOpenTasks ? <DashboardGlanceMetric label="Completed tasks"
+            {canOpenTasks ? <DashboardGlanceMetric label="Completed tasks" series={recentKpiSeries<DashboardWorkTask>(operationalSnapshot.tasks===null?null:dashboardWorkTasks.filter(t=>/^(done|complete|completed)$/i.test(t.status.trim())),t=>t.dueDate,()=>1,currentDayKey)} period="30d · done task due dates"
               value={completedTaskCount ?? '—'}
               detail={completedTaskCount === null ? (operationalSnapshot.loading ? 'Loading tasks' : 'Task source unavailable') : dashboardTaskSourceCount === 0 ? 'No tasks recorded' : 'Current task register'}
               href="/admin/tasks?taskscope=completed" icon={<CheckCircle2 size={17}/>} tone="delivery" /> : null}
             {canOpenFinanceOverview && !canOpenTasks ? <DashboardGlanceMetric
               label={canOpenInvoiceRegister ? 'Outstanding receivables' : 'Expenses recorded'}
+              series={canOpenInvoiceRegister?recentKpiSeries<any>(outstandingValueAvailable?issuedInvoicesInSelectedCurrency:null,i=>i.issueDate||i.issue_date,i=>getInvoiceOutstanding(i)):expensesValueAvailable?overviewMoneyMovementRows.map(p=>p.recordedExpenses):undefined} period={canOpenInvoiceRegister?"30d · balance by issue date":overviewFinancePeriodLabel}
               value={canOpenInvoiceRegister ? (outstandingValueAvailable && liveOutstanding !== null ? formatLiveMoney(liveOutstanding,financeCurrency) : '—') : (expensesValueAvailable && livePeriodExpenses !== null ? formatLiveMoney(livePeriodExpenses,financeCurrency) : '—')}
               detail={canOpenInvoiceRegister ? (operationalSnapshot.invoices === null ? (operationalSnapshot.loading ? 'Loading invoices' : 'Invoice source unavailable') : outstandingValueAvailable ? 'Open issued invoices' : 'No issued invoice records') : (operationalSnapshot.expenses === null ? (operationalSnapshot.loading ? 'Loading expenses' : 'Expense source unavailable') : expensesValueAvailable ? overviewFinancePeriodLabel : 'No eligible expense records')}
-              href={canOpenInvoiceRegister ? '/admin/finance?tab=accounts-receivable' : '/admin/finance?tab=expenses'} icon={<CircleDollarSign size={16}/>} tone="finance" /> : null}
-            {canOpenProjects ? <DashboardGlanceMetric label="Active projects"
+              href={canOpenInvoiceRegister ? '/admin/finance?tab=accounts-receivable' : '/admin/finance?tab=expenses'} icon={canOpenInvoiceRegister?<OutstandingReceivablesIcon size={16}/>:<ExpensesIcon size={16}/>} tone="finance" /> : null}
+            {canOpenProjects ? <DashboardGlanceMetric label="Active projects" series={recentKpiSeries<any>(projectSourceAvailable?activeProjectRows:null,p=>p.createdAt||p.created_at)} period="30d · active project creation"
               value={openProjectCount ?? '—'}
               detail={projectSourceAvailable ? 'Creative & IT delivery' : operationalSnapshot.loading ? 'Loading projects' : 'Project source unavailable'}
               href="/admin/projects?projects=all" icon={<FolderKanban size={16}/>} tone="projects" /> : null}
@@ -2919,7 +2928,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                 ) : visibleOverviewTasks.length === 0 ? (
                   <div className="px-4 py-4"><DashboardEmptyState eyebrow="QUEUE FILTER" icon={<CheckCircle2 size={17} aria-hidden="true" />} title={selectedTaskDueDate ? "No matching tasks due on this date" : "No tasks in this queue"} description="Choose another date or queue to inspect different work." /></div>
                 ) : (
-                  <div className="ams-dashboard-task-queue-list">
+                  <AdminDataTableShell embedded className="ams-dashboard-task-queue-list ams-compact-dashboard-register"><div className="overflow-x-auto" role="region" aria-label="Today and priorities register" tabIndex={0}><table className="ams-data-table w-full text-left"><thead><tr><th scope="col">Task</th><th scope="col">Project</th><th scope="col">Status</th><th scope="col">Due</th><th scope="col">Priority</th><th scope="col">Assigned</th><th scope="col" className="text-right">Action</th></tr></thead><tbody className="divide-y divide-line">
                     {visibleOverviewTasks.slice(0, 5).map((task) => {
                       const overdue = dashboardTaskIsOverdue(task, currentDayKey);
                       const dueSoon = dashboardTaskIsDueSoon(task, currentDayKey, nextSevenDaysKey);
@@ -2940,33 +2949,20 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                               ? 'Due · ' + formatDashboardDate(task.dueDate)
                               : formatDashboardDate(task.dueDate);
                       return (
-                        <article key={task.id} className="ams-dashboard-task-row flex min-w-0 items-start gap-3 px-4 py-3">
-                          <span className={['mt-0.5 h-2.5 w-2.5 shrink-0 rounded-full', toneClasses[overdue ? 'danger' : task.blocked ? 'warning' : dashboardTaskPriorityTone(task.priority)]].join(' ')} aria-hidden="true" />
-                          <div className="ams-dashboard-task-row__name min-w-0 flex-1">
-                            <p className="break-words text-xs font-semibold text-fg">{task.title}</p>
-                            <div className="mt-1.5 flex flex-wrap gap-1.5">
-
-                              <span className="rounded-badge border border-line bg-bg px-2 py-0.5 text-[10px] text-muted">{dashboardTaskStatusLabel(task.status)}</span>
-                              {task.blocked ? <span className="rounded-badge border border-danger/25 bg-danger/10 px-2 py-0.5 text-[10px] text-danger">Blocked</span> : null}
-                              {!task.assigned ? <span className="rounded-badge border border-warning/25 bg-warning/10 px-2 py-0.5 text-[10px] text-warning">Unassigned</span> : null}
-                            </div>
-                          </div>
-                          <div className="ams-dashboard-task-row__project min-w-0">
-                            <p className="break-words text-xs text-fg">{task.projectName}</p>{task.clientName ? <p className="break-words text-[11px] text-muted">{task.clientName}</p> : null}
-                          </div>
-                          <div className="ams-dashboard-task-row__schedule min-w-0">
-                            <p className={['text-[10px] tabular-nums', overdue ? 'font-semibold text-danger' : dueSoon ? 'font-medium text-warning' : 'text-muted'].join(' ')}>{dueLabel}</p>
-                              <span className={['rounded-badge border px-2 py-0.5 text-[10px] font-medium', toneClasses[dashboardTaskPriorityTone(task.priority)]].join(' ')}>{task.priority.toUpperCase()}</span>
-                          </div>
-                          <div className="ams-dashboard-task-row__assignee min-w-0 text-right">
-                            <p className="break-words text-[10px] font-medium text-fg">{task.assigneeLabel}</p>
-                            {canOpenDashboardRoute(taskDestination) ? <Link to={taskDestination} className="mt-1 inline-flex min-h-7 items-center gap-1 text-[10px] font-medium text-muted hover:text-accent-text">Open queue <ArrowUpRight size={10} aria-hidden="true" /></Link> : null}
-                          </div>
-                        </article>
+                        <tr key={task.id} className="ams-dashboard-task-summary-row">
+                          <td><p className="truncate font-medium text-fg" title={task.title}>{task.title}</p></td>
+                          <td><p className="truncate" title={[task.projectName,task.clientName].filter(Boolean).join(' · ')}>{task.projectName}</p></td>
+                          <td><AdminStatusBadge tone={task.blocked?'danger':!task.assigned?'warning':'neutral'}>{task.blocked?'Blocked':!task.assigned?'Unassigned':dashboardTaskStatusLabel(task.status)}</AdminStatusBadge></td>
+                          <td className={['whitespace-nowrap tabular-nums',overdue?'text-danger':dueSoon?'text-warning':'text-muted'].join(' ')} title={dueLabel}>{dueLabel}</td>
+                          <td className="whitespace-nowrap"><AdminStatusBadge tone={dashboardTaskPriorityTone(task.priority)==='danger'?'danger':dashboardTaskPriorityTone(task.priority)==='warning'?'warning':dashboardTaskPriorityTone(task.priority)==='info'?'info':'neutral'}>{task.priority.replace(/^./, char => char.toUpperCase())}</AdminStatusBadge></td>
+                          <td><p className="truncate" title={task.assigneeLabel}>{task.assigneeLabel}</p></td>
+                          <td className="text-right whitespace-nowrap">{canOpenDashboardRoute(taskDestination) ? <DashboardControl to={taskDestination} variant="icon" size="compact" icon={<ArrowUpRight size={14}/>} showArrow={false} className="ams-dashboard-table-action" ariaLabel={'Open queue for '+task.title} title="Open task queue"/> : '—'}</td>
+                        </tr>
                       );
                     })}
+                    </tbody></table></div>
                     {taskQueueCounts[overviewTaskFilter] > 5 ? <p className="ams-dashboard-list-footnote px-4 py-2 text-xs text-muted">Showing 5 of {taskQueueCounts[overviewTaskFilter]} matching tasks.</p> : null}
-                  </div>
+                  </AdminDataTableShell>
                 )}
               </AdminPanel>
             </section>
@@ -3131,7 +3127,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                               </div>
                               <div className="shrink-0 text-right">
                                 <p className={['text-[10px] tabular-nums', overdue ? 'font-semibold text-danger' : 'text-muted'].join(' ')}>{formatDashboardDate(item.dueDate)}</p>
-                                {projectRouteAvailable && projectHref ? <Link to={projectHref} className="mt-1 inline-flex min-h-7 items-center gap-1 text-[10px] font-medium text-muted hover:text-accent-text">Open <ArrowUpRight size={10} aria-hidden="true" /></Link> : null}
+                                {projectRouteAvailable && projectHref ? <DashboardControl to={projectHref} variant="action" size="compact" showArrow className="ams-dashboard-record-action mt-1">Open</DashboardControl> : null}
                               </div>
                             </article>
                           );
@@ -3148,6 +3144,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
 <section className="ams-dashboard-attention-section min-w-0" data-ams-feature-slug="dashboard-attention-center" aria-label="Needs attention">
               <AdminPanel headerDivider={false}
                 title="Needs attention"
+                description="Source-reported delivery and finance exceptions"
                 className="h-full flex flex-col ams-overview-panel ams-overview-panel--attention ams-dashboard-attention-panel"
                 bodyClassName="p-0"
                 actions={dashboardOverview.attentionItemsDataAvailable && attentionSeveritySummary.total > 0 ? (
@@ -3213,7 +3210,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                                 <span className={['rounded-badge border px-2 py-0.5 text-[10px] font-medium', toneClasses[tone]].join(' ')}>{severityLabel}</span>
                               </div>
                               {item.description ? <p className="ams-dashboard-attention-item__description mt-1 line-clamp-2 break-words text-[11px] leading-4 text-muted">{item.description}</p> : null}
-                              {safeDestination ? <Link to={safeDestination} className="ams-dashboard-attention-item__action mt-1.5 inline-flex min-h-7 items-center gap-1 text-[11px] font-medium text-muted hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{category === 'Finance' ? 'Receivables' : category === 'Delivery' ? 'Delivery' : category === 'Sales' ? 'Inbox' : 'Review'} <ArrowUpRight size={11} aria-hidden="true" /></Link> : null}
+                              {safeDestination ? <DashboardControl to={safeDestination} variant="action" size="compact" showArrow className="ams-dashboard-attention-item__action">{category === 'Finance' ? 'Receivables' : category === 'Delivery' ? 'Delivery' : category === 'Sales' ? 'Inbox' : 'Review'}</DashboardControl> : null}
                             </div>
                           </article>
                         );
@@ -3253,7 +3250,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
               <section className="ams-dashboard-project-progress-section min-w-0" data-ams-feature-slug="dashboard-project-progress" aria-label="Projects in progress">
                 <AdminPanel headerDivider={false}
                   title="Projects in progress"
-                  className="h-full flex flex-col ams-overview-panel ams-overview-panel--list ams-dashboard-project-progress-panel"
+                  className="ams-overview-panel ams-overview-panel--list ams-dashboard-project-progress-panel"
                   bodyClassName="p-0"
                   actions={<DashboardCardAction to="/admin/projects?projects=all" label="Project registry" />}
                 >
@@ -3288,9 +3285,9 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                                 ) : (
                                   <p className="break-words text-xs font-semibold text-fg">{project.name || project.title || 'Untitled project'}</p>
                                 )}
-                                <p className="mt-1 break-words text-[11px] text-muted">{project.clientName || project.clientCompany || project.client || 'Client not linked'}</p>
+                                <p className="mt-1 break-words text-[11px] text-muted">{resolveDashboardClientName(project.clientId||project.client_id,clientDirectoryById,project.clientName,project.clientCompany,project.client) || (project.clientId||project.client_id?'Linked client · name unavailable':'Client not linked')}</p>
                               </div>
-                              <span className={['shrink-0 rounded-badge border px-2 py-1 text-[10px] font-medium', toneClasses[overdue ? 'danger' : /risk|delay|blocked|hold|issue/i.test(statusText) ? 'warning' : 'info']].join(' ')}>{statusText}</span>
+                              <span className={['shrink-0 rounded-badge border px-2 py-1 text-[10px] font-medium', toneClasses[overdue ? 'danger' : /risk|delay|blocked|hold|issue/i.test(statusText) ? 'warning' : 'info']].join(' ')}>{statusText.replace(/[_-]+/g, ' ').replace(/^./, char => char.toUpperCase())}</span>
                             </div>
                             <div className="flex min-w-0 items-center gap-3">
                               <div className="min-w-0 flex-1">
@@ -3320,16 +3317,14 @@ export const GlobalExecutiveDashboard: React.FC = () => {
               </section>
             ) : null}
           {canOpenProjects ? (
-              <details className="ams-dashboard-portfolio-disclosure" data-ams-feature-slug="dashboard-portfolio-disclosure" data-ams-empty={operationalSnapshot.projects !== null && rawProjectRows.length === 0 ? 'true' : 'false'}>
-                <summary><span>Project portfolio insights</span><span className="ams-dashboard-portfolio-disclosure__context">{operationalSnapshot.projects === null ? (operationalSnapshot.loading ? 'Loading' : 'Data unavailable') : rawProjectRows.length === 0 ? 'No project records yet' : rawProjectRows.length + ' records'} <ChevronDown size={15} aria-hidden="true"/></span></summary>
               <section
                 className="min-w-0"
                 data-ams-feature-slug="dashboard-project-portfolio"
                 aria-label="Project portfolio"
               >
                 <AdminPanel headerDivider={false}
-                  title="Projects"
-                  className="h-full ams-overview-panel ams-overview-panel--projects ams-dashboard-projects-panel"
+                  title="Project portfolio insights"
+                  className="ams-overview-panel ams-overview-panel--projects ams-dashboard-projects-panel"
                   bodyClassName="ams-dashboard-projects-body p-4 sm:p-5"
                   actions={(
                     <DashboardCardAction to="/admin/projects?projects=all" label="Open Projects" />
@@ -3376,7 +3371,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                           <section className="ams-project-risk-section">
                             <div className="ams-project-risk-section__heading">
                               <h3>Portfolio signals</h3>
-                              <span>Current status and deadline mix</span>
+                              <span>Recorded risk flags and deadlines</span>
                             </div>
                             <div className="ams-project-risk-layout grid min-w-0 gap-3 sm:grid-cols-[150px_minmax(0,1fr)]">
                             {projectRiskBreakdown.reduce((sum, item) => sum + item.value, 0) > 0 ? (
@@ -3412,7 +3407,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                                 <div key={line.key} className="ams-project-workstream min-w-0 space-y-1.5" data-ams-feature-slug={'dashboard-workstream-open-task-load-' + line.key}>
                                   <div className="flex items-baseline justify-between gap-3">
                                     <span className="min-w-0 text-xs font-medium text-fg">{line.label}</span>
-                                    <span className="shrink-0 text-[10px] tabular-nums text-muted">{line.projectCount} projects{canOpenTasks && operationalSnapshot.tasks !== null ? ' · ' + line.openTaskCount + ' open tasks' : ''}</span>
+                                    <span className="shrink-0 text-[10px] tabular-nums text-muted">{line.projectCount} {line.projectCount === 1 ? 'project' : 'projects'}{canOpenTasks && operationalSnapshot.tasks !== null ? ' · ' + line.openTaskCount + (line.openTaskCount === 1 ? ' open task' : ' open tasks') : ''}</span>
                                   </div>
                                   {canOpenTasks && operationalSnapshot.tasks !== null ? (
                                     <div className="h-2 overflow-hidden rounded-full bg-line" role="img" aria-label={'Open task load for ' + line.label + ': ' + line.openTaskCount + ' tasks.'}>
@@ -3431,7 +3426,6 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                   )}
                 </AdminPanel>
               </section>
-              </details>
             ) : null}
             </aside>
           </div>
@@ -3459,7 +3453,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                       <div className="ams-finance-summary__metrics">
                         <div className="ams-finance-summary__metric">
                           <div className="ams-finance-primary-metric__label">
-                            <span className="ams-finance-summary__icon" aria-hidden="true"><ReceiptText size={16} /></span>
+                            <span className="ams-finance-summary__icon" aria-hidden="true">{canOpenInvoiceRegister?<OutstandingReceivablesIcon size={16}/>:<ExpensesIcon size={16}/>}</span>
                             <p>{canOpenInvoiceRegister ? 'Outstanding receivables' : 'Expenses recorded'}</p>
                           </div>
                           <p className="ams-finance-primary-metric__value" title={canOpenInvoiceRegister ? outstandingValueAvailable && liveOutstanding !== null ? formatTooltipMoney(liveOutstanding, financeCurrency) : undefined : expensesValueAvailable && livePeriodExpenses !== null ? formatTooltipMoney(livePeriodExpenses, financeCurrency) : undefined}>
@@ -3491,10 +3485,10 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                           </div>
                         )}
                       </div>
-                      {canOpenInvoiceRegister && dashboardOverview.attentionItemsDataAvailable && dashboardOverview.attentionItems?.find(item => item.id === 'att_invoices_overdue') ? <Link to="/admin/finance?tab=accounts-receivable" className="ams-finance-overdue-link text-xs font-medium text-danger hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Review overdue invoices <ArrowUpRight size={11} aria-hidden="true" className="inline" /></Link> : null}
+                      {canOpenInvoiceRegister && dashboardOverview.attentionItemsDataAvailable && dashboardOverview.attentionItems?.find(item => item.id === 'att_invoices_overdue') ? <DashboardControl to="/admin/finance?tab=accounts-receivable" variant="action" size="compact" showArrow className="ams-dashboard-record-action ams-finance-overdue-link">Review overdue invoices</DashboardControl> : null}
                       <div data-ams-feature-slug="dashboard-finance-control" className="ams-finance-control-links flex flex-wrap gap-2">
-                        {canOpenInvoiceRegister ? <DashboardControl to="/admin/finance?tab=accounts-receivable" variant="action" size="compact" icon={<ReceiptText size={13}/>} className="ams-dashboard-card-action" showArrow={false}>Receivables</DashboardControl> : null}
-                        {canOpenExpenseRegister ? <DashboardControl to="/admin/finance?tab=expenses" variant="action" size="compact" icon={<ReceiptText size={13}/>} className="ams-dashboard-card-action" showArrow={false}>Expenses</DashboardControl> : null}
+                        {canOpenInvoiceRegister ? <DashboardControl to="/admin/finance?tab=accounts-receivable" variant="action" size="compact" icon={<ReceivablesIcon size={13}/>} className="ams-dashboard-card-action" showArrow={false}>Receivables</DashboardControl> : null}
+                        {canOpenExpenseRegister ? <DashboardControl to="/admin/finance?tab=expenses" variant="action" size="compact" icon={<ExpensesIcon size={13}/>} className="ams-dashboard-card-action" showArrow={false}>Expenses</DashboardControl> : null}
                       </div>
                     </div>
 
@@ -3533,7 +3527,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
 
                   {(canOpenInvoiceRegister || canOpenExpenseRegister || canOpenQuotationRegister) ? (
                     <details className="ams-dashboard-finance-details">
-                      <summary>Cash, expenses &amp; quotation follow-up <ChevronDown size={14} aria-hidden="true" /></summary>
+                      <InfoDisclosureSummary>Cash, expenses &amp; quotation follow-up</InfoDisclosureSummary>
                   {(canOpenInvoiceRegister || canOpenExpenseRegister) ? (
                     <section className="ams-finance-movement" data-ams-feature-slug="dashboard-finance-movement" aria-label="Money movement">
                       <div className="ams-finance-movement__heading">
@@ -3552,7 +3546,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                                 <span className="ams-finance-movement-card__icon" aria-hidden="true"><CircleDollarSign size={13} /></span>
                               </div>
                               <p className="ams-finance-movement-card__value mt-1.5 break-words text-base font-semibold tabular-nums text-fg" title={cashValueAvailable && livePeriodCashCollected !== null ? formatTooltipMoney(livePeriodCashCollected, financeCurrency) : undefined}>{cashValueAvailable && livePeriodCashCollected !== null ? formatLiveMoney(livePeriodCashCollected, financeCurrency) : '—'}</p>
-                              <p className="ams-finance-movement-card__context">Receipts recorded in this period</p>
+                              <p className="ams-finance-movement-card__context">Receipts recorded in this period</p><KpiComparisonLabel value={cashComparison}/>
 
                             </div>
                             <div className="ams-finance-movement-card__chart">
@@ -3579,10 +3573,10 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                             <div className="ams-finance-movement-card__copy min-w-0">
                               <div className="ams-finance-movement-card__label">
                                 <p className="text-[11px] font-medium text-muted">Expenses recorded</p>
-                                <span className="ams-finance-movement-card__icon" aria-hidden="true"><ReceiptText size={13} /></span>
+                                <span className="ams-finance-movement-card__icon" aria-hidden="true"><ExpensesIcon size={13} /></span>
                               </div>
                               <p className="ams-finance-movement-card__value mt-1.5 break-words text-base font-semibold tabular-nums text-fg" title={expensesValueAvailable && livePeriodExpenses !== null ? formatTooltipMoney(livePeriodExpenses, financeCurrency) : undefined}>{expensesValueAvailable && livePeriodExpenses !== null ? formatLiveMoney(livePeriodExpenses, financeCurrency) : '—'}</p>
-                              <p className="ams-finance-movement-card__context">Eligible expenses recorded in this period</p>
+                              <p className="ams-finance-movement-card__context">Eligible expenses recorded in this period</p><KpiComparisonLabel value={expensesComparison}/>
 
                             </div>
                             <div className="ams-finance-movement-card__chart">
@@ -3714,14 +3708,14 @@ export const GlobalExecutiveDashboard: React.FC = () => {
             <section className="min-w-0 min-[1100px]:col-span-7" data-ams-feature-slug="dashboard-team-workload" aria-label="Team workload">
               <AdminPanel headerDivider={false}
                 title="Team workload"
-                className="h-full ams-overview-panel ams-dashboard-team-panel ams-dashboard-team-review-panel"
+                className="ams-overview-panel ams-dashboard-team-panel ams-dashboard-team-review-panel"
                 bodyClassName="p-4 sm:p-5 ams-dashboard-team-body ams-team-review-grid"
               >
                 <section className="ams-dashboard-team-tasks" data-ams-feature-slug="dashboard-task-load-by-owner" aria-label="Open tasks by owner">
                   <div className="ams-dashboard-team-tasks__header mb-3 flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h3 className="text-xs font-semibold text-fg">Open tasks by owner</h3>
-                      <p className="ams-dashboard-team-section-caption">Ranked by overdue, blocked and open task count</p>
+                      <p className="ams-dashboard-team-section-caption">Ranked by overdue, blocked and open tasks</p>
                     </div>
                     {canOpenTasks ? <DashboardCardAction to="/admin/tasks" label="View tasks" /> : null}
                   </div>
@@ -3732,10 +3726,10 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                   ) : (
                     <div className="ams-dashboard-owner-list">
                       {taskLoadByAssignee.slice(0, 4).map((owner) => (
-                        <div key={owner.label} className="ams-dashboard-owner-row">
+                        <div key={owner.key} className="ams-dashboard-owner-row">
                           <div className="ams-dashboard-owner-row__heading flex items-center justify-between gap-3">
                             <span className="min-w-0 truncate text-xs font-medium text-fg">{owner.label}</span>
-                            <span className="ams-dashboard-owner-row__count"><strong>{owner.total}</strong><span>tasks</span></span>
+                            <span className="ams-dashboard-owner-row__count"><strong>{owner.total}</strong><span>{owner.total === 1 ? 'task' : 'tasks'}</span></span>
                           </div>
                           <div className="ams-dashboard-owner-row__track h-2 overflow-hidden rounded-full bg-line" role="img" aria-label={'Open task load for ' + owner.label + ': ' + owner.total + ' tasks.'}>
                             <div className="ams-dashboard-owner-row__fill h-full rounded-full bg-accent" style={{ width: owner.total / taskLoadByAssigneeMaximum * 100 + '%' }} />
@@ -3744,7 +3738,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                             {owner.overdue > 0 ? <span className="is-risk">{owner.overdue} overdue</span> : null}
                             {owner.blocked > 0 ? <span className="is-warning">{owner.blocked} blocked</span> : null}
                             {owner.review > 0 ? <span className="is-review">{owner.review} in review</span> : null}
-                            {owner.overdue === 0 && owner.blocked === 0 ? <span className="is-clear">No overdue / blocked</span> : null}
+                            {owner.overdue === 0 && owner.blocked === 0 ? <span className="is-clear">No overdue or blocked tasks</span> : null}
                           </div>
                         </div>
                       ))}
@@ -3752,7 +3746,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                   )}
                 </section>
 
-                <section className="ams-dashboard-team-time mt-5" data-ams-feature-slug="dashboard-recorded-time-by-person" aria-label="Recorded time by person">
+                <section className="ams-dashboard-team-time mt-5" data-ams-time-empty={canOpenTimeLogs && operationalSnapshot.timeLogs !== null && periodTimeRows.length === 0 ? "true" : undefined} data-ams-feature-slug="dashboard-recorded-time-by-person" aria-label="Recorded time by person">
                   <div className="ams-dashboard-team-time__header mb-3 flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h3 className="text-xs font-semibold text-fg">Recorded time</h3>
@@ -3801,7 +3795,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
               <section className="min-w-0 min-[1100px]:col-span-5" data-ams-feature-slug="dashboard-client-delivery-focus" aria-label="Client delivery focus">
                 <AdminPanel headerDivider={false}
                   title="Client delivery focus"
-                  className="h-full ams-overview-panel ams-overview-panel--list"
+                  className="ams-overview-panel ams-overview-panel--list"
                   bodyClassName="p-0"
                   actions={(
                     <DashboardCardAction to="/admin/projects?projects=all" label="Open project delivery" />
@@ -3818,13 +3812,13 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                           <div className="flex min-w-0 items-start justify-between gap-3">
                             <div className="min-w-0">
                               {client.clientRecordAvailable && canOpenClientDirectory && client.clientId ? (
-                                <Link to={'/admin/clients/all-clients?client=' + encodeURIComponent(client.clientId)} className="break-words text-xs font-semibold text-fg hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{client.name} <ArrowUpRight size={11} aria-hidden="true" /></Link>
+                                <Link to={'/admin/clients/all-clients?client=' + encodeURIComponent(client.clientId)} className="inline-flex max-w-full items-center gap-1.5 text-xs font-semibold text-fg hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><span className="min-w-0 break-words">{client.name}</span><ArrowUpRight size={12} className="shrink-0" aria-hidden="true" /></Link>
                               ) : (
                                 <p className="break-words text-xs font-semibold text-fg">{client.name}</p>
                               )}
                               <p className="mt-0.5 text-[10px] text-muted">{client.serviceLines.join(' · ') || client.clientIdentityLabel}</p>
                             </div>
-                            <span className="shrink-0 text-[10px] text-muted">{client.projectCount} active projects</span>
+                            <span className="shrink-0 text-[10px] text-muted">{client.projectCount} active {client.projectCount === 1 ? 'project' : 'projects'}</span>
                           </div>
                           {client.openTaskCount === null ? (
                             <p className="text-[11px] leading-4 text-muted" role="status">Task signals unavailable for this role or source.</p>
@@ -3859,7 +3853,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                           <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
                             <div className="flex min-w-0 flex-wrap gap-x-3 gap-y-1">
                               {client.projects.slice(0, 2).map((project, index) => project.href && canOpenDashboardRoute(project.href) ? (
-                                <Link key={project.href} to={project.href} className="inline-flex min-h-8 items-center gap-1.5 text-[11px] font-medium text-muted hover:text-accent-text">{project.name} <ArrowUpRight size={12} aria-hidden="true" /></Link>
+                                <DashboardControl key={project.href} to={project.href} variant="action" size="compact" showArrow className="ams-dashboard-record-action ams-client-project-action">{project.name}</DashboardControl>
                               ) : (
                                 <span key={project.href || project.name + '-' + index} className="inline-flex min-h-8 items-center text-[11px] text-muted">{project.name}</span>
                               ))}
@@ -3898,8 +3892,7 @@ export const GlobalExecutiveDashboard: React.FC = () => {
                                                     anchorRef={activityCalendarTriggerRef}
                                                     onClose={() => setActivityCalendarOpen(false)}
                                                     align="right"
-                                                    matchAnchorWidth
-                                                    className="ams-popover-surface ams-dashboard-activity-calendar-panel ams-dashboard-matched-popover"
+                                                    className="ams-popover-surface ams-dashboard-activity-calendar-panel"
                                                   >
                                                     <div id={activityCalendarPanelId} className="ams-dashboard-activity-calendar-panel__content" role="group" aria-label="Activity calendar filter options">
                                                       <div className="ams-dashboard-activity-calendar-panel__heading">

@@ -1,6 +1,10 @@
+import {canAccessAmsRoute,getAmsRole} from '../../lib/amsNavigationAccess';
+import {DashboardControl} from '../../components/admin/DashboardControls';
+import {useLiveRefresh} from '../../lib/liveWorkspace';
 import { AdminComponentPeriodControl } from '../../components/admin/AdminReportingPeriodBar';
 import React, { FormEvent, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import {recentKpiSeries} from '../../lib/kpiComparison';
 import { useReportingPeriod } from '../../lib/ReportingPeriodContext';
 import { Plus, Trash2, RefreshCw, CalendarDays, Timer, ReceiptText } from 'lucide-react';
 import { api } from '../../lib/apiClient';
@@ -74,6 +78,7 @@ export const AdminTimeLogs: React.FC = () => {
   }, [requestedTimeView, searchParams, setSearchParams]);
   const canManage = hasAdminPermission('canManageProjects') || hasAdminPermission('canManageKanbanTasks');
   const canDeleteAll = hasAdminPermission('canManageProjects');
+  const canOpenTaskWork=canAccessAmsRoute(getAmsRole(getAdminSession()?.user),'/admin/tasks','?taskscope=my');
   const [logs, setLogs] = useState<TimeLog[]>([]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -152,8 +157,9 @@ export const AdminTimeLogs: React.FC = () => {
     }
   };
 
+  useLiveRefresh(['people','tasks','projects'],()=>load(false,true),{defer:()=>loading||refreshing||formOpen||saving||Boolean(deleteTarget)||discardTimeDraft});
   useEffect(() => { void load(); }, []);
-  useEffect(()=>{if(loading||refreshing||formOpen||saving||deleteTarget||discardTimeDraft)return;const refresh=()=>{if(document.visibilityState==='visible')void load(false,true);};const timer=window.setInterval(refresh,60_000);document.addEventListener('visibilitychange',refresh);return()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',refresh);};},[loading,refreshing,formOpen,saving,deleteTarget,discardTimeDraft,statusTone,canRetryLoad]);
+
 
   const periodLogs = useMemo(() => logs.filter((log) => matchesDate(log.date)), [logs, matchesDate]);
 
@@ -365,26 +371,17 @@ export const AdminTimeLogs: React.FC = () => {
     <AdminPageShell featureSlug="time-tracking-module" className="ams-v2-team-workspace">
       <AdminModuleHeader slug="time-tracking-header"
         className="mb-0"
-        eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency','Team & Resources','Time Tracking',timeView==='time-logs'?'Time Logs':timeView==='billable-time'?'Billable / Non-billable':'Time by Project']}/>}
+        eyebrow={<AdminWorkspaceBreadcrumb items={['Kapitech Agency','Team & Resources','Team & Capacity',timeView==='time-logs'?'Time Logs':timeView==='billable-time'?'Billable / Non-billable':'Time by Project']}/>}
         title={timeView==='time-logs'?'Time Logs':timeView==='billable-time'?'Billable / Non-billable':'Time by Project'}
         description={timeView === 'time-logs'
-          ? 'Record project time, billable hours, and activity notes in one consistent delivery workspace.'
+          ? 'Review recorded task time and authorized corrections.'
           : timeView === 'billable-time'
             ? 'Review recorded billable, non-billable, and unclassified time in the selected reporting period.'
             : 'Compare recorded delivery time by project and inspect the underlying canonical time entries.'}
         actions={
           <>
-            {canManage && (
-              <Button
-                type="button"
-                variant="primary"
-                icon={<Plus size={15} />}
-                onClick={() => setFormOpen(true)}
-                disabled={projectSourceAvailable!==true}
-              >
-                Add time entry
-              </Button>
-            )}
+            {canAccessAmsRoute(getAmsRole(getAdminSession()?.user),'/admin/team','?view=capacity-allocation')&&<DashboardControl to="/admin/team?view=capacity-allocation" variant="action" showArrow={false}>Back to Team & Capacity</DashboardControl>}
+            {canOpenTaskWork&&<DashboardControl to="/admin/tasks?taskscope=my" variant="action">Open Tasks & Execution</DashboardControl>}
 
           </>
         }
@@ -396,7 +393,7 @@ export const AdminTimeLogs: React.FC = () => {
 
 
       <AdminSectionTabs
-        ariaLabel="Time Tracking worksheets"
+        ariaLabel="Recorded time reports"
         activeKey={timeView}
         className="ams-operational-tabs w-full"
         items={[
@@ -501,7 +498,7 @@ export const AdminTimeLogs: React.FC = () => {
                 triggerClassName="w-full justify-between"
               /></AdminFilterField>}
       </AdminFilterToolbar>}
-              <div className={confirmedTimeEmpty ? "ams-v2-team-start-lanes" : "min-w-0"}><section data-ams-feature-slug="time-tracking-ledger" data-ams-slug="time-tracking-ledger" className="ams-operational-panel rounded-card border border-line bg-panel overflow-hidden">
+              <div className={confirmedTimeEmpty ? "ams-v2-team-start-lanes ams-v2-time-empty-lanes" : "min-w-0"}><section data-ams-feature-slug="time-tracking-ledger" data-ams-slug="time-tracking-ledger" className="ams-operational-panel rounded-card border border-line bg-panel overflow-hidden">
           <div className="ams-admin-panel-header border-b border-line flex flex-col sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-sm font-semibold">{timeView === 'time-logs' ? 'Time log register' : timeView === 'billable-time' ? 'Time entries by billing type' : projectFilter === 'all' ? 'Project time entries' : 'Selected project entries'}</h2>
@@ -529,8 +526,8 @@ export const AdminTimeLogs: React.FC = () => {
           ) : filteredLogs.length === 0 ? (
             <DashboardEmptyState inset eyebrow="Time log register" icon={<Timer size={17}/>}
               title={timeSourceAvailable!==true ? 'Time entry source needs review' : timeView==='time-logs' && logs.length===0 ? 'No time entries yet' : confirmedTimeEmpty ? 'No time entries yet' : timeView==='billable-time' && billingFilter!=='all' ? 'No entries match this billing filter in the selected period' : projectFilter!=='all' ? 'No entries match the selected project in this period' : 'No matching time entries'}
-              description={timeSourceAvailable!==true ? 'Retry the source before confirming an empty log.' : logs.length===0 ? 'Add the first recorded delivery time entry using the existing form.' : 'Adjust the search, scope or reporting period to inspect time entries.'}
-              action={timeSourceAvailable!==true ? <Button variant="secondary" onClick={()=>void load()}>Retry</Button> : registerSearch || personFilter!=='all' || projectFilter!=='all' || billingFilter!=='all' ? <Button variant="secondary" onClick={()=>{setRegisterSearch('');setPersonFilter('all');setProjectFilter('all');setBillingFilter('all');setPage(1);}}>Reset filters</Button> : confirmedTimeEmpty && canManage ? <Button variant="secondary" icon={<Plus size={14}/>} onClick={()=>setFormOpen(true)}>Add time entry</Button> : undefined}/>
+              description={timeSourceAvailable!==true ? 'Retry the source before confirming an empty log.' : logs.length===0 ? 'Record delivery time from Tasks & Execution when submitting work for review or completion.' : 'Adjust the search, scope or reporting period to inspect time entries.'}
+              action={timeSourceAvailable!==true ? <Button variant="secondary" onClick={()=>void load()}>Retry</Button> : registerSearch || personFilter!=='all' || projectFilter!=='all' || billingFilter!=='all' ? <Button variant="secondary" onClick={()=>{setRegisterSearch('');setPersonFilter('all');setProjectFilter('all');setBillingFilter('all');setPage(1);}}>Reset filters</Button> : confirmedTimeEmpty && canOpenTaskWork ? <DashboardControl to="/admin/tasks?taskscope=my" variant="action">Open Tasks & Execution</DashboardControl> : undefined}/>
 
           ) : (
             <>
@@ -671,6 +668,7 @@ export const AdminTimeLogs: React.FC = () => {
           {
             id: 'tracked-time',
             label: 'Tracked time',
+            sparkline:recentKpiSeries<TimeLog>(timeSourceAvailable===true?scopedLogs:null,l=>l.date,l=>Number(l.durationMinutes||0)),sparklineLabel:'30d · scoped minutes',
             value: formatMinutes(totalMinutes),
             icon: <Timer size={15} />,
             toneClassName: 'text-info'
@@ -678,6 +676,7 @@ export const AdminTimeLogs: React.FC = () => {
           {
             id: 'billable-time',
             label: 'Billable time',
+            sparkline:recentKpiSeries<TimeLog>(timeSourceAvailable===true?billableLogs:null,l=>l.date,l=>Number(l.durationMinutes||0)),sparklineLabel:'30d · billable minutes',
             value: formatMinutes(billableMinutes),
             icon: <ReceiptText size={15} />,
             toneClassName: 'text-success'
@@ -685,6 +684,7 @@ export const AdminTimeLogs: React.FC = () => {
           {
             id: 'entries',
             label: 'Entries',
+            sparkline:recentKpiSeries<TimeLog>(timeSourceAvailable===true?scopedLogs:null,l=>l.date),sparklineLabel:'30d · scoped entries',
             value: String(scopedLogs.length),
             icon: <CalendarDays size={15} />,
             toneClassName: 'text-muted'

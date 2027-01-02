@@ -246,6 +246,10 @@ Use `docs/AMS-E2E-AND-REGRESSION-TEST-MATRIX.md` and existing test contracts. In
 
 **Exit gate:** All mandatory tests pass; blocked/unavailable tests and accepted residual risks are explicitly signed off. A green build alone is not E2E evidence.
 
+### Stage 12B — Owner-directed final internal workflow and UX refinement
+
+The [31 December 2026 Stage 12B meeting execution contract](AMS-STAGE12B-MEETING-IMPLEMENTATION-SPEC.md) authorizes Batch 0–7 after the verified Stage 12A isolated candidate. It is the bounded Stage 12 extension; checklists, local checkpoints, restorable backups and batch reports are required before further work. Stage 13–15 require separate owner authorization.
+
 ### Stage 13 — Data migration, backup, restore and disaster-recovery proof
 
 **Objective:** Prove operational recovery against current production contracts without risking production data.

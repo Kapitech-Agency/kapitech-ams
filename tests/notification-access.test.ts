@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canViewNotification, getHiddenNotificationTypes } from '../server/notification-access.ts';
+import { canViewNotification, getHiddenNotificationTypes,getRecipientOnlyNotificationTypes } from '../server/notification-access.ts';
 
 function user(overrides: Record<string, unknown> = {}): any {
   return {
@@ -40,14 +40,16 @@ test('Notification visibility matches module permissions and recipients', () => 
 });
 
 test('Hidden notification type list drives the bulk-read exclusion set', () => {
-  assert.deepEqual(getHiddenNotificationTypes(user()).sort(), ['approval', 'finance', 'lead']);
+  assert.deepEqual(getHiddenNotificationTypes(user()).sort(), ['approval','finance','lead','owner-approval','project','recruitment']);
   assert.deepEqual(
     getHiddenNotificationTypes(user({ permissions: { ...user().permissions, canManageCrm: true } })).sort(),
-    ['approval', 'finance']
+    ['approval','finance','owner-approval','project','recruitment']
   );
   assert.deepEqual(
     getHiddenNotificationTypes(user({ permissions: { ...user().permissions, canViewFinancials: true } })).sort(),
-    ['approval', 'lead']
+    ['approval','lead','owner-approval','project','recruitment']
   );
-  assert.deepEqual(getHiddenNotificationTypes(user({ stakeholderType: 'Master' })), []);
+  assert.deepEqual(getHiddenNotificationTypes(user({ stakeholderType: 'Master' })), ['owner-approval']);
 });
+
+test('Assigned Sales and staff only receive recipient-bound activity notifications',()=>{const sales=user({accessLevel:'Staff',businessRole:'Sales Officer'});assert.equal(canViewNotification(sales,{type:'lead'}),false);assert.equal(canViewNotification(sales,{type:'lead',recipientUserId:'user-a'}),true);assert.ok(getRecipientOnlyNotificationTypes(sales).includes('lead'));assert.equal(canViewNotification(user({stakeholderType:'Master'}),{type:'approval',title:'Finance review required',recipientUserId:'user-a'}),false);});

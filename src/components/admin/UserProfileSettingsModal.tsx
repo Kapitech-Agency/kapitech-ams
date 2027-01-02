@@ -4,8 +4,8 @@ import { Drawer } from '../ui/Drawer';
 import Button from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { AccountProfileSummary, AccountProfileSection, AccountDataRows } from './AccountProfileWorkspace';
-import { api } from '../../lib/apiClient';
-import { cacheAdminSession, getAdminSession } from '../../lib/adminAuth';
+import { api, type OwnProfileView } from '../../lib/apiClient';
+import { getAdminSession } from '../../lib/adminAuth';
 
 interface UserProfileSettingsModalProps {
   open: boolean;
@@ -17,12 +17,23 @@ interface UserProfileSettingsModalProps {
 
 const MAX_PHOTO_BYTES = 1_500_000;
 
-const readImage = (file: File) => new Promise<string>((resolve, reject) => {
-  const reader = new FileReader();
-  reader.onerror = () => reject(new Error('Unable to read the selected image.'));
-  reader.onload = () => resolve(String(reader.result || ''));
-  reader.readAsDataURL(file);
-});
+// Decode locally and re-encode a small PNG. The server separately verifies
+// and strips every ancillary chunk; selected file bytes are never uploaded.
+const readImage = async(file:File)=>{
+  const bitmap=await createImageBitmap(file);
+  try{
+    if(!bitmap.width||!bitmap.height||bitmap.width>8192||bitmap.height>8192)throw new Error('Choose a photo with dimensions up to 8192 pixels.');
+    const scale=Math.min(1,256/Math.max(bitmap.width,bitmap.height));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    const context=canvas.getContext('2d');if(!context)throw new Error('Photo processing unavailable.');
+    context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    const data=canvas.toDataURL('image/png');
+    if(!data.startsWith('data:image/png;base64,')||data.length>400030)throw new Error('Processed photo is too large.');
+    return data;
+  }finally{bitmap.close();}
+};
+
 
 export const UserProfileSettingsModal: React.FC<UserProfileSettingsModalProps> = ({
   open,
@@ -39,6 +50,13 @@ export const UserProfileSettingsModal: React.FC<UserProfileSettingsModalProps> =
   const [personalEmail, setPersonalEmail] = useState('');
   const [additionalPhone, setAdditionalPhone] = useState('');
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [shareAvatar,setShareAvatar]=useState(false);
+  const [profileVersion,setProfileVersion]=useState<number|null>(null);
+  const [loadingProfile,setLoadingProfile]=useState(true);
+  const [loadError,setLoadError]=useState('');
+  const [loadAttempt,setLoadAttempt]=useState(0);
+  const [readingPhoto,setReadingPhoto]=useState(false);
+  const photoSequence=useRef(0);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [status, setStatus] = useState<{ success: boolean; message: string } | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -51,45 +69,44 @@ export const UserProfileSettingsModal: React.FC<UserProfileSettingsModalProps> =
     bio: '',
     personalEmail: '',
     additionalPhone: '',
-    avatarUrl: null as string | null
+    avatarUrl: null as string | null,
+    shareAvatar:false
   });
 
+  function applyProfile(profile:OwnProfileView){
+    const next={name:profile.displayName,bio:profile.bio,personalEmail:profile.personalEmail,additionalPhone:profile.additionalPhone,avatarUrl:profile.avatarUrl,shareAvatar:profile.shareAvatar};
+    setName(next.name);setBio(next.bio);setPersonalEmail(next.personalEmail);setAdditionalPhone(next.additionalPhone);setAvatarUrl(next.avatarUrl);setShareAvatar(next.shareAvatar);
+    setProfileVersion(profile.version);setInitialDraft(next);
+  }
   useEffect(() => {
-    if (!open) return;
-    const nextDraft = {
-      name: String((user as any)?.profileDisplayName || displayName),
-      bio: String((user as any)?.bio || ''),
-      personalEmail: String((user as any)?.personalEmail || ''),
-      additionalPhone: String((user as any)?.additionalPhone || ''),
-      avatarUrl: (user as any)?.avatarUrl || null
-    };
-    setName(nextDraft.name);
-    setBio(nextDraft.bio);
-    setPersonalEmail(nextDraft.personalEmail);
-    setAdditionalPhone(nextDraft.additionalPhone);
-    setAvatarUrl(nextDraft.avatarUrl);
-    setInitialDraft(nextDraft);
-    setPhotoError(null);
-    setEmailError(null);
-    setDiscardOpen(false);
-    setStatus(null);
-  // Rehydrate a draft only when the editor opens or the account changes. A
-  // successful save updates displayName in the shell; that must not reset the
-  // saved feedback or overwrite a newly edited draft while this drawer is open.
-  }, [open, user?.id]);
+    if(!open)return;
+    let active=true;++photoSequence.current;setReadingPhoto(false);
+    setProfileVersion(null);setLoadingProfile(true);setLoadError('');setStatus(null);setPhotoError(null);setEmailError(null);setDiscardOpen(false);
+    // Clear any previous account's draft before loading the authenticated source.
+    const empty={name:displayName,bio:'',personalEmail:'',additionalPhone:'',avatarUrl:null,shareAvatar:false};
+    setName(empty.name);setBio('');setPersonalEmail('');setAdditionalPhone('');setAvatarUrl(null);setShareAvatar(false);setInitialDraft(empty);
+    void api.auth.profile().then(result=>{
+      if(!active)return;
+      if(result.success&&result.data?.profile)applyProfile(result.data.profile);
+      else setLoadError(result.error||'Profile data unavailable.');
+    }).finally(()=>{if(active)setLoadingProfile(false)});
+    return()=>{active=false;++photoSequence.current};
+    // The profile source is read only on opening, account change or explicit retry.
+  },[open,user?.id,loadAttempt]);
 
   const companyEmail = user?.email || '';
-  const primaryPhone = String((user as any)?.phone || '');
+  const primaryPhone = ''; // No verified company-phone source in the account contract.
 
   const currentDraft = useMemo(() => ({
     name,
     bio,
     personalEmail,
     additionalPhone,
-    avatarUrl
-  }), [name, bio, personalEmail, additionalPhone, avatarUrl]);
+    avatarUrl,shareAvatar
+  }), [name, bio, personalEmail, additionalPhone, avatarUrl,shareAvatar]);
   const isDirty = JSON.stringify(currentDraft) !== JSON.stringify(initialDraft);
-  const nameValid = Boolean(name.trim());
+  const nameValid = Boolean(name.trim())&&name.trim().length<=160;
+  const locked=saving||loadingProfile||profileVersion===null||readingPhoto;
   const emailValid = !personalEmail.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(personalEmail.trim());
 
   useEffect(() => {
@@ -97,8 +114,8 @@ export const UserProfileSettingsModal: React.FC<UserProfileSettingsModalProps> =
   }, [isDirty, status?.success]);
 
   const removePhoto = () => {
-    if (saving) return;
-    setAvatarUrl(null);
+    if (locked) return;
+    setAvatarUrl(null);setShareAvatar(false);
     setPhotoError(null);
   };
 
@@ -107,8 +124,8 @@ export const UserProfileSettingsModal: React.FC<UserProfileSettingsModalProps> =
     if (!file) return;
 
     setPhotoError(null);
-    if (!file.type.startsWith('image/')) {
-      setPhotoError('Choose an image file.');
+    if (!['image/png','image/jpeg'].includes(file.type)) {
+      setPhotoError('Choose a PNG or JPEG image.');
       event.target.value = '';
       return;
     }
@@ -118,15 +135,14 @@ export const UserProfileSettingsModal: React.FC<UserProfileSettingsModalProps> =
       return;
     }
 
-    try {
-      setAvatarUrl(await readImage(file));
-    } catch (error) {
-      setPhotoError(error instanceof Error ? error.message : 'Unable to load the selected image.');
-    }
+    const sequence=++photoSequence.current;setReadingPhoto(true);
+    try {const image=await readImage(file);if(sequence===photoSequence.current)setAvatarUrl(image);}
+    catch(error){if(sequence===photoSequence.current)setPhotoError(error instanceof Error?error.message:'Unable to load the selected image.');}
+    finally{if(sequence===photoSequence.current)setReadingPhoto(false);event.target.value='';}
   };
 
   const handleSave = async () => {
-    if (!user?.id || !isDirty || saving) return;
+    if (!user?.id || !isDirty || locked || profileVersion===null) return;
     if (!name.trim()) {
       setStatus({ success: false, message: 'Full name is required.' });
       return;
@@ -139,53 +155,15 @@ export const UserProfileSettingsModal: React.FC<UserProfileSettingsModalProps> =
     setStatus(null);
 
     try {
-      const payload = {
-        name: name.trim() || displayName,
-        bio: bio.trim(),
-        personalEmail: personalEmail.trim(),
-        additionalPhone: additionalPhone.trim(),
-        avatarUrl: avatarUrl || null
-      };
-
-      const response = await api.auth.updateUser(user.id, payload);
-      if (!response.success) {
-        setStatus({
-          success: false,
-          message: response.error || 'Profile settings could not be saved.'
-        });
-        return;
+      const avatarAction=avatarUrl===initialDraft.avatarUrl?'keep':avatarUrl?'replace':'remove';
+      const response=await api.auth.saveProfile({version:profileVersion,displayName:name.trim(),bio:bio.trim(),personalEmail:personalEmail.trim(),additionalPhone:additionalPhone.trim(),shareAvatar:Boolean(avatarUrl&&shareAvatar),avatarAction,...(avatarAction==='replace'?{avatarData:avatarUrl!}:{})});
+      if(!response.success||!response.data?.profile){
+        setStatus({success:false,message:response.error||'Profile settings could not be saved.'});return;
       }
-
-      const current = getAdminSession();
-      if (current) {
-        cacheAdminSession(
-          {
-            ...current.user,
-            name: payload.name,
-            profileDisplayName: payload.name,
-            bio: payload.bio,
-            personalEmail: payload.personalEmail,
-            additionalPhone: payload.additionalPhone,
-            avatarUrl: payload.avatarUrl || undefined
-          } as typeof current.user,
-          current.rememberMe
-        );
-        window.dispatchEvent(new CustomEvent('kapitech_profile_updated', {
-          detail: { name: payload.name, avatarUrl: payload.avatarUrl || null, bio: payload.bio, personalEmail: payload.personalEmail, additionalPhone: payload.additionalPhone, phone: current.user.phone || '' }
-        }));
-      }
-
-      setName(payload.name);
-      setBio(payload.bio);
-      setPersonalEmail(payload.personalEmail);
-      setAdditionalPhone(payload.additionalPhone);
-      setInitialDraft({
-        name: payload.name,
-        bio: payload.bio,
-        personalEmail: payload.personalEmail,
-        additionalPhone: payload.additionalPhone,
-        avatarUrl: payload.avatarUrl
-      });
+      const saved=response.data.profile;
+      if(getAdminSession()?.user.id!==user.id)return;
+      applyProfile(saved);
+      window.dispatchEvent(new CustomEvent('kapitech_profile_updated',{detail:{userId:user.id,name:saved.displayName,avatarUrl:saved.avatarUrl,bio:saved.bio,personalEmail:saved.personalEmail,additionalPhone:saved.additionalPhone}}));
       setStatus({
         success: true,
         message: 'Profile settings saved.'
@@ -201,7 +179,7 @@ export const UserProfileSettingsModal: React.FC<UserProfileSettingsModalProps> =
   };
 
   const requestClose = () => {
-    if (saving) return;
+    if (saving||readingPhoto) return;
     if (isDirty) { setDiscardOpen(true); return; }
     onClose();
   };
@@ -226,14 +204,14 @@ export const UserProfileSettingsModal: React.FC<UserProfileSettingsModalProps> =
       footer={(
         <>
           {status && <div className={`ams-account-footer-status ams-account-footer-status--${status.success ? 'success' : 'error'}`} role={status.success ? 'status' : 'alert'}>{status.message}</div>}
-          <Button type="button" variant="secondary" slug={slug + '-cancel'} onClick={cancelChanges} disabled={saving}>
+          <Button type="button" variant="secondary" slug={slug + '-cancel'} onClick={cancelChanges} disabled={saving||readingPhoto}>
             Cancel
           </Button>
           <Button
             type="button"
             variant="primary"
             loading={saving}
-            disabled={!isDirty || !nameValid || !emailValid || !user?.id}
+            disabled={locked || !isDirty || !nameValid || !emailValid || !user?.id}
             slug={slug + '-save'}
             icon={<Save size={14} />}
             onClick={() => void handleSave()}
@@ -244,29 +222,32 @@ export const UserProfileSettingsModal: React.FC<UserProfileSettingsModalProps> =
       )}
     >
       <div className="ams-account-workspace" data-ams-feature-slug={slug}>
+        {loadingProfile&&<p role="status" className="text-sm text-muted">Loading your saved profile…</p>}
+        {loadError&&<div className="ams-account-feedback ams-account-feedback--error" role="alert">{loadError} <Button type="button" variant="secondary" onClick={()=>setLoadAttempt(n=>n+1)}>Retry</Button></div>}
         <AccountProfileSummary name={name} avatarUrl={avatarUrl} role={title}>
           <label className="ams-account-photo-button" data-ams-focus-owner="compound">
             <Camera size={15} aria-hidden="true"/>
             Change photo
-            <input type="file" accept="image/*" className="sr-only" aria-label="Change profile photo" disabled={saving} onChange={handlePhotoChange} />
+            <input type="file" accept="image/png,image/jpeg" className="sr-only" aria-label="Change profile photo" disabled={locked} onChange={handlePhotoChange} />
           </label>
-          {avatarUrl && <Button type="button" variant="secondary" slug={slug + '-remove-photo'} icon={<Trash2 size={14} />} onClick={removePhoto} disabled={saving}>Remove photo</Button>}
-          <small className="ams-account-photo-hint">Image file, maximum 1.5 MB.</small>
+          {avatarUrl && <Button type="button" variant="secondary" slug={slug + '-remove-photo'} icon={<Trash2 size={14} />} onClick={removePhoto} disabled={locked}>Remove photo</Button>}
+          <small className="ams-account-photo-hint">PNG or JPEG, maximum 1.5 MB. Processed locally to a small profile photo.</small>
         </AccountProfileSummary>
+        {avatarUrl&&<label className="flex items-start gap-2 rounded-control border border-line bg-bg p-3 text-xs text-muted"><input type="checkbox" checked={shareAvatar} disabled={locked} onChange={e=>setShareAvatar(e.target.checked)}/><span>Share my profile photo with authorized project and team coordinators. Personal contact details and bio stay private.</span></label>}
         {photoError && <div className="ams-account-feedback ams-account-feedback--error" role="alert">{photoError}</div>}
-        <AccountProfileSection title="Personal details" description="The name and professional bio associated with your AMS profile.">
+        <AccountProfileSection title="Personal details" description="Your display name and private professional bio. Your company-managed account identity is not changed.">
           <div className="ams-account-fields">
             <div className="ams-account-field">
-              <label htmlFor={slug + '-name'}>Full name <small>(required)</small></label>
+              <label htmlFor={slug + '-name'}>Display name <small>(required)</small></label>
               <input id={slug + '-name'} ref={nameInputRef} value={name} onChange={(event) => setName(event.target.value)}
-                required autoComplete="name" disabled={saving} aria-invalid={!nameValid || undefined}
+                required maxLength={160} autoComplete="name" disabled={locked} aria-invalid={!nameValid || undefined}
                 aria-describedby={!nameValid ? slug + '-name-error' : undefined}/>
-              {!nameValid && <small id={slug + '-name-error'} className="ams-account-field__error">Enter your full name.</small>}
+              {!nameValid && <small id={slug + '-name-error'} className="ams-account-field__error">Enter your display name.</small>}
             </div>
             <div className="ams-account-field">
               <label htmlFor={slug + '-bio'}>Professional bio <small>(optional)</small></label>
               <textarea id={slug + '-bio'} rows={4} value={bio} onChange={(event) => setBio(event.target.value)}
-                placeholder="A short introduction to your professional work." maxLength={500} disabled={saving}
+                placeholder="A short introduction to your professional work." maxLength={500} disabled={locked}
                 aria-describedby={slug + '-bio-help'} />
               <div className="ams-account-field__meta">
                 <small id={slug + '-bio-help'} className="ams-account-field__help">Keep it relevant to your work at Kapitech.</small>
@@ -280,7 +261,7 @@ export const UserProfileSettingsModal: React.FC<UserProfileSettingsModalProps> =
             <div className="ams-account-field">
               <label htmlFor={slug + '-email'}>Personal email <small>(optional)</small></label>
               <input id={slug + '-email'} value={personalEmail} onChange={(event) => { setPersonalEmail(event.target.value); setEmailError(null); }}
-                type="email" autoComplete="email" placeholder="name@example.com" disabled={saving}
+                type="email" maxLength={254} autoComplete="email" placeholder="name@example.com" disabled={locked}
                 aria-invalid={!emailValid || undefined} aria-describedby={slug + '-email-help'} />
               <small id={slug + '-email-help'} className={!emailValid || emailError ? 'ams-account-field__error' : ''}>
                 {emailError || (!emailValid ? 'Enter a valid email address.' : 'Use an email address you can access.')}
@@ -289,7 +270,7 @@ export const UserProfileSettingsModal: React.FC<UserProfileSettingsModalProps> =
             <div className="ams-account-field">
               <label htmlFor={slug + '-phone'}>Additional phone <small>(optional)</small></label>
               <input id={slug + '-phone'} value={additionalPhone} onChange={(event) => setAdditionalPhone(event.target.value)}
-                type="tel" inputMode="tel" autoComplete="tel" placeholder="+62 …" disabled={saving}
+                type="tel" maxLength={40} inputMode="tel" autoComplete="tel" placeholder="+62 …" disabled={locked}
                 aria-describedby={slug + '-phone-help'} />
               <small id={slug + '-phone-help'}>Include the country code where relevant.</small>
             </div>

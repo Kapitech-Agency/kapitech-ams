@@ -16,9 +16,9 @@ test('Tasks workspace Kanban supports permission-aware drag/drop and keyboard st
   assert.ok(source.includes("event.key === 'ArrowLeft'"));
   assert.ok(source.includes("event.key !== 'ArrowRight'"));
   assert.ok(source.includes("dataTransfer.setData('text/ams-task-id', task.id)"));
-  assert.ok(source.includes("api.tasks.update(task.id, { status: nextStatus })"));
+  assert.ok(source.includes("api.tasks.update(task.id, { status: nextStatus,updatedAt:task.updatedAt })"));
   assert.ok(source.includes('setSelectedTask(current => current?.id === committedTask.id ? committedTask : current)'));
-  assert.ok(source.includes('disabled={updatingTaskId !== null || bulkUpdating}'));
+  assert.ok(source.includes('disabled={updatingTaskId !== null || bulkUpdating||!taskStageAllowed(task,boardColumns[columnIndex+1].status)}'));
 });
 
 test('Sprint Kanban keeps selected task state consistent with optimistic save and rollback', async () => {
@@ -30,7 +30,7 @@ test('Sprint Kanban keeps selected task state consistent with optimistic save an
   assert.ok(source.includes('setMovingTaskId(null);'));
   assert.ok(source.includes("onClick={() => void updateTaskStatus(selectedTask, column.id)}"));
   assert.ok(!source.includes('setSelectedTask({ ...selectedTask, status: column.id })'));
-  assert.ok(source.includes('disabled={!canManageKanbanTasks || Boolean(movingTaskId) || updatingSubtaskId !== null || selectedTask.status === column.id}'));
+  assert.ok(source.includes('disabled={!canManageKanbanTasks || Boolean(movingTaskId) || updatingSubtaskId !== null || selectedTask.status === column.id||!taskStageAllowed(selectedTask,column.id)}'));
 });
 
 test('Projects and Sprint Kanban drag handles provide keyboard operation and respect in-flight moves', async () => {

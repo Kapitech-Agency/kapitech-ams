@@ -13,7 +13,7 @@ test('authenticated shell defines viewport geometry and one primary workspace sc
 
   assert.match(
     layout,
-    /<div className="flex flex-col min-\[900px\]:flex-row selection:bg-accent selection:text-fg ams-shell ams-v2">/,
+    /<div className="flex flex-col min-\[900px\]:flex-row ams-shell ams-v2">/,
     'the shared CSS shell should own viewport sizing and overflow',
   );
   assert.doesNotMatch(
@@ -39,8 +39,8 @@ test('authenticated shell defines viewport geometry and one primary workspace sc
   );
   assert.match(
     styles,
-    /\.ams-shell>main\s*\{[^}]*scrollbar-width:\s*auto;/,
-    'the main scroller should retain its native-width scrollbar for discoverability',
+    /\.ams-shell>main\s*\{[^}]*scrollbar-width:\s*thin;/,
+    'the main scroller should retain its visible thin scrollbar for discoverability',
   );
   assert.match(
     styles,
@@ -95,7 +95,9 @@ test('account menu consolidates account actions without fake identity or an extr
   const css = await read('src/pages/admin/AmsV2Shell.css');
   assert.doesNotMatch(layout, /GlobalTimerControl|ams-sidebar-tools|ams-page-global-scope|Fikri Nurlete/);
   assert.doesNotMatch(css, /global-time-tracker|ams-mobile-timer/);
-  assert.match(layout, /profileDisplayName\?\.trim\(\) \|\| session\?\.user\.name\?\.trim\(\) \|\| session\?\.user\.username/);
+  assert.match(layout, /session\?\.user\.name\?\.trim\(\) \|\| session\?\.user\.username/);
+  assert.match(layout,/api\.auth\.profile\(/);
+  assert.match(layout,/setProfileName\(p\.displayName\)/);
   assert.equal(layout.split('theme={theme} onToggleTheme={toggleTheme}').length - 1, 2);
   for (const label of ['My profile', 'Edit profile', 'Switch to light mode', 'Switch to dark mode', 'Sign out']) assert.ok(profile.includes(label));
   assert.match(profile, /closeActionMenu\(\); onEdit\(\)/);
@@ -145,7 +147,7 @@ test('new sidebar follows shared spacing tokens, accessible touch sizes and redu
   for(const token of [2,4,8,12,16,24,32,40,48,64,80,96,160]) assert.ok(global.includes('--ams-space-'+token+':'));
   assert.match(css,/ams-sidebar-nav-label\{white-space:normal;overflow-wrap:anywhere;line-height:1.5/);
   assert.match(css,/ams-sidebar-navigation a\[data-ams-nav-item\]\)\{min-height:48px/);
-  assert.match(layout,/duration: reduceMotion \? 0 : 0.18/);
+  assert.match(layout,/duration: reduceMotion \? 0 : 0\.22/);
 });
 
 test('collapsed sidebar separates logo and expand targets on a single axis without a redundant workspace tile', async () => {
@@ -159,4 +161,16 @@ test('collapsed sidebar separates logo and expand targets on a single axis witho
   assert.doesNotMatch(css,/ams-sidebar--collapsed \.ams-sidebar-brand-row>a\{display:none/);
   assert.match(layout,/aria-label="Kapitech AMS home"/);
   assert.match(layout,/sidebarCollapsed \? 'Expand sidebar' : 'Collapse sidebar'/);
+});
+
+test('shared overlay motion is functional and dark mode removes decorative glow', async () => {
+  const css=await read('src/index.css');
+  const dropdown=await read('src/components/ui/DropdownPortal.tsx');
+  const modal=await read('src/components/ui/Modal.tsx');
+  const drawer=await read('src/components/ui/Drawer.tsx');
+  assert.match(css,/prefers-reduced-motion:no-preference[\s\S]*?ams-dialog-enter/);
+  assert.match(css,/data-theme="dark"[\s\S]*?\.ams-notification-surface\)\s*\{\s*box-shadow:none;/);
+  assert.match(dropdown,/data-ams-popover-ready=\{style.visibility === 'visible'/);
+  assert.doesNotMatch(modal,/backdrop-blur/);
+  assert.match(drawer,/initial=\{\{x:reduceMotion\?0:'100%'\}\}/);
 });

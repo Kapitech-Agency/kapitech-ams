@@ -1,3 +1,4 @@
+import {useLiveRefresh} from '../../lib/liveWorkspace';
 import { ClientAgreementTabs, ClientSourceWorkspace } from '../../components/admin/clients/ClientWorkspace';
 import { AdminFilterToolbar, AdminFilterField } from '../../components/admin/AdminFilterToolbar';
 import { DashboardControl } from '../../components/admin/DashboardControls';
@@ -39,6 +40,7 @@ type ClientContract = {
   paymentTerms?: string;
   notes?: string;
   signedAt?: string;
+  workflowVersion?:number;sourceProposalId?:string;renewalOfId?:string;signedDocumentId?:string;signedDocumentVersion?:number;
   createdAt?: string;
   updatedAt?: string;
 };
@@ -189,12 +191,20 @@ export const AdminContracts: React.FC = () => {
   const [pageSize, setPageSize] = useState(10);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ClientContract | null>(null);
+  const [renewalTarget,setRenewalTarget]=React.useState<ClientContract|null>(null);
+  const [renewalForm,setRenewalForm]=React.useState({startDate:'',endDate:'',note:''});
+  const [renewalBusy,setRenewalBusy]=React.useState(false);
+  const [renewalError,setRenewalError]=React.useState('');
+  const startRenewal=(row:ClientContract)=>{setRenewalTarget(row);setRenewalForm({startDate:'',endDate:'',note:''});setRenewalError('');};
+  const saveRenewal=async()=>{if(!renewalTarget||renewalBusy)return;setRenewalError('');if(!renewalForm.startDate||!renewalForm.endDate||renewalForm.endDate<renewalForm.startDate||!renewalForm.note.trim()){setRenewalError('Complete the renewal dates and review note.');return;}setRenewalBusy(true);try{const result=await api.contracts.renew(renewalTarget.id,renewalForm);if(!result.success){setRenewalError(result.error||'Renewal could not be saved.');return;}setRenewalTarget(null);setNotice('Renewal draft recorded. The original agreement is unchanged.');await load();}finally{setRenewalBusy(false);}};
+  const [signatureTarget,setSignatureTarget]=useState<ClientContract|null>(null);
+  const [signatureDocs,setSignatureDocs]=useState<any[]>([]),[signatureDocId,setSignatureDocId]=useState(''),[signatureNote,setSignatureNote]=useState(''),[signatureError,setSignatureError]=useState('');
   const [selectedContract, setSelectedContract] = useState<ClientContract | null>(null);
   const [form, setForm] = useState<ContractForm>(emptyForm());
 
   const contractRead = React.useRef({epoch:0, active:false, mounted:false, lastAt:0});
   const contractBusy = React.useRef(false);
-  contractBusy.current = Boolean(modalOpen || selectedContract || saving || transitioningId || pendingStatusChange || deleteDraftTarget);
+  contractBusy.current = Boolean(modalOpen || selectedContract || signatureTarget || renewalTarget || renewalBusy || saving || transitioningId || pendingStatusChange || deleteDraftTarget);
   const load = async (foreground = true) => {
     const read=contractRead.current;
     if(!foreground && (read.active || contractBusy.current || document.visibilityState!=='visible')) return;
@@ -230,13 +240,11 @@ export const AdminContracts: React.FC = () => {
       if(epoch===read.epoch){read.active=false;if(read.mounted && foreground)setLoading(false);}
     }
   };
+  useLiveRefresh(['clients','projects','sales'],()=>load(false),{defer:()=>contractRead.current.active||contractBusy.current});
   const latestContractRead=React.useRef(load);latestContractRead.current=load;
   useEffect(()=>{
     const read=contractRead.current;read.mounted=true;void latestContractRead.current();
-    const refresh=()=>{if(Date.now()-read.lastAt>=30000)void latestContractRead.current(false);};
-    const timer=window.setInterval(refresh,30000);
-    window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);
-    return ()=>{read.mounted=false;read.epoch++;read.active=false;window.clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};
+    return ()=>{read.mounted=false;read.epoch++;read.active=false;};
   },[]);
   useEffect(() => { setPage(1); }, [query, statusFilter, pageSize]);
 
@@ -350,8 +358,8 @@ export const AdminContracts: React.FC = () => {
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!canManage || saving) return;
-    if (!form.title.trim() || !form.clientName.trim()) {
-      setError('Contract title and client are required.');
+    if (!form.title.trim() || !form.clientName.trim() || !form.clientId) {
+      setError('Contract title and saved client account are required.');
       return;
     }
     if (form.startDate && form.endDate && form.endDate < form.startDate) {
@@ -376,7 +384,7 @@ export const AdminContracts: React.FC = () => {
     };
     try {
       const response = editing
-        ? await api.contracts.update(editing.id, payload)
+        ? await api.contracts.update(editing.id, editing.sourceProposalId ? {startDate:payload.startDate,endDate:payload.endDate,renewalDate:payload.renewalDate,documentUrl:payload.documentUrl,notes:payload.notes,expectedVersion:editing.workflowVersion} : {...payload,expectedVersion:editing.workflowVersion})
         : await api.contracts.create(payload);
       if (!response.success || !response.data?.contract) {
         setError(response.error || 'The contract could not be saved.');
@@ -391,19 +399,28 @@ export const AdminContracts: React.FC = () => {
     }
   };
 
-  const transition = async (contract: ClientContract, status: ContractStatus) => {
+  const transition = async (contract: ClientContract, status: ContractStatus, evidence?:{documentId:string;storageVersion:number;expectedVersion:number}) => {
     if (!canManage || transitioningId) return;
+    if(status==='signed'&&!evidence){
+      setSignatureTarget(contract);setSignatureDocs([]);setSignatureDocId('');setSignatureNote('');setSignatureError('');
+      const result=await api.documents.getAll();
+      if(result.success&&Array.isArray(result.data?.documents))setSignatureDocs(result.data.documents.filter(d=>d.sourceType==='private_file'&&d.status==='ready'&&d.relatedEntity==='Client'&&d.relatedId===contract.clientId&&Number(d.storageVersion)>0));
+      else setSignatureError('Linked private documents could not be loaded.');
+      return;
+    }
     contractRead.current.epoch++;contractRead.current.active=false;
     setTransitioningId(contract.id);
     setError('');
     try {
-      const response = await api.contracts.transition(contract.id, status);
+      const response = await api.contracts.transition(contract.id,status,status==='signed'?signatureNote:'',evidence||{documentId:'',storageVersion:0,expectedVersion:Number(contract.workflowVersion||0)});
       if (!response.success || !response.data?.contract) {
         setError(response.error || 'The contract status could not be changed.');
+        if(status==='signed')setSignatureError(response.error||'Signature evidence could not be confirmed.');
         return;
       }
       setContracts((current) => current.map((item) => item.id === contract.id ? response.data!.contract as ClientContract : item));
       setNotice(contract.contractNumber + ' moved to ' + statusLabels[status] + '.');
+      if(status==='signed'){setSignatureTarget(null);setSelectedContract(current=>current?.id===contract.id?response.data!.contract as ClientContract:current);}
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'The contract status could not be changed.');
     } finally {
@@ -475,7 +492,7 @@ export const AdminContracts: React.FC = () => {
           {!loading && !renewalScheduleSourcesComplete && (
             <div className="flex flex-col gap-3 rounded-control border border-warning/25 bg-warning/5 px-3 py-3 text-xs leading-5 text-muted sm:flex-row sm:items-center sm:justify-between">
               <p role="status">Renewal data is incomplete. {!contractsSourceAvailable ? 'The contract source is unavailable. ' : ''}{!clientsSourceAvailable ? 'The client retainer source is unavailable. ' : ''}Rows from available sources may still appear, but summary totals remain withheld until both sources load.</p>
-              <Button type="button" variant="secondary" onClick={() => void load()} disabled={loading} icon={<RefreshCw size={13} />} className="shrink-0">Refresh sources</Button>
+              <Button type="button" variant="secondary" onClick={() => void load()} disabled={loading} icon={<RefreshCw size={13} />} className="shrink-0">Retry sources</Button>
             </div>
           )}
 
@@ -599,7 +616,7 @@ export const AdminContracts: React.FC = () => {
                     <Button type="button" variant="secondary" className="min-h-9 px-3 text-[10px]" onClick={() => setSelectedContract(contract)}>View details</Button>
                     {['draft', 'in_review'].includes(contract.status) && <Button type="button" variant="secondary" className="min-h-9 px-3 text-[10px]" onClick={() => openEdit(contract)} disabled={!canManage}>Edit draft</Button>}
                     {next && <Button type="button" variant="primary" className="min-h-9 px-3 text-[10px]" onClick={() => void transition(contract, next)} disabled={!canManage || Boolean(transitioningId)} loading={transitioningId === contract.id}>{next === 'in_review' ? 'Send to review' : next === 'sent' ? 'Send for signature' : next === 'signed' ? 'Record signature' : next === 'active' ? 'Activate' : 'Complete'} <ArrowRight size={12} /></Button>}
-                    {contract.status === 'draft' && <Button type="button" variant="secondary" className="min-h-9 px-3 text-[10px]" onClick={() => setDeleteDraftTarget(contract)} disabled={!canManage || Boolean(transitioningId) || Boolean(deleteDraftTarget)} loading={transitioningId === contract.id}><Trash2 size={12} />Delete draft</Button>}
+                    {contract.status === 'draft' && !contract.sourceProposalId && !contract.renewalOfId && <Button type="button" variant="secondary" className="min-h-9 px-3 text-[10px]" onClick={() => setDeleteDraftTarget(contract)} disabled={!canManage || Boolean(transitioningId) || Boolean(deleteDraftTarget)} loading={transitioningId === contract.id}><Trash2 size={12} />Delete draft</Button>}
                     {contract.status === 'active' && isDatePast(contract.endDate) && <Button type="button" variant="secondary" className="min-h-9 px-3 text-[10px]" onClick={() => setPendingStatusChange({ contract, status: 'expired' })} disabled={!canManage || Boolean(transitioningId) || Boolean(pendingStatusChange)}>Mark expired</Button>}
                     {contract.status === 'active' && <Button type="button" variant="secondary" className="min-h-9 px-3 text-[10px]" onClick={() => setPendingStatusChange({ contract, status: 'terminated' })} disabled={!canManage || Boolean(transitioningId) || Boolean(pendingStatusChange)}>Terminate</Button>}
                   </div>
@@ -646,7 +663,7 @@ export const AdminContracts: React.FC = () => {
                           <Button type="button" variant="secondary" className="h-8 px-2 text-[10px]" onClick={() => setSelectedContract(contract)}>View details</Button>
                           {['draft', 'in_review'].includes(contract.status) && <Button type="button" variant="secondary" className="h-8 px-2 text-[10px]" onClick={() => openEdit(contract)} disabled={!canManage}>Edit draft</Button>}
                           {next && <Button type="button" variant="primary" className="h-8 px-2 text-[10px]" onClick={() => void transition(contract, next)} disabled={!canManage || Boolean(transitioningId)} loading={transitioningId === contract.id}>{next === 'in_review' ? 'Send to review' : next === 'sent' ? 'Send for signature' : next === 'signed' ? 'Record signature' : next === 'active' ? 'Activate' : 'Complete'} <ArrowRight size={12} /></Button>}
-                          {contract.status === 'draft' && <Button type="button" variant="secondary" className="h-8 px-2 text-[10px]" onClick={() => setDeleteDraftTarget(contract)} disabled={!canManage || Boolean(transitioningId) || Boolean(deleteDraftTarget)} loading={transitioningId === contract.id}><Trash2 size={12} /> Delete draft</Button>}
+                          {contract.status === 'draft' && !contract.sourceProposalId && !contract.renewalOfId && <Button type="button" variant="secondary" className="h-8 px-2 text-[10px]" onClick={() => setDeleteDraftTarget(contract)} disabled={!canManage || Boolean(transitioningId) || Boolean(deleteDraftTarget)} loading={transitioningId === contract.id}><Trash2 size={12} /> Delete draft</Button>}
                           {contract.status === 'active' && isDatePast(contract.endDate) && <Button type="button" variant="secondary" className="h-8 px-2 text-[10px]" onClick={() => setPendingStatusChange({ contract, status: 'expired' })} disabled={!canManage || Boolean(transitioningId) || Boolean(pendingStatusChange)}>Mark expired</Button>}
                           {contract.status === 'active' && <Button type="button" variant="secondary" className="h-8 px-2 text-[10px]" onClick={() => setPendingStatusChange({ contract, status: 'terminated' })} disabled={!canManage || Boolean(transitioningId) || Boolean(pendingStatusChange)}>Terminate</Button>}
                         </div>
@@ -707,22 +724,22 @@ export const AdminContracts: React.FC = () => {
         <form id="contract-editor-form" onSubmit={save} className="ams-client-editor">
           {error && <p role="alert" className="rounded-control border border-danger/25 bg-danger/5 px-3 py-2 text-xs text-danger">{error}</p>}
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="space-y-1.5"><span className="text-[11px] text-muted">Contract title *</span><input className="ams-control w-full" value={form.title} onChange={(event) => updateForm('title', event.target.value)} maxLength={200} required placeholder="Website redesign statement of work" /></label>
-            <label className="space-y-1.5"><span className="text-[11px] text-muted">Contract type *</span><CustomSelect stable value={form.contractType} onChange={(value) => updateForm('contractType', value as ContractType)} options={(Object.keys(typeLabels) as ContractType[]).map((type) => ({ value: type, label: type === 'change_order' ? 'Change order (parent link unavailable)' : typeLabels[type], disabled: type === 'change_order' && form.contractType !== 'change_order' }))} aria-label="Contract type" className="w-full" triggerClassName="w-full" slug="contract-type-select" /></label>
+            <label className="space-y-1.5"><span className="text-[11px] text-muted">Contract title *</span><input className="ams-control w-full" disabled={Boolean(editing?.sourceProposalId)} value={form.title} onChange={(event) => updateForm('title', event.target.value)} maxLength={200} required placeholder="Website redesign statement of work" /></label>
+            <label className="space-y-1.5"><span className="text-[11px] text-muted">Contract type *</span><CustomSelect stable disabled={Boolean(editing?.sourceProposalId||editing?.renewalOfId)} value={form.contractType} onChange={(value) => updateForm('contractType', value as ContractType)} options={(Object.keys(typeLabels) as ContractType[]).map((type) => ({ value: type, label: type === 'change_order' ? 'Change order (parent link unavailable)' : typeLabels[type], disabled: type === 'change_order' && form.contractType !== 'change_order' }))} aria-label="Contract type" className="w-full" triggerClassName="w-full" slug="contract-type-select" /></label>
             {form.contractType === 'change_order' && <p className="mt-1 text-[10px] leading-4 text-warning">This is a legacy change-order record without a verified parent-contract link. Creating new unlinked change orders is disabled.</p>}
-            <label className="space-y-1.5"><span className="text-[11px] text-muted">Link existing client</span><CustomSelect stable value={form.clientId} onChange={handleClientChange} options={[{ value: '', label: 'No client record selected' }, ...clients.map((client) => ({ value: client.id, label: String(client.company || client.companyName || client.name || client.id) }))]} aria-label="Link existing client" className="w-full" triggerClassName="w-full" slug="contract-client-select" /></label>
-            <label className="space-y-1.5"><span className="text-[11px] text-muted">Client / company name *</span><input className="ams-control w-full" value={form.clientName} onChange={(event) => updateForm('clientName', event.target.value)} maxLength={200} required placeholder="Client legal name" /></label>
-            <label className="space-y-1.5 sm:col-span-2"><span className="text-[11px] text-muted">Related project</span><CustomSelect stable value={form.projectId} onChange={handleProjectChange} options={[{ value: '', label: 'Not linked to a project' }, ...projects.map((project) => ({ value: project.id, label: String(project.name || project.title || project.id) }))]} aria-label="Related project" className="w-full" triggerClassName="w-full" slug="contract-project-select" /></label>
-            <label className="space-y-1.5"><span className="text-[11px] text-muted">Contract value</span><input type="number" min="0" step="0.01" className="ams-control w-full" value={form.contractValue} onChange={(event) => updateForm('contractValue', event.target.value)} /></label>
-            <label className="space-y-1.5"><span className="text-[11px] text-muted">Currency</span><CustomSelect stable value={form.currency} onChange={(value) => updateForm('currency', value as Currency)} options={[{ value: 'IDR', label: 'IDR · Indonesian Rupiah' }, { value: 'USD', label: 'USD · US Dollar' }]} aria-label="Currency" className="w-full" triggerClassName="w-full" slug="contract-currency-select" /></label>
+            <label className="space-y-1.5"><span className="text-[11px] text-muted">Link existing client *</span><CustomSelect stable disabled={Boolean(editing?.sourceProposalId||editing?.renewalOfId)} value={form.clientId} onChange={handleClientChange} options={[{ value: '', label: 'No client record selected' }, ...clients.map((client) => ({ value: client.id, label: String(client.company || client.companyName || client.name || client.id) }))]} aria-label="Link existing client" className="w-full" triggerClassName="w-full" slug="contract-client-select" /></label>
+            <label className="space-y-1.5"><span className="text-[11px] text-muted">Client / company name *</span><input className="ams-control w-full" disabled={Boolean(editing?.sourceProposalId||editing?.renewalOfId)} value={form.clientName} onChange={(event) => updateForm('clientName', event.target.value)} maxLength={200} required placeholder="Client legal name" /></label>
+            <label className="space-y-1.5 sm:col-span-2"><span className="text-[11px] text-muted">Related project</span><CustomSelect stable disabled={Boolean(editing?.sourceProposalId||editing?.renewalOfId)} value={form.projectId} onChange={handleProjectChange} options={[{ value: '', label: 'Not linked to a project' }, ...projects.map((project) => ({ value: project.id, label: String(project.name || project.title || project.id) }))]} aria-label="Related project" className="w-full" triggerClassName="w-full" slug="contract-project-select" /></label>
+            <label className="space-y-1.5"><span className="text-[11px] text-muted">Contract value</span><input type="number" min="0" step="0.01" className="ams-control w-full" disabled={Boolean(editing?.sourceProposalId)} value={form.contractValue} onChange={(event) => updateForm('contractValue', event.target.value)} /></label>
+            <label className="space-y-1.5"><span className="text-[11px] text-muted">Currency</span><CustomSelect stable disabled={Boolean(editing?.sourceProposalId)} value={form.currency} onChange={(value) => updateForm('currency', value as Currency)} options={[{ value: 'IDR', label: 'IDR · Indonesian Rupiah' }, { value: 'USD', label: 'USD · US Dollar' }]} aria-label="Currency" className="w-full" triggerClassName="w-full" slug="contract-currency-select" /></label>
             <label className="space-y-1.5"><span className="text-[11px] text-muted">Start date</span><CustomDatePicker stableDrawer value={form.startDate} onChange={value => updateForm('startDate', value)} aria-label="Start date" /></label>
             <label className="space-y-1.5"><span className="text-[11px] text-muted">End date</span><CustomDatePicker stableDrawer value={form.endDate} min={form.startDate || undefined} onChange={value => updateForm('endDate', value)} aria-label="End date" /></label>
             <label className="space-y-1.5"><span className="text-[11px] text-muted">Renewal / review date</span><CustomDatePicker stableDrawer value={form.renewalDate} onChange={value => updateForm('renewalDate', value)} aria-label="Renewal / review date" /></label>
-            <label className="space-y-1.5"><span className="text-[11px] text-muted">Signed document link (HTTPS)</span><input type="url" className="ams-control w-full" value={form.documentUrl} onChange={(event) => updateForm('documentUrl', event.target.value)} placeholder="https://…" /></label>
+            <label className="space-y-1.5"><span className="text-[11px] text-muted">Reference document link (HTTPS, optional)</span><input type="url" className="ams-control w-full" value={form.documentUrl} onChange={(event) => updateForm('documentUrl', event.target.value)} placeholder="https://…" /></label>
           </div>
-          <label className="block space-y-1.5"><span className="text-[11px] text-muted">Scope and responsibilities</span><textarea rows={3} className="ams-control w-full" value={form.scope} onChange={(event) => updateForm('scope', event.target.value)} maxLength={5000} placeholder="In-scope work, exclusions, client responsibilities…" /></label>
-          <label className="block space-y-1.5"><span className="text-[11px] text-muted">Deliverables (one per line)</span><textarea rows={3} className="ams-control w-full" value={form.deliverables} onChange={(event) => updateForm('deliverables', event.target.value)} placeholder="Discovery & requirements report&#10;UI/UX design files&#10;Production-ready website" /></label>
-          <label className="block space-y-1.5"><span className="text-[11px] text-muted">Payment terms</span><textarea rows={2} className="ams-control w-full" value={form.paymentTerms} onChange={(event) => updateForm('paymentTerms', event.target.value)} maxLength={2000} placeholder="Milestones, due dates, tax, late fees…" /></label>
+          <label className="block space-y-1.5"><span className="text-[11px] text-muted">Scope and responsibilities</span><textarea rows={3} className="ams-control w-full" disabled={Boolean(editing?.sourceProposalId)} value={form.scope} onChange={(event) => updateForm('scope', event.target.value)} maxLength={5000} placeholder="In-scope work, exclusions, client responsibilities…" /></label>
+          <label className="block space-y-1.5"><span className="text-[11px] text-muted">Deliverables (one per line)</span><textarea rows={3} className="ams-control w-full" disabled={Boolean(editing?.sourceProposalId)} value={form.deliverables} onChange={(event) => updateForm('deliverables', event.target.value)} placeholder="Discovery & requirements report&#10;UI/UX design files&#10;Production-ready website" /></label>
+          <label className="block space-y-1.5"><span className="text-[11px] text-muted">Payment terms</span><textarea rows={2} className="ams-control w-full" disabled={Boolean(editing?.sourceProposalId)} value={form.paymentTerms} onChange={(event) => updateForm('paymentTerms', event.target.value)} maxLength={2000} placeholder="Milestones, due dates, tax, late fees…" /></label>
           <label className="block space-y-1.5"><span className="text-[11px] text-muted">Internal notes</span><textarea rows={2} className="ams-control w-full" value={form.notes} onChange={(event) => updateForm('notes', event.target.value)} maxLength={3000} placeholder="Internal handover or approval context" /></label>
         </form>
       </Drawer>
@@ -739,6 +756,7 @@ export const AdminContracts: React.FC = () => {
             {selectedContract && ['draft', 'in_review'].includes(selectedContract.status) && (
               <Button type="button" variant="secondary" onClick={() => openEdit(selectedContract)} disabled={!canManage}>Edit draft</Button>
             )}
+            {selectedContract?.signedDocumentId&&selectedContract.endDate&&['signed','active','expired','completed'].includes(selectedContract.status)&&(hasAdminPermission('canManageClients')||hasAdminPermission('canManageCrm'))&&<Button variant="primary" onClick={()=>startRenewal(selectedContract)}>Create renewal draft</Button>}
             <Button type="button" variant="secondary" onClick={() => setSelectedContract(null)}>Close</Button>
           </div>
         )}
@@ -806,6 +824,7 @@ export const AdminContracts: React.FC = () => {
 
             <section className="rounded-card border border-line bg-panel p-4" aria-label="Agreement document and history boundary">
               <h3 className="text-xs font-semibold text-fg">Agreement document</h3>
+              {selectedContract.signedDocumentId && <div className="my-2 space-y-1"><p className="text-xs font-medium text-fg">Private signed evidence · version {selectedContract.signedDocumentVersion}</p><DashboardControl variant="quiet" to={'/admin/clients/all-clients?scope=onboarding&onboardingClient='+encodeURIComponent(selectedContract.clientId||'')+'&onboardingContract='+encodeURIComponent(selectedContract.id)}>Review onboarding</DashboardControl></div>}
               {selectedContract.documentUrl ? (
                 <a href={selectedContract.documentUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-9 items-center gap-2 break-all text-xs font-medium text-accent-text hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                   <ExternalLink size={13} aria-hidden="true" /> Open saved agreement file
@@ -821,6 +840,10 @@ export const AdminContracts: React.FC = () => {
           </div>
         )}
       </Drawer>
+      <Drawer open={Boolean(signatureTarget)} onClose={()=>{if(!transitioningId)setSignatureTarget(null);}} title="Review signed agreement evidence" description="Select the actual signed file stored against the client. This records a reviewed file, not an electronic signature." size="lg" footer={<div className="flex justify-end gap-2"><Button variant="secondary" disabled={Boolean(transitioningId)} onClick={()=>setSignatureTarget(null)}>Close</Button><Button loading={Boolean(transitioningId)} disabled={!signatureTarget||!signatureDocId||!signatureNote.trim()} onClick={()=>{const doc=signatureDocs.find(d=>d.id===signatureDocId);if(doc&&signatureTarget)void transition(signatureTarget,'signed',{documentId:doc.id,storageVersion:Number(doc.storageVersion),expectedVersion:Number(signatureTarget.workflowVersion||0)});}}>Record verified signature</Button></div>}>
+        <div className="ams-drawer-sections space-y-3"><label className="block text-xs text-muted">Signed client document *<CustomSelect stable withinDrawer aria-label="Signed document" options={signatureDocs.map(d=>({value:d.id,label:d.name+' · version '+d.storageVersion}))} value={signatureDocId} onChange={setSignatureDocId} placeholder="Select an authorized private file"/></label>{!signatureDocs.length&&<p className="text-xs text-muted">Upload the signed document to Documents with the correct client relationship before recording signature.</p>}<label className="block text-xs text-muted">Review note *<textarea className="ams-control w-full" rows={4} value={signatureNote} onChange={event=>setSignatureNote(event.target.value)} maxLength={1000}/></label>{signatureError&&<p role="alert" className="text-danger text-xs">{signatureError}</p>}</div>
+      </Drawer>
+    <Drawer slug="contract-renewal-drawer" open={!!renewalTarget} onClose={()=>{if(!renewalBusy)setRenewalTarget(null);}} title="Create renewal draft" description="Keep the original agreement unchanged and review the next term separately." size="lg" footer={<div className="flex justify-end gap-2"><Button variant="secondary" disabled={renewalBusy} onClick={()=>setRenewalTarget(null)}>Cancel</Button><Button variant="primary" loading={renewalBusy} onClick={()=>void saveRenewal()}>Create renewal</Button></div>}><div className="space-y-4"><p className="text-sm font-medium">{renewalTarget?.contractNumber} · {renewalTarget?.clientName}</p><div className="grid gap-3 sm:grid-cols-2"><label className="space-y-1.5"><span className="text-xs text-muted">Renewal start *</span><CustomDatePicker stableDrawer aria-label="Renewal start" min={renewalTarget?.endDate} value={renewalForm.startDate} onChange={startDate=>setRenewalForm({...renewalForm,startDate})}/></label><label className="space-y-1.5"><span className="text-xs text-muted">Renewal end *</span><CustomDatePicker stableDrawer aria-label="Renewal end" min={renewalForm.startDate} value={renewalForm.endDate} onChange={endDate=>setRenewalForm({...renewalForm,endDate})}/></label></div><label className="block space-y-1.5"><span className="text-xs text-muted">Renewal review note *</span><textarea className="ams-control w-full" rows={3} value={renewalForm.note} onChange={e=>setRenewalForm({...renewalForm,note:e.target.value})}/></label>{renewalError&&<p role="alert" className="text-xs text-danger">{renewalError}</p>}</div></Drawer>
     </AdminPageShell>
   );
 };

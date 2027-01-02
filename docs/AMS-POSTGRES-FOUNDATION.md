@@ -27,12 +27,13 @@ Required:
 
 Optional:
 
-- `KAPITECH_POSTGRES_SSL=require|disable` (default: `require`)
-- `KAPITECH_POSTGRES_SSL_REJECT_UNAUTHORIZED=true|false` (default: `true`)
-- `KAPITECH_POSTGRES_POOL_MAX` (default: 10)
-- `KAPITECH_POSTGRES_IDLE_TIMEOUT_MS` (default: 10000)
-- `KAPITECH_POSTGRES_CONNECTION_TIMEOUT_MS` (default: 5000)
-- `KAPITECH_POSTGRES_STATEMENT_TIMEOUT_MS` (default: 15000)
+- `KAPITECH_POSTGRES_SSL=require|verify-full` (default: require; disable is isolated loopback testing only)
+- `KAPITECH_POSTGRES_SSL_REJECT_UNAUTHORIZED=true` (default: `true`)
+- `KAPITECH_POSTGRES_POOL_MAX` (default: 10, maximum: 32)
+- `KAPITECH_POSTGRES_MAX_WAITERS` (default: 32, maximum: 128)
+- `KAPITECH_POSTGRES_IDLE_TIMEOUT_MS` (default: 10000, maximum: 60000)
+- `KAPITECH_POSTGRES_CONNECTION_TIMEOUT_MS` (default: 5000, maximum: 15000)
+- `KAPITECH_POSTGRES_STATEMENT_TIMEOUT_MS` (default: 15000, maximum: 60000)
 
 ## Historical foundation migration example — staging only
 

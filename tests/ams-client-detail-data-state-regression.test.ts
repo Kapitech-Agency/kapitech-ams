@@ -10,7 +10,9 @@ const read = (file: string) => fs.readFile(path.join(root, file), 'utf8');
 test('Client detail distinguishes absent financial values from recorded zero', async () => {
   const clients = await read('src/pages/admin/AdminClients.tsx');
 
-  assert.match(clients, /typeof selectedClient\.totalSpend === 'number' && Number\.isFinite\(selectedClient\.totalSpend\) \? formatNativeAmount\(selectedClient\.totalSpend, currency\) : \(language === 'id' \? 'Belum tercatat' : 'Not recorded'\)/);
+  assert.match(clients, /linkedBilledValue\(clientRelatedInvoices\)/);
+  assert.doesNotMatch(clients, /formatNativeAmount\(selectedClient\.totalSpend, currency\)/,
+    'Client 360 billed context must use authorized linked invoice records, not a stale metadata total.');
   assert.match(clients, /typeof selectedClient\.slaDailyAdSpendBudget === 'number' && Number\.isFinite\(selectedClient\.slaDailyAdSpendBudget\)/);
   assert.match(clients, /typeof selectedClient\.currentDailyAdSpend === 'number' && Number\.isFinite\(selectedClient\.currentDailyAdSpend\)/);
   assert.match(clients, /language === 'id' \? 'Belum dicatat' : 'Not recorded'/);

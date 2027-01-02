@@ -1,22 +1,24 @@
+import {useLiveRefresh} from '../../lib/liveWorkspace';
+import {CmsEditorialDrawer,editorialLabel} from '../../components/admin/cms/CmsEditorialDrawer';
 import { CmsPublicationIcon } from '../../components/admin/cms/CmsPublicationIcon';
 import { CmsRegisterScope, cmsPublicationOptions } from '../../components/admin/cms/CmsRegisterScope';
 import React, { useEffect, useState } from 'react';
-import { 
-  Layers, 
-  Plus, 
-  Search, 
-  Edit3, 
-  Trash2, 
-  Check, 
-  ExternalLink, 
-  Sparkles, 
-  Code, 
-  Palette, 
-  Cpu, 
-  SearchCode, 
-  FileCode2, 
-  PenTool, 
-  CheckCircle2, 
+import {
+  Layers,
+  Plus,
+  Search,
+  Edit3,
+  Trash2,
+  Check,
+  ExternalLink,
+  Sparkles,
+  Code,
+  Palette,
+  Cpu,
+  SearchCode,
+  FileCode2,
+  PenTool,
+  CheckCircle2,
   ArrowUpRight,
   ShieldCheck,
   X,
@@ -96,6 +98,7 @@ export const AdminCmsServices: React.FC = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  useLiveRefresh(['cms'],async()=>{const res=await api.cms.getServices();if(res.success&&Array.isArray(res.data?.services)){setServicesList(res.data.services.filter(Boolean).map(normalizeCmsService));setLoadError(null);}else setLoadError(res.error||'Services could not be loaded.');},{defer:()=>isLoading});
   // Backend is the only CMS source of truth.
   React.useEffect(() => {
     let mounted = true;
@@ -135,7 +138,7 @@ export const AdminCmsServices: React.FC = () => {
   const [newHeadline, setNewHeadline] = useState('');
   const [newSubtitle, setNewSubtitle] = useState('');
   const [newBadge, setNewBadge] = useState('');
-  const [newIsPublished, setNewIsPublished] = useState(false);
+
   const [newCapability, setNewCapability] = useState('');
   const [tempCapabilities, setTempCapabilities] = useState<CmsServiceCapability[]>([]);
 
@@ -178,7 +181,6 @@ export const AdminCmsServices: React.FC = () => {
     setNewHeadline(service?.heroHeadline || '');
     setNewSubtitle(service?.heroSubtitle || '');
     setNewBadge(service?.badge || '');
-    setNewIsPublished(service?.isPublished === true);
     setTempCapabilities(Array.isArray(service?.capabilities) ? service.capabilities.map((item) => ({ ...item })) : []);
     setNewCapability('');
     setIsAddModalOpen(true);
@@ -193,7 +195,6 @@ export const AdminCmsServices: React.FC = () => {
     setNewHeadline('');
     setNewSubtitle('');
     setNewBadge('');
-    setNewIsPublished(false);
     setNewCapability('');
     setTempCapabilities([]);
   };
@@ -240,7 +241,7 @@ export const AdminCmsServices: React.FC = () => {
           heroSubtitle: newSubtitle,
           badge: newBadge,
           capabilities: tempCapabilities.map((item) => ({ ...item })),
-          isPublished: newIsPublished
+          isPublished: false
         }
       : {
           slug,
@@ -266,7 +267,7 @@ export const AdminCmsServices: React.FC = () => {
           businessOutcomes: { heading: '', headingId: '', benefits: [], benefitsId: [] },
           tools: [],
           faqs: [],
-          isPublished: newIsPublished
+          isPublished: false
         };
 
     setSavingService(true);
@@ -286,9 +287,7 @@ export const AdminCmsServices: React.FC = () => {
       });
       setSelectedServiceForDetail((current) => current && (current.id === saved.id || current.slug === saved.slug) ? saved : current);
       resetServiceEditor();
-      setStatusMessage(newIsPublished
-        ? (language === 'id' ? 'Status CMS tersimpan sebagai Published. Periksa halaman Services publik untuk memastikan visibilitas.' : 'CMS status saved as Published. Verify the public Services page to confirm visibility.')
-        : (language === 'id' ? 'Status CMS tersimpan sebagai Draft. Periksa halaman Services publik untuk memastikan perubahan visibilitas.' : 'Service status saved as Draft in CMS. Verify the public Services page to confirm visibility changes.'));
+      setStatusMessage('Service saved as a draft. Open Editorial workflow to request review.');
     } catch (error) {
       setStatusMessage(error instanceof Error ? error.message : (language === 'id' ? 'Layanan gagal disimpan.' : 'Service could not be saved.'));
     } finally {
@@ -297,30 +296,8 @@ export const AdminCmsServices: React.FC = () => {
     window.setTimeout(() => setStatusMessage(null), 3500);
   };
 
-  const handleTogglePublished = async (service: CmsServiceRecord) => {
-    if (!service.id || publishingServiceId) {
-      setStatusMessage(language === 'id' ? 'Layanan belum memiliki ID CMS yang valid.' : 'Service has no valid CMS record ID.');
-      return;
-    }
-    const nextPublished = service.isPublished !== true;
-    setPublishingServiceId(service.id);
-    setStatusMessage(null);
-    try {
-      const response = await api.cms.updateService(service.id, { isPublished: nextPublished });
-      if (!response.success) throw new Error(response.error || 'Publication status could not be updated.');
-      const saved = normalizeCmsService(response.data?.service || { ...service, isPublished: nextPublished });
-      setServicesList((current) => current.map((item) => item.id === service.id ? saved : item));
-      setSelectedServiceForDetail((current) => current?.id === service.id ? saved : current);
-      setStatusMessage(nextPublished
-        ? (language === 'id' ? 'Status CMS tersimpan sebagai Published. Periksa halaman Services publik untuk memastikan visibilitas.' : 'CMS status saved as Published. Verify the public Services page to confirm visibility.')
-        : (language === 'id' ? 'Status CMS tersimpan sebagai Draft. Periksa halaman Services publik untuk memastikan layanan tidak lagi terlihat.' : 'CMS status saved as Draft. Verify the public Services page to confirm the service is no longer visible.'));
-    } catch (error) {
-      setStatusMessage(error instanceof Error ? error.message : 'Publication status could not be updated.');
-    } finally {
-      setPublishingServiceId(null);
-      window.setTimeout(() => setStatusMessage(null), 3500);
-    }
-  };
+  const [editorialId,setEditorialId]=useState<string|null>(null);
+  const handleTogglePublished = async (service: CmsServiceRecord) => { if(service.id)setEditorialId(service.id); };
 
   const handleDeleteService = async (service: CmsServiceRecord) => {
     if (!service.id) {
@@ -365,7 +342,7 @@ export const AdminCmsServices: React.FC = () => {
           confirmLabel={language === 'id' ? 'Hapus' : 'Delete'}
           onConfirm={() => void confirmDeleteService()}
         />
-      
+
       <AdminModuleHeader slug="cms-services-header"
         className="mb-0"
         title="Services"
@@ -452,7 +429,7 @@ export const AdminCmsServices: React.FC = () => {
                     <p className="mt-1 break-words text-[11px] leading-4 text-muted">{item.heroSubtitle || item.heroSubtitleId || 'No description provided.'}</p>
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                       <span className="inline-flex rounded-badge border border-line bg-panel px-2 py-1 text-[10px] text-muted">{item.category}</span>
-                      <span className={'inline-flex rounded-badge border px-2 py-1 text-[10px] font-semibold ' + (item.isPublished === true ? 'border-success/20 bg-success/10 text-success' : 'border-line bg-panel text-muted')}>{item.isPublished === true ? 'Published' : 'Draft'}</span>
+                      <span className={'inline-flex rounded-badge border px-2 py-1 text-[10px] font-semibold ' + (item.isPublished === true ? 'border-success/20 bg-success/10 text-success' : 'border-line bg-panel text-muted')}>{editorialLabel(item,item.isPublished===true)}</span>
                     </div>
                   </div>
                 </div>
@@ -482,7 +459,7 @@ export const AdminCmsServices: React.FC = () => {
                     aria-pressed={item.isPublished === true}
                     className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] font-semibold text-fg hover:bg-panel-hover disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {publishingServiceId === item.id ? 'Saving…' : item.isPublished === true ? <><CmsPublicationIcon published size={12}/> Unpublish</> : <><CmsPublicationIcon published={false} size={12}/> Publish</>}
+                    <CmsPublicationIcon published={item.isPublished===true} size={12}/> Editorial
                   </button>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <button type="button" onClick={() => setSelectedServiceForDetail(item)} className="inline-flex h-9 items-center gap-1.5 rounded-control border border-line bg-panel px-3 text-[11px] font-medium text-fg hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"><Eye size={12} /> Inspect</button>
@@ -519,7 +496,7 @@ export const AdminCmsServices: React.FC = () => {
                   </td>
                   <td className="px-4 py-2.5"><span className="inline-flex rounded-badge border border-line bg-bg px-2 py-1 text-[10px] text-muted">{item.category}</span></td>
                   <td className="px-4 py-2.5">
-                    <AdminStatusBadge tone={item.isPublished === true ? 'success' : 'neutral'}>{publishingServiceId === item.id ? 'Saving…' : item.isPublished === true ? 'Published' : 'Draft'}</AdminStatusBadge>
+                    <AdminStatusBadge tone={item.isPublished === true ? 'success' : 'neutral'}>{publishingServiceId === item.id ? 'Saving…' : editorialLabel(item,item.isPublished===true)}</AdminStatusBadge>
                     <p className="mt-1 text-[10px] text-muted">Badge: {item.badgeId || item.badge || '—'}</p>
                   </td>
                   <td className="max-w-[250px] px-4 py-2.5">
@@ -534,7 +511,7 @@ export const AdminCmsServices: React.FC = () => {
                       <button type="button" onClick={() => setSelectedServiceForDetail(item)} className="ams-register-action" aria-label={'Inspect ' + item.title} title="Inspect service"><Eye size={15} /></button>
                       <button type="button" disabled={!item.id} onClick={() => openServiceEditor(item)} className="ams-register-action" aria-label={'Edit ' + item.title} title="Edit service"><Edit3 size={15} /></button>
                       <a href={`https://kapitech.id/services/${item.slug}`} target="_blank" rel="noopener noreferrer" className="ams-register-action" aria-label={'Open public service ' + item.title} title="Open public service"><ExternalLink size={15} /></a>
-                      <button type="button" onClick={() => void handleTogglePublished(item)} disabled={!item.id || publishingServiceId === item.id} aria-busy={publishingServiceId === item.id} aria-pressed={item.isPublished === true} className="ams-register-action" aria-label={(item.isPublished === true ? 'Unpublish ' : 'Publish ') + item.title} title={item.isPublished === true ? 'Unpublish service' : 'Publish service'}>{<CmsPublicationIcon published={item.isPublished === true} size={15}/>}</button>
+                      <button type="button" onClick={() => void handleTogglePublished(item)} disabled={!item.id || publishingServiceId === item.id} aria-busy={publishingServiceId === item.id}  className="ams-register-action" aria-label="Editorial workflow" title="Editorial workflow">{<CmsPublicationIcon published={item.isPublished === true} size={15}/>}</button>
                     </div>
                   </td>
                 </tr>
@@ -566,7 +543,7 @@ export const AdminCmsServices: React.FC = () => {
               Delete offering
             </Button>
             <Button type="button" variant="primary" onClick={() => { const service = selectedServiceForDetail; setSelectedServiceForDetail(null); openServiceEditor(service); }}><Edit3 size={13} /> Edit service</Button>
-            <Button type="button" variant="secondary" loading={publishingServiceId === selectedServiceForDetail.id} disabled={!selectedServiceForDetail.id || publishingServiceId !== null} onClick={() => void handleTogglePublished(selectedServiceForDetail)}>{selectedServiceForDetail.isPublished === true ? 'Unpublish' : 'Publish'}</Button>
+            <Button type="button" variant="secondary" loading={publishingServiceId === selectedServiceForDetail.id} disabled={!selectedServiceForDetail.id || publishingServiceId !== null} onClick={() => void handleTogglePublished(selectedServiceForDetail)}>Editorial workflow</Button>
             <Button type="button" variant="secondary" onClick={() => setSelectedServiceForDetail(null)}>Close</Button>
             <a
               href={`https://kapitech.id/services/${selectedServiceForDetail.slug}`}
@@ -667,7 +644,7 @@ export const AdminCmsServices: React.FC = () => {
         footer={(
           <>
             <Button type="button" variant="secondary" onClick={resetServiceEditor} disabled={savingService}>Cancel</Button>
-            <Button type="submit" form="service-form" loading={savingService} disabled={savingService}>{newIsPublished ? 'Save & publish' : 'Save draft'}</Button>
+            <Button type="submit" form="service-form" loading={savingService} disabled={savingService}>{'Save draft'}</Button>
           </>
         )}
       >
@@ -772,16 +749,17 @@ export const AdminCmsServices: React.FC = () => {
               <section className="ams-drawer-form-section border-t border-line" data-ams-drawer-layout="sections">
                 <h3 className="text-sm font-semibold text-fg">Publication</h3>
               <label className="flex items-start gap-2 rounded-control border border-line bg-panel p-3">
-                <input type="checkbox" checked={newIsPublished} onChange={(event) => setNewIsPublished(event.target.checked)} className="mt-0.5 h-4 w-4 accent-accent" />
+                <input type="checkbox" checked={false} disabled className="mt-0.5 h-4 w-4 accent-accent" />
                 <span>
-                  <span className="block text-xs font-medium text-fg">Publish on public website</span>
-                  <span className="mt-0.5 block text-[10px] leading-4 text-muted">{newIsPublished ? 'Request publication on save; verify the public catalog after saving.' : 'Save as draft. The service remains in AMS and is hidden from public service responses.'}</span>
+                  <span className="block text-xs font-medium text-fg">Publication through editorial workflow</span>
+                  <span className="mt-0.5 block text-[10px] leading-4 text-muted">Save as draft. Open Editorial workflow to request independent review.</span>
                 </span>
               </label>
             </section>
             </form>
       </Drawer>
 
+    <CmsEditorialDrawer kind="service" id={editorialId} onClose={()=>setEditorialId(null)} onChanged={async()=>{const r=await api.cms.getServices();if(r.success&&Array.isArray(r.data?.services)){const items=r.data.services.map(normalizeCmsService);setServicesList(items);setSelectedServiceForDetail(current=>items.find(item=>item.id===current?.id)||null);}}}/>
     </AdminPageShell>
   );
 };

@@ -79,17 +79,17 @@
   display:grid;
   place-items:center;
   border-radius:8px;
-  color:var(--info);
+  color:var(--badge-info-text);
   background:color-mix(in srgb,var(--info) 12%,var(--panel));
 }
 .ams-shell .ams-dashboard .ams-dashboard-glance-card--delivery .ams-dashboard-glance-card__icon {
-  color:var(--success); background:color-mix(in srgb,var(--success) 12%,var(--panel));
+  color:var(--badge-success-text); background:color-mix(in srgb,var(--success) 12%,var(--panel));
 }
 .ams-shell .ams-dashboard .ams-dashboard-glance-card--projects .ams-dashboard-glance-card__icon {
-  color:var(--warning); background:color-mix(in srgb,var(--warning) 12%,var(--panel));
+  color:var(--badge-warning-text); background:color-mix(in srgb,var(--warning) 12%,var(--panel));
 }
 .ams-shell .ams-dashboard .ams-dashboard-glance-card--inbox .ams-dashboard-glance-card__icon {
-  color:var(--muted);background:color-mix(in srgb,var(--muted) 10%,var(--panel));
+  color:var(--badge-info-text);background:color-mix(in srgb,var(--info) 12%,var(--panel));
 }
 .ams-shell .ams-dashboard .ams-dashboard-glance-card__arrow {margin-inline-start:auto;flex:none;color:var(--muted);}
 .ams-shell .ams-dashboard .ams-dashboard-glance-card__value {
@@ -338,7 +338,7 @@
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-row:hover{background:var(--panel-hover);border-color:var(--muted)}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-icon{display:grid;place-items:center;width:35px;height:35px;flex:0 0 35px;border-radius:10px;background:color-mix(in srgb,var(--text) 6%,var(--panel));color:var(--muted)}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-icon.is-urgent{color:var(--accent-text);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-icon.is-info{color:var(--info);background:color-mix(in srgb,var(--info) 12%,var(--panel))}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-icon.is-info{color:var(--badge-info-text);background:color-mix(in srgb,var(--info) 12%,var(--panel))}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-copy strong{font-size:13px;line-height:18px;color:var(--text);font-weight:700}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-action-copy small{font-size:11.5px;line-height:16px;color:var(--muted)}
@@ -362,7 +362,7 @@
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-service-progress{padding:0 19px 16px;display:grid;gap:8px;}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-service-progress>div:not(.ams-v2-progress-track){display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--text);}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-service-progress>div>span{display:flex;align-items:center;gap:8px;}
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-service-progress>div>span svg{color:var(--info);}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-service-progress>div>span svg{color:var(--badge-info-text);}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-service-progress .ams-v2-progress-track{height:6px;margin:0 0 3px;}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-service-progress p{font-size:11.5px;color:var(--muted);margin:4px 0 0;}
 
@@ -522,7 +522,7 @@
   background:var(--panel-hover);border-color:var(--muted);
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-inbox-metric-action .ams-dashboard-inbox-metric-label{
-  color:var(--ams-v2-quiet);font-size:var(--ams-type-label);line-height:1.5;overflow-wrap:anywhere;
+  color:var(--ams-v2-quiet);font-size:var(--ams-type-label);line-height:1.5;overflow-wrap:normal;word-break:normal;
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-inbox-metric-action strong{
   display:flex;align-items:center;justify-content:space-between;gap:var(--ams-space-4);
@@ -537,7 +537,7 @@
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-inbox-panel .ams-v2-action-copy strong{font-size:var(--ams-type-body-compact);color:var(--text);white-space:normal;overflow-wrap:anywhere;}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-inbox-panel .ams-v2-action-copy small{font-size:var(--ams-type-label);color:var(--ams-v2-quiet);line-height:1.5;}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-inbox-panel .ams-v2-message-status{font-size:var(--ams-type-label);color:var(--ams-v2-quiet);white-space:normal;overflow-wrap:anywhere;}
-.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-inbox-panel .ams-v2-message-status.is-unassigned{color:var(--warning);}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-inbox-panel .ams-v2-message-status.is-unassigned{color:var(--badge-warning-text);}
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-progress-presentation{
   display:flex;flex-direction:column;gap:var(--ams-space-12);min-width:0;
 }
@@ -872,7 +872,7 @@
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-overview-panel .ams-dashboard-control.ams-dashboard-card-action--icon{
   width:var(--ams-space-36,2.25rem);min-width:var(--ams-space-36,2.25rem);
   height:var(--ams-space-36,2.25rem);min-height:var(--ams-space-36,2.25rem);
-  border:1px solid transparent;background:transparent;box-shadow:none;color:var(--muted);
+  border:1px solid var(--line);background:var(--panel);box-shadow:none;color:var(--muted);
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-overview-panel .ams-dashboard-control.ams-dashboard-card-action--icon:hover{
   border-color:var(--line);background:var(--panel-hover);color:var(--text);
@@ -1133,8 +1133,8 @@
   border-top:1px solid var(--line);padding-top:var(--ams-space-4);
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-pipeline-action>.ams-dashboard-control.ams-v2-inquiry-review-action{
-  width:100%;justify-content:space-between;text-align:start;border:1px solid transparent;color:var(--text);
-  border-radius:var(--radius-control);background:transparent;
+  width:100%;justify-content:space-between;text-align:start;border:1px solid var(--line);color:var(--text);
+  border-radius:var(--radius-control);background:var(--panel);
 }
 .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-pipeline-action>.ams-dashboard-control.ams-v2-inquiry-review-action:hover{
   background:var(--panel-hover);border-color:var(--line);color:var(--text);
@@ -1301,22 +1301,329 @@
   }
 }
 
-/* When the project portfolio is genuinely empty and collapsed, align the
-   two desktop work lanes at their lower edge. The progress card (not the
-   disclosure) absorbs the height difference. Populated, expanded, and
-   stacked workspaces keep their natural content heights. */
+.ams-supplementary-disclosure-trigger{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px;cursor:pointer;color:var(--text);font-weight:500}
+.ams-supplementary-disclosure-trigger::-webkit-details-marker{display:none}
+.ams-supplementary-disclosure-action{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--muted)}
+details[open]>.ams-supplementary-disclosure-trigger .ams-supplementary-disclosure-action svg{transform:rotate(180deg)}
+
+/* Owner visual review: natural content height and compact registers. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout,
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-overview-card-row[aria-label="Team and client delivery"] {align-items:start;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-lane>section>.ams-overview-panel,
+.ams-shell.ams-v2 .ams-dashboard-v2 [data-ams-feature-slug="dashboard-client-delivery-focus"]>.ams-overview-panel,
+.ams-shell.ams-v2 .ams-dashboard-v2 [data-ams-feature-slug="dashboard-team-workload"]>.ams-overview-panel {height:auto;min-height:0;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-context .ams-project-risk-layout {grid-template-columns:minmax(104px,0.7fr) minmax(0,1fr);align-items:center;gap:12px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-context .ams-project-portfolio-body {display:grid;gap:16px;min-height:0;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-context .ams-project-portfolio-body>* {margin-block:0;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-context .ams-project-risk-layout .ams-donut-chart__ring {width:112px;height:112px;max-width:100%;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-context .ams-project-workload {padding-top:12px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-data-table {display:table;width:100%;min-width:600px;table-layout:fixed;border-collapse:collapse;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-data-table thead {display:table-header-group;position:static;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-data-table tbody {display:table-row-group;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-data-table tr {display:table-row;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-data-table :is(th,td) {display:table-cell;position:static;vertical-align:middle;padding:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-data-table :is(th,td):nth-child(1){width:23%;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-data-table :is(th,td):nth-child(2){width:20%;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-data-table :is(th,td):nth-child(3){width:12%;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-data-table :is(th,td):nth-child(4){width:13%;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-data-table :is(th,td):nth-child(5){width:9%;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-data-table :is(th,td):nth-child(6){width:15%;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-data-table :is(th,td):nth-child(7){width:8%;text-align:right;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-data-table td :is(span,a) {white-space:nowrap;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-data-table td p {margin:0;min-width:0;max-width:100%;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-owner-row__signals>span {padding:4px 8px;border-radius:var(--radius-badge,8px);line-height:16px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-calendar-period-filter__trigger.ams-dashboard-control {min-height:44px;height:auto;padding-block:8px;gap:8px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-calendar-period-filter__trigger-copy {line-height:1.35;gap:2px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-calendar-period-filter {width:min(100%,220px);max-width:100%;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-time__header-actions .ams-card-period-controls {width:auto;max-width:100%;}
 @media(min-width:1200px){
-  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout:has(>.ams-dashboard-work-main:not(:empty)):has(>.ams-dashboard-work-context>.ams-dashboard-portfolio-disclosure[data-ams-empty="true"]:not([open])){
-    align-items:stretch;
-  }
-  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout:has(>.ams-dashboard-work-main:not(:empty)):has(>.ams-dashboard-work-context>.ams-dashboard-portfolio-disclosure[data-ams-empty="true"]:not([open]))>.ams-dashboard-work-lane{
-    display:flex;flex-direction:column;align-items:stretch;
-  }
-  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout:has(>.ams-dashboard-work-main:not(:empty)):has(>.ams-dashboard-work-context>.ams-dashboard-portfolio-disclosure[data-ams-empty="true"]:not([open]))>.ams-dashboard-work-context>.ams-dashboard-project-progress-section,
-  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout:has(>.ams-dashboard-work-main:not(:empty)):has(>.ams-dashboard-work-context>.ams-dashboard-portfolio-disclosure[data-ams-empty="true"]:not([open]))>.ams-dashboard-work-main>section:last-child{
-    flex:1 1 auto;display:flex;min-height:0;
-  }
-  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout:has(>.ams-dashboard-work-main:not(:empty)):has(>.ams-dashboard-work-context>.ams-dashboard-portfolio-disclosure[data-ams-empty="true"]:not([open])) :is(.ams-dashboard-project-progress-section,.ams-dashboard-work-main>section:last-child)>.ams-overview-panel{
-    flex:1 1 auto;height:auto;min-height:0;
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-analytics-layout:has(.ams-v2-analytics-main:not(:empty)):has(.ams-v2-analytics-context:not(:empty)) {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-analytics-layout:has(.ams-v2-analytics-main:not(:empty)):has(.ams-v2-analytics-context:not(:empty))>.ams-overview-card-row {display:contents;}
+}
+@media(max-width:1250px){
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-context .ams-project-risk-layout {grid-template-columns:minmax(0,1fr);}
+}
+
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-overview-card-row[aria-label="Team and client delivery"]>section {align-self:start;min-height:0;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-overview-card-row[aria-label="Team and client delivery"]>section>.ams-overview-panel {min-height:0;height:auto;flex:0 0 auto;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-context .ams-project-portfolio-body .ams-project-risk-section {margin:0;padding-block:0;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-data-table :is(th,td):last-child {padding-inline:4px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-data-table td:last-child a {font-size:11px;gap:2px;}
+/* Visually measured correction: distribute the three compact work rows and put the portfolio on its own full-width row. */
+.ams-shell.ams-v2 .ams-dashboard-v2 {--ams-v2-calendar-width:13.75rem;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-overview-panel .ams-calendar-period-filter__trigger.ams-dashboard-control,
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-time__header-actions .ams-calendar-period-filter__trigger.ams-dashboard-control {
+ min-height:44px;height:auto;padding-block:8px;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-data-table :is(th,td):nth-child(1){width:22%;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-data-table :is(th,td):nth-child(5){width:11%;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-data-table :is(th,td):nth-child(7){width:7%;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-project-delivery-list a {display:inline-flex;align-items:center;gap:4px;max-width:100%;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-project-delivery-list a svg {flex-shrink:0;}
+@media(min-width:1200px){
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout:has(>.ams-dashboard-work-main:not(:empty)):has(>.ams-dashboard-work-context:not(:empty)) {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-flow:row dense;align-items:start;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout:has(>.ams-dashboard-work-main:not(:empty)):has(>.ams-dashboard-work-context:not(:empty))>.ams-dashboard-work-lane {display:contents;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout>.ams-dashboard-work-main>section {grid-column:1/span 8;min-width:0;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout>.ams-dashboard-work-context>section {grid-column:9/span 4;min-width:0;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout>.ams-dashboard-work-context>section[data-ams-feature-slug="dashboard-project-portfolio"] {grid-column:1/-1;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout>.ams-dashboard-work-context>section[data-ams-feature-slug="dashboard-project-portfolio"] .ams-project-portfolio-body {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout>.ams-dashboard-work-context>section[data-ams-feature-slug="dashboard-project-portfolio"] .ams-project-summary-grid {grid-column:1/-1;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout>.ams-dashboard-work-context>section[data-ams-feature-slug="dashboard-project-portfolio"] .ams-dashboard-next-commitment {grid-column:1/-1;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout>.ams-dashboard-work-context>section[data-ams-feature-slug="dashboard-project-portfolio"] .ams-project-risk-layout {grid-template-columns:112px minmax(0,1fr);}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout>.ams-dashboard-work-context>section[data-ams-feature-slug="dashboard-project-portfolio"] .ams-project-workload {padding-top:0;}
+}
+@media(min-width:1200px){
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-analytics-layout:has(.ams-v2-analytics-main:not(:empty)):has(.ams-v2-analytics-context:not(:empty))>.ams-overview-card-row>section {
+    grid-area:auto;grid-column:auto;grid-row:auto;min-width:0;width:100%;height:auto;align-self:start;
   }
 }
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-data-table :is(th,td):nth-child(1){width:21%;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-task-queue-list table.ams-data-table :is(th,td):nth-child(7){width:8%;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-finance-panel .ams-dashboard-finance-header-actions .ams-calendar-period-filter__trigger.ams-dashboard-control {min-height:44px;height:auto;padding-block:8px;}
+/* Density-first dashboard composition. Preserve source cards and their actions;
+   size by content, and group short operational surfaces into balanced rows. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-personal-actions {display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:stretch;min-width:0;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-personal-actions>* {min-width:0;}
+
+
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-personal-overview--compact .ams-priority-empty {display:flex;align-items:center;gap:8px;justify-content:flex-start;text-align:left;background:var(--bg);border-radius:var(--radius-control);padding:10px 12px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-personal-overview--compact .ams-priority-empty svg {flex-shrink:0;margin:0;width:17px;height:17px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-personal-actions .ams-approval-register {margin-top:0;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout .ams-dashboard-deadlines-panel {height:auto;min-height:0;}
+@media(min-width:1440px){
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-personal-actions:has(>.ams-personal-overview--compact):has(>:nth-child(2)) {grid-template-columns:minmax(0,5fr) minmax(0,7fr);}
+}
+@media(min-width:1280px){
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout:has([data-ams-feature-slug="dashboard-delivery-desk"]):has([data-ams-feature-slug="dashboard-inbox-triage"]):has([data-ams-feature-slug="dashboard-delivery-commitments"]):has([data-ams-feature-slug="dashboard-attention-center"]):has([data-ams-feature-slug="dashboard-v2-work-progress"]):has([data-ams-feature-slug="dashboard-project-progress"]):has([data-ams-feature-slug="dashboard-project-portfolio"]) {
+   grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-flow:row;align-items:stretch;
+ }
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout:has([data-ams-feature-slug="dashboard-delivery-desk"]):has([data-ams-feature-slug="dashboard-inbox-triage"]):has([data-ams-feature-slug="dashboard-delivery-commitments"]):has([data-ams-feature-slug="dashboard-attention-center"]):has([data-ams-feature-slug="dashboard-v2-work-progress"]):has([data-ams-feature-slug="dashboard-project-progress"]):has([data-ams-feature-slug="dashboard-project-portfolio"]) [data-ams-feature-slug="dashboard-delivery-desk"] {grid-area:1/1/2/9;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout:has([data-ams-feature-slug="dashboard-delivery-desk"]):has([data-ams-feature-slug="dashboard-inbox-triage"]):has([data-ams-feature-slug="dashboard-delivery-commitments"]):has([data-ams-feature-slug="dashboard-attention-center"]):has([data-ams-feature-slug="dashboard-v2-work-progress"]):has([data-ams-feature-slug="dashboard-project-progress"]):has([data-ams-feature-slug="dashboard-project-portfolio"]) [data-ams-feature-slug="dashboard-attention-center"] {grid-area:1/9/2/13;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout:has([data-ams-feature-slug="dashboard-delivery-desk"]):has([data-ams-feature-slug="dashboard-inbox-triage"]):has([data-ams-feature-slug="dashboard-delivery-commitments"]):has([data-ams-feature-slug="dashboard-attention-center"]):has([data-ams-feature-slug="dashboard-v2-work-progress"]):has([data-ams-feature-slug="dashboard-project-progress"]):has([data-ams-feature-slug="dashboard-project-portfolio"]) [data-ams-feature-slug="dashboard-inbox-triage"] {grid-area:2/1/3/5;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout:has([data-ams-feature-slug="dashboard-delivery-desk"]):has([data-ams-feature-slug="dashboard-inbox-triage"]):has([data-ams-feature-slug="dashboard-delivery-commitments"]):has([data-ams-feature-slug="dashboard-attention-center"]):has([data-ams-feature-slug="dashboard-v2-work-progress"]):has([data-ams-feature-slug="dashboard-project-progress"]):has([data-ams-feature-slug="dashboard-project-portfolio"]) [data-ams-feature-slug="dashboard-v2-work-progress"] {grid-area:2/5/3/9;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout:has([data-ams-feature-slug="dashboard-delivery-desk"]):has([data-ams-feature-slug="dashboard-inbox-triage"]):has([data-ams-feature-slug="dashboard-delivery-commitments"]):has([data-ams-feature-slug="dashboard-attention-center"]):has([data-ams-feature-slug="dashboard-v2-work-progress"]):has([data-ams-feature-slug="dashboard-project-progress"]):has([data-ams-feature-slug="dashboard-project-portfolio"]) [data-ams-feature-slug="dashboard-project-progress"] {grid-area:2/9/3/13;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout:has([data-ams-feature-slug="dashboard-delivery-desk"]):has([data-ams-feature-slug="dashboard-inbox-triage"]):has([data-ams-feature-slug="dashboard-delivery-commitments"]):has([data-ams-feature-slug="dashboard-attention-center"]):has([data-ams-feature-slug="dashboard-v2-work-progress"]):has([data-ams-feature-slug="dashboard-project-progress"]):has([data-ams-feature-slug="dashboard-project-portfolio"]) [data-ams-feature-slug="dashboard-delivery-commitments"] {grid-area:3/1/4/5;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout:has([data-ams-feature-slug="dashboard-delivery-desk"]):has([data-ams-feature-slug="dashboard-inbox-triage"]):has([data-ams-feature-slug="dashboard-delivery-commitments"]):has([data-ams-feature-slug="dashboard-attention-center"]):has([data-ams-feature-slug="dashboard-v2-work-progress"]):has([data-ams-feature-slug="dashboard-project-progress"]):has([data-ams-feature-slug="dashboard-project-portfolio"]) [data-ams-feature-slug="dashboard-project-portfolio"] {grid-area:3/5/4/13;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel>.ams-team-review-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:12px;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time {margin-top:0;}
+}
+
+/* Matched desktop rows: one shared block size per row, with no fixed card
+   heights. Keep content at its natural size and use consistent card insets. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-personal-actions>.ams-personal-overview--compact {display:flex;flex-direction:column;gap:0;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-personal-actions>.ams-personal-overview--compact>.ams-shared-panel {flex:1;min-width:0;display:flex;flex-direction:column;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-personal-actions>.ams-shared-panel {display:flex;flex-direction:column;min-width:0;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-personal-actions .ams-shared-panel>.ams-admin-panel-header {padding:16px 16px 12px;align-items:start;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-personal-actions .ams-shared-panel>.ams-admin-panel-header+div {padding:0 16px 16px;min-width:0;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-personal-actions .ams-personal-overview--compact .ams-shared-panel>.ams-admin-panel-header+div {display:grid;align-content:start;gap:12px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-personal-actions .ams-priority-empty {margin:0;min-height:40px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-personal-overview--compact .ams-priority-body:has(>.ams-priority-grid:first-child+.ams-priority-empty:last-child) {flex:1;display:grid;grid-template-rows:auto minmax(40px,1fr);align-content:stretch;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout .ams-dashboard-project-service-filter {padding:3px;gap:4px;align-items:center;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout .ams-dashboard-project-service-filter button {padding-inline:9px;min-height:32px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-risk-section__heading,
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-workload__heading {display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin:0 0 12px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-risk-layout {gap:16px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-risk-layout>div {min-width:0;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-workload {min-width:0;}
+/* Task volume is informational, not a risk or capacity metric. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-owner-row__fill,
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-workstream [role="img"]>div {background:var(--info);}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-owner-row:has(.is-risk) .ams-dashboard-owner-row__fill {background:var(--danger);}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-owner-row:not(:has(.is-risk)):has(.is-warning) .ams-dashboard-owner-row__fill {background:var(--warning);}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-owner-row__signals>span {padding:4px 8px;line-height:16px;}
+@media(min-width:1200px){
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout:has(>.ams-dashboard-work-main:not(:empty)):has(>.ams-dashboard-work-context:not(:empty)) {align-items:stretch;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout>.ams-dashboard-work-lane>section {min-width:0;align-self:stretch;display:flex;flex-direction:column;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout>.ams-dashboard-work-lane>section>.ams-overview-panel {flex:1;min-width:0;min-height:0;height:auto;display:flex;flex-direction:column;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout>.ams-dashboard-work-lane>section>.ams-overview-panel>.ams-admin-panel-header {min-height:56px;flex-shrink:0;align-items:center;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout>.ams-dashboard-work-lane>section>.ams-overview-panel>.ams-admin-panel-header+div {flex:1;min-width:0;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-analytics-layout:has(.ams-v2-analytics-main:not(:empty)):has(.ams-v2-analytics-context:not(:empty)) {align-items:stretch;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-analytics-layout:has(.ams-v2-analytics-main:not(:empty)):has(.ams-v2-analytics-context:not(:empty))>.ams-overview-card-row>section {align-self:stretch;display:flex;flex-direction:column;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-analytics-layout>.ams-overview-card-row>section>.ams-overview-panel {flex:1;display:flex;flex-direction:column;min-height:0;height:auto;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-analytics-layout>.ams-overview-card-row>section>.ams-overview-panel>.ams-admin-panel-header+div {flex:1;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-overview-card-row[aria-label="Team and client delivery"] {align-items:stretch;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-overview-card-row[aria-label="Team and client delivery"]>section {align-self:stretch;display:flex;flex-direction:column;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-overview-card-row[aria-label="Team and client delivery"]>section>.ams-overview-panel {flex:1;display:flex;flex-direction:column;height:auto;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-overview-card-row[aria-label="Team and client delivery"]>section>.ams-overview-panel>.ams-admin-panel-header+div {flex:1;min-width:0;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-portfolio-body:has(.ams-project-risk-section):has(.ams-project-workload) {column-gap:24px;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-portfolio-body .ams-project-workload {border-inline-start:1px solid var(--line);padding-inline-start:16px;}
+}
+@media(min-width:1600px){
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel>.ams-team-review-grid {grid-template-columns:minmax(0,42fr) minmax(0,58fr);}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header {display:flex;flex-wrap:nowrap;align-items:center;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header>div:first-child {flex:1;min-width:0;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header-actions {flex:0 0 auto;width:auto;margin:0;gap:4px;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header-actions>.ams-card-period-controls {width:184px;flex:0 0 184px;}
+  .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header-actions .ams-calendar-period-filter {width:184px;min-width:0;}
+}
+
+/* Explicit action affordance: neutral outlined buttons, never unframed
+   arrows or text CTAs. Keep record-name links as normal navigation. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-overview-panel .ams-dashboard-control.ams-dashboard-card-action,
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-control.ams-dashboard-card-action,
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-control.ams-dashboard-table-action,
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-control.ams-dashboard-attention-item__action {
+  border:1px solid var(--line);background:var(--panel);border-radius:var(--radius-control);color:var(--text);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-control.ams-dashboard-table-action {width:32px;height:32px;min-width:32px;min-height:32px;justify-content:center;--ams-dashboard-instance-padding:0;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-control.ams-dashboard-attention-item__action {min-height:32px;margin-top:8px;--ams-dashboard-instance-padding:6px 10px;gap:6px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-overview-panel .ams-dashboard-control.ams-dashboard-card-action:hover,
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-control.ams-dashboard-table-action:hover,
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-control.ams-dashboard-attention-item__action:hover {background:var(--panel-hover);border-color:var(--muted);}
+
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-control.ams-dashboard-record-action {
+  border:1px solid var(--line);background:var(--panel);border-radius:var(--radius-control);min-height:32px;--ams-dashboard-instance-padding:6px 10px;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-control.ams-dashboard-record-action:hover {border-color:var(--muted);background:var(--panel-hover);}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-progress-presentation {display:grid;gap:12px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-progress-presentation .ams-v2-progress-total strong {font-size:32px;line-height:1.15;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-progress-presentation .ams-dashboard-task-state-legend {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,104px),1fr));gap:8px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-progress-presentation .ams-dashboard-task-state-legend>div {
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:10px 12px;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-control);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-progress-presentation .ams-dashboard-task-state-legend>div>b {font-size:18px;line-height:24px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-owner-row__signals>span.is-clear {color:var(--badge-success-text);background:color-mix(in srgb,var(--success) 8%,var(--panel));border-color:color-mix(in srgb,var(--success) 24%,var(--line));}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-client-delivery-load__track>span {background:var(--info);}
+
+/* Analytics summary: surface the actual open share, and make its
+   detailed-breakdown button visually actionable. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-pipeline-compact {display:grid;gap:12px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-pipeline-share {display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-pipeline-share strong {font-size:30px;line-height:1.2;font-weight:650;color:var(--text);font-variant-numeric:tabular-nums;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-pipeline-share span {font-size:12px;color:var(--muted);}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-pipeline-indicators>.ams-v2-pipeline-line {
+ display:flex;flex-direction:column;align-items:flex-start;gap:6px;border:1px solid var(--line);padding:12px;border-radius:var(--radius-control);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-pipeline-indicators>.ams-v2-pipeline-line>b {font-size:20px;line-height:26px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-pipeline-action {padding:0;border:0;}
+
+/* Leave a single readable lane at the intermediate desktop width; the
+   task register must not be squeezed into a narrow half-column. */
+@media(min-width:1100px) and (max-width:1199px){
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout:has(.ams-dashboard-work-main:not(:empty)):has(.ams-dashboard-work-context:not(:empty)) {grid-template-columns:minmax(0,1fr);}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout:has(.ams-dashboard-work-main:not(:empty)):has(.ams-dashboard-work-context:not(:empty))>.ams-dashboard-work-lane {grid-column:1/-1;}
+}
+
+/* Content-aware dashboard: compact truthful empty states and balanced
+   groups of real data instead of stretching empty nested cards. */
+
+
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout .ams-dashboard-project-service-filter {padding:4px;gap:3px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout .ams-dashboard-project-service-filter>.ams-dashboard-control {min-height:34px;height:34px;--ams-dashboard-instance-padding:6px 9px;gap:6px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-work-layout .ams-dashboard-project-service-filter .ams-dashboard-control__count {min-width:18px;line-height:16px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-project-delivery-list>article {margin:0 16px 12px;padding:12px;border-radius:var(--radius-control);background:var(--bg);border:1px solid var(--line);}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-project-delivery-list>article:last-child {margin-bottom:16px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-client-project-action {max-width:100%;min-width:0;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-client-project-action .ams-dashboard-control__label {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-risk-layout .ams-donut-chart__center {inset:22%;padding:0;gap:2px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-risk-layout .ams-donut-chart__center-value {font-size:18px;line-height:20px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-risk-layout .ams-donut-chart__center-label {font-size:10px;line-height:12px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time {container-type:inline-size;container-name:ams-time-card;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel>.ams-team-review-grid:has(.ams-dashboard-team-time[data-ams-time-empty="true"]) {grid-template-columns:minmax(0,1fr);gap:12px;align-content:start;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel>.ams-team-review-grid:has(.ams-dashboard-team-time[data-ams-time-empty="true"]) .ams-dashboard-owner-list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel>.ams-team-review-grid:has(.ams-dashboard-team-time[data-ams-time-empty="true"]) .ams-dashboard-owner-list>.ams-dashboard-owner-row {margin:0;padding:0;border:0;min-width:0;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time[data-ams-time-empty="true"] {gap:8px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time[data-ams-time-empty="true"]>.ams-dashboard-empty {flex:0 0 auto;min-height:0;padding:10px 12px;align-items:center;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time[data-ams-time-empty="true"]>.ams-dashboard-empty .ams-dashboard-empty__content {min-height:0;gap:2px;}
+@container ams-time-card (min-width:400px) {
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header {display:flex;flex-wrap:nowrap;align-items:center;gap:8px;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header>div:first-child {flex:1;min-width:0;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header-actions {flex:0 0 auto;width:auto;margin:0;gap:4px;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header-actions>.ams-card-period-controls {width:184px;flex:0 0 184px;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header-actions .ams-calendar-period-filter {width:184px;min-width:0;}
+}
+@container ams-time-card (min-width:280px) and (max-width:399px) {
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header {display:grid;grid-template-columns:minmax(0,1fr) max-content;grid-template-areas:"title action" "caption caption";gap:4px 8px;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header>div:first-child {display:contents;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header h3 {grid-area:title;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header .ams-dashboard-team-section-caption {grid-area:caption;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header-actions {grid-area:action;flex:0 0 auto;width:auto;margin:0;gap:4px;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header-actions>.ams-card-period-controls {width:152px;flex:0 0 152px;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header-actions .ams-calendar-period-filter {width:152px;min-width:0;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header-actions .ams-calendar-period-filter__trigger-label {display:none;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header-actions .ams-calendar-period-filter__trigger {min-height:36px;padding:6px 8px;--ams-dashboard-instance-padding:6px 8px;}
+}
+@media(max-width:599px){.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel>.ams-team-review-grid:has(.ams-dashboard-team-time[data-ams-time-empty="true"]) .ams-dashboard-owner-list {grid-template-columns:minmax(0,1fr);}}
+
+/* When the recorded period is genuinely empty, present its short
+   empty state as a section rather than a second oversized nested card. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel>.ams-team-review-grid:has(.ams-dashboard-team-time[data-ams-time-empty="true"]) {padding:0 16px 16px;gap:12px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel>.ams-team-review-grid:has(.ams-dashboard-team-time[data-ams-time-empty="true"])>.ams-dashboard-team-tasks {border:0;border-radius:0;padding:0;background:transparent;gap:8px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel>.ams-team-review-grid:has(.ams-dashboard-team-time[data-ams-time-empty="true"])>.ams-dashboard-team-time {border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0 0;background:transparent;gap:8px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel>.ams-team-review-grid:has(.ams-dashboard-team-time[data-ams-time-empty="true"])>.ams-dashboard-team-tasks .ams-dashboard-owner-row__signals {margin-top:4px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-inbox-panel .ams-dashboard-inbox-list {gap:6px;padding-block:4px 8px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-inbox-panel .ams-v2-priority-message {min-height:48px;padding-block:8px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-inbox-panel .ams-dashboard-inbox-metric-action {min-height:54px;padding-block:8px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-progress-header-actions .ams-dashboard-project-service-filter {height:42px;min-height:42px;max-height:none;padding:3px;gap:3px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-progress-header-actions .ams-dashboard-project-service-filter>.ams-dashboard-control--filter {height:34px;min-height:34px;max-height:34px;--ams-dashboard-instance-padding:6px 9px;gap:6px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-progress-header-actions .ams-dashboard-project-service-filter>.ams-dashboard-control--filter>.ams-dashboard-control__label {font-size:12px;line-height:16px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-progress-header-actions .ams-dashboard-project-service-filter>.ams-dashboard-control--filter>.ams-dashboard-control__count {font-size:11px;line-height:16px;}
+
+/* Keep triage's actual two-row summary dense enough to pair with other
+   operational cards. No data is hidden; target size stays above 44px. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-inbox-panel .ams-dashboard-inbox-metrics--daily {padding-block:4px 8px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-inbox-panel .ams-dashboard-inbox-metric-action {height:100%;min-height:60px;padding:6px 8px;gap:2px;justify-content:space-between;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-inbox-panel .ams-dashboard-inbox-list {gap:4px;padding-block:4px 8px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-inbox-panel .ams-v2-priority-message {padding-block:6px;min-height:48px;}
+
+/* Portfolio summary follows shared label/value spacing. Match the inset
+   of the signal chips and service rows; never place counts at the edge. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-risk-row {
+  box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:8px;
+  min-height:32px;padding:6px 10px;border-radius:var(--radius-control);background:var(--bg);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-risk-row>span:first-child {min-width:0;gap:6px;font-size:11px;line-height:16px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-risk-row>span:last-child {min-width:16px;text-align:right;font-size:12px;line-height:16px;font-weight:650;}
+.ams-shell.ams-v2 .ams-dashboard-v2 :is(.ams-project-risk-section__heading,.ams-project-workload__heading) {align-items:baseline;gap:8px;margin-bottom:12px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 :is(.ams-project-risk-section__heading,.ams-project-workload__heading)>span {font-size:11px;line-height:16px;text-align:end;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-workload__rows {display:grid;gap:8px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-workload__rows>.ams-project-workstream {
+ display:grid;gap:6px;padding:6px 8px;margin:0;min-width:0;background:var(--bg);border-radius:var(--radius-control);
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-workstream>div:first-child {display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-workstream>div:first-child>span:first-child {font-size:12px;line-height:16px;min-width:0;overflow-wrap:anywhere;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-workstream>div:first-child>span:last-child {font-size:11px;line-height:16px;text-align:right;white-space:nowrap;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-workstream [role="img"] {height:7px;min-height:7px;margin:0;}
+
+/* One card-level reporting control scale. Worksheet/field controls keep their own density. */
+.ams-shell.ams-v2 .ams-dashboard-v2 {--ams-v2-calendar-width:11.5rem;--ams-card-period-height:36px;--ams-card-period-pad:3px 9px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 :is(.ams-dashboard-finance-header-actions,.ams-dashboard-analytics-financial-actions,.ams-dashboard-team-time__header-actions,.ams-dashboard-inquiry-period-actions) {align-items:center;gap:8px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 :is(.ams-dashboard-finance-header-actions,.ams-dashboard-analytics-financial-actions,.ams-dashboard-team-time__header-actions)>.ams-card-period-controls{width:min(var(--ams-v2-calendar-width),100%);flex:0 1 var(--ams-v2-calendar-width);min-width:0;max-width:100%;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-calendar-period-filter{width:min(100%,var(--ams-v2-calendar-width));max-width:100%;}
+.ams-shell.ams-v2 .ams-dashboard-v2 :is(.ams-overview-panel,.ams-dashboard-team-time__header-actions,.ams-dashboard-inquiry-period-actions) .ams-calendar-period-filter__trigger.ams-dashboard-control{
+ box-sizing:border-box;height:var(--ams-card-period-height);min-height:var(--ams-card-period-height);max-height:var(--ams-card-period-height);--ams-dashboard-instance-padding:var(--ams-card-period-pad);gap:8px;align-items:center;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-calendar-period-filter__trigger .ams-calendar-period-filter__trigger-copy{gap:1px;line-height:14px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-calendar-period-filter__trigger .ams-calendar-period-filter__trigger-label{font-size:10px;line-height:12px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-calendar-period-filter__trigger .ams-calendar-period-filter__trigger-value{font-size:12px;line-height:14px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 :is(.ams-dashboard-finance-header-actions,.ams-dashboard-analytics-financial-actions,.ams-dashboard-team-time__header-actions):has(.ams-calendar-period-filter) .ams-dashboard-control.ams-dashboard-card-action.ams-dashboard-card-action--icon{
+ box-sizing:border-box;width:var(--ams-card-period-height);min-width:var(--ams-card-period-height);max-width:var(--ams-card-period-height);height:var(--ams-card-period-height);min-height:var(--ams-card-period-height);max-height:var(--ams-card-period-height);flex:0 0 var(--ams-card-period-height);--dashboard-control-compact-height:var(--ams-card-period-height);--ams-dashboard-instance-padding:0;align-items:center;justify-content:center;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-analytics-layout .ams-overview-panel>.ams-admin-panel-header .ams-dashboard-analytics-financial-actions .ams-calendar-period-filter__trigger.ams-dashboard-control{height:var(--ams-card-period-height);min-height:var(--ams-card-period-height);max-height:var(--ams-card-period-height);--ams-dashboard-instance-padding:var(--ams-card-period-pad);}
+@media(max-width:599px){
+ .ams-shell.ams-v2 .ams-dashboard-v2 {--ams-card-period-height:44px;--ams-card-period-pad:6px 9px;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 :is(.ams-project-risk-section__heading,.ams-project-workload__heading)>span {text-align:start;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-workstream>div:first-child {flex-wrap:wrap;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-project-workstream>div:first-child>span:last-child {white-space:normal;text-align:start;}
+}
+@media(min-width:1200px) and (max-width:1399px){
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-analytics-layout .ams-overview-panel>.ams-admin-panel-header:has(.ams-dashboard-analytics-financial-actions) {display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:8px;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-analytics-layout .ams-overview-panel>.ams-admin-panel-header:has(.ams-dashboard-analytics-financial-actions)>div:first-child {flex:1;min-width:0;}
+ .ams-shell.ams-v2 .ams-dashboard-v2 .ams-v2-analytics-layout .ams-overview-panel>.ams-admin-panel-header .ams-dashboard-analytics-financial-actions {flex-wrap:nowrap;gap:8px;}
+}
+
+/* Keep calendar + navigation button in one compact, indivisible group. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-overview-panel>.ams-admin-panel-header .ams-dashboard-finance-header-actions,
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-overview-panel>.ams-admin-panel-header .ams-dashboard-analytics-financial-actions{width:min(100%,calc(var(--ams-v2-calendar-width) + 8px + var(--ams-card-period-height)));flex:0 0 auto;flex-wrap:nowrap;justify-content:flex-end;gap:8px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-finance-panel .ams-dashboard-finance-header-actions .ams-calendar-period-filter__trigger.ams-dashboard-control{height:var(--ams-card-period-height);min-height:var(--ams-card-period-height);max-height:var(--ams-card-period-height);--ams-dashboard-instance-padding:var(--ams-card-period-pad);}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header-actions:has(.ams-calendar-period-filter){gap:8px;}
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-team-review-panel .ams-dashboard-team-time__header-actions .ams-card-period-controls{flex:0 1 var(--ams-v2-calendar-width);width:min(100%,var(--ams-v2-calendar-width));}
+
+/* Match the card's neighboring controls; avoid percentage-width intrinsic wrap. */
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel>div:first-child .ams-dashboard-finance-header-actions,
+.ams-shell.ams-v2 .ams-dashboard-v2 .ams-overview-panel>div:first-child .ams-dashboard-analytics-financial-actions{
+ width:calc(var(--ams-v2-calendar-width) + 8px + var(--ams-card-period-height));max-width:100%;min-width:0;flex:0 0 auto;flex-wrap:nowrap;justify-content:flex-end;
+}
+.ams-shell.ams-v2 .ams-dashboard-v2 :is(.ams-dashboard-finance-header-actions,.ams-dashboard-analytics-financial-actions)>.ams-card-period-controls{flex:1 1 var(--ams-v2-calendar-width);width:var(--ams-v2-calendar-width);}
+.ams-shell.ams-v2 .ams-dashboard-v2 :is(.ams-dashboard-finance-header-actions,.ams-dashboard-analytics-financial-actions) .ams-card-period-controls .ams-calendar-period-filter{width:100%;flex:1 1 auto;}
+@media(max-width:599px){.ams-shell.ams-v2 .ams-dashboard-v2 .ams-dashboard-overview-finance-wide .ams-dashboard-finance-panel>div:first-child .ams-dashboard-finance-header-actions{justify-content:flex-start;}}

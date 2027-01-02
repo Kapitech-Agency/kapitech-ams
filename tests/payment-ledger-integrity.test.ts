@@ -20,7 +20,7 @@ test('payment recording refuses stale or overpaid ledger state', () => {
   assert.match(route, /INVOICE_PAYMENT_LEDGER_INCONSISTENT/);
   assert.match(route, /authoritativePaid=current\.payments\.reduce/);
   assert.match(route, /authoritativeBalance=Math\.max/);
-  assert.match(route, /paymentAmount>authoritativeBalance/);
+  assert.match(route, /paymentMinor>authoritativeBalance/);
 });
 
 test('payment idempotency conflicts are exposed as HTTP 409', () => {

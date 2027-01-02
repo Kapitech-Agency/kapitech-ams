@@ -19,7 +19,7 @@ test('all seven document filters render a shared header, toolbar before register
   const html=renderToStaticMarkup(React.createElement(MemoryRouter,{initialEntries:['/admin/documents?documents='+key]},React.createElement(AdminDocuments)));
   assert.ok(html.includes('ams-module-header-description'),key);
   assert.ok(html.includes(label.replaceAll('&','&amp;')),key);
-  assert.ok(html.includes('ams-desktop-document-category ams-topnav-scroll'),key);
+  assert.ok(html.includes('ams-desktop-document-category'),key);
   assert.ok(html.indexOf('data-ams-slug="documents-filters"')<html.indexOf('data-ams-slug="documents-directory"'),key);
   assert.ok(html.includes('Loading document library…'),key);
   assert.doesNotMatch(html,/0 visible files|No documents in the vault yet/);
@@ -27,8 +27,8 @@ test('all seven document filters render a shared header, toolbar before register
 });
 test('Document category row, first-use cards and controls share existing geometry',()=>{
  const css=readFileSync(path.join(root,'src/pages/admin/AmsV2Shell.css'),'utf8');
- assert.match(css,/ams-desktop-document-category\{[^}]+overflow-x:auto/);
- assert.match(css,/ams-v2-document-category-bar \.ams-dashboard-filter-group\{[^}]+flex-wrap:nowrap/);
+ assert.match(css,/ams-desktop-document-category\{[^}]+overflow:visible/);
+ assert.match(css,/ams-v2-document-category-bar \.ams-dashboard-filter-group\{[^}]+flex-wrap:wrap/);
  assert.match(css,/ams-v2-documents-start\{[^}]+gap:var\(--ams-v2-grid-gap\);align-items:stretch/);
  const source=readFileSync(path.join(root,'src/pages/admin/AdminDocuments.tsx'),'utf8');
  assert.match(source,/Boolean\(validateFile\(uploadFile\)\)/);

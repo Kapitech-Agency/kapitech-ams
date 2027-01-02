@@ -120,7 +120,7 @@ export const CannedResponsesModal: React.FC<CannedResponsesModalProps> = ({
                 </div>
 
                 {/* Body Preview */}
-                <div className="p-3 rounded-control bg-panel border border-line text-[11px] text-muted font-sans leading-relaxed whitespace-pre-wrap max-h-36 overflow-y-auto">
+                <div className="p-3 rounded-control bg-bg border border-line text-xs text-muted font-sans leading-relaxed whitespace-pre-wrap break-words">
                   {tpl.body}
                 </div>
               </div>

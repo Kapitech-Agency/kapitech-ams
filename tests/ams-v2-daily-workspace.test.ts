@@ -47,7 +47,8 @@ test('V2 Analytics reveals actual pipeline detail on demand, keeps independent l
  const financial=a.indexOf('dashboard-analytics-financial-report'), projects=a.indexOf('dashboard-analytics-project-status-report'), inquiry=a.indexOf('dashboard-v2-inquiry-summary'), recv=a.indexOf('dashboard-analytics-receivables-report'), details=a.indexOf('id="dashboard-inquiry-details"');
  assert.ok(main>=0&&financial>main&&recv>financial&&context>recv&&projects>context&&inquiry>projects&&details>inquiry);
  assert.match(a,/\{canOpenInbox \? \(\s*<details id="dashboard-inquiry-details"/);
- assert.match(a,/<DashboardControl variant="quiet"[\s\S]*?ariaExpanded=\{inquiryDetailsOpen\} ariaControls="dashboard-inquiry-details"/);
+ assert.match(a,/<DashboardControl variant="action"[\s\S]*?ariaExpanded=\{inquiryDetailsOpen\} ariaControls="dashboard-inquiry-details"/);
+ assert.match(a,/<InfoDisclosureSummary>Detailed sales inquiry analysis<\/InfoDisclosureSummary>/);
  const shared = await readFile('src/components/admin/DashboardControls.tsx','utf8');
  assert.match(shared,/aria-expanded=\{ariaExpanded\} aria-controls=\{ariaControls\}/);
  assert.match(a,/\{\(canOpenInvoiceRegister \|\| canOpenExpenseRegister\) \? \(/);

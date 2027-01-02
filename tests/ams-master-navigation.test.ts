@@ -8,7 +8,7 @@ import {
   getNavigationGroupsForRole,
 } from '../src/lib/amsNavigationAccess';
 
-test('Master identity receives the approved nine-module navigation and separate Settings entry', () => {
+test('Master identity receives the approved ten-module navigation and separate Settings entry', () => {
   const master = { id: 'usr_root_admin', role: 'Tier 1: Top Management / Sponsor', stakeholderType: 'Master' };
   assert.equal(getAmsRole(master), 'Admin');
 
@@ -16,7 +16,7 @@ test('Master identity receives the approved nine-module navigation and separate 
   assert.equal(groups.length, 4);
   assert.deepEqual(groups.map((group) => group.label), ['Workspace', 'Delivery', 'Operations', 'Publishing']);
   assert.deepEqual(groups.flatMap((group) => group.items).map((item) => item.label), [
-    'Dashboard', 'Inbox', 'Projects', 'Clients', 'Finance', 'Team & Resources', 'Documents', 'Website CMS',
+    'Dashboard', 'Inbox', 'Sales & CRM', 'Projects', 'Clients', 'Finance', 'Team & Resources', 'Documents', 'Website CMS',
   ]);
   assert.equal(AMS_PRIMARY_SETTINGS_ITEM.label, 'Settings');
   assert.equal(AMS_SYSTEM_SETTINGS_ITEMS.length, 2);

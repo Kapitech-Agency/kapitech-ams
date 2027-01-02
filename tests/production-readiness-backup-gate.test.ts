@@ -13,5 +13,5 @@ test('Production readiness requires usable disaster recovery state', async () =>
   assert.ok(source.includes('backup.backupFresh &&'));
   assert.ok(source.includes('backup.integrity.valid &&'));
   assert.ok(source.includes('backup.integrity.restoreVerified'));
-  assert.ok(source.includes('backupDr: backupDrReady'));
+  assert.ok(source.includes('backupDr:backupDr.ready'));
 });

@@ -140,7 +140,7 @@ test('Project overview metrics and sprint project selection describe their actua
   assert.ok(source.includes("value: serverMode && activeProjects.length ? metrics.averageProgress + '%' : '—'"));
   assert.match(source, /AdminWorkspaceBreadcrumb items=\{projectBreadcrumb\}/);
   assert.match(source, /Retry projects/);
-  assert.match(source, /setInterval\(refreshVisibleProjects, 30000\)/);
+  assert.match(source, /useLiveRefresh\(\['projects','tasks','people'\]/);
   assert.ok(source.includes("change: serverMode ? activeProjects.length + ' open projects'"));
   assert.ok(source.includes("label: project.name + (project.status === 'completed' ? ' (Completed)' : '')"));
   assert.ok(source.includes("selectedSprintProject.status === 'completed' ? 'Completed project' : 'Active delivery'"));
@@ -237,7 +237,7 @@ test('Project Registry deadline filtering uses explicit local-date ranges and re
 test('Remaining project workspaces use the shared delivery composition without changing data or mutation ownership', async () => {
   const source = await read('src/pages/admin/AdminProjects.tsx');
   const presentation = await read('src/components/admin/projects/ProjectDeliveryWorkspaces.tsx');
-  assert.match(source, /workspace=\{view as DeliveryWorkspace\} projects=\{projects\} loading=\{loading\} available=\{serverMode\}/);
+  assert.match(source, /workspace=\{view as DeliveryWorkspace\} projects=\{projects\} directory=\{taskAssignees\} loading=\{loading\} available=\{serverMode\}/);
   assert.match(source, /onEdit=\{canManageProjects \? project => openEditProject/);
   assert.match(source, /canAccessAmsRoute\(currentAmsRole, target.pathname, target.search\)/);
   assert.match(source, /recordedCost=\{getRecordedExpense\}/);

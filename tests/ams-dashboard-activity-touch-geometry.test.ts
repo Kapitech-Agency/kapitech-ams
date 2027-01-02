@@ -34,11 +34,10 @@ test('Search expands, filters align to their slots, and invisible reset occupies
   assert.match(section,/@container ams-activity-toolbar \(max-width:750px\)/);
   assert.match(section,/@container ams-activity-toolbar \(max-width:500px\)/);
 });
-test('only genuine empty collapsed project portfolio aligns the desktop lanes; disclosure stays natural',()=>{
-  assert.match(source,/data-ams-feature-slug="dashboard-portfolio-disclosure" data-ams-empty=\{operationalSnapshot\.projects !== null && rawProjectRows\.length === 0 \? 'true' : 'false'\}/);
-  const layout=section.slice(section.indexOf('/* When the project portfolio'));
-  assert.match(layout,/@media\(min-width:1200px\)/);
-  assert.match(layout,/\.ams-dashboard-portfolio-disclosure\[data-ams-empty="true"\]:not\(\[open\]\)\)\{\s*align-items:stretch/);
-  assert.match(layout,/\.ams-dashboard-work-context>\.ams-dashboard-project-progress-section,[\s\S]*?\.ams-dashboard-work-main>section:last-child\{\s*flex:1 1 auto;display:flex;min-height:0/);
-  assert.doesNotMatch(layout,/\.ams-dashboard-portfolio-disclosure\[data-ams-empty="true"\]:not\(\[open\]\)\)>.ams-dashboard-portfolio-disclosure\{/);
+test('portfolio is directly visible and its neighbouring cards size to content',()=>{
+  assert.match(source,/title="Project portfolio insights"/);
+  assert.doesNotMatch(source,/<details[^>]*ams-dashboard-portfolio-disclosure/);
+  assert.doesNotMatch(source,/rememberPortfolioProgressHeight/);
+  assert.doesNotMatch(section,/--ams-closed-project-progress-height/);
+  assert.match(section,/Owner visual review: natural content height/);
 });

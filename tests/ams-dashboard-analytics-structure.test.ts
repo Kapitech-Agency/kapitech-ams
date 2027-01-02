@@ -65,7 +65,7 @@ test('Dashboard Analytics financial movement exposes exact values, date windows,
   assert.ok(analytics.includes('showDataTable={false}'));
   assert.ok(analytics.includes('ams-finance-chart-stage'));
   assert.ok(analytics.includes('className="ams-finance-chart-empty-state"'));
-  assert.ok(analytics.includes('View exact period values · {currency}'));
+  assert.ok(analytics.includes('Exact period values · {currency}'));
   assert.ok(analytics.includes('tertiary: undefined'));
   assert.ok(analytics.includes('const inCurrencyExpenseRows = expenseRows.filter((row) => String(row.currency || \'IDR\').toUpperCase() === currency)'));
   assert.ok(analytics.includes('const inCurrencyExpenses = inCurrencyExpenseRows.filter(isDashboardExpenseEligible)'));

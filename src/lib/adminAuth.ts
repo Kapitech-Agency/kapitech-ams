@@ -1,3 +1,4 @@
+import type {AccessLevel,BusinessRole} from './amsAccessPolicy';
 /**
  * Admin Authentication, Session & Security Module for Kapitech Agency
  * Interfaces directly with the server-side API (/api/auth) for authentic
@@ -8,7 +9,7 @@
 import { api } from './apiClient';
 import { StakeholderRole } from './rbacEngine';
 
-export type AdminTier = 
+export type AdminTier = BusinessRole
   | 'Tier 1: Top Management / Sponsor'
   | 'Stakeholder Executive'
   | 'Teknisi IT / Systems Engineer'
@@ -44,6 +45,10 @@ export interface AdminUser {
   phone?: string;
   avatarUrl?: string;
   role: AdminTier;
+  accessLevel?:AccessLevel;
+  businessRole?:BusinessRole;
+  financeApprovalOwner?:boolean;
+  financeRecorder?:boolean;
   permissions?: StakeholderPermissions;
   stakeholderType?: 'Executive' | 'IT_Technical' | 'Project_Manager' | 'Operations' | 'Master';
   mfaEnabled?: boolean;
@@ -58,6 +63,10 @@ export interface AdminAccount {
   username: string;
   email: string;
   role: AdminTier;
+  accessLevel?:AccessLevel;
+  businessRole?:BusinessRole;
+  financeApprovalOwner?:boolean;
+  financeRecorder?:boolean;
   stakeholderType: 'Executive' | 'IT_Technical' | 'Project_Manager' | 'Operations' | 'Master';
   permissions: StakeholderPermissions;
   mfaEnabled: boolean;
@@ -161,6 +170,11 @@ export function getAdminSession(): AdminSession | null {
       localStorage.removeItem(ADMIN_PROFILE_KEY);
       return null;
     }
+    // Remove stale locally cached private profile fields from legacy builds.
+    const {bio,personalEmail,additionalPhone,avatarUrl,profileDisplayName,...safeUser}=session.user;
+    if([bio,personalEmail,additionalPhone,avatarUrl,profileDisplayName].some(value=>value!==undefined)){
+      session.user=safeUser;(sessionStorage.getItem(ADMIN_PROFILE_KEY)?sessionStorage:localStorage).setItem(ADMIN_PROFILE_KEY,JSON.stringify(session));
+    }
     return session;
   } catch {
     return null;
@@ -170,7 +184,8 @@ export function getAdminSession(): AdminSession | null {
 export function cacheAdminSession(user: AdminUser, rememberMe: boolean): AdminSession {
   // Only cache the non-secret user profile. Authentication remains in the HttpOnly server cookie.
   const durationMs = rememberMe ? 24 * 60 * 60 * 1000 : 12 * 60 * 60 * 1000;
-  const session: AdminSession = { user, expiresAt: Date.now() + durationMs, rememberMe };
+  const {bio,personalEmail,additionalPhone,avatarUrl,profileDisplayName,...safeUser}=user;
+  const session: AdminSession = { user:safeUser, expiresAt: Date.now() + durationMs, rememberMe };
   const serialized = JSON.stringify(session);
   sessionStorage.removeItem(ADMIN_PROFILE_KEY);
   localStorage.removeItem(ADMIN_PROFILE_KEY);
@@ -232,6 +247,7 @@ export function isMasterAdministrator(user?: Pick<AdminUser, 'id' | 'username' |
 export function hasPermission(permission: keyof StakeholderPermissions): boolean {
   const session = getAdminSession();
   if (!session) return false;
+  if(permission==='canManageInvoices')return session.user.financeRecorder===true;
   if (isMasterAdministrator(session.user)) return true;
   return Boolean(session.user.permissions?.[permission]);
 }
@@ -253,6 +269,10 @@ export async function createAdminAccount(data: {
   email: string;
   passwordPlain: string;
   role: AdminTier;
+  accessLevel?:AccessLevel;
+  businessRole?:BusinessRole;
+  financeApprovalOwner?:boolean;
+  financeRecorder?:boolean;
   division?: 'Management' | 'Engineering' | 'Design' | 'Finance' | 'Operations';
 }): Promise<{ success: boolean; error?: string; account?: AdminAccount }> {
   const res = await api.auth.createUser({
@@ -260,8 +280,9 @@ export async function createAdminAccount(data: {
     username: data.username,
     email: data.email,
     password: data.passwordPlain,
-    role: data.role,
-    division: data.division || 'Operations'
+    accessLevel:data.accessLevel,
+    businessRole:data.businessRole,
+    division:data.division
   });
 
   if (res.success && res.data?.success) {

@@ -1,4 +1,6 @@
 # AMS Role-Based Main Content Blueprint
+
+> **31 December 2026 owner amendment:** [Stage 12B meeting contract](AMS-STAGE12B-MEETING-IMPLEMENTATION-SPEC.md) defines the authorized target Access Level / Business Role / record access matrix, owner-only Finance approval and personalized Overview. Prior tier-based descriptions are legacy evidence and never authorize new access.
 ## Target specification for role-aware content, worksheets, data tables, and visualizations
 
 - **Repository:** Kapitech-Agency/kapitech-ams

@@ -50,3 +50,16 @@ test('invalid filter dates do not fabricate a deadline classification', () => {
   assert.equal(matchesProjectDeadlineFilter({ targetEndDate: '2026-11-01', status: 'active' }, 'next-7-days', 'not-a-date'), false);
   assert.equal(getLocalDateOnly(new Date(2026, 9, 19, 12)), '2026-10-19');
 });
+
+test('workspace deadline presentation observes Jakarta midnight and does not round late tasks to due soon',async()=>{
+ const {calendarDaysUntil,getWorkspaceDateOnly}=await import('../src/lib/projectDeadlineFilters');
+ const before=new Date('2026-12-31T16:59:59Z'),after=new Date('2026-12-31T17:00:01Z');
+ assert.equal(getWorkspaceDateOnly(before),'2026-12-31');
+ assert.equal(getWorkspaceDateOnly(after),'2027-01-01');
+ assert.equal(calendarDaysUntil('2026-12-31',before),0);
+ assert.equal(calendarDaysUntil('2026-12-31',after),-1);
+ assert.equal(calendarDaysUntil('2027-01-01',after),0);
+ assert.equal(calendarDaysUntil('2027-01-02',after),1);
+ assert.equal(calendarDaysUntil('2026-02-30',after),null);
+ assert.equal(calendarDaysUntil('',after),null);
+});

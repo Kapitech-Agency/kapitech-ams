@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useState,useEffect} from 'react';
 import { cn } from '../../lib/cn';
 
 export interface UserAvatarProps {
@@ -22,6 +22,8 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
   online = false,
   className
 }) => {
+  const [failed,setFailed]=useState(false);
+  useEffect(()=>{setFailed(false)},[imageUrl]);
   const initials = name
     .split(/\s+/)
     .filter(Boolean)
@@ -35,9 +37,10 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
         sizeClasses[size],
         'overflow-hidden rounded-full border border-line bg-accent/15 text-accent-text font-semibold flex items-center justify-center'
       )}>
-        {imageUrl ? (
+        {imageUrl&&!failed ? (
           <img
             src={imageUrl}
+            onError={()=>setFailed(true)}
             alt=""
             className="h-full w-full object-cover"
           />

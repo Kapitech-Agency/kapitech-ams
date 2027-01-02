@@ -44,12 +44,13 @@ test('legacy settings URLs retain their owners, no new route permission is intro
     ['tab=overview','overview','status'],['tab=overview&system=migrations','overview','migrations'],['tab=audit','audit','audit'],['tab=profile','security','mfa'],['tab=rbac','security','roles'],['tab=integrations&integration=kopra-h2h','integrations','kopra-h2h']
   ] as const) assert.equal(resolveSettingsWorksheet(groups,new URLSearchParams(query),tab)?.worksheet.key,key);
 });
-test('unconnected previews cannot persist values or perform operations; notification configuration uses only the existing safe contract',async()=>{
+test('configuration dispositions are read-only; notification configuration uses only the existing safe contract',async()=>{
   const code=await fs.readFile(new URL('../src/components/admin/SettingsConfigurationWorkspace.tsx',import.meta.url),'utf8');
-  const previews=code.slice(code.indexOf('const PreviewFields'),code.indexOf('type ChannelSettings'));
-  assert.match(previews,/Frontend design preview/);
-  assert.match(previews,/<Button disabled>Save settings/);
-  assert.doesNotMatch(previews,/api\.|fetch\(|localStorage|sessionStorage/);
+  const previews=code.slice(code.indexOf('export const SettingsConfigurationWorkspace'),code.indexOf('type ChannelSettings'));
+  assert.match(previews,/Policy not configured/);
+  assert.match(previews,/api\.system\.effectiveSettings\(key\)/);
+  assert.match(previews,/Current system rules/);
+  assert.doesNotMatch(previews,/<input|<textarea|<CustomSelect|<Drawer|Save settings|localStorage|sessionStorage|api\.(?!system\.effectiveSettings)/);
   const channels=code.slice(code.indexOf('export function NotificationChannelsWorkspace'));
   assert.match(channels,/api.notifications.getSettings\(/);
   assert.match(channels,/if\(!authorized\|\|!draft\|\|!confirm\|\|saving\)return/);
@@ -59,7 +60,7 @@ test('unconnected previews cannot persist values or perform operations; notifica
 
 test('every settings form and register has intentional sections and retains every original field exactly once',()=>{
   const worksheets=SETTINGS_GROUPS.flatMap(g=>g.worksheets).filter(w=>w.fields?.length);
-  assert.equal(worksheets.length,36);
+  assert.equal(worksheets.length,35);
   for(const worksheet of worksheets){
     const sections=settingsFieldSections(worksheet);
     assert.ok(sections.length>=2,worksheet.key);
@@ -85,9 +86,11 @@ test('all Settings native text controls and right drawers use the same rounded, 
   assert.match(await fs.readFile(new URL('index.css',base),'utf8'), /border-color:var\(--ams-focus-color\) !important;\s*outline:none !important; outline-offset:0 !important; box-shadow:none !important/);
   assert.match(page,/size="xl"\s+slug="settings-add-account-drawer"/);
   assert.match(page,/SettingsEditorSection title="Account identity"[\s\S]*?SettingsEditorSection title="Role & permissions"[\s\S]*?SettingsEditorSection title="Account security"/);
-  assert.match(page,/CustomSelect stable withinDrawer aria-label="Stakeholder role"/);
+  assert.match(page,/CustomSelect stable withinDrawer aria-label="Access level"/);
+  assert.match(page,/CustomSelect stable withinDrawer aria-label="Business role"/);
   assert.match(page,/SettingsEditorSection title="Event summary"[\s\S]*?SettingsEditorSection title="Actor & origin"[\s\S]*?SettingsEditorSection title="Recorded details"/);
-  assert.match(workspace,/size="2xl" slug=\{'settings-preview-drawer-'/);
+  assert.doesNotMatch(workspace,/settings-preview-drawer-/);
+  assert.match(workspace,/Configuration requirements/);
   assert.match(workspace,/SettingsEditorSection title="Email notifications"[\s\S]*?SettingsEditorSection title="Telegram notifications"/);
   assert.match(workspace,/settingsFieldSections\(worksheet\)/);
 });

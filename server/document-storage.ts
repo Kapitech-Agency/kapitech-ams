@@ -32,6 +32,30 @@ function sha256(payload: Buffer): string {
   return crypto.createHash('sha256').update(payload).digest('hex');
 }
 
+const MAX_ENCRYPTED_BYTES=36*1024*1024;
+const OBJECT_REQUEST_TIMEOUT_MS=15_000;
+async function readBoundedObject(response:Response,collect:boolean):Promise<DocumentStorageObject>{
+  const declared=response.headers.get('content-length');
+  if(declared && (!/^\d+$/.test(declared)||Number(declared)>MAX_ENCRYPTED_BYTES)) {
+    await response.body?.cancel().catch(()=>{});
+    throw Error('Private document exceeds storage size limit.');
+  }
+  if(!response.body)throw Error('Private document response body is missing.');
+  const reader=response.body.getReader(),hash=crypto.createHash('sha256'),chunks:Buffer[]=[];
+  let size=0;
+  try{
+    while(true){
+      const item=await reader.read();
+      if(item.done)break;
+      size+=item.value.byteLength;
+      if(size>MAX_ENCRYPTED_BYTES)throw Error('Private document exceeds storage size limit.');
+      const chunk=Buffer.from(item.value);hash.update(chunk);if(collect)chunks.push(chunk);
+    }
+    return {body:collect?Buffer.concat(chunks):Buffer.alloc(0),storageSha256:hash.digest('hex')};
+  }catch(error){await reader.cancel().catch(()=>{});throw error;}
+  finally{reader.releaseLock();}
+}
+
 function ensureLocalDirectory(): void {
   if (!fs.existsSync(LOCAL_DIR)) fs.mkdirSync(LOCAL_DIR, { recursive: true, mode: 0o700 });
   try { fs.chmodSync(LOCAL_DIR, 0o700); } catch {}
@@ -63,6 +87,7 @@ class LocalEncryptedFilesystemStorage implements DocumentStorage {
   async get(storageKey: string): Promise<DocumentStorageObject> {
     const filePath = this.filePath(storageKey);
     if (!fs.existsSync(filePath)) throw new Error('Private document content is missing.');
+    if(fs.statSync(filePath).size>MAX_ENCRYPTED_BYTES)throw Error('Private document exceeds storage size limit.');
     const body = fs.readFileSync(filePath);
     return { body, storageSha256: sha256(body) };
   }
@@ -75,8 +100,8 @@ class LocalEncryptedFilesystemStorage implements DocumentStorage {
   async verify(storageKey: string, expectedSha256: string): Promise<boolean> {
     try {
       const filePath = this.filePath(storageKey);
-      if (!fs.existsSync(filePath)) return false;
-      return sha256(fs.readFileSync(filePath)) === String(expectedSha256 || '').trim();
+      if (!fs.existsSync(filePath)||fs.statSync(filePath).size>MAX_ENCRYPTED_BYTES||!(/^[a-f0-9]{64}$/.test(expectedSha256))) return false;
+      return sha256(fs.readFileSync(filePath)) === expectedSha256;
     } catch {
       return false;
     }
@@ -197,7 +222,9 @@ class S3CompatibleStorage implements DocumentStorage {
     return fetch(url, {
       method,
       headers,
-      body: body && body.length > 0 ? body : undefined
+      body: body && body.length > 0 ? body : undefined,
+      signal: AbortSignal.timeout(OBJECT_REQUEST_TIMEOUT_MS),
+      redirect: 'error'
     });
   }
 
@@ -212,8 +239,7 @@ class S3CompatibleStorage implements DocumentStorage {
       if (response.status === 404) throw new Error('Private document content is missing.');
       throw new Error(`S3-compatible object download failed with HTTP ${response.status}.`);
     }
-    const body = Buffer.from(await response.arrayBuffer());
-    return { body, storageSha256: sha256(body) };
+    return readBoundedObject(response,true);
   }
 
   async delete(storageKey: string): Promise<void> {
@@ -225,10 +251,11 @@ class S3CompatibleStorage implements DocumentStorage {
 
   async verify(storageKey: string, expectedSha256: string): Promise<boolean> {
     try {
-      const response = await this.request('HEAD', storageKey);
-      if (!response.ok) return false;
-      const reported = response.headers.get('x-amz-meta-storage-sha256')?.trim() || '';
-      return reported.length > 0 && reported === String(expectedSha256 || '').trim();
+      if(!/^[a-f0-9]{64}$/.test(expectedSha256))return false;
+      const response = await this.request('GET', storageKey);
+      if(!response.ok){await response.body?.cancel().catch(()=>{});return false;}
+      // A HEAD metadata field does not prove actual encrypted object integrity.
+      return (await readBoundedObject(response,false)).storageSha256===expectedSha256;
     } catch {
       return false;
     }

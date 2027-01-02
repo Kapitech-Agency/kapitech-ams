@@ -76,12 +76,14 @@ KAPITECH_POSTGRES_BACKUP_LATEST_AT=<ISO-8601>
 KAPITECH_POSTGRES_BACKUP_LATEST_SHA256=<64-hex SHA-256>
 KAPITECH_POSTGRES_BACKUP_RESTORE_VERIFIED_AT=<ISO-8601>
 KAPITECH_POSTGRES_BACKUP_RESTORE_BACKUP_SHA256=<64-hex SHA-256>
+KAPITECH_POSTGRES_BACKUP_RESTORE_EVIDENCE_FILE=<private reviewed evidence file>
+KAPITECH_POSTGRES_BACKUP_RESTORE_EVIDENCE_SHA256=<lowercase 64-hex SHA-256>
 KAPITECH_POSTGRES_BACKUP_RPO_MINUTES=15
 KAPITECH_POSTGRES_BACKUP_RTO_MINUTES=60
 KAPITECH_POSTGRES_BACKUP_RETENTION_DAYS=35
 ```
 
-The restore verification hash must match the latest backup hash.
+The restore verification hash must match the latest backup hash. The private evidence file and its independent hash are mandatory; timestamp publication alone is insufficient. Provider durability, actual freshness, restore chronology, measured RTO, retention and restored document/audit/session evidence are independently checked at runtime.
 
 ### Reconciliation signoff
 
@@ -92,27 +94,27 @@ KAPITECH_RELATIONAL_RECONCILIATION_VERIFIED_AT=<ISO-8601>
 KAPITECH_RELATIONAL_RECONCILIATION_SOURCE_SHA256=<64-hex SHA-256>
 ```
 
-The stored `migration_runs` record must be a successful `encrypted-json` reconciliation run with matching source hash, complete checks, and completion time not later than the signoff timestamp.
+The stored `migration_runs` record must match the explicit source mode, actual source hash, complete checks, and reviewed chronology. For the current native PostgreSQL source, follow [the native PostgreSQL reconciliation contract](AMS-NATIVE-POSTGRES-RECONCILIATION.md), setting `KAPITECH_RELATIONAL_RECONCILIATION_MODE=postgres-native`, `KAPITECH_NATIVE_RECONCILIATION_EVIDENCE_FILE` and `KAPITECH_NATIVE_RECONCILIATION_EVIDENCE_SHA256` only after independently reviewed actual evidence. The default `encrypted-json` mode and `npm run db:reconcile` are solely for a genuine legacy JSON import. Never use them to fabricate native-source evidence.
 
 ## 3. Controlled cutover and DR commands
 
 **This section is for a separately approved migration/cutover or backup-rehearsal procedure, not a routine redeploy checklist.** Do not run reconciliation/import commands against the live production database merely because they appear here. Confirm the intended source and target explicitly, use an isolated staging environment first, and follow the current change/release approval. `db:reconcile` compares the encrypted JSON source with PostgreSQL and records a migration-run report; use it only within an authorized migration/reconciliation plan, not as an everyday post-deployment command.
 
-Run only the applicable commands from the repository root:
+The exact candidate sequence, hold points and rollback decision tree for the existing live PostgreSQL deployment are in [the P5D operator runbook](AMS-P5D-CUTOVER-ROLLBACK-RUNBOOK-20270101.md). Do not run the example commands below as a single live script. Run only the applicable commands from the repository root:
 
 ```bash
 npm ci
 npm run db:migrate
 npm run db:restore-rehearsal /path/to/postgres-backup.dump
-npm run db:reconcile
+# npm run db:reconcile  # only for an actual separately authorized encrypted JSON source
 npm run validate:production-env
 npm run build
 npm start
 ```
 
-Before running `npm run db:restore-rehearsal`, set `KAPITECH_POSTGRES_REHEARSAL_URL` in the controlled shell/environment to a dedicated, isolated, empty PostgreSQL rehearsal database. The script refuses a missing target, a target containing tables, and a target matching the configured production database URL. Never point the rehearsal at production. See `docs/AMS-RESTORE-REHEARSAL.md` for the exact source-backed checks; a rehearsal pass is not a substitute for business-data reconciliation or the complete readiness gate.
+Before running npm run db:restore-rehearsal, follow the isolated, literal-loopback cluster and empty rehearsal database contract, independently approved backup SHA-256, and confirmed isolation flag in AMS-RESTORE-REHEARSAL.md. Remote targets, production tunnels, plain SQL, symlinks and populated targets are refused. This utility validates the current release, not an unreviewed historical production snapshot. See `docs/AMS-RESTORE-REHEARSAL.md` for the exact source-backed checks; a rehearsal pass is not a substitute for business-data reconciliation or the complete readiness gate.
 
-Run `npm run validate:production-env` after the production environment variables are configured and before the final build/start step. The preflight checks the required configuration shape, HTTPS requirements, encryption-key format, durable storage settings, backup/restore evidence format and hash binding, reconciliation evidence format, and optional notification completeness. It never prints secret values and does not replace the dynamic production-readiness endpoint.
+Run `npm run validate:production-env` after the production environment variables are configured and before the final build/start step. The preflight checks the required configuration shape, HTTPS requirements, encryption-key format, durable storage settings, backup/restore evidence file/path and hash configuration, restore chronology, DR policy bounds, reconciliation evidence format, and optional notification completeness. It cannot establish file authenticity, provider operation or actual backup freshness. It never prints secret values and does not replace the dynamic production-readiness endpoint.
 
 ## 4. Release gate
 

@@ -184,7 +184,7 @@ export function normalizeCareerPosition(input: unknown, fallback: Partial<Career
     requirementsId: cleanList(source.requirementsId !== undefined ? source.requirementsId : fallback.requirementsId),
     compensation: get('compensation', 240),
     compensationId: get('compensationId', 240),
-    isPublished: source.isPublished !== undefined ? Boolean(source.isPublished) : fallback.isPublished !== false,
+    isPublished: source.isPublished !== undefined ? source.isPublished === true : fallback.isPublished === true,
     createdAt: get('createdAt', 40),
     updatedAt: get('updatedAt', 40)
   };

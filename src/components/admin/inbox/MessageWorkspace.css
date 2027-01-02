@@ -35,15 +35,15 @@
 .ams-message-row-bottom, .ams-message-row-context { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ams-message-row-bottom { justify-content: space-between; margin-top: 4px; }
 .ams-message-status { display: inline-flex; padding: 4px 8px; border-radius: var(--radius-badge); font-size: 12px; line-height: 16px; background: var(--bg); color: var(--muted); }
-.ams-message-status.is-new { background: color-mix(in srgb, var(--info) 14%, transparent); color: var(--info); }
-.ams-message-status.is-in-review { background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning); }
-.ams-message-status.is-closed { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
-.ams-message-priority { font-size: 12px; color: var(--warning); }
-.ams-message-priority.is-urgent { color: var(--danger); }
+.ams-message-status.is-new { background: color-mix(in srgb, var(--info) 14%, transparent); color:var(--badge-info-text); }
+.ams-message-status.is-in-review { background: color-mix(in srgb, var(--warning) 14%, transparent); color:var(--badge-warning-text); }
+.ams-message-status.is-closed { background: color-mix(in srgb, var(--success) 14%, transparent); color:var(--badge-success-text); }
+.ams-message-priority { font-size: 12px; color:var(--badge-warning-text); }
+.ams-message-priority.is-urgent { color:var(--badge-danger-text); }
 .ams-message-owner { display: inline-flex; align-items: center; gap: 4px; overflow-wrap: anywhere; }
 .ams-message-star { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 36px; min-height: 36px; color: var(--muted); border-radius: var(--radius-control); }
-.ams-message-star:hover { background: var(--bg); color: var(--warning); }
-.ams-message-star.is-saved { color: var(--warning); }
+.ams-message-star:hover { background: var(--bg); color:var(--badge-warning-text); }
+.ams-message-star.is-saved { color:var(--badge-warning-text); }
 .ams-message-star.is-saved svg { fill: currentColor; }
 .ams-message-workspace button:disabled, .ams-message-workspace textarea:disabled { opacity: .5; cursor: not-allowed; }
 .ams-message-reader-header, .ams-message-reader-content, .ams-message-reader-footer { padding: 16px; }
@@ -79,7 +79,7 @@
 .ams-message-contact a, .ams-message-client-link { display: inline-flex; align-items: center; gap: 8px; overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 4px; font-size: 12px; }
 .ams-message-contact a { color: var(--muted); }
 .ams-message-record-actions { justify-content: space-between; }
-.ams-message-delete { color: var(--danger); }
+.ams-message-delete { color:var(--badge-danger-text); }
 .ams-message-reader-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: var(--panel); border-top: 1px solid var(--line); }
 .ams-message-footer-note { color: var(--muted); font-size: 12px; }
 .ams-message-state { padding: 16px; }
@@ -129,7 +129,7 @@
   display:inline-flex; align-items:center; width:fit-content; max-width:100%; border:1px solid var(--line); border-radius:var(--radius-badge); padding:3px 6px; color:var(--muted); font-size:10px; line-height:13px;
 }
 .ams-shell .ams-inbox-message-redesign .ams-message-source-cell { display:flex; flex-direction:column; align-items:flex-start; gap:4px; }
-.ams-shell .ams-inbox-message-redesign .ams-message-unassigned { color:var(--warning); font-weight:550; }
+.ams-shell .ams-inbox-message-redesign .ams-message-unassigned { color:var(--badge-warning-text); font-weight:550; }
 .ams-shell .ams-inbox-message-redesign :is(.ams-message-table-subject,.ams-message-row-subject) { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
 .ams-shell .ams-inbox-message-redesign .ams-message-table { table-layout:fixed; min-width:870px; }
 .ams-shell .ams-inbox-message-redesign .ams-message-table :is(th,td) { padding:10px; overflow-wrap:anywhere; }
@@ -230,9 +230,9 @@
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-metric>span:nth-child(2){flex:1;}
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-metric strong{font-size:17px;font-variant-numeric:tabular-nums;}
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-icon{width:35px;height:35px;flex:0 0 35px;display:grid;place-items:center;border-radius:10px;background:color-mix(in srgb,var(--text) 6%,var(--panel));color:var(--muted);}
-.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-icon.is-warning{color:var(--warning);background:color-mix(in srgb,var(--warning) 12%,var(--panel));}
-.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-icon.is-info{color:var(--info);background:color-mix(in srgb,var(--info) 12%,var(--panel));}
-.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-icon.is-danger{color:var(--danger);background:color-mix(in srgb,var(--danger) 12%,var(--panel));}
+.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-icon.is-warning{color:var(--badge-warning-text);background:color-mix(in srgb,var(--warning) 12%,var(--panel));}
+.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-icon.is-info{color:var(--badge-info-text);background:color-mix(in srgb,var(--info) 12%,var(--panel));}
+.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-icon.is-danger{color:var(--badge-danger-text);background:color-mix(in srgb,var(--danger) 12%,var(--panel));}
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-note{font-size:11.5px;color:var(--muted);line-height:16px;margin:12px 0 18px;}
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-select-message{display:flex;gap:11px;align-items:flex-start;padding:14px 12px;border-top:1px solid var(--line);}
 .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-select-message h3{font-size:13px;line-height:19px;font-weight:700;color:var(--text);}
@@ -286,10 +286,10 @@
 @media(min-width:1120px){
   /* Keep search immediately available; the shared toolbar wraps on smaller workspaces. */
   .ams-shell.ams-v2 .ams-inbox-message-redesign [aria-label="Message controls"] .ams-filter-toolbar-search{
-    flex-basis:10rem;min-width:min(10rem,100%);
+    flex:1 1 200px;min-width:min(200px,100%);
   }
   .ams-shell.ams-v2 .ams-inbox-message-redesign [aria-label="Message controls"] .ams-filter-toolbar-controls{
-    flex:0 0 auto;width:max-content;max-width:100%;
+    flex:0 0 auto;width:var(--ams-toolbar-controls-width,max-content);max-width:100%;
   }
   .ams-shell.ams-v2 .ams-inbox-message-redesign [aria-label="Message controls"] .ams-filter-toolbar-controls>.ams-dashboard-control--filter{
     /* Natural width for label/icon/badge; search absorbs the badge width. */
@@ -299,7 +299,7 @@
     gap:var(--ams-v2-grid-gap);
   }
   .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-inbox2-navigation{
-    gap:var(--ams-v2-content-gap) var(--ams-v2-grid-gap);align-items:flex-end;
+    gap:12px 24px;align-items:flex-end;justify-content:space-between;
   }
   .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-nav-block{
     gap:var(--ams-space-4);
@@ -450,3 +450,59 @@
 }
 .ams-message-review-footer>span{min-width:0;}
 .ams-message-review-footer>.ams-dashboard-control{flex-shrink:0;}
+
+/* Semantic status/category/owner badges, not color-only labels. */
+.ams-shell .ams-inbox-message-redesign .ams-message-type-badge[data-category=inquiry]{color:var(--badge-info-text);border-color:color-mix(in srgb,var(--info) 36%,var(--line));background:color-mix(in srgb,var(--info) 9%,var(--panel))}
+.ams-shell .ams-inbox-message-redesign .ams-message-type-badge[data-category=vendor]{color:var(--badge-warning-text);border-color:color-mix(in srgb,var(--warning) 36%,var(--line));background:color-mix(in srgb,var(--warning) 9%,var(--panel))}
+.ams-shell .ams-inbox-message-redesign :is(.ams-message-unassigned,.ams-message-priority){display:inline-flex;width:fit-content;max-width:100%;padding:3px 7px;border:1px solid color-mix(in srgb,var(--warning) 36%,var(--line));border-radius:var(--radius-badge);background:color-mix(in srgb,var(--warning) 9%,var(--panel));color:var(--badge-warning-text);font-size:11px;line-height:15px}
+.ams-shell .ams-inbox-message-redesign .ams-message-priority.is-urgent{border-color:color-mix(in srgb,var(--danger) 35%,var(--line));color:var(--badge-danger-text);background:color-mix(in srgb,var(--danger) 9%,var(--panel))}
+.ams-shell .ams-inbox-message-redesign .ams-message-status{border:1px solid color-mix(in srgb,currentColor 30%,transparent)}
+
+/* Compact message navigation and consistent padding across the two panes. */
+.ams-shell.ams-v2 .ams-inbox-page.ams-inbox-message-redesign [aria-label="Message controls"] {padding-block:0;}
+.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-inbox2-view-switch {height:44px;min-height:44px;padding:3px;align-items:center;}
+.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-inbox2-view-switch .ams-dashboard-control {height:36px;min-height:36px;}
+.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split .ams-message-panel-heading {padding:16px;}
+.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review {padding:16px;}
+.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-header {padding-bottom:12px;}
+.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-review-note {margin-block:12px;}
+.ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-select-message {padding:12px 0 0;}
+/* Both panels stay bounded by the same available workspace; a short queue
+   fits naturally when the viewport permits, otherwise only its list scrolls. */
+@media(min-width:1120px){
+ .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split>.ams-v2-message-pane{max-height:var(--ams-v2-reader-available,calc(100dvh - 385px));}
+ .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split>.ams-v2-message-pane:has(.ams-v2-inbox-review){overflow-y:auto;overscroll-behavior-y:contain;}
+}
+
+/* Short message queues should not force a tall, empty detail surface.
+   Two loaded messages and the neutral review summary share a compact row. */
+@media(min-width:1120px){
+ .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split:has(.ams-message-rows>.ams-message-row:nth-child(2)):not(:has(.ams-message-rows>.ams-message-row:nth-child(3))) {align-items:start;}
+ .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split:has(.ams-message-rows>.ams-message-row:nth-child(2)):not(:has(.ams-message-rows>.ams-message-row:nth-child(3))):has(.ams-v2-inbox-review)>.ams-v2-message-pane {align-self:stretch;position:relative;top:auto;}
+ .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split .ams-message-row-select {padding-block:6px;gap:3px;}
+ .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split .ams-message-rows {gap:6px;padding-block:6px;}
+ .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split .ams-message-panel-heading {padding-block:14px;}
+ .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split .ams-message-review-footer {padding-block:10px;}
+}
+
+/* Brief facts belong to their definition list; qualification and follow-up each have a separate, balanced action card. */
+.ams-message-inquiry-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px;align-items:stretch;min-width:0;margin-block:0;}
+.ams-message-inquiry-steps>.ams-message-handoff{display:flex;flex-direction:column;gap:8px;min-width:0;}
+.ams-message-inquiry-steps>.ams-message-handoff p{flex:1;}
+.ams-message-inquiry-steps>.ams-message-handoff>:is(a,button,div){align-self:flex-start;}
+
+/* Keep category at start, queue at end, and list geometry independent of selection. */
+@media(min-width:600px){
+ .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-queue-block{margin-inline-start:auto;max-width:100%;}
+ .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-v2-inbox-queue-block .ams-inbox2-saved{justify-content:flex-end;}
+}
+@media(min-width:1120px){
+ .ams-shell.ams-v2>main:has(.ams-inbox-message-redesign){overflow-anchor:none;}
+ .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split>.ams-message-register{align-self:start;overflow-anchor:none;}
+ .ams-shell.ams-v2 .ams-inbox-message-redesign .ams-message-workspace.is-review-split .ams-message-panel-heading{flex-shrink:0;}
+}
+
+/* For short desktop viewports, prefer a compact bottom inset over an unnecessary 1–2-row list scroll. */
+@media(min-width:1120px) and (max-height:800px){
+ .ams-shell.ams-v2 .ams-page-shell.ams-inbox-message-redesign{padding-bottom:var(--ams-space-16);}
+}

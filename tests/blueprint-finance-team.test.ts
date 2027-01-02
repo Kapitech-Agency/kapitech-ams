@@ -27,7 +27,7 @@ test('comparison display withholds unavailable values without altering existing 
 test('Team directory fits desktop content and resource/time filters use same disclosure toolbar while totals keep their source',async()=>{
  const team=await read('src/pages/admin/AdminTeams.tsx');
  const time=await read('src/pages/admin/AdminTimeLogs.tsx');
- assert.match(team,/ams-team-directory-table w-full min-w-\[960px\]/);
+ assert.match(team,/ams-team-directory-table ams-team-compact-roster w-full min-w-\[960px\]/);
  assert.match(team,/<AdminFilterToolbar\s+slug="capacity-allocation-filters"/);
  assert.match(team,/<AdminFilterToolbar slug="time-logs-filters"/);
  assert.match(time,/<AdminFilterToolbar slug="time-tracking-filters"/);

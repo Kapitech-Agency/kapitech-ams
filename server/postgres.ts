@@ -1,4 +1,7 @@
-import { Pool, type PoolClient } from 'pg';
+import {verifiedPostgresTransport} from './postgres-transport.ts';
+import {isProductionRuntime} from './runtime.ts';
+import {safeErrorDiagnostic} from './safe-error.ts';
+import { Pool, type PoolClient, type PoolConfig } from 'pg';
 
 let pool: Pool | null = null;
 
@@ -12,42 +15,46 @@ function requirePostgresUrl(): string {
   return url;
 }
 
-function readPositiveIntegerEnv(name: string, fallback: number): number {
+function readPositiveIntegerEnv(name: string, fallback: number, upper=Number.MAX_SAFE_INTEGER): number {
   const raw = process.env[name]?.trim();
   if (!raw) return fallback;
   const value = Number(raw);
-  if (!Number.isInteger(value) || value <= 0) {
-    throw new Error(`${name} must be a positive integer.`);
+  if (!Number.isInteger(value) || value <= 0 || value>upper) {
+    throw new Error(`${name} must be a positive integer within its operational bound.`);
   }
   return value;
 }
 
-function postgresSslConfig(): false | { rejectUnauthorized: boolean } {
-  const mode = (process.env.KAPITECH_POSTGRES_SSL || 'require').trim().toLowerCase();
-  if (mode === 'disable' || mode === 'false' || mode === 'off') return false;
-
-  const rejectUnauthorized = !['false', '0', 'no'].includes(
-    (process.env.KAPITECH_POSTGRES_SSL_REJECT_UNAUTHORIZED || 'true').trim().toLowerCase()
-  );
-
-  return { rejectUnauthorized };
+export class BoundedPostgresPool extends Pool{
+  constructor(config:PoolConfig,readonly maxWaiters:number){super(config);}
+  connect():Promise<PoolClient>;
+  connect(callback:(error:Error|undefined,client:PoolClient|undefined,done:(release?:any)=>void)=>void):void;
+  connect(callback?: (error:Error|undefined,client:PoolClient|undefined,done:(release?:any)=>void)=>void):Promise<PoolClient>|void{
+    if(this.waitingCount>=this.maxWaiters && this.idleCount===0){
+      const error=Object.assign(new Error('Database queue is temporarily full.'),{code:'AMS_DB_BUSY',status:503});
+      if(callback){queueMicrotask(()=>callback(error,undefined,()=>{}));return;}
+      return Promise.reject(error);
+    }
+    if(callback){super.connect(callback);return;}
+    return super.connect();
+  }
 }
-
 export function getPostgresPool(): Pool {
   if (pool) return pool;
 
-  pool = new Pool({
-    connectionString: requirePostgresUrl(),
-    ssl: postgresSslConfig(),
-    max: readPositiveIntegerEnv('KAPITECH_POSTGRES_POOL_MAX', 10),
-    idleTimeoutMillis: readPositiveIntegerEnv('KAPITECH_POSTGRES_IDLE_TIMEOUT_MS', 10_000),
-    connectionTimeoutMillis: readPositiveIntegerEnv('KAPITECH_POSTGRES_CONNECTION_TIMEOUT_MS', 5_000),
-    statement_timeout: readPositiveIntegerEnv('KAPITECH_POSTGRES_STATEMENT_TIMEOUT_MS', 15_000),
+  pool = new BoundedPostgresPool({
+    ...verifiedPostgresTransport(requirePostgresUrl(),process.env,isProductionRuntime()),
+    max: readPositiveIntegerEnv('KAPITECH_POSTGRES_POOL_MAX', 10, 32),
+    idleTimeoutMillis: readPositiveIntegerEnv('KAPITECH_POSTGRES_IDLE_TIMEOUT_MS', 10_000, 60_000),
+    connectionTimeoutMillis: readPositiveIntegerEnv('KAPITECH_POSTGRES_CONNECTION_TIMEOUT_MS', 5_000, 15_000),
+    statement_timeout: readPositiveIntegerEnv('KAPITECH_POSTGRES_STATEMENT_TIMEOUT_MS', 15_000, 60_000),
+    query_timeout: readPositiveIntegerEnv('KAPITECH_POSTGRES_STATEMENT_TIMEOUT_MS', 15_000, 60_000)+5_000,
+    idle_in_transaction_session_timeout:60_000,
     application_name: 'kapitech-ams'
-  });
+  },readPositiveIntegerEnv('KAPITECH_POSTGRES_MAX_WAITERS',32,128));
 
   pool.on('error', (error) => {
-    console.error('[PostgreSQL] Idle client error:', error);
+    console.error('[PostgreSQL] Idle client error:', safeErrorDiagnostic(error));
   });
 
   return pool;
@@ -71,6 +78,7 @@ export async function withPostgresTransaction<T>(
 
   for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
     const client = await getPostgresPool().connect();
+    let releaseError:Error|undefined;
     try {
       await client.query('BEGIN');
       const result = await operation(client);
@@ -80,12 +88,13 @@ export async function withPostgresTransaction<T>(
       try {
         await client.query('ROLLBACK');
       } catch (rollbackError) {
-        console.error('[PostgreSQL] Transaction rollback failed:', rollbackError);
+        releaseError=rollbackError instanceof Error?rollbackError:Error('Transaction state uncertain');
+        console.error('[PostgreSQL] Transaction rollback failed:', safeErrorDiagnostic(rollbackError));
       }
-      if (!isRetryableTransactionError(error) || attempt === maxRetries) throw error;
+      if (releaseError || !isRetryableTransactionError(error) || attempt === maxRetries) throw error;
       console.warn(`[PostgreSQL] Retrying transient transaction failure (attempt ${attempt + 2}/${maxRetries + 1}).`);
     } finally {
-      client.release();
+      client.release(releaseError);
     }
   }
 

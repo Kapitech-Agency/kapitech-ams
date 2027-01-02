@@ -22,6 +22,8 @@ function validEnv(): Record<string, string> {
     KAPITECH_POSTGRES_BACKUP_LATEST_SHA256: sha,
     KAPITECH_POSTGRES_BACKUP_RESTORE_VERIFIED_AT: '2026-09-21T10:30:00.000Z',
     KAPITECH_POSTGRES_BACKUP_RESTORE_BACKUP_SHA256: sha,
+    KAPITECH_POSTGRES_BACKUP_RESTORE_EVIDENCE_FILE: '/private/reviewed-synthetic-fixture.json',
+    KAPITECH_POSTGRES_BACKUP_RESTORE_EVIDENCE_SHA256: sha,
     KAPITECH_RELATIONAL_RECONCILIATION_VERIFIED_AT: '2026-09-21T11:00:00.000Z',
     KAPITECH_RELATIONAL_RECONCILIATION_SOURCE_SHA256: sha,
     ADMIN_INITIAL_PASSWORD: 'temporary-but-strong'
@@ -88,6 +90,8 @@ test('production preflight CLI executes successfully with a valid synthetic envi
     KAPITECH_POSTGRES_BACKUP_LATEST_SHA256: 'a'.repeat(64),
     KAPITECH_POSTGRES_BACKUP_RESTORE_VERIFIED_AT: now,
     KAPITECH_POSTGRES_BACKUP_RESTORE_BACKUP_SHA256: 'a'.repeat(64),
+    KAPITECH_POSTGRES_BACKUP_RESTORE_EVIDENCE_FILE: '/private/reviewed-synthetic-fixture.json',
+    KAPITECH_POSTGRES_BACKUP_RESTORE_EVIDENCE_SHA256: 'c'.repeat(64),
     KAPITECH_RELATIONAL_RECONCILIATION_VERIFIED_AT: now,
     KAPITECH_RELATIONAL_RECONCILIATION_SOURCE_SHA256: 'b'.repeat(64),
   };
@@ -112,6 +116,12 @@ test('rejects invalid PostgreSQL pool runtime settings', () => {
   assert.equal(result.errors.filter(error => error.includes('KAPITECH_POSTGRES_') && error.includes('positive integer')).length, 4);
 });
 
+test('rejects unbounded PostgreSQL queue and pool settings',()=>{
+ const env=validEnv();env.KAPITECH_POSTGRES_POOL_MAX='33';env.KAPITECH_POSTGRES_MAX_WAITERS='129';
+ const result=validateProductionEnvironment(env);assert.equal(result.valid,false);
+ assert.ok(result.errors.some(e=>e.includes('KAPITECH_POSTGRES_POOL_MAX')));assert.ok(result.errors.some(e=>e.includes('KAPITECH_POSTGRES_MAX_WAITERS')));
+});
+
 test('rejects malformed PostgreSQL connection URLs before runtime startup', () => {
   const env = validEnv();
   env.KAPITECH_POSTGRES_URL = 'not-a-postgresql-url';
@@ -122,3 +132,34 @@ test('rejects malformed PostgreSQL connection URLs before runtime startup', () =
 });
 
 
+
+test('requires the independently reviewed backup evidence configuration', () => {
+  const env = validEnv();
+  delete env.KAPITECH_POSTGRES_BACKUP_RESTORE_EVIDENCE_FILE;
+  env.KAPITECH_POSTGRES_BACKUP_RESTORE_EVIDENCE_SHA256 = 'not-a-sha';
+  const result = validateProductionEnvironment(env);
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some(e => e.includes('KAPITECH_POSTGRES_BACKUP_RESTORE_EVIDENCE_FILE')));
+  assert.ok(result.errors.some(e => e.includes('KAPITECH_POSTGRES_BACKUP_RESTORE_EVIDENCE_SHA256')));
+});
+
+test('rejects impossible restore chronology and weaker or invalid DR policy', () => {
+  const env = validEnv();
+  env.KAPITECH_POSTGRES_BACKUP_RESTORE_VERIFIED_AT = '2026-09-21T09:59:59.000Z';
+  env.KAPITECH_POSTGRES_BACKUP_RPO_MINUTES = '16';
+  env.KAPITECH_POSTGRES_BACKUP_RTO_MINUTES = '60.5';
+  env.KAPITECH_POSTGRES_BACKUP_RETENTION_DAYS = '34';
+  const result = validateProductionEnvironment(env);
+  assert.equal(result.valid, false);
+  for (const key of ['RESTORE_VERIFIED_AT', 'RPO_MINUTES', 'RTO_MINUTES', 'RETENTION_DAYS']) {
+    assert.ok(result.errors.some(e => e.includes(key)), key);
+  }
+});
+
+test('permits stricter DR policy without claiming actual provider evidence', () => {
+  const env = validEnv();
+  env.KAPITECH_POSTGRES_BACKUP_RPO_MINUTES = '5';
+  env.KAPITECH_POSTGRES_BACKUP_RTO_MINUTES = '30';
+  env.KAPITECH_POSTGRES_BACKUP_RETENTION_DAYS = '60';
+  assert.equal(validateProductionEnvironment(env).valid, true);
+});

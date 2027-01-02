@@ -5,7 +5,7 @@ export const TEAM_PREVIEW_GROUPS: Record<TeamPreviewGroup,{label:string;path:str
   team:{label:'Team & Capacity',path:'/admin/team',keys:['availability-workload']},
   'people-ops':{label:'People Operations',path:'/admin/team',keys:['people-profiles','employee-onboarding','employee-offboarding','employment-contracts','leave-absence','training-development','performance-reviews','people-reports']},
   vendors:{label:'Vendors & Freelancers',path:'/admin/vendors',keys:['contracts-rates','engagement-status']},
-  time:{label:'Time Tracking',path:'/admin/time-logs',keys:['my-timesheet','timesheet-control']}
+  time:{label:'Team & Capacity',path:'/admin/time-logs',keys:['my-timesheet','timesheet-control']}
 };
 export const TEAM_PREVIEW_LABELS:Record<TeamPreviewKey,string>={
   'availability-workload':'Availability & Workload','people-profiles':'People Profiles & Employment Details','employee-onboarding':'Employee Onboarding','employee-offboarding':'Employee Offboarding','employment-contracts':'Employment Contracts & Status','leave-absence':'Leave & Absence','training-development':'Training & Development','performance-reviews':'Performance Reviews','people-reports':'People Operations Reports','contracts-rates':'Contracts & Rates','engagement-status':'Engagement Status','my-timesheet':'My Timesheet','timesheet-control':'Timesheet Control'

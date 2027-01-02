@@ -16,7 +16,7 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const bundle=buildSync({entryPoints:[path.join(root,'src/components/admin/projects/ProjectDeliveryWorkspaces.tsx')],bundle:true,write:false,platform:'node',format:'cjs',packages:'external',alias:{'lucide-react':path.join(root,'src/lib/untitled-ui-icon-bridge.tsx')},loader:{'.css':'empty'}});
 const compiled={exports:{} as any};const require=createRequire(import.meta.url);
 new Function('require','module','exports',bundle.outputFiles[0].text)(require,compiled,compiled.exports);
-const {ProjectDeliveryWorkspaces,DeliveryRegister}=compiled.exports;
+const {ProjectDeliveryWorkspaces,DeliveryRegister,deliveryAssigneeLabel}=compiled.exports;
 const {MemoryRouter}=require('react-router-dom');
 const project:AgencyProject={id:'qa-canonical-id',slug:'different-project-slug',name:'QA Creative & IT delivery',clientName:'QA client',clientCompany:'QA company',clientEmail:'',serviceCategory:'Web development',status:'completed',budget:1000,progressPercent:75,startDate:'',targetEndDate:'2020-01-01',teamLead:'QA delivery lead',teamMembers:['QA specialist'],techStack:['Figma','TypeScript'],notes:'QA brief with <unsafe> markup as text.',milestones:[{id:'qa-ms',title:'QA review checkpoint',dueDate:'2026-02-30',completed:false}],tasks:[{id:'qa-task',title:'QA production handover',description:'Recorded QA brief',status:'done',priority:'high',assignedTo:'',dueDate:'',createdAt:'2026-01-01',tags:['waiting'],subtasks:[]}],createdAt:'2026-01-01',updatedAt:'2026-01-01'};
 const noop=()=>{};
@@ -164,4 +164,16 @@ test('Project registry defaults to Grid Cards and carries all four selectable la
  assert.equal(legacyDirect.searchParams.get('registryLayout'),'table');
  const explicit = new URL(carryProjectWorkspaceContext('/admin/tasks','?registryView=active&registryLayout=grid','/admin/projects?projects=all&layout=table'),'https://ams.kapitech.local');
  assert.equal(explicit.searchParams.get('layout'),'table');
+});
+
+test('Delivery timeline displays authorized assignee names rather than raw IDs',()=>{
+ const directory=[{id:'id-123',name:'QA Authorized Assignee'}];
+ assert.equal(deliveryAssigneeLabel({assigneeUserId:'id-123',assignedTo:'id-123'},directory),'QA Authorized Assignee');
+ assert.equal(deliveryAssigneeLabel({assigneeUserId:'unknown-id',assignedTo:'unknown-id'},directory),'Assignee identity unavailable');
+ assert.equal(deliveryAssigneeLabel({assignedTo:'Legacy name'},directory),'Legacy name');
+ assert.equal(deliveryAssigneeLabel({assignedTo:''},directory),'Unassigned');
+ const scoped={...project,tasks:[{...project.tasks[0],assigneeUserId:'id-123',assignedTo:'id-123'}]};
+ const html=render('planning-delivery','timeline',{projects:[scoped],directory});
+ assert.match(html,/QA Authorized Assignee/);
+ assert.doesNotMatch(html,/>id-123<\/td>/);
 });

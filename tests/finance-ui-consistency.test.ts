@@ -279,8 +279,8 @@ test('Finance worksheet search, date display, and register permissions are wired
   assert.match(workspace, /SEARCHABLE_FINANCE_TABS\.has\(activeTab\.key\)/);
   assert.match(workspace, /searchValue=\{searchText\} onSearchChange=\{setSearchText\}/);
   assert.match(workspace, /onReset=\{\(\) => setSearchText\(''\)\}/);
-  assert.match(workspace, /const canManageFinanceRecords = hasAdminPermission\('canManageInvoices'\)/);
-  assert.match(workspace, /const canApproveFinanceRecords = hasAdminPermission\('canApproveBudgets'\)/);
+  assert.match(workspace, /const canManageFinanceRecords = getAdminSession\(\)\?\.user\.financeRecorder === true/);
+  assert.match(workspace, /const canApproveFinanceRecords = getAdminSession\(\)\?\.user\.financeApprovalOwner === true/);
   assert.match(workspace, /const isPeriodLocked = Boolean\(recordPeriod\) && getRegisterRecords\('monthly-closing-lock'\)/);
   assert.match(workspace, /canApproveFinanceRecords && !isPeriodLocked && type === 'petty-cash-voucher'/);
   const closingStart = workspace.indexOf("case 'monthly-closing': {");
@@ -714,7 +714,7 @@ test('Vendor payment drawer requires a settlement account only for Other payment
   );
 });
 
-test('New vendor payments only offer bills with balances and preserve the selected bill while editing', async () => {
+test('New vendor payments only offer approved bills with even a single cent outstanding', async () => {
   const workspace = await read('src/pages/admin/AdminFinanceWorkspace.tsx');
   const start = workspace.indexOf("if (field.optionSource === 'vendorBills')");
   const end = workspace.indexOf('const changeRegisterField =', start);
@@ -722,7 +722,8 @@ test('New vendor payments only offer bills with balances and preserve the select
   const options = workspace.slice(start, end);
   assert.match(options, /const currentBillId = editor\?\.type === 'vendor-bill-payment' \? String\(editor\.record\?\.payload\.billId \|\| ''\) : ''/);
   assert.match(options, /const payableBills = bills\.filter\(/);
-  assert.match(options, /Number\(bill\.payload\.outstanding \?\? bill\.payload\.total\) \|\| 0\) > 0\.01/);
+  assert.match(options, /Number\(bill\.payload\.outstanding \?\? bill\.payload\.total\) \|\| 0\) > 0/);
+  assert.match(options, /bill.status==='open'/);
   assert.match(options, /\|\| bill\.id === currentBillId/);
   assert.match(options, /No outstanding vendor bills/);
 });
@@ -866,11 +867,13 @@ test('Finance Expenses register shows canonical supplier links and recorded paym
   assert.ok(start >= 0 && end > start, 'Expense register should exist before its pagination.');
   const expenses = invoicing.slice(start, end);
 
-  assert.ok(expenses.includes('min-w-[1360px]'));
+  assert.ok(expenses.includes('ams-expense-priority-table min-w-[1080px]'));
+  assert.match(expenses, /Expense<\/th><th[^>]*>Amount<\/th><th>Date<\/th><th>Payment status<\/th>/);
+  assert.ok(expenses.includes('Open expense'));
   assert.ok(expenses.includes('>Expense</th>') && expenses.includes('>Supplier</th>'));
   assert.ok(expenses.includes('>Category</th>') && expenses.includes('>Project</th>'));
   assert.ok(expenses.includes('>Date</th>') && expenses.includes('>Amount</th>'));
-  assert.ok(expenses.includes('>Schedule</th>') && expenses.includes('>Payment status</th>') && expenses.includes('>Action</th>'));
+  assert.ok(expenses.includes('>Schedule</th>') && expenses.includes('>Payment status</th>') && expenses.includes('>Actions</th>'));
   assert.match(expenses, /vendors\.find\(\(item\) => item\.id === expense\.vendorId\)/);
   assert.match(expenses, /vendor\.companyName \|\| vendor\.name/);
   assert.match(expenses, /'Vendor data unavailable'[\s\S]*?'Linked vendor unavailable'/);
@@ -900,7 +903,7 @@ test('Finance Quotations register contains its wide table and keeps commercial c
   assert.ok(quotations.includes('quotation.validUntil'));
   assert.ok(quotations.includes('quotation.owner || "Finance"'));
   assert.ok(quotations.includes('Convert to invoice'));
-  assert.ok(quotations.includes('quotation.status === "approved" && !quotation.invoiceId'));
+  assert.ok(quotations.includes('quotation.status === "accepted" && !quotation.invoiceId'));
 });
 
 

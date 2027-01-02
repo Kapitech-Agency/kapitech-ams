@@ -1,5 +1,11 @@
+import {PersonalOverview} from './components/admin/PersonalOverview';
+import {AdminSales} from './pages/admin/AdminSales';
+import {getAdminSession} from './lib/adminAuth';
+import {getAmsRole} from './lib/amsNavigationAccess';
+import {ScopedRoleHome} from './components/admin/ScopedRoleHome';
 import { getTeamPreviewWorksheet } from './lib/teamPreviewNavigation';
 import React, { Suspense, useEffect } from 'react';
+import {AdminWorkspaceTransitionFrame} from './components/admin/AdminWorkspaceTransitionFrame';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import { LanguageProvider } from './lib/LanguageContext';
@@ -215,35 +221,7 @@ const ProtectedAdminRoutes = () => (
 );
 
 const ModuleLoadingFallback = () => (
-  <div className="min-h-[320px] min-w-0 space-y-5 p-4 sm:p-6" role="status" aria-label="Loading module">
-    <div className="space-y-2">
-      <div className="h-5 w-44 max-w-full rounded-control bg-line/60" />
-      <div className="h-3 w-64 max-w-full rounded-control bg-line/40" />
-    </div>
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-      {[0, 1, 2].map((item) => (
-        <div key={item} className="h-20 rounded-card border border-line bg-panel p-4">
-          <div className="h-3 w-20 rounded-control bg-line/50" />
-          <div className="mt-4 h-5 w-14 rounded-control bg-line/40" />
-        </div>
-      ))}
-    </div>
-    <div className="rounded-card border border-line bg-panel p-4">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="h-4 w-36 rounded-control bg-line/50" />
-        <div className="h-8 w-24 rounded-control bg-line/40" />
-      </div>
-      <div className="space-y-3">
-        {[0, 1, 2, 3].map((item) => (
-          <div key={item} className="grid grid-cols-3 gap-3">
-            <div className="h-3 rounded-control bg-line/40" />
-            <div className="h-3 rounded-control bg-line/30" />
-            <div className="h-3 rounded-control bg-line/30" />
-          </div>
-        ))}
-      </div>
-    </div>
-  </div>
+  <AdminWorkspaceTransitionFrame label="Loading module" />
 );
 
 class ModuleRouteErrorBoundary extends React.Component<
@@ -335,7 +313,10 @@ const TimeTrackingWorkspaceRoute:React.FC=()=>{
 
 const DashboardWorkspaceRoute: React.FC = () => {
   const location = useLocation();
+  const role=getAmsRole(getAdminSession()?.user);
+  if(role==='Technical')return <ScopedRoleHome role={role}/>;
   const params = new URLSearchParams(location.search);
+  if(['ScopedSales','People','FinanceMaker','AssignedStaff'].includes(role)||(['OperationsAdmin','PM'].includes(role)&&(!params.get('view')||params.get('view')==='overview')))return <ModuleRoute moduleKey="dashboard" moduleLabel="Dashboard"><PersonalOverview/></ModuleRoute>;
   if (params.get('view') === 'tasks') {
     const taskScope = params.get('taskscope');
     const destination = taskScope && taskScope !== 'all'
@@ -359,6 +340,8 @@ const LegacyInvoicingRedirect: React.FC = () => {
     : '/admin/finance?tab=revenue';
   return <Navigate to={destination} replace />;
 };
+
+const LegacyCrmRedirect: React.FC = () => <Navigate to={getAmsRole(getAdminSession()?.user)==='Finance'?'/admin/clients/all-clients':'/admin/sales'} replace />;
 
 const LegacyQuotationRedirect: React.FC = () => {
   const location = useLocation();
@@ -397,7 +380,7 @@ const App = () => {
               <Route path="/dashboard" element={<Navigate to="/admin/dashboard" replace />} />
               <Route path="/my-hub" element={<Navigate to="/admin/tasks?taskscope=my" replace />} />
               <Route path="/tasks" element={<Navigate to="/admin/tasks?taskscope=my" replace />} />
-              <Route path="/crm" element={<Navigate to="/admin/clients/all-clients" replace />} />
+              <Route path="/crm" element={<Navigate to="/admin/crm" replace />} />
               <Route path="/projects" element={<Navigate to="/admin/projects" replace />} />
               <Route path="/finance" element={<Navigate to="/admin/finance" replace />} />
               <Route path="/admin/login" element={<AdminLogin />} />
@@ -410,7 +393,8 @@ const App = () => {
                 <Route path="tasks" element={<ModuleRoute moduleKey="projects" moduleLabel="tasks"><ProjectsWorkspace /></ModuleRoute>} />
                 <Route path="executive" element={<Navigate to="/admin/dashboard" replace />} />
                 <Route path="inbox" element={<ModuleRoute moduleKey="inbox" moduleLabel="the inbox"><InboxWorkspaceRoute /></ModuleRoute>} />
-                <Route path="crm" element={<Navigate to="/admin/clients/all-clients" replace />} />
+                <Route path="crm" element={<LegacyCrmRedirect />} />
+                <Route path="sales" element={<ModuleRoute moduleKey="crm" moduleLabel="Sales & CRM"><AdminSales /></ModuleRoute>} />
                 <Route path="proposals" element={<LegacyQuotationRedirect />} />
                 <Route path="contracts" element={<ModuleRoute moduleKey="clients" moduleLabel="contracts"><ClientsWorkspace /></ModuleRoute>} />
                 <Route path="finance" element={<ModuleRoute moduleKey="invoicing" moduleLabel="finance"><AdminFinanceWorkspace /></ModuleRoute>} />

@@ -32,21 +32,21 @@ test('Recruitment History design is available without inventing events, data or 
 });
 test('All CMS pages retain the same header, register and editor primitives with saved-state scope',()=>{
  const scope=renderToStaticMarkup(h(CmsRegisterScope,{slug:'test-scope',ariaLabel:'Publication state',value:'draft',onChange:()=>{},options:[{value:'draft',label:'Drafts'}]}));
- assert.match(scope,/Saved CMS status/);assert.match(scope,/ams-cms-scope-scroll/);assert.match(scope,/aria-pressed="true"/);
+ assert.match(scope,/Saved CMS status/);assert.match(scope,/ams-cms-scope-group/);assert.match(scope,/aria-pressed="true"/);
  for(const file of ['Projects','Services','Insights','Testimonials','Careers']){
   const s=readFileSync(path.join(root,'src/pages/admin/AdminCms'+file+'.tsx'),'utf8');
   assert.match(s,/AdminWorkspaceBreadcrumb/);assert.match(s,/AdminFilterToolbar compactFields/);
   assert.match(s,/ams-drawer-sections ams-cms-editor/);assert.match(s,/ams-cms-register/);
  }
  const css=readFileSync(path.join(root,'src/pages/admin/AmsV2Shell.css'),'utf8');
- assert.match(css,/ams-cms-scope-scroll \.ams-dashboard-filter-group\{[^}]*flex-wrap:nowrap/);
+ assert.match(css,/ams-cms-scope-group \.ams-dashboard-filter-group\{[^}]*flex-wrap:wrap/);
  assert.match(css,/ams-cms-register \.ams-filter-toolbar\{[^}]*var\(--ams-v2-panel-inset\)/);
 });
 
 test('CMS action icons distinguish publication from preview and use actual slot widths',()=>{
  const published=renderToStaticMarkup(h(CmsPublicationIcon,{published:true})),draft=renderToStaticMarkup(h(CmsPublicationIcon,{published:false}));
  assert.notEqual(published,draft);
- for(const [file,count] of [['Projects',3],['Services',4],['Insights',4],['Testimonials',3],['Careers',3]] as const){
+ for(const [file,count] of [['Projects',3],['Services',4],['Insights',5],['Testimonials',3],['Careers',3]] as const){
   const source=readFileSync(path.join(root,'src/pages/admin/AdminCms'+file+'.tsx'),'utf8');
   assert.ok(source.includes('ams-cms-actions-'+count),file);
   if(file!=='Insights')assert.match(source,/CmsPublicationIcon/);
@@ -55,6 +55,7 @@ test('CMS action icons distinguish publication from preview and use actual slot 
  const css=readFileSync(path.join(root,'src/pages/admin/AmsV2Shell.css'),'utf8');
  assert.match(css,/ams-cms-actions-3\{--ams-cms-action-column:143px/);
  assert.match(css,/ams-cms-actions-4\{--ams-cms-action-column:184px/);
+ assert.match(css,/ams-cms-actions-5\{--ams-cms-action-column:225px/);
 });
 test('Each Insight editor step renders the correct fields and only the selected section',()=>{
  const value={id:'',contentGroupId:'',language:'en',title:'',slug:'',excerpt:'',status:'draft',tags:[],publishedAt:null,content:[{type:'table',headers:['',''],rows:[['','']]}],relatedInsightIds:[]};

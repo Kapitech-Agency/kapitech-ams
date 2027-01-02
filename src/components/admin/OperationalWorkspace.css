@@ -24,6 +24,8 @@
 .ams-shell .ams-workspace-overflow { flex:0 0 88px; width:88px; min-width:0; }
 .ams-shell .ams-workspace-overflow--current { flex:0 1 min(100%,280px); width:min(100%,280px); }
 .ams-shell .ams-workspace-more-trigger { min-height:36px; font-size:12px; }
+/* Preserve the measured 88px overflow control without ellipsizing its short label. */
+.ams-shell .ams-workspace-overflow:not(.ams-workspace-overflow--current) .ams-workspace-more-trigger > div.min-w-0 { padding-right:var(--ams-space-4,4px); }
 .ams-shell .ams-section-tabs { flex-wrap:wrap; overflow:visible; gap:6px; padding:2px; border:0; }
 .ams-shell nav.ams-section-tabs > :is(a,span) { max-width:100%; min-height:36px; white-space:normal; overflow-wrap:anywhere; }
 .ams-shell .ams-legacy-filter-fields > .ams-legacy-filter-search { flex:1 1 240px; min-width:min(240px,100%); }
@@ -64,7 +66,7 @@
 .ams-shell .ams-cms-module .ams-register-action-group { display:flex; align-items:center; justify-content:flex-end; flex-wrap:nowrap; gap:5px; min-width:0; }
 .ams-shell .ams-cms-module .ams-register-action-group > :is(button,a) { display:inline-flex; align-items:center; justify-content:center; flex:0 0 36px; width:36px; height:36px; min-height:36px; padding:0; border:1px solid var(--line); border-radius:var(--radius-control); background:var(--bg); color:var(--text); text-decoration:none; transition:background-color .15s,border-color .15s,color .15s; }
 .ams-shell .ams-cms-module .ams-register-action-group > :is(button,a):hover:not(:disabled) { border-color:var(--muted); background:var(--panel-hover); }
-.ams-shell .ams-cms-module .ams-register-action-group > [data-action-tone="danger"]:hover:not(:disabled) { border-color:var(--danger); background:color-mix(in srgb,var(--danger) 10%,var(--bg)); color:var(--danger); }
+.ams-shell .ams-cms-module .ams-register-action-group > [data-action-tone="danger"]:hover:not(:disabled) { border-color:var(--danger); background:color-mix(in srgb,var(--danger) 10%,var(--bg)); color:var(--badge-danger-text); }
 .ams-shell .ams-cms-module .ams-register-action-group > button:disabled { opacity:.45; cursor:not-allowed; }
 .ams-shell .ams-cms-module .ams-register-action-group svg { width:16px; height:16px; flex:none; }
 .ams-shell .ams-cms-module .ams-data-table thead th { font-size:12px; line-height:16px; white-space:normal; }
@@ -167,8 +169,8 @@
 
 
 /* Security maintenance disclosure keeps routine access review in view. */
-.ams-shell .ams-settings-password-disclosure > summary::after { content:""; width:10px; height:10px; flex:0 0 10px; border-right:1.5px solid var(--muted); border-bottom:1.5px solid var(--muted); transform:rotate(45deg); margin-inline-end:3px; }
-.ams-shell .ams-settings-password-disclosure[open] > summary::after { transform:rotate(225deg); }
+.ams-shell .ams-settings-password-disclosure > summary:not(.ams-info-disclosure-summary)::after { content:""; width:10px; height:10px; flex:0 0 10px; border-right:1.5px solid var(--muted); border-bottom:1.5px solid var(--muted); transform:rotate(45deg); margin-inline-end:3px; }
+.ams-shell .ams-settings-password-disclosure[open] > summary:not(.ams-info-disclosure-summary)::after { transform:rotate(225deg); }
 
 /* Keep the Settings system glance row on the shared desktop KPI rhythm. */
 .ams-shell .ams-settings-glance-grid { grid-template-columns:minmax(0,1fr); }

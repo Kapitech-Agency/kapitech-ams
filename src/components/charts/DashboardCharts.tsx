@@ -1,3 +1,4 @@
+import {InfoDisclosureSummary} from '../ui/InfoDisclosureSummary';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 export interface TrendPoint {
@@ -102,7 +103,7 @@ export const TrendChart: React.FC<{
   emptyState?: React.ReactNode;
   ariaLabel: string;
 }> = ({ data, primaryLabel, secondaryLabel, tertiaryLabel = 'Net', primaryFormat = formatCompact, axisFormat, presentation = 'default', showDataTable = true, emptyState, ariaLabel }) => {
-  const [hover, setHover] = useState<{ index: number; x: number; percent: number; yPercent: number } | null>(null);
+  const [hover, setHover] = useState<{ index: number; x: number; percent: number } | null>(null);
   const [dragging, setDragging] = useState(false);
   const plotRef = useRef<HTMLDivElement>(null);
   const [plotWidth, setPlotWidth] = useState(600);
@@ -117,6 +118,7 @@ export const TrendChart: React.FC<{
     return () => observer.disconnect();
   }, [data.length, Boolean(emptyState)]);
   const gradientId = `dashboard-trend-${useId().replace(/:/g, '')}`;
+  const areaPatternId = gradientId + "-recorded-area";
   const isMavenPresentation = presentation === 'maven';
   const primaryLineColor = isMavenPresentation ? 'var(--series-3)' : 'var(--series-1)';
   const secondaryLineColor = isMavenPresentation ? 'var(--series-2)' : 'var(--series-3)';
@@ -124,16 +126,19 @@ export const TrendChart: React.FC<{
   const formatAxisValue = axisFormat || primaryFormat;
   const width = 720;
   const height = 320;
-  const left = 52;
   const right = 18;
   const top = 20;
   const bottom = 42;
-  const innerWidth = width - left - right;
   const innerHeight = height - top - bottom;
 
   const maxValue = Math.max(1, ...data.flatMap((point) => [point.primary, point.secondary ?? 0, point.tertiary ?? 0]));
   const minValue = Math.min(0, ...data.flatMap((point) => [point.primary, point.secondary ?? 0, point.tertiary ?? 0]));
   const range = Math.max(1, maxValue - minValue);
+  const axisLabels=[0,0.25,0.5,0.75,1].map(ratio=>formatAxisValue(maxValue-ratio*range));
+  // HTML tick labels stay at 11px even when the SVG is scaled. Reserve a measured-width-informed gutter.
+  const axisPixels=Math.min(plotWidth*0.30,Math.max(...axisLabels.map(label=>label.length*7.1+8)));
+  const left=Math.max(52,Math.ceil(axisPixels/Math.max(1,plotWidth)*width));
+  const innerWidth = width - left - right;
   const y = (value: number) => top + ((maxValue - value) / range) * innerHeight;
 
   const points = data.map((point, index) => ({
@@ -149,17 +154,24 @@ export const TrendChart: React.FC<{
   const primaryPath = smoothLinePath(points.map((point) => ({ x: point.x, y: point.y })));
   const primaryBaseline = y(0);
   const primaryAreaPath = points.length ? primaryPath + ` L ${points[points.length - 1].x} ${primaryBaseline} L ${points[0].x} ${primaryBaseline} Z` : "";
-  const secondaryPath = smoothLinePath(
-    points.filter((point) => point.secondaryY !== undefined).map((point) => ({ x: point.x, y: point.secondaryY as number }))
-  );
-  const tertiaryPath = smoothLinePath(
-    points.filter((point) => point.tertiaryY !== undefined).map((point) => ({ x: point.x, y: point.tertiaryY as number }))
-  );
+  const observedLine = (key: 'secondaryY' | 'tertiaryY') => {
+    const segments: Array<Array<{x:number;y:number}>> = [];
+    let segment: Array<{x:number;y:number}> = [];
+    points.forEach(point => {
+      const value=point[key];
+      if(value===undefined||!Number.isFinite(value)){if(segment.length)segments.push(segment);segment=[];}
+      else segment.push({x:point.x,y:value});
+    });
+    if(segment.length)segments.push(segment);
+    return segments.map(smoothLinePath).join(' ');
+  };
+  const secondaryPath=observedLine('secondaryY');
+  const tertiaryPath=observedLine('tertiaryY');
 
   const updateHover = (clientX: number, element: HTMLElement) => {
     const rect = element.getBoundingClientRect();
     const localX = Math.max(0, Math.min(rect.width, clientX - rect.left));
-    const viewBoxX = (localX / Math.max(1, rect.width)) * width;
+    const viewBoxX = Math.max(left, Math.min(width - right, (localX / Math.max(1, rect.width)) * width));
 
     let nearestIndex = 0;
     let nearestDistance = Number.POSITIVE_INFINITY;
@@ -174,9 +186,8 @@ export const TrendChart: React.FC<{
     const selectedPoint = points[nearestIndex];
     setHover({
       index: nearestIndex,
-      x: selectedPoint.x,
-      percent: (selectedPoint.x / width) * 100,
-      yPercent: ((selectedPoint.y - top) / innerHeight) * 100,
+      x: viewBoxX,
+      percent: (viewBoxX / width) * 100,
     });
   };
 
@@ -201,7 +212,7 @@ export const TrendChart: React.FC<{
     updateHover(event.clientX, event.currentTarget);
   };
 
-  const active = hover && !emptyState ? points[hover.index] : null;
+  const active = hover && !emptyState ? points[hover.index]??null : null;
   const tickIndexes = emptyState ? [] : trendTickIndexes(points.length, Math.min(9, Math.floor(plotWidth * innerWidth / width / 88) + 1));
   const selectPoint = (index: number) => {
     const safeIndex = Math.max(0, Math.min(points.length - 1, index));
@@ -211,7 +222,6 @@ export const TrendChart: React.FC<{
       index: safeIndex,
       x: selectedPoint.x,
       percent: (selectedPoint.x / width) * 100,
-      yPercent: ((selectedPoint.y - top) / innerHeight) * 100,
     });
   };
   const handleChartKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -237,11 +247,11 @@ export const TrendChart: React.FC<{
   };
 
   return (
-    <div className={['relative min-w-0 ams-trend-chart', isMavenPresentation ? 'ams-trend-chart--maven' : ''].join(' ')} role={isMavenPresentation ? 'group' : 'img'} aria-label={ariaLabel}>
+    <div className={['relative min-w-0 ams-trend-chart', isMavenPresentation ? 'ams-trend-chart--maven' : ''].join(' ')} role="group" aria-label={ariaLabel}>
       <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted ams-trend-chart__legend">
-        <span className="inline-flex items-center gap-2"><i className={isMavenPresentation ? 'h-[2px] w-4 rounded-full' : 'h-2 w-2 rounded-full bg-accent'} style={{ backgroundColor: primaryLineColor }} aria-hidden="true" />{primaryLabel}</span>
-        {secondaryLabel && <span className="inline-flex items-center gap-2"><i className={isMavenPresentation ? 'h-[2px] w-4 rounded-full' : 'h-2 w-2 rounded-full bg-series-3'} style={{ backgroundColor: secondaryLineColor }} aria-hidden="true" />{secondaryLabel}</span>}
-        {data.some((point) => point.tertiary !== undefined) && <span className="inline-flex items-center gap-2"><i className={isMavenPresentation ? 'h-[2px] w-4 rounded-full' : 'h-2 w-2 rounded-full bg-success'} style={{ backgroundColor: tertiaryLineColor }} aria-hidden="true" />{tertiaryLabel}</span>}
+        <span className="inline-flex items-center gap-2"><i className="ams-chart-legend-line" style={{borderColor:primaryLineColor}} aria-hidden="true" />{primaryLabel}</span>
+        {secondaryLabel && <span className="inline-flex items-center gap-2"><i className="ams-chart-legend-line ams-chart-legend-line--dash" style={{borderColor:secondaryLineColor}} aria-hidden="true" />{secondaryLabel}</span>}
+        {data.some((point) => point.tertiary !== undefined) && <span className="inline-flex items-center gap-2"><i className="ams-chart-legend-line ams-chart-legend-line--dot" style={{borderColor:tertiaryLineColor}} aria-hidden="true" />{tertiaryLabel}</span>}
       </div>
 
       <div
@@ -258,11 +268,11 @@ export const TrendChart: React.FC<{
         onPointerLeave={() => {
           if (!dragging) setHover(null);
         }}
-        onKeyDown={isMavenPresentation && !emptyState ? handleChartKeyDown : undefined}
-        tabIndex={isMavenPresentation && !emptyState ? 0 : undefined}
-        aria-label={isMavenPresentation && !emptyState ? ariaLabel + ' Use left and right arrow keys to inspect points, Home or End to jump to the first or last point, and Escape to clear the selection.' : undefined}
-        role={isMavenPresentation ? 'group' : undefined}
-        style={{ touchAction: isMavenPresentation ? 'pan-y' : 'none' }}
+        onKeyDown={!emptyState ? handleChartKeyDown : undefined}
+        tabIndex={!emptyState ? 0 : undefined}
+        aria-label={!emptyState ? ariaLabel + ' Use left and right arrow keys to inspect points, Home or End to jump to the first or last point, and Escape to clear the selection.' : undefined}
+        role="group"
+        style={{ touchAction: 'pan-y' }}
       >
         <svg
           viewBox={`0 0 ${width} ${height}`}
@@ -276,6 +286,9 @@ export const TrendChart: React.FC<{
               <stop offset="68%" stopColor={primaryLineColor} stopOpacity={isMavenPresentation ? "0.025" : "0.075"} />
               <stop offset="100%" stopColor={primaryLineColor} stopOpacity="0" />
             </linearGradient>
+            <pattern id={areaPatternId} width="8" height="8" patternUnits="userSpaceOnUse">
+              <rect x="2" y="2" width="1.2" height="1.2" fill={primaryLineColor} opacity="0.16"/>
+            </pattern>
           </defs>
 
           {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
@@ -291,12 +304,14 @@ export const TrendChart: React.FC<{
 
           {!emptyState && <>
           <path d={primaryAreaPath} fill={`url(#${gradientId})`} />
+          <path d={primaryAreaPath} fill={`url(#${areaPatternId})`} />
+          {minValue<0&&maxValue>0&&<line x1={left} x2={width-right} y1={primaryBaseline} y2={primaryBaseline} stroke="var(--muted)" strokeWidth="1" opacity=".45" vectorEffect="non-scaling-stroke"/>}
           <path className="ams-trend-chart__primary-line" d={primaryPath} fill="none" stroke={primaryLineColor} strokeWidth={isMavenPresentation ? "2.5" : "3"} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
           {secondaryLabel && secondaryPath && (
-            <path className="ams-trend-chart__secondary-line" d={secondaryPath} fill="none" stroke={secondaryLineColor} strokeWidth={isMavenPresentation ? "2.3" : "2.2"} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" opacity="0.94" />
+            <path className="ams-trend-chart__secondary-line" d={secondaryPath} fill="none" stroke={secondaryLineColor} strokeDasharray="6 4" strokeWidth={isMavenPresentation ? "2.3" : "2.2"} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" opacity="0.94" />
           )}
           {tertiaryPath && (
-            <path className="ams-trend-chart__tertiary-line" d={tertiaryPath} fill="none" stroke={tertiaryLineColor} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" opacity="0.78" />
+            <path className="ams-trend-chart__tertiary-line" d={tertiaryPath} fill="none" stroke={tertiaryLineColor} strokeDasharray="2 4" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" opacity="0.78" />
           )}
 
           </>}
@@ -315,29 +330,22 @@ export const TrendChart: React.FC<{
             />
           )}
 
-          {points.map((point, index) => {
-            const activePoint = !emptyState && hover?.index === index;
-            return (
-              <g key={point.label}>
-
-                {activePoint && (
-                  <>
-                    <circle cx={point.x} cy={point.y} r="5.5" fill="var(--panel)" stroke={primaryLineColor} strokeWidth="2.2" vectorEffect="non-scaling-stroke" />
-                    <circle cx={point.x} cy={point.y} r="2.4" fill={primaryLineColor} />
-                    {point.secondaryY !== undefined && <circle cx={point.x} cy={point.secondaryY} r="4.2" fill="var(--panel)" stroke={secondaryLineColor} strokeWidth="2" vectorEffect="non-scaling-stroke" />}
-                    {point.tertiaryY !== undefined && <circle cx={point.x} cy={point.tertiaryY} r="4.2" fill="var(--panel)" stroke={tertiaryLineColor} strokeWidth="2" vectorEffect="non-scaling-stroke" />}
-                  </>
-                )}
-              </g>
-            );
-          })}
         </svg>
+        {/* Screen-space markers stay circular when the chart is resized.
+            They anchor only to real recorded observations, never the cursor's interpolated height. */}
+        {active && <div className="ams-chart-markers pointer-events-none absolute inset-0" aria-hidden="true">
+          {[
+            {x:active.x,y:active.y,color:primaryLineColor},
+            ...(active.secondaryY===undefined?[]:[{x:active.x,y:active.secondaryY,color:secondaryLineColor}]),
+            ...(active.tertiaryY===undefined?[]:[{x:active.x,y:active.tertiaryY,color:tertiaryLineColor}])
+          ].filter(p=>Number.isFinite(p.y)).map((p,index)=><span key={index} data-ams-chart-marker={index} className="ams-chart-marker" style={{left:p.x/width*100+'%',top:p.y/height*100+'%',borderColor:p.color,backgroundColor:'var(--panel)'}}/>)}
+        </div>}
         {!emptyState && (
           <div className="pointer-events-none absolute inset-0 overflow-hidden text-muted" aria-hidden="true" data-ams-chart-axis="html">
             {[0, 0.25, 0.5, 0.75, 1].map(ratio => (
-              <span key={ratio} className="absolute left-0 -translate-y-1/2 truncate pr-1 text-right text-[11px] leading-4 tabular-nums"
+              <span key={ratio} data-ams-axis-value="true" title={axisLabels[Math.round(ratio*4)]} className="absolute left-0 -translate-y-1/2 truncate pr-1 text-right text-[11px] leading-4 tabular-nums"
                 style={{ width: (left / width * 100) + '%', top: ((top + ratio * innerHeight) / height * 100) + '%' }}>
-                {formatAxisValue(maxValue - ratio * range)}
+                {axisLabels[Math.round(ratio*4)]}
               </span>
             ))}
             {tickIndexes.map((index, tick) => (
@@ -355,8 +363,8 @@ export const TrendChart: React.FC<{
             <div
               className={["absolute top-0 z-10 w-[190px] -translate-x-1/2 rounded-card border border-line bg-panel px-3 py-2 text-xs ams-trend-tooltip", isMavenPresentation ? "ams-trend-tooltip--maven" : ""].join(" ")}
               style={{
-                left: isMavenPresentation ? `clamp(108px, ${hover?.percent ?? 50}%, calc(100% - 108px))` : `${Math.max(8, Math.min(92, hover?.percent ?? 50))}%`,
-                top: isMavenPresentation ? `clamp(8px, calc(${hover?.yPercent ?? 35}% - 44px), calc(100% - 124px))` : '0',
+                left: `clamp(min(108px,50%), ${hover?.percent ?? 50}%, max(50%,calc(100% - 108px)))`,
+                top: '0',
               }}
             >
               <p className="font-semibold text-fg">{active.label}</p>
@@ -378,7 +386,7 @@ export const TrendChart: React.FC<{
 
       {showDataTable && !emptyState ? (
       <details className="mt-2">
-        <summary className="ams-trend-chart__data-toggle cursor-pointer text-[11px] text-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">View data table</summary>
+        <InfoDisclosureSummary compact className="ams-trend-chart__data-toggle">Data table</InfoDisclosureSummary>
         <div className="mt-2 overflow-x-auto rounded-control border border-line">
           <table className="w-full min-w-[480px] text-xs">
             <thead className="border-b border-line text-left text-muted">
@@ -394,8 +402,8 @@ export const TrendChart: React.FC<{
                 <tr key={point.label} className="border-b border-line last:border-0">
                   <td className="px-3 py-2 text-fg">{point.label}</td>
                   <td className="px-3 py-2 text-right tabular-nums text-fg">{primaryFormat(point.primary)}</td>
-                  {secondaryLabel && <td className="px-3 py-2 text-right tabular-nums text-fg">{primaryFormat(point.secondary ?? 0)}</td>}
-                  {tertiaryLabel && <td className="px-3 py-2 text-right tabular-nums text-fg">{primaryFormat(point.tertiary ?? 0)}</td>}
+                  {secondaryLabel && <td className="px-3 py-2 text-right tabular-nums text-fg">{point.secondary===undefined?'—':primaryFormat(point.secondary)}</td>}
+                  {tertiaryLabel && <td className="px-3 py-2 text-right tabular-nums text-fg">{point.tertiary===undefined?'—':primaryFormat(point.tertiary)}</td>}
                 </tr>
               ))}
             </tbody>
@@ -430,7 +438,7 @@ export const BarChart: React.FC<{
     const rect = event.currentTarget.getBoundingClientRect();
     const localX = Math.max(0, Math.min(rect.width, event.clientX - rect.left));
     const ratio = localX / Math.max(1, rect.width);
-    const index = Math.max(0, Math.min(data.length - 1, Math.floor(ratio * data.length)));
+    const index = Math.max(0, Math.min(data.length - 1, Math.floor((ratio*width-left)/Math.max(1,slot))));
     setHover({ index, percent: ratio * 100 });
   };
 
@@ -463,19 +471,19 @@ export const BarChart: React.FC<{
                   rx="6"
                   fill="var(--series-1)"
                   opacity={hover === null || hover.index === index ? 0.9 : 0.35}
-                  onMouseEnter={() => setHover({ index, percent: ((index + 0.5) / Math.max(data.length, 1)) * 100 })}
-                  onFocus={() => setHover({ index, percent: ((index + 0.5) / Math.max(data.length, 1)) * 100 })}
+                  onFocus={() => setHover({index,percent:(left+slot*(index+.5))/width*100})}
                   tabIndex={0}
                   aria-label={`${point.label}: ${valueFormat(point.value)}`}
                 />
-                <text x={x + barWidth / 2} y={height - 17} textAnchor="middle" fontSize="10" fill="var(--muted)">{point.label}</text>
+
               </g>
             );
           })}
         </svg>
 
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">{data.map((point,index)=><span key={point.label} className="absolute bottom-2 -translate-x-1/2 max-w-[80px] truncate whitespace-nowrap text-[11px] text-muted" style={{left:(left+slot*(index+.5))/width*100+'%'}}>{point.label}</span>)}</div>
         {active && (
-          <div className="pointer-events-none absolute top-3 z-10 w-[190px] -translate-x-1/2 rounded-card border border-line bg-panel px-3 py-2 text-xs" style={{ left: `${Math.max(12, Math.min(88, tooltipLeft))}%` }}>
+          <div className="pointer-events-none absolute top-3 z-10 w-[190px] -translate-x-1/2 rounded-card border border-line bg-panel px-3 py-2 text-xs" style={{left:`clamp(min(108px,50%), ${tooltipLeft}%, max(50%,calc(100% - 108px)))`}}>
             <p className="font-semibold text-fg">{active.label}</p>
             <div className="mt-1 flex justify-between gap-3 text-muted"><span>{valueLabel}</span><span className="tabular-nums text-fg">{valueFormat(active.value)}</span></div>
             {active.detail && <p className="mt-1 text-muted">{active.detail}</p>}
@@ -515,11 +523,11 @@ export const DonutChart: React.FC<{
   const active = activeIndex === null ? null : segments[activeIndex];
 
   return (
-    <div className={['ams-donut-chart', showLegend ? 'flex flex-col gap-4 sm:flex-row sm:items-center' : 'flex items-center justify-center', isMavenPresentation ? 'ams-donut-chart--maven' : ''].join(' ')} role={isMavenPresentation ? 'group' : 'img'} aria-label={ariaLabel}>
+    <div className={['ams-donut-chart', showLegend ? 'flex flex-col gap-4 sm:flex-row sm:items-center' : 'flex items-center justify-center', isMavenPresentation ? 'ams-donut-chart--maven' : ''].join(' ')} role="group" aria-label={ariaLabel}>
       <div className="relative mx-auto h-40 w-40 shrink-0 ams-donut-chart__ring">
         <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" preserveAspectRatio="xMidYMid meet">
           <circle cx="60" cy="60" r={radius} fill="none" stroke="var(--line)" strokeWidth={isMavenPresentation ? "10" : "12"} opacity="0.7" />
-          {segments.map((segment, index) => (
+          {segments.map((segment, index) => segment.value > 0 ? (
             <circle
               key={segment.label}
               cx="60"
@@ -538,21 +546,20 @@ export const DonutChart: React.FC<{
               onFocus={() => setActiveIndex(index)}
               onBlur={isMavenPresentation ? () => setActiveIndex(null) : undefined}
               tabIndex={0}
-              aria-label={`${segment.label}: ${segment.value}`}
+              aria-label={`${segment.label}: ${segment.value}, ${Math.round(segment.value / total * 100)} percent of total`}
             />
-          ))}
+          ) : null)}
         </svg>
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-2 text-center ams-donut-chart__center">
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center ams-donut-chart__center">
           {isMavenPresentation && active ? (
             <>
-              <span className="text-xl font-semibold tabular-nums text-fg">{active.value}</span>
-              <span className="mt-0.5 max-w-full truncate text-[10px] text-muted">{active.label}</span>
-              <span className="mt-0.5 text-[10px] tabular-nums text-muted">{Math.round(active.value / total * 100)}% of active</span>
+              <span className="ams-donut-chart__center-value font-semibold tabular-nums text-fg">{Math.round(active.value / total * 100)}%</span>
+              <span className="ams-donut-chart__center-label text-muted" title={active.label}>{active.label}</span>
             </>
           ) : (
             <>
-              <span className="text-2xl font-medium tabular-nums text-fg">{total}</span>
-              <span className="text-xs text-muted">{centerLabel}</span>
+              <span className="ams-donut-chart__center-value font-medium tabular-nums text-fg">{total}</span>
+              <span className="ams-donut-chart__center-label text-muted">{centerLabel}</span>
             </>
           )}
         </div>

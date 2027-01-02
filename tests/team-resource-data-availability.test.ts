@@ -53,8 +53,8 @@ test('team allocation distinguishes unavailable time logs from a recorded zero',
 test('Capacity Allocation prioritizes saved project allocations and separates tracked-time history', () => {
   assert.match(source, /const allocationRegisterRows = useMemo\(/);
   assert.match(source, /startDate > allocationWindow\.endDate \|\| endDate < allocationWindow\.startDate/);
-  assert.match(source, /String\(plan\.memberId\) === String\(member\.id\)/);
-  assert.match(source, /row\.plan\.allocationPercent \* 0\.4/);
+  assert.match(source, /r\.memberId===plan\.memberId/);
+  assert.match(source, /plannedWindowHours\(row\.plan\)/);assert.match(source,/workMinutes===null/);assert.doesNotMatch(source,/row\.plan\.allocationPercent \* 0\.4/);
 
   const start = source.indexOf('data-ams-feature-slug="capacity-allocation"');
   const end = source.indexOf(") : currentView === 'skill-matrix' ?", start);
@@ -69,7 +69,7 @@ test('Capacity Allocation prioritizes saved project allocations and separates tr
   assert.match(view, /Project: All/);
   assert.match(view, /Resource & role/);
   assert.match(view, /Allocation %/);
-  assert.match(view, /Planned hours \/ week/);
+  assert.match(view, /Planned hours in period/);
   assert.match(view, /Planned date range/);
   assert.match(view, /40h\/week reference only/);
   assert.match(view, /No dated resource allocations overlap the next four weeks\./);
@@ -127,7 +127,8 @@ test('V2 vendor and time first-use surfaces depend on verified empty sources and
   assert.match(vendors,/!confirmedVendorEmpty && <AdminFilterToolbar/);
   assert.match(time,/!loading && timeSourceAvailable===true && logs\.length===0/);
   assert.match(time,/!confirmedTimeEmpty && <AdminFilterToolbar/);
-  assert.match(time,/confirmedTimeEmpty && canManage \? <Button/);
+  assert.match(time,/confirmedTimeEmpty && canOpenTaskWork \? <DashboardControl to="\/admin\/tasks\?taskscope=my"/);
+  assert.match(time,/Record delivery time from Tasks & Execution/);
   assert.match(time,/No hours are estimated/);
 });
 

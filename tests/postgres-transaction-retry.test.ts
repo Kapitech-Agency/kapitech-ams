@@ -12,12 +12,12 @@ test('PostgreSQL transaction wrapper retries serialization failures and deadlock
   assert.match(repository, /const maxRetries = 2/);
   assert.match(repository, /for \(let attempt = 0; attempt <= maxRetries; attempt \+= 1\)/);
   assert.match(repository, /ROLLBACK/);
-  assert.match(repository, /client\.release\(\)/);
+  assert.match(repository, /client\.release\(releaseError\)/);
 });
 
 test('transaction retry is limited and non-transient errors are rethrown', () => {
   const repository = source();
 
   assert.match(repository, /attempt === maxRetries\) throw error/);
-  assert.match(repository, /!isRetryableTransactionError\(error\)/);
+  assert.match(repository, /releaseError \|\| !isRetryableTransactionError\(error\)/);
 });

@@ -1,4 +1,5 @@
 import React from 'react';
+import {AuthTransitionContext} from './RequireAdminAuth';
 import { Navigate, useLocation } from 'react-router-dom';
 import { getAdminSession } from '../../lib/adminAuth';
 import {
@@ -19,6 +20,7 @@ interface AmsRoleRouteGuardProps {
  */
 export const AmsRoleRouteGuard: React.FC<AmsRoleRouteGuardProps> = ({ children }) => {
   const location = useLocation();
+  const verifying=React.useContext(AuthTransitionContext);
   const session = getAdminSession();
   const role = getAmsRole(session?.user);
   const params = new URLSearchParams(location.search);
@@ -27,7 +29,7 @@ export const AmsRoleRouteGuard: React.FC<AmsRoleRouteGuardProps> = ({ children }
     && location.pathname === '/admin/settings'
     && params.get('tab') === 'security';
 
-  if (isRequiredMfaEnrollmentRoute || canAccessAmsRoute(role, location.pathname, location.search)) {
+  if (verifying || isRequiredMfaEnrollmentRoute || canAccessAmsRoute(role, location.pathname, location.search)) {
     return <>{children}</>;
   }
 

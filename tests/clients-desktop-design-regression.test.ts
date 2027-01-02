@@ -18,15 +18,15 @@ test('Clients use stable shared controls, contextual breadcrumbs, and guarded re
     assert.ok(source.includes('AdminWorkspaceBreadcrumb'));
     assert.ok(source.includes('compactFields'));
     assert.ok(source.includes('stablePageSizeMenu fitPageSizeMenuWidth'));
-    assert.ok(source.includes('stableDrawer'));
+    assert.ok(source.includes('stableDrawer')||page==='AdminClientRetainers'&&(await read('src/components/admin/clients/ClientServiceControls.tsx')).includes('stableDrawer'));
     assert.doesNotMatch(source,/type="date(?:time-local)?"/);
     assert.match(source,/document\.visibilityState\s*!==\s*'visible'/);
-    assert.match(source,/setInterval\(refresh,\s*30000\)/);
+    assert.match(source,/useLiveRefresh\(/);
     assert.match(source,/epoch/);
-    assert.match(source,/removeEventListener\('visibilitychange',\s*refresh\)/);
+    assert.match(await read('src/lib/liveWorkspace.ts'),/removeEventListener\('visibilitychange',awake\)/);
   }
   const retainer=await read('src/pages/admin/AdminClientRetainers.tsx');
-  assert.match(retainer,/!retainerRenewal\)/);
+  assert.match(retainer,/RetainerCycleRegister canManage/);const controls=await read('src/components/admin/clients/ClientServiceControls.tsx');assert.match(controls,/!form.startDate\|\|!form.endDate/);
   const css=await read('src/components/admin/clients/ClientsWorkspace.css');
   assert.match(await read('src/index.css'), /border-color:var\(--ams-focus-color\) !important;\s*outline:none !important; outline-offset:0 !important; box-shadow:none !important/);
 });
@@ -38,7 +38,7 @@ test('Client account status shares the form grid; agreement CTAs use sentence ca
   assert.doesNotMatch(section,/max-w-sm/);
   for(const [file,label] of [['AdminContracts','contract'],['AdminClientRetainers','retainer']]){
     const source=await read('src/pages/admin/'+file+'.tsx');
-    assert.equal(source.split('>New '+label+'<').length-1,2);
+    if(file==='AdminClientRetainers')assert.match(await read('src/components/admin/clients/ClientServiceControls.tsx'),/>New retainer cycle</);else assert.equal(source.split('>New '+label+'<').length-1,2);
     assert.doesNotMatch(source,/>New (Contract|Retainer)</);
   }
 });

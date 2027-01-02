@@ -14,6 +14,7 @@ import {
   requirePermission
 } from './auth';
 import { getDataSourceMode } from './data-source.ts';
+import {adminEditorialStages,EditorialConflict} from './postgres-cms-editorial.ts';
 import {
   postgresInsightRepository,
   type InsightLanguage,
@@ -419,12 +420,14 @@ export function registerInsightRoutes(apiRouter: Router): void {
           page,
           pageSize
         });
-        const insights = await Promise.all(result.items.map(async (item) => {
+        const listed = canManage ? await adminEditorialStages('insight',result.items) : result.items;
+        const insights = await Promise.all(listed.map(async (item) => {
           const alternateLanguage = item.language === 'id' ? 'en' : 'id';
           const variant = await postgresInsightRepository.findVariant(item.contentGroupId, alternateLanguage);
           const allowedVariant = variant && (canManage || variant.status === 'published') ? variant : null;
           return {
             ...summary(item),
+            ...(canManage?{editorialStage:item.editorialStage}:{}),
             alternateLanguages: [
               { language: item.language, slug: item.slug },
               ...(allowedVariant ? [{ language: alternateLanguage, slug: allowedVariant.slug }] : [])
@@ -776,7 +779,7 @@ export function registerInsightRoutes(apiRouter: Router): void {
       });
       res.json({ success: true, insight: summary(withJsonRelations(db.cmsInsights[index], db)) });
     } catch (error) {
-      res.status(400).json({ success: false, error: error instanceof Error ? error.message : 'Insight could not be updated.' });
+      res.status(error instanceof EditorialConflict?409:400).json({ success: false, error: error instanceof Error ? error.message : 'Insight could not be updated.' });
     }
   });
 
@@ -814,7 +817,7 @@ export function registerInsightRoutes(apiRouter: Router): void {
       });
       res.json({ success: true });
     } catch (error) {
-      res.status(400).json({ success: false, error: error instanceof Error ? error.message : 'Insight could not be deleted.' });
+      res.status(error instanceof EditorialConflict?409:400).json({ success: false, error: error instanceof Error ? error.message : 'Insight could not be deleted.' });
     }
   });
 

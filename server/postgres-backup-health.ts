@@ -1,3 +1,4 @@
+import {readRestoreEvidence} from './backup-restore-evidence.ts';
 import { getDataSourceMode } from './data-source.ts';
 
 export type PostgresBackupHealth = {
@@ -16,6 +17,10 @@ export type PostgresBackupHealth = {
     restoreBackupSha256: string | null;
     restoreMatchesLatestBackup: boolean;
     reason?: string;
+    evidenceVerified?:boolean;
+    restoreElapsedSeconds?:number|null;
+    retentionEvidenceDays?:number|null;
+    policyCompliant?:boolean;
   };
   rpoMinutes: number;
   rtoMinutes: number;
@@ -74,14 +79,17 @@ export function getPostgresBackupHealth(): PostgresBackupHealth {
   const rpoMinutes = readPositiveInt('KAPITECH_POSTGRES_BACKUP_RPO_MINUTES', 15);
   const rtoMinutes = readPositiveInt('KAPITECH_POSTGRES_BACKUP_RTO_MINUTES', 60);
   const retentionDays = readPositiveInt('KAPITECH_POSTGRES_BACKUP_RETENTION_DAYS', 35);
-  const backupFresh = ageMs !== null && ageMs >= 0 && ageMs <= rpoMinutes * 60 * 1000;
+  const policyCompliant=rpoMinutes<=15&&rtoMinutes<=60&&retentionDays>=35;
+  const backupFresh = ageMs !== null && ageMs >= 0 && ageMs <= Math.min(rpoMinutes,15) * 60 * 1000;
   const restoreVerifiedAtMs = restoreVerifiedAt ? new Date(restoreVerifiedAt).getTime() : null;
   const restoreMaxAgeMs = retentionDays * 24 * 60 * 60 * 1000;
   const restoreVerificationFresh = restoreVerifiedAtMs !== null
     && Number.isFinite(restoreVerifiedAtMs)
     && restoreVerifiedAtMs <= now
     && now - restoreVerifiedAtMs <= restoreMaxAgeMs;
-  const restoreVerified = restoreVerificationFresh;
+  const restoreFollowsBackup = restoreVerifiedAtMs !== null && latestBackupAtMs !== null && restoreVerifiedAtMs >= latestBackupAtMs;
+  const evidence=readRestoreEvidence({provider,backupSha256:latestBackupSha256||'',backupCreatedAt:latestBackupAt||'',restoreVerifiedAt:restoreVerifiedAt||'',now});
+  const restoreVerified = restoreVerificationFresh && restoreFollowsBackup && evidence.valid && Number(evidence.elapsedSeconds)<=rtoMinutes*60 && Number(evidence.retentionDays)>=retentionDays && policyCompliant;
   const restoreMatchesLatestBackup = Boolean(
     latestBackupSha256 &&
     restoreBackupSha256 &&
@@ -94,9 +102,13 @@ export function getPostgresBackupHealth(): PostgresBackupHealth {
   else if (!latestBackupSha256) reason = 'The latest backup hash is missing or invalid.';
   else if (!backupFresh) reason = 'The latest reported PostgreSQL backup is outside the configured RPO.';
   else if (!restoreVerifiedAt) reason = 'A successful restore rehearsal has not been reported.';
-  else if (!restoreVerificationFresh) reason = 'The latest restore rehearsal is older than the configured retention window.';
+  else if (!restoreVerificationFresh) reason = 'The latest restore rehearsal is outside the verified retention window.';
+  else if (!restoreFollowsBackup) reason = 'The restore rehearsal predates the latest backup.';
   else if (!restoreBackupSha256) reason = 'The restore rehearsal is not bound to a backup SHA-256.';
   else if (!restoreMatchesLatestBackup) reason = 'The restore rehearsal was verified against a different backup than the latest reported backup.';
+  else if(!policyCompliant)reason='Backup policy must meet RPO 15 minutes, RTO 60 minutes and 35 day retention.';
+  else if(!evidence.valid)reason=evidence.reason;
+  else if(!restoreVerified)reason='Reviewed restore measurements do not meet configured policy.';
 
   return {
     configured: Boolean(provider && latestBackupAt && latestBackupSha256 && backupFresh && restoreVerified && restoreMatchesLatestBackup),
@@ -111,7 +123,7 @@ export function getPostgresBackupHealth(): PostgresBackupHealth {
         latestBackupAt &&
         latestBackupSha256 &&
         backupFresh &&
-        restoreVerificationFresh &&
+        restoreVerified &&
         restoreBackupSha256 &&
         restoreMatchesLatestBackup
       ),
@@ -121,6 +133,7 @@ export function getPostgresBackupHealth(): PostgresBackupHealth {
       restoreVerified,
       restoreBackupSha256,
       restoreMatchesLatestBackup,
+      evidenceVerified:evidence.valid,restoreElapsedSeconds:evidence.elapsedSeconds,retentionEvidenceDays:evidence.retentionDays,policyCompliant,
       ...(reason ? { reason } : {})
     },
     rpoMinutes,

@@ -46,8 +46,8 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   size = 'sm',
   disabled = false,
   prefixIcon,
-  fitMenuWidth = false,
-  stable = false,
+  fitMenuWidth = !/(?:^|\s)(?:[\w-]+:)*w-(?:full|\[|\d+|screen|auto|max|min)/.test(className+' '+triggerClassName),
+  stable = true,
   withinDrawer = false,
   slug,
   'aria-label': ariaLabel
@@ -100,7 +100,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
 
   return (
     <div data-ams-slug={slug} className={`relative inline-block text-left ${className} ${fitMenuWidth ? 'ams-dashboard-fit-select' : ''} ${stable ? 'ams-stable-select' : ''}`}>
-      {fitMenuWidth ? <span aria-hidden="true" className="ams-dashboard-select-sizer">{[placeholder === 'Select option...' ? '' : placeholder, ...options.map(option => option.label)].map((label, index) => <span key={index}>{label}</span>)}</span> : null}
+      {fitMenuWidth ? <span aria-hidden="true" className="ams-dashboard-select-sizer" style={{paddingInline:size==='xs'?28:size==='md'?36:32}}>{[{label:placeholder==='Select option...'?'':placeholder},...options].map((option,index)=><span key={index} style={{paddingInlineStart:(prefixIcon?24:0)+('icon' in option&&option.icon?24:0),paddingInlineEnd:'badge' in option&&option.badge?16:0}}>{option.label}{'badge' in option&&option.badge?<> {option.badge}</>:null}</span>)}</span> : null}
       <button
         id={id}
         type="button"
@@ -137,7 +137,8 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
           }
         }}
         ref={triggerRef}
-        aria-label={ariaLabel}
+        role="combobox"
+        aria-label={ariaLabel || selectedOption?.label || placeholder}
         aria-haspopup="listbox"
         data-ams-focus-control="field"
         aria-expanded={isOpen}
@@ -157,7 +158,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
         <div className="flex items-center gap-2 min-w-0 pr-2">
           {prefixIcon && <span className="text-muted shrink-0">{prefixIcon}</span>}
           {selectedOption?.icon && <span className="shrink-0">{selectedOption.icon}</span>}
-          <span className="truncate font-medium">
+          <span className="truncate font-medium" title={selectedOption?.label||placeholder}>
             {selectedOption ? selectedOption.label : placeholder}
           </span>
           {selectedOption?.badge && (
@@ -215,6 +216,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                     else triggerRef.current?.focus();
                   }}
                   role="option"
+                  tabIndex={-1}
                   aria-selected={isSelected}
                   data-selected={isSelected}
                   data-active={isActive}
@@ -222,7 +224,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                     option.disabled
                       ? 'cursor-not-allowed opacity-50 text-muted'
                       : isSelected
-                        ? 'bg-accent/14 text-fg font-semibold'
+                        ? 'bg-panel-hover text-fg font-semibold'
                         : isActive
                           ? 'text-fg bg-panel-hover'
                           : 'text-muted hover:text-fg hover:bg-panel-hover'
@@ -230,12 +232,12 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                 >
                   <div className="flex items-center gap-2.5 min-w-0 pr-2">
                     {option.icon && (
-                      <span className={isSelected ? 'text-accent-text' : 'text-muted group-hover:text-fg'}>
+                      <span className={isSelected ? 'text-fg' : 'text-muted group-hover:text-fg'}>
                         {option.icon}
                       </span>
                     )}
                     <div className="min-w-0">
-                      <div className="whitespace-nowrap font-medium">{option.label}</div>
+                      <div className="ams-select-option-label whitespace-nowrap font-medium" title={option.label}>{option.label}</div>
                       {option.description && (
                         <div className="text-[10px] truncate text-muted">{option.description}</div>
                       )}
@@ -254,7 +256,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                         {option.badge}
                       </span>
                     )}
-                    {isSelected && <Check size={14} className="text-accent-text shrink-0" />}
+                    {isSelected && <Check size={14} className="text-fg shrink-0" />}
                   </div>
                 </button>
               );

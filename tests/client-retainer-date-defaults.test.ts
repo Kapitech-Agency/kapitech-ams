@@ -20,12 +20,11 @@ test('retainer renewal defaults use the local calendar when UTC falls on the pre
   }
 });
 
-test('retainer create and edit defaults share the local-date helper', async () => {
-  const source = await fs.readFile(path.join(root, 'src/pages/admin/AdminClientRetainers.tsx'), 'utf8');
-  assert.equal((source.match(/getDefaultRetainerRenewalDate\(\)/g) || []).length, 2);
-  assert.match(source, /useState\(\(\) => getDefaultRetainerRenewalDate\(\)\)/);
-  assert.match(source, /record\?\.renewal \|\| getDefaultRetainerRenewalDate\(\)/);
-  assert.doesNotMatch(source, /new Date\(new Date\(\)\.setMonth[\s\S]{0,100}toISOString\(\)\.slice\(0,\s*10\)/);
+test('retainer cycle dates originate in the selected signed agreement, not fabricated future defaults',async()=>{
+ const source=await fs.readFile(path.join(root,'src/components/admin/clients/ClientServiceControls.tsx'),'utf8');
+ assert.match(source,/startDate:agreement\?\.start_date\|\|'',endDate:agreement\?\.end_date\|\|''/);
+ assert.match(source,/min=\{c\?\.start_date\} max=\{c\?\.end_date\}/);
+ assert.doesNotMatch(source,/getDefaultRetainerRenewalDate/);
 });
 
 test('retainer renewal timing uses local calendar days, not UTC midnight-to-now duration', () => {

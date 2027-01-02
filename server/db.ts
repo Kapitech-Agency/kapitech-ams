@@ -1,3 +1,4 @@
+import type { AccessLevel, BusinessRole } from '../src/lib/amsAccessPolicy.ts';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
@@ -207,6 +208,8 @@ export interface StoredUser {
   salt: string;
   passwordAlgorithm?: 'scrypt-v1' | 'pbkdf2-sha512';
   role: string;
+  accessLevel?: AccessLevel;
+  businessRole?: BusinessRole;
   stakeholderType: 'Executive' | 'IT_Technical' | 'Project_Manager' | 'Operations' | 'Master';
   permissions: {
     canViewFinancials: boolean;
@@ -429,7 +432,7 @@ function getInitialSeedData(): DatabaseSchema {
     users: [
       {
         id: 'usr_root_admin',
-        name: 'Executive Master Admin',
+        name: 'AMS Administration',
         username: initialAdminUsername,
         email: initialAdminEmail,
         passwordHash: hashPassword(initialAdminPassword, adminSalt, 'scrypt-v1'),

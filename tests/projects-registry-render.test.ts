@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
@@ -25,13 +26,22 @@ const project = {
 const defaults = { rows: [project], available: true, loading: false, hasRecords: true, hasFilters: false, onReset: noop, getRecordedCost: () => null, formatDate: (value: string) => value, formatMoney: (value: number) => '$' + value, isOverdue: () => false, onOpen: noop, onDelivery: noop };
 const render = (overrides = {}) => renderToStaticMarkup(React.createElement(MemoryRouter, null, React.createElement(Records, { ...defaults, ...overrides })));
 
-test('Registry exposes delivery identity, ownership, earliest open milestone and original recorded progress', () => {
+test('Registry table is concise while companion cards preserve ownership, milestones and recorded progress', () => {
   const html = render();
-  for (const label of ['Project &amp; client', 'Status &amp; health', 'Owner / PIC', 'Target deadline &amp; milestone', 'Delivery &amp; budget', 'QA brand and storefront', 'QA client', 'QA project lead', 'Branding and web development']) assert.ok(html.includes(label), label);
+  for (const label of ['Project &amp; client', 'Status &amp; health', 'Owner', 'Assigned team', 'Target deadline', 'Delivery &amp; budget', 'QA brand and storefront', 'QA client', 'QA project lead', 'Branding and web development']) assert.ok(html.includes(label), label);
   assert.match(html, /Next: QA next milestone/);
   assert.doesNotMatch(html, /Next: QA completed phase|Next: QA later milestone/);
   assert.match(html, /aria-valuenow="35"/);
   assert.match(html, /1\/2 tasks done/);
+  const table=html.slice(html.indexOf('<table'),html.indexOf('</table>'));
+  assert.match(table,/<th[^>]*class="ams-registry-owner-cell">Owner<\/th><th[^>]*class="ams-registry-team-cell">Assigned team<\/th>/);
+  assert.match(table,/<td class="ams-registry-owner-cell">[\s\S]*?<\/td><td class="ams-registry-team-cell">/);
+  assert.match(table,/ams-registry-compact-progress/);
+  const ownerCell=table.match(/<td class="ams-registry-owner-cell">[\s\S]*?<\/td>/)?.[0]||'';
+  assert.match(ownerCell,/aria-label="Open profile for QA project lead"/);
+  assert.match(ownerCell,/title="QA project lead"/);
+  assert.doesNotMatch(ownerCell,/ams-profile-identity-label/);
+  assert.doesNotMatch(table,/Next: QA next milestone|Start:|1\/2 tasks done/);
 });
 
 test('Unknown Finance cost is distinct from a verified zero and budget never becomes actual cost', () => {
@@ -106,4 +116,24 @@ test('Grid empty, loading, and unavailable states use real source distinctions a
   assert.match(unavailable, /Project records unavailable/);
   assert.match(unavailable, /Retry projects/);
   assert.doesNotMatch(unavailable, /aria-label="New project"/);
+});
+
+test('project summary uses actual assigned identities with compact overflow and accessible names',()=>{
+ const members=['QA creative one','QA developer two','QA designer three','QA developer four','QA creative five'];
+ const html=render({rows:[{...project,teamMembers:members}]});
+ assert.match(html,/aria-label="Assigned team: QA creative one, QA developer two, QA designer three, QA developer four, QA creative five"/);
+ assert.match(html,/ams-avatar-group-overflow">\+1</);
+ assert.match(render({rows:[{...project,teamMembers:['QA project lead',...members]}]}),/Assigned team: QA project lead, QA creative one/);
+ assert.match(render({rows:[{...project,teamMembers:[]}]}),/Unassigned/);
+});
+
+// Browser UAT also measures actual owner, deadline and avatar geometry.
+test('registry confines long owner identity and stacks card context at narrow viewport',()=>{
+ const css=readFileSync(path.join(root,'src/components/admin/projects/ProjectRegistry.css'),'utf8');
+ assert.match(css,/\.ams-registry-card-context dd > \.relative\.inline-flex > button\s*\{max-width:100%/);
+ assert.match(css,/\.ams-registry-card-context \.ams-profile-identity-label > span\s*\{white-space:normal;overflow-wrap:anywhere/);
+ assert.match(css,/@media\(max-width:599px\)\s*\{\s*\.ams-shell \.ams-registry-card-context\s*\{grid-template-columns:minmax\(0,1fr\)/);
+ assert.match(css,/@container registry-card \(max-width:340px\)\s*\{\s*\.ams-shell \.ams-registry-card-context\s*\{grid-template-columns:minmax\(0,1fr\)/);
+ const html=render({layout:'grid',rows:[{...project,teamLead:'A deliberately long project owner identity'}]});
+ assert.match(html,/aria-label="Open profile for A deliberately long project owner identity"/);
 });
