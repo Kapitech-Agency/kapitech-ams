@@ -128,7 +128,7 @@ import { isFirebaseAuthEnabled, verifyFirebaseIdToken } from './firebase-token.t
 import { registerInsightRoutes } from './insight-routes.ts';
 import { installRouterErrorForwarding } from './async-route-errors.ts';
 import { normalizeCareerPosition, slugifyCareerPosition, type CareerPosition } from './career-content.ts';
-import {postgresCmsEditorial,editorialKinds,EditorialConflict,adminEditorialStages,type EditorialKind} from './postgres-cms-editorial.ts';
+import {postgresCmsEditorial,editorialKinds,EditorialConflict,adminEditorialStages,mayCeoSelfApproveCms,type EditorialKind} from './postgres-cms-editorial.ts';
 import {postgresPeopleOperations,peopleKinds,PeopleConflict,type PeopleKind} from './postgres-people-operations.ts';
 import {postgresPeopleDevelopment,developmentKinds,type DevelopmentKind} from './postgres-people-development.ts';
 import {postgresTimesheetRepository,TimesheetConflict} from './postgres-timesheet-repository.ts';
@@ -5892,13 +5892,13 @@ function requireCaseStudyAuthor(req:AuthenticatedRequest,res:Response,next:expre
 apiRouter.get('/cms/editorial/:kind/:id',requireAuth,requireCaseStudyAuthor,async(req:AuthenticatedRequest,res)=>{
  if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Editorial workflow requires PostgreSQL.'});return;}
  if(!editorialKinds.includes(req.params.kind as EditorialKind)){res.status(400).json({success:false,error:'Invalid content kind.'});return;}
- const state=await postgresCmsEditorial.read(req.params.kind as EditorialKind,req.params.id,req.user!.id,isFinanceMaker(req.user));
+ const state=await postgresCmsEditorial.read(req.params.kind as EditorialKind,req.params.id,req.user!.id,isFinanceMaker(req.user),mayCeoSelfApproveCms(req.user));
  if(!state){res.status(404).json({success:false,error:'Content not found.'});return;}res.json({success:true,state});
 });
 apiRouter.post('/cms/editorial/:kind/:id',requireAuth,requireCaseStudyAuthor,async(req:AuthenticatedRequest,res)=>{
  if(getDataSourceMode()!=='postgres'){res.status(503).json({success:false,error:'Editorial workflow requires PostgreSQL.'});return;}
  if(!editorialKinds.includes(req.params.kind as EditorialKind)){res.status(400).json({success:false,error:'Invalid content kind.'});return;}
- try{const state=await postgresCmsEditorial.transition(req.params.kind as EditorialKind,req.params.id,String(req.body?.action||''),req.body?.version,cleanText(req.body?.reason,1000),makeAuditEntry(req,'CMS_EDITORIAL_TRANSITION','Editorial state changed.'),isFinanceMaker(req.user));if(!state){res.status(404).json({success:false,error:'Content not found.'});return;}res.json({success:true,state});}catch(error){if(error instanceof EditorialConflict){res.status(409).json({success:false,error:error.message});return;}throw error;}
+ try{const state=await postgresCmsEditorial.transition(req.params.kind as EditorialKind,req.params.id,String(req.body?.action||''),req.body?.version,cleanText(req.body?.reason,1000),makeAuditEntry(req,'CMS_EDITORIAL_TRANSITION','Editorial state changed.'),isFinanceMaker(req.user),mayCeoSelfApproveCms(req.user));if(!state){res.status(404).json({success:false,error:'Content not found.'});return;}res.json({success:true,state});}catch(error){if(error instanceof EditorialConflict){res.status(409).json({success:false,error:error.message});return;}throw error;}
 });
 registerInsightRoutes(apiRouter);
 

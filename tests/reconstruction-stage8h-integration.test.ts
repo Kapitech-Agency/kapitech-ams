@@ -20,13 +20,13 @@ test('Stage 8H CMS PostgreSQL saves and edits testimonials using their actual sc
  }finally{await db.query("DELETE FROM cms_editorial_reviews WHERE kind='testimonial' AND record_id=$1",[id]);await db.query('DELETE FROM cms_testimonials WHERE id=$1',[id]);await closePostgresPool();}
 });
 
-test('Stage 8H five CMS content types enforce independent editorial review and actual public visibility',async t=>{
+test('Five CMS content types enforce independent review with audited CEO-only self-approval and actual public visibility',async t=>{
  if(!isolated()){t.skip('Requires isolated loopback *_test PostgreSQL');return;}
  process.env.KAPITECH_DATA_SOURCE='postgres';process.env.KAPITECH_DATA_ENCRYPTION_KEY||=crypto.randomBytes(32).toString('hex');
  const {getPostgresPool,closePostgresPool}=await import('../server/postgres.ts');
  const {postgresAuthRepository:auth}=await import('../server/postgres-repository.ts');
  const {createSession}=await import('../server/auth.ts');const {apiRouter}=await import('../server/routes.ts');const express=(await import('express')).default;
- const db=getPostgresPool(),prefix='s8h-'+crypto.randomUUID(),author=prefix+'-author',reviewer=prefix+'-reviewer',tokens:Record<string,string>={},created:{kind:string;id:string;path:string}[]=[];
+ const db=getPostgresPool(),prefix='s8h-'+crypto.randomUUID(),author=prefix+'-author',reviewer=prefix+'-reviewer',ceo=prefix+'-ceo',tokens:Record<string,string>={},created:{kind:string;id:string;path:string}[]=[];
  const oldCareer=(await db.query("SELECT value FROM cms_settings WHERE key='careerPositions'")).rows[0];
  const app=express();app.set('trust proxy','loopback');app.use(express.json());app.use('/api',apiRouter);app.use((err:any,_req:any,res:any,_next:any)=>res.status(err.status||500).json({error:err.message}));
  const srv=app.listen(0,'127.0.0.1');await new Promise<void>((r,j)=>srv.listening?r():srv.once('listening',r).once('error',j));const base='http://127.0.0.1:'+(srv.address() as import('node:net').AddressInfo).port+'/api';
@@ -34,6 +34,8 @@ test('Stage 8H five CMS content types enforce independent editorial review and a
  const req=async(path:string,who?:string,method='GET',body?:any)=>{const r=await fetch(base+path,{method,headers:{'Content-Type':'application/json','X-Forwarded-For':fixtureIp,...(who?{Cookie:'kapi_session='+tokens[who]+'; kapi_csrf=fixture','X-CSRF-Token':'fixture'}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});return {status:r.status,body:await r.json()};};
  try{
   for(const id of [author,reviewer]){await db.query("INSERT INTO users(id,name,username,email,password_hash,salt,role,stakeholder_type,division,status,mfa_enabled) VALUES($1,$1,$1,$2,'fixture','fixture','Master','Master','Executive','active',true)",[id,id+'@example.test']);tokens[id]=(await createSession((await auth.findUserById(id))!,'127.0.0.1','fixture')).token!;}
+  await db.query("INSERT INTO users(id,name,username,email,password_hash,salt,role,stakeholder_type,division,status,mfa_enabled,access_level,business_role) VALUES($1,$1,$1,$2,'fixture','fixture','CEO','Master','Management','active',true,'Super Admin','CEO')",[ceo,ceo+'@example.test']);
+  tokens[ceo]=(await createSession((await auth.findUserById(ceo))!,'127.0.0.1','fixture')).token!;
   for(const [kind,path,key,payload] of [
    ['service','/cms/services','service',{title:prefix+' service',category:'Development',type:'service',isPublished:true}],
    ['project','/cms/projects','project',{title:prefix+' project',isPublished:true}],
@@ -60,7 +62,25 @@ test('Stage 8H five CMS content types enforce independent editorial review and a
    const published=await req(editorial,author,'POST',{action:'publish',version:approval.body.state.version});assert.equal(published.status,200,JSON.stringify(published));assert.equal(await visible(),true,kind+' published visible');
    assert.equal((await req(publicPath)).body[listKey].find((x:any)=>x.id===id)?.editorialStage,undefined,kind+' review metadata remains private');
    const forbidden=await req(record,author,'PUT',payload);assert.ok([400,409].includes(forbidden.status),JSON.stringify(forbidden));
-   const reopened=await req(editorial,author,'POST',{action:'reopen',version:published.body.state.version,reason:'Fixture correction'});assert.equal(reopened.status,200,JSON.stringify(reopened));assert.equal(await visible(),false);assert.equal(reopened.body.state.history.length,4);
+   const reopened=await req(editorial,ceo,'POST',{action:'reopen',version:published.body.state.version,reason:'Fixture correction'});assert.equal(reopened.status,200,JSON.stringify(reopened));assert.equal(await visible(),false);assert.equal(reopened.body.state.history.length,4);
+   // Reopening as CEO establishes the CEO as author/editor; self-approval must
+   // still be explicit and cannot skip draft or publish before approval.
+   fixtureIp='192.0.2.'+(40+created.length);
+   const ceoDraft=reopened.body.state;
+   assert.equal((await req(editorial,ceo,'POST',{action:'approve',version:ceoDraft.version})).status,409);
+   const ceoSubmitted=await req(editorial,ceo,'POST',{action:'submit',version:ceoDraft.version});assert.equal(ceoSubmitted.status,200,JSON.stringify(ceoSubmitted));
+   const ceoReview=(await req(editorial,ceo)).body.state;assert.equal(ceoReview.stage,'review');
+   assert.deepEqual(ceoReview.actions,['approve']);assert.equal(ceoReview.ceoSelfApprovalAvailable,true);
+   assert.equal(await visible(),false);
+   assert.equal((await req(editorial,ceo,'POST',{action:'publish',version:ceoReview.version})).status,409);
+   const selfApproved=await req(editorial,ceo,'POST',{action:'approve',version:ceoReview.version});assert.equal(selfApproved.status,200,JSON.stringify(selfApproved));
+   assert.equal(selfApproved.body.state.stage,'approved');assert.equal(selfApproved.body.state.history.at(-1).reviewMode,'ceo_self_approval');
+   assert.equal(selfApproved.body.state.history.at(-1).actorId,ceo);assert.equal(await visible(),false);
+   const audit=await db.query("SELECT action,actor_user_id FROM audit_logs WHERE action='CMS_EDITORIAL_APPROVE_CEO_SELF' AND actor_user_id=$1 AND details LIKE $2",[ceo,'%'+id+'%']);
+   assert.equal(audit.rowCount,1);
+   const ceoPublished=await req(editorial,ceo,'POST',{action:'publish',version:selfApproved.body.state.version});assert.equal(ceoPublished.status,200,JSON.stringify(ceoPublished));
+   assert.equal(await visible(),true);
+   assert.equal((await req(publicPath)).body[listKey].find((x:any)=>x.id===id)?.ceoSelfApprovalAvailable,undefined);
   }
- }finally{await new Promise<void>(r=>srv.close(()=>r()));for(const c of created){await db.query('DELETE FROM cms_editorial_reviews WHERE kind=$1 AND record_id=$2',[c.kind,c.id]);const table=({service:'cms_services',project:'cms_projects',testimonial:'cms_testimonials',insight:'cms_insights'} as Record<string,string>)[c.kind];if(table)await db.query('DELETE FROM '+table+' WHERE id=$1',[c.id]);}if(oldCareer)await db.query("UPDATE cms_settings SET value=$1::jsonb WHERE key='careerPositions'",[JSON.stringify(oldCareer.value)]);else await db.query("DELETE FROM cms_settings WHERE key='careerPositions'");await db.query('DELETE FROM users WHERE id=ANY($1::text[])',[[author,reviewer]]);await closePostgresPool();}
+ }finally{await new Promise<void>(r=>srv.close(()=>r()));for(const c of created){await db.query('DELETE FROM cms_editorial_reviews WHERE kind=$1 AND record_id=$2',[c.kind,c.id]);const table=({service:'cms_services',project:'cms_projects',testimonial:'cms_testimonials',insight:'cms_insights'} as Record<string,string>)[c.kind];if(table)await db.query('DELETE FROM '+table+' WHERE id=$1',[c.id]);}if(oldCareer)await db.query("UPDATE cms_settings SET value=$1::jsonb WHERE key='careerPositions'",[JSON.stringify(oldCareer.value)]);else await db.query("DELETE FROM cms_settings WHERE key='careerPositions'");await db.query('DELETE FROM users WHERE id=ANY($1::text[])',[[author,reviewer,ceo]]);await closePostgresPool();}
 });

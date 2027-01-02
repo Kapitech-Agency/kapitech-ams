@@ -1,4 +1,5 @@
 import type {PoolClient} from 'pg';
+import type {StoredUser} from './db.ts';
 import {getPostgresPool,withPostgresTransaction} from './postgres.ts';
 import {postgresAuditLogRepository,type AuditEntry} from './postgres-audit-log-repository.ts';
 
@@ -47,8 +48,14 @@ async function lockContent(db:PoolClient,kind:EditorialKind,id:string,initialize
  const row=(await db.query(`SELECT * FROM ${tables[kind]} WHERE id=$1 FOR UPDATE`,[id])).rows[0];
  return row?{record:kind==='insight'?row:row.data,positions:null}:null;
 }
-const actions=(s:any,actor:string)=>s.stage==='draft'?['submit']:s.stage==='review'?(actor!==s.author_id&&actor!==s.editor_id&&actor!==s.submitter_id?['approve','return']:[]):s.stage==='approved'?['publish','reopen']:['reopen'];
-const view=(s:any,actor:string)=>({stage:s.stage,version:s.version,actions:actions(s,actor),history:s.history});
+// Owner-approved exception, 2027-01-02: only the active CEO's canonical
+// server identity may self-approve Website CMS content. No other workflow uses it.
+export function mayCeoSelfApproveCms(user?:Pick<StoredUser,'status'|'stakeholderType'|'accessLevel'|'businessRole'>|null):boolean{
+ return Boolean(user&&user.status==='active'&&user.stakeholderType==='Master'&&user.accessLevel==='Super Admin'&&user.businessRole==='CEO');
+}
+const isOwnReview=(s:any,actor:string)=>actor===s.author_id||actor===s.editor_id||actor===s.submitter_id;
+const actions=(s:any,actor:string,ceoSelfApproval=false)=>s.stage==='draft'?['submit']:s.stage==='review'?(!isOwnReview(s,actor)?['approve','return']:ceoSelfApproval?['approve']:[]):s.stage==='approved'?['publish','reopen']:['reopen'];
+const view=(s:any,actor:string,ceoSelfApproval=false)=>({stage:s.stage,version:s.version,actions:actions(s,actor,ceoSelfApproval),history:s.history,ceoSelfApprovalAvailable:s.stage==='review'&&isOwnReview(s,actor)&&ceoSelfApproval});
 async function linkedCaseRequirements(db:PoolClient,kind:EditorialKind,id:string,record:any){
  if(kind!=='project'||!(await db.query('SELECT 1 FROM case_study_project_sources WHERE case_study_id=$1',[id])).rowCount)return {requiresPublicationEvidence:false,missingPublicFields:[] as string[]};
  const fields=[['title','title'],['service','service category'],['pillar','service pillar'],['desc','English description'],['descId','Indonesian description'],['image','cover media']];
@@ -57,21 +64,22 @@ async function linkedCaseRequirements(db:PoolClient,kind:EditorialKind,id:string
 }
 
 export const postgresCmsEditorial={
- async read(kind:EditorialKind,id:string,actor:string,authorOnly=false){return withPostgresTransaction(async db=>{
+ async read(kind:EditorialKind,id:string,actor:string,authorOnly=false,ceoSelfApproval=false){return withPostgresTransaction(async db=>{
   const content=await lockContent(db,kind,id,false);if(!content)return null;
   const state=await readEditorial(db,kind,id,legacyEditorialStage(kind,content.record));
   if(authorOnly&&(kind!=='project'||state.author_id!==actor))return null;
-  const result={...view(state,actor),...await linkedCaseRequirements(db,kind,id,content.record)};return authorOnly?{...result,actions:result.actions.filter(a=>a==='submit')}:result;
+  const result={...view(state,actor,!authorOnly&&ceoSelfApproval),...await linkedCaseRequirements(db,kind,id,content.record)};return authorOnly?{...result,actions:result.actions.filter(a=>a==='submit')}:result;
  });},
- async transition(kind:EditorialKind,id:string,action:string,version:number,reason:string,audit:AuditEntry,authorOnly=false){return withPostgresTransaction(async db=>{
+ async transition(kind:EditorialKind,id:string,action:string,version:number,reason:string,audit:AuditEntry,authorOnly=false,ceoSelfApproval=false){return withPostgresTransaction(async db=>{
   const actor=audit.actorUserId;if(!actor)conflict('An authenticated editor is required.');
   if(!Number.isInteger(version)||version<0)conflict('Refresh the editorial version.');
   const content=await lockContent(db,kind,id);if(!content)return null;
   const state=await readEditorial(db,kind,id,legacyEditorialStage(kind,content.record));
   if(authorOnly&&(kind!=='project'||action!=='submit'||state.author_id!==actor))return null;
   if(version!==state.version)conflict('The editorial record changed. Refresh and retry.');
-  if(!actions(state,actor!).includes(action))conflict('This editorial transition is not allowed.');
-  const note=reason.trim().slice(0,1000);if(['return','reopen'].includes(action)&&!note)conflict('A reason is required.');
+  if(!actions(state,actor!,!authorOnly&&ceoSelfApproval).includes(action))conflict('This editorial transition is not allowed.');
+  const selfApproved=action==='approve'&&isOwnReview(state,actor!);
+  const note=reason.trim().slice(0,1000)||(selfApproved?'CEO self-approval under Website CMS policy.':'');if(['return','reopen'].includes(action)&&!note)conflict('A reason is required.');
   const linked=await linkedCaseRequirements(db,kind,id,content.record);
   if(linked.requiresPublicationEvidence&&['submit','publish'].includes(action)){
    if(linked.missingPublicFields.length)conflict('Complete public content: '+linked.missingPublicFields.join(', ')+'.');
@@ -82,14 +90,14 @@ export const postgresCmsEditorial={
   const author=action==='reopen'?actor:state.author_id??actor,editor=action==='reopen'?actor:state.editor_id??actor;
   const submitter=action==='submit'?actor:stage==='draft'?null:state.submitter_id;
   const reviewer=action==='approve'?actor:stage==='draft'||stage==='review'?null:state.reviewer_id;
-  const now=new Date().toISOString(),event={from:state.stage,to:stage,action,actorId:actor,at:now,reason:note};
+  const now=new Date().toISOString(),event={from:state.stage,to:stage,action,actorId:actor,at:now,reason:note,...(selfApproved?{reviewMode:'ceo_self_approval'}:{})};
   const {rows}=await db.query(`INSERT INTO cms_editorial_reviews(kind,record_id,stage,author_id,editor_id,submitter_id,reviewer_id,version,history)
    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb) ON CONFLICT(kind,record_id) DO UPDATE SET stage=EXCLUDED.stage,author_id=EXCLUDED.author_id,editor_id=EXCLUDED.editor_id,submitter_id=EXCLUDED.submitter_id,reviewer_id=EXCLUDED.reviewer_id,version=EXCLUDED.version,history=EXCLUDED.history RETURNING *`,[kind,id,stage,author,editor,submitter,reviewer,state.version+1,JSON.stringify([...state.history,event])]);
   const published=stage==='published';
   if(kind==='career')await db.query("UPDATE cms_settings SET value=$1::jsonb,updated_at=NOW() WHERE key='careerPositions'",[JSON.stringify(content.positions!.map(x=>x.id===id?{...x,isPublished:published,updatedAt:now}:x))]);
   else if(kind==='insight')await db.query("UPDATE cms_insights SET status=$2,published_at=CASE WHEN $2='published' THEN NOW() ELSE NULL END,updated_at=NOW() WHERE id=$1",[id,published?'published':'draft']);
   else await db.query(`UPDATE ${tables[kind]} SET data=jsonb_set(data,'{isPublished}',to_jsonb($2::boolean)),updated_at=NOW() WHERE id=$1`,[id,published]);
-  await postgresAuditLogRepository.appendWithinTransaction(db,{...audit,action:'CMS_EDITORIAL_'+action.toUpperCase(),details:`Editorial ${kind} ${id}: ${state.stage} to ${stage}.`});
-  return {...view(rows[0],actor!),...linked};
+  await postgresAuditLogRepository.appendWithinTransaction(db,{...audit,action:selfApproved?'CMS_EDITORIAL_APPROVE_CEO_SELF':'CMS_EDITORIAL_'+action.toUpperCase(),details:`Editorial ${kind} ${id}: ${state.stage} to ${stage}.${selfApproved?' CEO self-approval under Website CMS policy.':''}`});
+  return {...view(rows[0],actor!,!authorOnly&&ceoSelfApproval),...linked};
  });}
 };
