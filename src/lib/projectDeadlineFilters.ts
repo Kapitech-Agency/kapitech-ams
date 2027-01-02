@@ -55,6 +55,12 @@ export const matchesProjectDeadlineFilter = (
 
 /** Calendar day difference for workspace UI only; WIB midnight, not elapsed 24-hour periods. */
 export const getWorkspaceDateOnly = (now:Date=new Date()):string => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+/** One calendar-day definition for task attention and dashboard queues. A date
+ * due today in WIB is not overdue until the next WIB calendar day. */
+export const isTaskCalendarOverdue = (task:{dueDate?:unknown;status?:unknown}, today:string=getWorkspaceDateOnly()):boolean => {
+ const due=parseLocalDateOnly(task.dueDate), current=parseLocalDateOnly(today);
+ return Boolean(due&&current&&due<current&&!/^(done|complete|completed|closed|archived)$/i.test(String(task.status||'').trim()));
+};
 export const calendarDaysUntil = (value:unknown,now:Date=new Date()):number|null => {
  const date=parseLocalDateOnly(value);
  if(!date||!Number.isFinite(now.getTime())) return null;

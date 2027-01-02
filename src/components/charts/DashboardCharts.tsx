@@ -546,6 +546,7 @@ export const DonutChart: React.FC<{
               onFocus={() => setActiveIndex(index)}
               onBlur={isMavenPresentation ? () => setActiveIndex(null) : undefined}
               tabIndex={0}
+              role="img"
               aria-label={`${segment.label}: ${segment.value}, ${Math.round(segment.value / total * 100)} percent of total`}
             />
           ) : null)}

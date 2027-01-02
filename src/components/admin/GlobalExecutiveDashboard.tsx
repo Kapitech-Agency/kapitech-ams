@@ -1,5 +1,5 @@
 import {InfoDisclosureSummary} from '../ui/InfoDisclosureSummary';
-import {getWorkspaceDateOnly} from '../../lib/projectDeadlineFilters';
+import {getWorkspaceDateOnly,isTaskCalendarOverdue} from '../../lib/projectDeadlineFilters';
 import {compareRecordedKpi, recentKpiSeries} from '../../lib/kpiComparison';
 import {KpiComparisonLabel, MetricMiniChart, KpiCardIndicator} from './AdminModulePrimitives';
 import {ReceivablesIcon,ExpensesIcon,OutstandingReceivablesIcon} from '../../lib/untitled-ui-icon-bridge';
@@ -362,7 +362,7 @@ const resolveDashboardClientName = (clientId: unknown, clientDirectoryById: Map<
 };
 
 const isDashboardTaskBlocked = (task: any) =>
-  Boolean(task?.blocked) ||
+  Boolean(task?.blocked || task?.dependencyBlocked) ||
   (Array.isArray(task?.tags) && task.tags.some((tag: unknown) =>
     ['blocked', 'blocker', 'blocked-by', 'waiting'].includes(String(tag).trim().toLowerCase())
   ));
@@ -388,7 +388,7 @@ const dashboardTaskStatusLabel = (status: string) => {
 const dashboardTaskIsOpen = (task: DashboardWorkTask) => !isFinishedWork(task.status);
 
 const dashboardTaskIsOverdue = (task: DashboardWorkTask, today: string) =>
-  dashboardTaskIsOpen(task) && Boolean(task.dueDate && task.dueDate < today);
+  isTaskCalendarOverdue(task,today);
 
 const dashboardTaskIsDueSoon = (task: DashboardWorkTask, today: string, throughDate: string) =>
   dashboardTaskIsOpen(task) && Boolean(task.dueDate && task.dueDate >= today && task.dueDate <= throughDate);
@@ -683,7 +683,7 @@ const PerformanceView: React.FC<{
   const today = getWorkspaceDateOnly();
   const overdueTasks = tasks.filter((task) => {
     const due = dateKey(task.dueDate || task.deadline);
-    return due && due < today && !isFinishedWork(task.status);
+    return isTaskCalendarOverdue({dueDate:due,status:task.status},today);
   }).length;
   const completionValue = snapshot.tasks !== null && tasks.length ? Math.round(completedTasks / tasks.length * 100) + '%' : '—';
   const blockedValue = snapshot.tasks !== null ? String(blockedTasks) : '—';

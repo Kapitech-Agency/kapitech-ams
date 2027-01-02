@@ -2551,3 +2551,9 @@ test('pressed Dashboard controls never override all descendant colors with white
   assert.match(shared, /\.ams-priority-option>p\s*\{[^}]*color:var\(--text\)/);
   assert.match(shared, /\.ams-priority-option\[aria-pressed="true"\]\s*\{[^}]*background:color-mix/);
 });
+
+
+test('Dashboard blocked tasks use canonical dependency blocker signals',async()=>{
+  const dashboard=await read('src/components/admin/GlobalExecutiveDashboard.tsx');
+  assert.ok(dashboard.includes('Boolean(task?.blocked || task?.dependencyBlocked)'));
+});

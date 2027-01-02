@@ -63,3 +63,16 @@ test('workspace deadline presentation observes Jakarta midnight and does not rou
  assert.equal(calendarDaysUntil('2026-02-30',after),null);
  assert.equal(calendarDaysUntil('',after),null);
 });
+
+test('task overdue classification handles WIB date boundaries and terminal states',async()=>{
+ const {isTaskCalendarOverdue,getWorkspaceDateOnly}=await import('../src/lib/projectDeadlineFilters');
+ const before=getWorkspaceDateOnly(new Date('2027-01-02T16:59:59Z'));
+ const after=getWorkspaceDateOnly(new Date('2027-01-02T17:00:01Z'));
+ assert.equal(isTaskCalendarOverdue({dueDate:'2027-01-02',status:'todo'},before),false);
+ assert.equal(isTaskCalendarOverdue({dueDate:'2027-01-02',status:'review'},after),true);
+ assert.equal(isTaskCalendarOverdue({dueDate:'2027-01-01',status:'done'},after),false);
+ assert.equal(isTaskCalendarOverdue({dueDate:'2027-01-01',status:'Completed'},after),false);
+ assert.equal(isTaskCalendarOverdue({dueDate:'2027-01-04',status:'todo'},after),false);
+ assert.equal(isTaskCalendarOverdue({dueDate:'2026-02-30',status:'todo'},after),false);
+ assert.equal(isTaskCalendarOverdue({dueDate:'',status:'todo'},after),false);
+});

@@ -19,6 +19,10 @@
 }
 @media(max-width:599px) {
   .ams-shell header.ams-module-header--workspace h1 { font-size:23px; line-height:29px; }
+  /* Touch screens cannot depend on hover/title to read clipped instructions. */
+  .ams-shell header.ams-module-header--workspace .ams-module-header-description {
+    white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere;
+  }
 }
 
 /* Taskly-derived shell: small orientation label, clear page title, and pill

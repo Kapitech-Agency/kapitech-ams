@@ -10,7 +10,7 @@
     "reachableFiles": 182,
     "componentFiles": 77,
     "sharedComponentFiles": 20,
-    "cssBytes": 1006310
+    "cssBytes": 1006563
   },
   "unresolvedDynamicImports": [],
   "unreachable": [
@@ -1401,8 +1401,8 @@
     {
       "file": "src/components/admin/AdminModuleHeader.css",
       "reachable": true,
-      "bytes": 2612,
-      "rules": 12,
+      "bytes": 2865,
+      "rules": 13,
       "exactDuplicateRules": 0
     },
     {
