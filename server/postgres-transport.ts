@@ -21,11 +21,11 @@ export function verifiedPostgresTransport(connectionString:string,env:NodeJS.Pro
   if(production||!local)throw Error('PostgreSQL TLS may only be disabled for isolated loopback testing.');
   return {connectionString:url.toString(),ssl:false as const};
  }
- const supabaseDirect=/^db\.[a-z0-9]+\.supabase\.co$/i.test(url.hostname);
+ const supabaseEndpoint=/^(?:db\.[a-z0-9]+\.supabase\.co|aws-[0-9]+-[a-z0-9-]+\.pooler\.supabase\.com)$/i.test(url.hostname);
  if(!['require','verify-full'].includes(mode))throw Error('PostgreSQL TLS certificate verification is required.');
- // A legacy direct-Supabase deployment flag must never disable verification.
+ // A legacy Supabase deployment flag must never disable verification.
  // Replace that historical configuration with the provider's verified trust anchor.
- if(supabaseDirect){
+ if(supabaseEndpoint){
   if(!['true','1','yes','false','0','no'].includes(verify))throw Error('Invalid PostgreSQL TLS verification configuration.');
   return {connectionString:url.toString(),ssl:{ca:SUPABASE_ROOT_CA,rejectUnauthorized:true}};
  }

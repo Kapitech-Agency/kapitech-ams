@@ -29,10 +29,11 @@ test('provider encryption review cannot be inferred merely from using PostgreSQL
  assert.equal(providerEncryptionEvidence({...evidence,KAPITECH_POSTGRES_ENCRYPTION_EVIDENCE_SHA256:'missing'},now).reviewedEvidence,false);
 });
 
-test('direct Supabase transport uses the official CA and cannot be downgraded by a legacy flag',()=>{
+test('direct and shared-pooler Supabase transport uses the official CA and cannot be downgraded by a legacy flag',()=>{
  const direct='postgresql://user:secret@db.exampleproject.supabase.co/postgres';
- for(const verify of ['true','false','0','no']){
-  const config=verifiedPostgresTransport(direct,{KAPITECH_POSTGRES_SSL_REJECT_UNAUTHORIZED:verify},true);
+ const pooler='postgresql://user:secret@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres';
+ for(const endpoint of [direct,pooler]) for(const verify of ['true','false','0','no']){
+  const config=verifiedPostgresTransport(endpoint,{KAPITECH_POSTGRES_SSL_REJECT_UNAUTHORIZED:verify},true);
   assert.ok(config.ssl && config.ssl.rejectUnauthorized===true && 'ca' in config.ssl);
   const cert=new X509Certificate(config.ssl.ca);
   assert.equal(cert.fingerprint256.replaceAll(':','').toLowerCase(),'807025ad50d4ed219d2c9c7d299c004f824eb00cf7f65afef607d07b72e6cafa');
