@@ -1,3 +1,4 @@
+import {explicitTaxPercent} from '../../lib/commercialTax';
 import {useLiveRefresh} from '../../lib/liveWorkspace';
 import {FinanceGuideHeader,FinanceGuideButtons,FinanceStep,useFinanceGuide} from '../../components/admin/finance/FinanceGuide';
 import {FinanceInputDraftShelf,useFinanceInputDraft} from '../../components/admin/finance/FinanceInputDraftShelf';
@@ -705,7 +706,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
   const [invoiceCurrency, setInvoiceCurrency] = useState<CurrencyCode>(currency);
   const [invoiceItems, setInvoiceItems] = useState<InvoiceLineItem[]>([emptyLineItem()]);
   const [discountPercent, setDiscountPercent] = useState(0);
-  const [taxPercent, setTaxPercent] = useState(11);
+  const [taxPercent, setTaxPercent] = useState<number|null>(null);
   const [invoiceStatus, setInvoiceStatus] = useState<InvoiceStatus>('draft');
   const [issueDate, setIssueDate] = useState('');
   const [dueDate, setDueDate] = useState('');
@@ -731,7 +732,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
   const expenseInputDraft=useFinanceInputDraft(expenseModalOpen,'expense',false);
   const rawInvoiceInput=()=>({invoiceNumber,clientId,clientName,clientCompany,clientEmail,clientPhone,projectId,items:invoiceItems,discountPercent,taxPercent,currency:invoiceCurrency,status:'draft',issueDate,dueDate,paymentTerms,notes:invoiceNotes});
   const rawExpenseInput=()=>({type:expenseType,category:expenseCategory,description:expenseDescription,amount:expenseAmount,date:expenseDate,projectId:expenseProjectId,currency,recurringInterval:expenseRecurringInterval,receiptUrl:expenseReceiptUrl,paymentStatus:'unpaid',idempotencyKey:expenseIdempotencyKey});
-  const restoreInvoiceInput=(p:Record<string,any>)=>{setInvoiceNumber(String(p.invoiceNumber||''));setClientId(String(p.clientId||''));setClientName(String(p.clientName||''));setClientCompany(String(p.clientCompany||''));setClientEmail(String(p.clientEmail||''));setClientPhone(String(p.clientPhone||''));setProjectId(String(p.projectId||''));setInvoiceCurrency(p.currency==='USD'?'USD':'IDR');setInvoiceItems(Array.isArray(p.items)&&p.items.length?p.items:[emptyLineItem()]);setDiscountPercent(Number(p.discountPercent)||0);setTaxPercent(Number(p.taxPercent)||0);setInvoiceStatus('draft');setIssueDate(String(p.issueDate||''));setDueDate(String(p.dueDate||''));setPaymentTerms(String(p.paymentTerms||''));setInvoiceNotes(String(p.notes||''));setInvoiceDirty(false);};
+  const restoreInvoiceInput=(p:Record<string,any>)=>{setInvoiceNumber(String(p.invoiceNumber||''));setClientId(String(p.clientId||''));setClientName(String(p.clientName||''));setClientCompany(String(p.clientCompany||''));setClientEmail(String(p.clientEmail||''));setClientPhone(String(p.clientPhone||''));setProjectId(String(p.projectId||''));setInvoiceCurrency(p.currency==='USD'?'USD':'IDR');setInvoiceItems(Array.isArray(p.items)&&p.items.length?p.items:[emptyLineItem()]);setDiscountPercent(Number(p.discountPercent)||0);setTaxPercent(explicitTaxPercent(p.taxPercent));setInvoiceStatus('draft');setIssueDate(String(p.issueDate||''));setDueDate(String(p.dueDate||''));setPaymentTerms(String(p.paymentTerms||''));setInvoiceNotes(String(p.notes||''));setInvoiceDirty(false);};
   const restoreExpenseInput=(p:Record<string,any>)=>{setExpenseType(['OpEx','CapEx','Rentals'].includes(p.type)?p.type:'OpEx');setExpenseCategory(p.category||'Software & Cloud');setExpenseDescription(String(p.description||''));setExpenseAmount(Number(p.amount)||0);setExpenseDate(String(p.date||getDateInputValue()));setExpenseProjectId(String(p.projectId||''));setCurrency(p.currency==='USD'?'USD':'IDR');setExpenseRecurringInterval(p.recurringInterval||'none');setExpenseReceiptUrl(String(p.receiptUrl||''));setExpenseIdempotencyKey(String(p.idempotencyKey||''));setExpenseDirty(false);};
 
 
@@ -798,7 +799,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
   const [quotationCurrency, setQuotationCurrency] = useState<CurrencyCode>(currency);
   const [quotationItems, setQuotationItems] = useState<InvoiceLineItem[]>([emptyLineItem()]);
   const [quotationDiscountPercent, setQuotationDiscountPercent] = useState(0);
-  const [quotationTaxPercent, setQuotationTaxPercent] = useState(11);
+  const [quotationTaxPercent, setQuotationTaxPercent] = useState<number|null>(null);
   const [quotationValidUntil, setQuotationValidUntil] = useState(getDateInputValue(30));
   const [quotationPaymentTerms, setQuotationPaymentTerms] = useState('Bank Transfer Net 14');
   const [quotationNotes, setQuotationNotes] = useState('');
@@ -1435,7 +1436,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
   }, [expenseSearch, expenseTypeFilter, expenseCategoryFilter, expensePeriodFilter, expenseSort]);
 
   const invoiceTotals = useMemo(
-    () => computeInvoiceTotals(invoiceItems, taxPercent, discountPercent),
+    () => computeInvoiceTotals(invoiceItems, taxPercent??0, discountPercent),
     [invoiceItems, taxPercent, discountPercent]
   );
 
@@ -1458,7 +1459,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
     setInvoiceCurrency(currency);
     setInvoiceItems([emptyLineItem()]);
     setDiscountPercent(0);
-    setTaxPercent(11);
+    setTaxPercent(null);
     setInvoiceStatus('draft');
     setIssueDate(getDateInputValue());
     setDueDate(getDateInputValue(14));
@@ -1515,6 +1516,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
   };
 
   const printInvoiceDraft = () => {
+    if(explicitTaxPercent(taxPercent)===null){showNotice('danger','Record the applicable tax percentage before printing.');return;}
     const totals = computeInvoiceTotals(invoiceItems, Number(taxPercent) || 0, Number(discountPercent) || 0);
     const printed = printFinanceDocument({
       kind: 'invoice',
@@ -1533,7 +1535,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
       subtotal: totals.subtotal,
       discountPercent,
       discountAmount: totals.discountAmount,
-      taxPercent,
+      taxPercent: taxPercent??undefined,
       taxAmount: totals.taxAmount,
       total: totals.total,
       paymentTerms,
@@ -1645,7 +1647,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
     setInvoiceCurrency(invoice.currency);
     setInvoiceItems(invoice.items.length ? invoice.items.map((item) => ({ ...item })) : [emptyLineItem()]);
     setDiscountPercent(Number(invoice.discountPercent || 0));
-    setTaxPercent(Number(invoice.taxPercent || 0));
+    setTaxPercent(explicitTaxPercent(invoice.taxPercent));
     setInvoiceStatus(invoice.status);
     setIssueDate(invoice.issueDate || '');
     setDueDate(invoice.dueDate || '');
@@ -1730,7 +1732,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
       amount: Math.round(Number(item.quantity) * Number(item.unitPrice) * 100) / 100
     }));
 
-    const numericTax = Number(taxPercent);
+    const numericTax = explicitTaxPercent(taxPercent);
     const numericDiscount = Number(discountPercent);
     const parsedIssueDate = issueDate ? new Date(`${issueDate}T00:00:00`) : null;
     const parsedDueDate = dueDate ? new Date(`${dueDate}T00:00:00`) : null;
@@ -1740,8 +1742,8 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
       return;
     }
 
-    if (!Number.isFinite(numericTax) || numericTax < 0 || numericTax > 100 || !Number.isFinite(numericDiscount) || numericDiscount < 0 || numericDiscount > 100) {
-      showNotice('danger', language === 'id' ? 'Pajak dan diskon harus berada di antara 0% dan 100%.' : 'Tax and discount must be between 0% and 100%.');
+    if (numericTax===null || !Number.isFinite(numericDiscount) || numericDiscount < 0 || numericDiscount > 100) {
+      showNotice('danger', language === 'id' ? 'Masukkan tarif pajak yang sesuai secara eksplisit (0–100%) dan diskon yang valid.' : 'Enter the applicable tax rate explicitly (0–100%) and a valid discount.');
       return;
     }
 
@@ -1767,7 +1769,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
         clientPhone: clientPhone.trim(),
         projectId: projectId || undefined,
         items: validItems,
-        taxPercent: Math.min(100, Math.max(0, Number(taxPercent) || 0)),
+        taxPercent: numericTax,
         discountPercent: Math.min(100, Math.max(0, Number(discountPercent) || 0)),
         currency: invoiceCurrency,
         status: invoiceStatus === 'partially_paid' || invoiceStatus === 'paid' || invoiceStatus === 'cancelled' ? (editingInvoice?.status || 'draft') : invoiceStatus,
@@ -2486,7 +2488,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
     setQuotationCurrency(currency);
     setQuotationItems([emptyLineItem()]);
     setQuotationDiscountPercent(0);
-    setQuotationTaxPercent(11);
+    setQuotationTaxPercent(null);
     setQuotationValidUntil(getDateInputValue(30));
     setQuotationPaymentTerms('Bank Transfer Net 14');
     setQuotationNotes('');
@@ -2538,6 +2540,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
   };
 
   const printQuotationDraft = () => {
+    if(explicitTaxPercent(quotationTaxPercent)===null){showNotice('danger','Record the applicable tax percentage before printing.');return;}
     const totals = computeInvoiceTotals(quotationItems, Number(quotationTaxPercent) || 0, Number(quotationDiscountPercent) || 0);
     const draftNumber = editingQuotation?.quotationNumber || ('DRAFT-QTN-' + new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 14));
     const printed = printFinanceDocument({
@@ -2554,7 +2557,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
       subtotal: totals.subtotal,
       discountPercent: quotationDiscountPercent,
       discountAmount: totals.discountAmount,
-      taxPercent: quotationTaxPercent,
+      taxPercent: quotationTaxPercent??undefined,
       taxAmount: totals.taxAmount,
       total: totals.total,
       paymentTerms: quotationPaymentTerms,
@@ -2601,7 +2604,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
     setQuotationCurrency(quotation.currency);
     setQuotationItems(quotation.items?.length ? quotation.items.map((item) => ({ ...item })) : [{ ...emptyLineItem(), description: quotation.title, unitPrice: quotation.total, amount: quotation.total }]);
     setQuotationDiscountPercent(Number(quotation.discountPercent || 0));
-    setQuotationTaxPercent(Number(quotation.taxPercent ?? 11));
+    setQuotationTaxPercent(explicitTaxPercent(quotation.taxPercent));
     setQuotationValidUntil(quotation.validUntil);
     setQuotationPaymentTerms(quotation.paymentTerms || 'Bank Transfer Net 14');
     setQuotationNotes(quotation.notes || '');
@@ -2629,6 +2632,8 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
       return;
     }
 
+    const selectedTax=explicitTaxPercent(quotationTaxPercent);
+    if(selectedTax===null){showNotice('danger','Enter the applicable tax percentage (0–100%) before saving.');return;}
     setQuotationSaving(true);
     const quotationSlug = editingQuotation?.slug || slugifyFinance(quotationClientCompany.trim() + '-' + quotationTitle.trim());
     const payload = {
@@ -2639,7 +2644,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
       company: quotationClientCompany.trim(),
       currency: quotationCurrency,
       validityPeriod: quotationValidUntil,
-      taxPercent: Math.min(100, Math.max(0, Number(quotationTaxPercent) || 0)),
+      taxPercent: selectedTax,
       discount: Math.round(Number(quotationPreviewTotals.discountAmount) || 0),
       paymentTerms: quotationPaymentTerms.trim(),
       notes: quotationNotes.trim(),
@@ -3852,7 +3857,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
             </div>
             <div>
               <label htmlFor="finance-quotation-tax" className="mb-1.5 block text-xs font-medium text-muted">Tax %</label>
-              <input id="finance-quotation-tax" min="0" max="100" step="0.01" type="number" value={quotationTaxPercent} onChange={(event) => setQuotationTaxPercent(Number(event.target.value))} className={fieldClass} />
+              <input id="finance-quotation-tax" min="0" max="100" step="0.01" type="number" value={quotationTaxPercent??''} placeholder="Enter rate" onChange={(event) => setQuotationTaxPercent(event.target.value===''?null:Number(event.target.value))} className={fieldClass} />
             </div>
             <div>
               <label htmlFor="finance-quotation-payment-terms" className="mb-1.5 block text-xs font-medium text-muted">Payment terms</label>
@@ -3879,8 +3884,8 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
             <div className="space-y-2 text-xs">
               <div className="flex justify-between gap-3"><span className="text-muted">Subtotal</span><span className="tabular-nums text-fg">{formatNativeAmount(quotationPreviewTotals.subtotal, quotationCurrency, false)}</span></div>
               <div className="flex justify-between gap-3"><span className="text-muted">Discount</span><span className="tabular-nums text-fg">- {formatNativeAmount(quotationPreviewTotals.discountAmount, quotationCurrency, false)}</span></div>
-              <div className="flex justify-between gap-3"><span className="text-muted">Tax</span><span className="tabular-nums text-fg">{formatNativeAmount(quotationPreviewTotals.taxAmount, quotationCurrency, false)}</span></div>
-              <div className="flex justify-between gap-3 border-t border-line pt-2 font-semibold"><span className="text-fg">Preview total</span><span className="tabular-nums text-fg">{formatNativeAmount(quotationPreviewTotals.total, quotationCurrency, false)}</span></div>
+              <div className="flex justify-between gap-3"><span className="text-muted">Tax</span><span className="tabular-nums text-fg">{quotationTaxPercent===null?'Not specified':formatNativeAmount(quotationPreviewTotals.taxAmount, quotationCurrency, false)}</span></div>
+              <div className="flex justify-between gap-3 border-t border-line pt-2 font-semibold"><span className="text-fg">Preview total</span><span className="tabular-nums text-fg">{quotationTaxPercent===null?'Pending tax rate':formatNativeAmount(quotationPreviewTotals.total, quotationCurrency, false)}</span></div>
             </div>
             <p className="mt-2 text-[10px] text-muted">Totals use the selected quotation currency. No exchange-rate conversion is applied.</p>
           </div>
@@ -4207,7 +4212,7 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div><label htmlFor="finance-discount" className="mb-1.5 block text-xs font-medium text-muted">Discount %</label><input id="finance-discount" disabled={invoiceBillingLocked} type="number" min="0" max="100" step="0.01" value={discountPercent} onChange={(event) => setDiscountPercent(Number(event.target.value))} className={fieldClass} /></div>
-                <div><label htmlFor="finance-tax" className="mb-1.5 block text-xs font-medium text-muted">Tax %</label><input id="finance-tax" disabled={invoiceBillingLocked} type="number" min="0" max="100" step="0.01" value={taxPercent} onChange={(event) => setTaxPercent(Number(event.target.value))} className={fieldClass} /></div>
+                <div><label htmlFor="finance-tax" className="mb-1.5 block text-xs font-medium text-muted">Tax %</label><input id="finance-tax" disabled={invoiceBillingLocked} type="number" min="0" max="100" step="0.01" value={taxPercent??''} placeholder="Enter rate" onChange={(event) => setTaxPercent(event.target.value===''?null:Number(event.target.value))} className={fieldClass} /></div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div><label htmlFor="finance-issue-date" className="mb-1.5 block text-xs font-medium text-muted">Issue date</label><CustomDatePicker stableDrawer id="finance-issue-date" value={issueDate} onChange={setIssueDate} type="date" disabled={invoiceBillingLocked} locale={language === 'id' ? 'id-ID' : 'en-US'} className="w-full" triggerClassName="h-10 min-h-10" aria-label="Invoice issue date" /></div>
@@ -4219,8 +4224,8 @@ export const AdminInvoicing: React.FC<AdminInvoicingProps> = ({ embeddedView, em
             <div className="self-start rounded-card border border-line bg-bg p-4 lg:sticky lg:top-3">
               <div className="flex items-center justify-between"><span className="text-xs text-muted">Subtotal</span><span className="tabular-nums text-sm text-fg">{formatNativeAmount(invoiceTotals.subtotal, invoiceCurrency)}</span></div>
               <div className="mt-2 flex items-center justify-between"><span className="text-xs text-muted">Discount</span><span className="tabular-nums text-sm text-fg">- {formatNativeAmount(invoiceTotals.discountAmount, invoiceCurrency)}</span></div>
-              <div className="mt-2 flex items-center justify-between"><span className="text-xs text-muted">Tax</span><span className="tabular-nums text-sm text-fg">{formatNativeAmount(invoiceTotals.taxAmount, invoiceCurrency)}</span></div>
-              <div className="mt-4 flex items-end justify-between gap-4 border-t border-line pt-4"><span className="text-sm font-semibold text-fg">Total</span><span className="text-lg font-medium tabular-nums text-fg">{formatNativeAmount(invoiceTotals.total, invoiceCurrency)}</span></div>
+              <div className="mt-2 flex items-center justify-between"><span className="text-xs text-muted">Tax</span><span className="tabular-nums text-sm text-fg">{taxPercent===null?'Not specified':formatNativeAmount(invoiceTotals.taxAmount, invoiceCurrency)}</span></div>
+              <div className="mt-4 flex items-end justify-between gap-4 border-t border-line pt-4"><span className="text-sm font-semibold text-fg">Total</span><span className="text-lg font-medium tabular-nums text-fg">{taxPercent===null?'Pending tax rate':formatNativeAmount(invoiceTotals.total, invoiceCurrency)}</span></div>
               <div className="mt-4">
               <label className="mb-1.5 block text-xs font-medium text-muted">Status</label>
               {editingInvoice && !['draft', 'sent', 'overdue'].includes(editingInvoice.status) ? (

@@ -47,6 +47,10 @@ test('Stage 12B canonical prospect to accepted quotation, recorded target and sa
  const quote={requestId:quoteId,clientId,dealId,sourceLeadId:leadId,title:'Synthetic quote',currency:'IDR',items:[{id:prefix+'-item',description:'Scope',quantity:1,unitPrice:50000}],taxPercent:0,status:'Draft'};
  await check(1,'/sales/quotations','POST',quote,404);
  await check(0,'/sales/quotations','POST',{...quote,dealId:'wrong'},404);
+ const {taxPercent:explicitRate,...missingTax}=quote;
+ const missingTaxError=await check(0,'/sales/quotations','POST',missingTax,400);assert.match(missingTaxError.error,/explicit tax percentage/);
+ await check(0,'/sales/quotations','POST',{...quote,taxPercent:null},400);
+ assert.equal((await db.query('SELECT count(*)::int AS n FROM proposals WHERE id=$1',[quoteId])).rows[0].n,0);
  await check(0,'/sales/quotations','POST',quote,200);
  await check(0,'/sales/quotations','POST',quote,200);
  await check(1,'/sales/quotations/'+quoteId,'GET',undefined,404);
@@ -64,6 +68,11 @@ test('Stage 12B canonical prospect to accepted quotation, recorded target and sa
  await check(0,'/sales/quotations/'+quoteId+'/transition','POST',{version:4,action:'record_sent',reference:'Synthetic evidence'},200);
  await check(0,'/sales/quotations/'+quoteId+'/transition','POST',{version:5,action:'accept',reference:'Synthetic acceptance'},200);
  const won=await check(0,'/sales/deals/'+dealId+'/stage','PUT',{stage:'won',expectedUpdatedAt:stage.deal.updatedAt},200);assert.equal(won.deal.stage,'won');
+ const rejectedLegacy=await check(3,'/crm/deals/'+dealId+'/convert-to-project','POST',{},403);assert.match(rejectedLegacy.error,/Finance recording access required/);
+ const {postgresCrmDealRepository}=await import('../server/postgres-crm-deal-repository.ts');
+ await assert.rejects(postgresCrmDealRepository.convertWonDeal(dealId,{userId:users[3],username:users[3]},undefined,{allowNew:false}),/USE_CANONICAL_COMMERCIAL_HANDOFF/);
+ assert.equal((await db.query('SELECT count(*)::int AS n FROM projects WHERE client_id=$1',[clientId])).rows[0].n,0);
+ assert.equal((await db.query('SELECT count(*)::int AS n FROM invoices WHERE client_id=$1',[clientId])).rows[0].n,0);
  const month=new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',timeZone:'Asia/Jakarta'}).format(new Date()).slice(0,7);
  const target={ownerId:users[0],month,metric:'accepted_quotation_value',currency:'IDR',target:'100000',version:0};
  await check(0,'/sales/targets','PUT',target,403);await check(2,'/sales/targets','PUT',target,200);await check(2,'/sales/targets','PUT',target,409);

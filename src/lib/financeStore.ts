@@ -398,7 +398,7 @@ export const deleteAgencyExpense = async (id: string): Promise<void> => {
  */
 export const computeInvoiceTotals = (
   items: InvoiceLineItem[],
-  taxPercent: number = 11,
+  taxPercent: number,
   discountPercent: number = 0
 ) => {
   const roundMoney = (value: number) => Math.round(value * 100) / 100;

@@ -19,6 +19,10 @@ test('Finance unfinished inputs are private, never posted, and atomically consum
  const save=(i:number,idx:number,kind:string,version:number,payload:unknown,status=200)=>check(i,'/finance/input-drafts/'+draftIds[idx],'PUT',{kind,version,payload},status);
  const day='2005-02-07';
  await db.query('INSERT INTO clients(id,name,company,email) VALUES($1,$1,$1,$2)',[clientId,prefix+'@example.test']);
+ const noTax={clientName:'Synthetic client',clientCompany:prefix,clientId,invoiceNumber:'INV-'+crypto.randomUUID(),currency:'IDR',issueDate:day,dueDate:day,items:[{id:prefix+'-invalid-tax',description:'Synthetic service',quantity:1,unitPrice:1000}],discountPercent:0,status:'draft'};
+ const missingTax=await check(0,'/finance/invoices','POST',noTax,400);assert.match(missingTax.error,/explicit tax percentage/);
+ await check(0,'/finance/invoices','POST',{...noTax,taxPercent:''},400);
+ assert.equal((await db.query('SELECT count(*)::int AS n FROM invoices WHERE client_id=$1',[clientId])).rows[0].n,0);
  const partial=await save(0,0,'invoice',0,{clientName:'Synthetic partial'});assert.equal(partial.draft.version,1);
  await save(1,0,'invoice',1,{clientName:'Other user'},404);await save(2,0,'invoice',1,{clientName:'CTO'},403);
  assert.equal((await (await call(1,'/finance/input-drafts?kind=invoice')).json()).drafts.length,0);

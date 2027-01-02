@@ -1,3 +1,4 @@
+import {explicitTaxPercent} from '../src/lib/commercialTax.ts';
 import {settingsEffectivePolicy} from './settings-effective-policy.ts';
 import {validTaskPriority} from './project-execution-workflow.ts';
 import {getOwnProfile,saveOwnProfile,listAssigneeAvatarUrls,readProfileAvatar,ProfileError} from './postgres-own-profile.ts';
@@ -2909,7 +2910,7 @@ apiRouter.post('/crm/deals/:id/convert-to-project', requireAuth,
       const result = await postgresCrmDealRepository.convertWonDeal(
         String(req.params.id),
         { userId: req.user!.id, username: req.user!.username },
-        makeAuditEntry(req, 'CRM_DEAL_CONVERTED', `Converted won CRM deal "${req.params.id}" into client, project, and invoice records.`, 'info')
+        makeAuditEntry(req, 'CRM_DEAL_CONVERTED', `Converted won CRM deal "${req.params.id}" into client, project, and invoice records.`, 'info'), {allowNew:false}
       );
       res.status(result.replayed ? 200 : 201).json({
         success: true,
@@ -2922,9 +2923,9 @@ apiRouter.post('/crm/deals/:id/convert-to-project', requireAuth,
       const message = error instanceof Error ? error.message : 'CRM deal conversion failed.';
       const status =
         message === 'DEAL_NOT_FOUND' ? 404 :
-        ['DEAL_NOT_WON','DEAL_VALUE_REQUIRED','DEAL_CLIENT_NOT_FOUND','DEAL_PROJECT_CLIENT_MISMATCH','DEAL_INVOICE_CLIENT_MISMATCH','DEAL_INVOICE_PROJECT_MISMATCH','AMBIGUOUS_DEAL_CLIENT','INCOMPLETE_DEAL_CONVERSION','MULTIPLE_PROJECTS_FOR_DEAL','MULTIPLE_INVOICES_FOR_DEAL','MULTIPLE_TASKS_FOR_DEAL'].includes(message) ? 409 :
+        ['USE_CANONICAL_COMMERCIAL_HANDOFF','DEAL_NOT_WON','DEAL_VALUE_REQUIRED','DEAL_CLIENT_NOT_FOUND','DEAL_PROJECT_CLIENT_MISMATCH','DEAL_INVOICE_CLIENT_MISMATCH','DEAL_INVOICE_PROJECT_MISMATCH','AMBIGUOUS_DEAL_CLIENT','INCOMPLETE_DEAL_CONVERSION','MULTIPLE_PROJECTS_FOR_DEAL','MULTIPLE_INVOICES_FOR_DEAL','MULTIPLE_TASKS_FOR_DEAL'].includes(message) ? 409 :
         400;
-      res.status(status).json({ success: false, error: message });
+      res.status(status).json({ success: false, error: message==='USE_CANONICAL_COMMERCIAL_HANDOFF'?'Use the accepted quotation, signed agreement and reviewed project handover. Legacy shortcut cannot create a new invoice or project.':message });
     }
   });
 
@@ -4188,7 +4189,8 @@ apiRouter.post('/finance/invoices', requireAuth, requirePermission('canManageInv
     return;
   }
 
-  const taxPercent = Number.isFinite(Number(input.taxPercent)) ? Math.min(100, Math.max(0, Number(input.taxPercent))) : 11;
+  const taxPercent = explicitTaxPercent(input.taxPercent);
+  if(taxPercent===null){res.status(400).json({success:false,error:'Enter an explicit tax percentage (0–100) for this invoice.'});return;}
   const discountPercent = Number.isFinite(Number(input.discountPercent)) ? Math.min(100, Math.max(0, Number(input.discountPercent))) : 0;
   const { subtotal, discountAmount, taxableSubtotal, taxAmount, total } = buildInvoiceFinancials(items, taxPercent, discountPercent);
 
@@ -4295,7 +4297,8 @@ apiRouter.put('/finance/invoices/:id', requireAuth, requirePermission('canManage
     if (!existing) { res.status(404).json({ success: false, error: 'Invoice not found.' }); return; }
     const items = input.items !== undefined ? normalizeInvoiceItems(input.items) : normalizeInvoiceItems(existing.items);
     if (items.length === 0) { res.status(400).json({ success: false, error: 'At least one valid invoice line item is required.' }); return; }
-    const taxPercent = input.taxPercent !== undefined ? Math.min(100, Math.max(0, Number(input.taxPercent) || 0)) : Number(existing.taxPercent) || 0;
+    const taxPercent = explicitTaxPercent(input.taxPercent !== undefined ? input.taxPercent : existing.taxPercent);
+  if(taxPercent===null){res.status(400).json({success:false,error:'Enter an explicit tax percentage (0–100) for this invoice.'});return;}
     const discountPercent = input.discountPercent !== undefined ? Math.min(100, Math.max(0, Number(input.discountPercent) || 0)) : Number(existing.discountPercent) || 0;
     const financials = buildInvoiceFinancials(items, taxPercent, discountPercent);
     if (input.status !== undefined && !INVOICE_UPDATE_STATUSES.has(String(input.status))) {
@@ -4355,7 +4358,8 @@ apiRouter.put('/finance/invoices/:id', requireAuth, requirePermission('canManage
   if (requestedClientId && linkedProjectClientId && requestedClientId !== linkedProjectClientId) {
     res.status(409).json({ success: false, error: 'Project does not belong to the selected client.' }); return;
   }
-  const taxPercent = input.taxPercent !== undefined ? Math.min(100, Math.max(0, Number(input.taxPercent) || 0)) : Number(existing.taxPercent) || 0;
+  const taxPercent = explicitTaxPercent(input.taxPercent !== undefined ? input.taxPercent : existing.taxPercent);
+  if(taxPercent===null){res.status(400).json({success:false,error:'Enter an explicit tax percentage (0–100) for this invoice.'});return;}
   const discountPercent = input.discountPercent !== undefined ? Math.min(100, Math.max(0, Number(input.discountPercent) || 0)) : Number(existing.discountPercent) || 0;
   const { subtotal, discountAmount, taxableSubtotal, taxAmount, total } = buildInvoiceFinancials(items, taxPercent, discountPercent);
 
@@ -6784,7 +6788,8 @@ async function createQuotationDraft(req: AuthenticatedRequest, res: Response): P
   }
   const subtotal = items.reduce((sum: number, it: any) => sum + (it.quantity * it.unitPrice), 0);
   const discount = Math.min(subtotal, Math.max(0, Number(data.discount) || 0));
-  const taxPercent = Math.min(100, Math.max(0, Number(data.taxPercent ?? 11) || 0));
+  const taxPercent = explicitTaxPercent(data.taxPercent);
+  if(taxPercent===null){res.status(400).json({success:false,error:'Enter an explicit tax percentage (0–100) for this quotation.'});return;}
   const taxableAmount = Math.max(0, subtotal - discount);
   const tax = Math.round(taxableAmount * (taxPercent / 100));
   const total = taxableAmount + tax;
@@ -6879,7 +6884,8 @@ async function updateQuotationDraft(req: AuthenticatedRequest,res:Response):Prom
     if (!items.length) { res.status(400).json({ success: false, error: 'Proposal requires at least one valid line item.' }); return; }
     const subtotal = items.reduce((sum: number, it: any) => sum + Number(it.quantity) * Number(it.unitPrice), 0);
     const discount = updates.discount !== undefined ? Math.min(subtotal, Math.max(0, Number(updates.discount) || 0)) : existing.discount;
-    const taxPercent = updates.taxPercent !== undefined ? Math.min(100, Math.max(0, Number(updates.taxPercent) || 0)) : existing.taxPercent;
+    const taxPercent = explicitTaxPercent(updates.taxPercent !== undefined ? updates.taxPercent : existing.taxPercent);
+  if(taxPercent===null){res.status(400).json({success:false,error:'Enter an explicit tax percentage (0–100) for this quotation.'});return;}
     const taxableAmount = Math.max(0, subtotal - discount);
     const tax = Math.round(taxableAmount * (taxPercent / 100));
     const total = taxableAmount + tax;
@@ -6956,7 +6962,8 @@ async function updateQuotationDraft(req: AuthenticatedRequest,res:Response):Prom
   }
   const subtotal = items.reduce((sum: number, it: any) => sum + (Number(it.quantity) * Number(it.unitPrice)), 0);
   const discount = updates.discount !== undefined ? Math.min(subtotal, Math.max(0, Number(updates.discount) || 0)) : (existing.discount || 0);
-  const taxPercent = updates.taxPercent !== undefined ? Math.min(100, Math.max(0, Number(updates.taxPercent) || 0)) : (existing.taxPercent || 11);
+  const taxPercent = explicitTaxPercent(updates.taxPercent !== undefined ? updates.taxPercent : existing.taxPercent);
+  if(taxPercent===null){res.status(400).json({success:false,error:'Enter an explicit tax percentage (0–100) for this quotation.'});return;}
   const taxableAmount = Math.max(0, subtotal - discount);
   const tax = Math.round(taxableAmount * (taxPercent / 100));
   const total = taxableAmount + tax;

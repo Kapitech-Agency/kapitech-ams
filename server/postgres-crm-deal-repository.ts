@@ -210,7 +210,7 @@ export class PostgresCrmDealRepository {
     });
   }
 
-  async convertWonDeal(dealId: string, actor: { userId: string; username: string }, audit?: AuditEntry): Promise<{ client: any; project: any; invoice: any; replayed: boolean }> {
+  async convertWonDeal(dealId: string, actor: { userId: string; username: string }, audit?: AuditEntry, options:{allowNew:boolean}={allowNew:true}): Promise<{ client: any; project: any; invoice: any; replayed: boolean }> {
     return withPostgresTransaction(async db => {
       const dealResult = await db.query('SELECT * FROM crm_deals WHERE id=$1 FOR UPDATE', [dealId]);
       if (!dealResult.rows[0]) throw new Error('DEAL_NOT_FOUND');
@@ -299,6 +299,7 @@ export class PostgresCrmDealRepository {
         throw new Error('INCOMPLETE_DEAL_CONVERSION');
       }
 
+      if(!options.allowNew)throw Error('USE_CANONICAL_COMMERCIAL_HANDOFF');
       const now = new Date().toISOString();
       const clientRecordId = clientId || `cli_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
       if (!clientId) {
